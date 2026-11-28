@@ -37,6 +37,7 @@
   "command:login-link": "docs/en/owner-login.mdx",
   "command:rename-agent": "docs/en/operate.mdx",
   "command:restore": "docs/en/operate.mdx",
+  "command:routine": "docs/en/operate.mdx",
   "command:serve": "docs/en/install.mdx",
   "command:service": "docs/en/operate.mdx",
   "command:status": "docs/en/first-run.mdx",

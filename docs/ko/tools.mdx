@@ -127,7 +127,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 선택 항목인 `trigger`에는 `wake`, `message`, `handoff`, `setup` 중 하나를 넣습니다. 기본값은 `wake`입니다. 선택 항목인 `include_docs`의 기본값은 `false`입니다. `true`로 설정하면 이 SwB 버전에 맞는 링크의 문서가 `docs`에 들어갑니다.
 
-결과에는 `role`, `trigger`, `version`, `project`, `text`, `docs_version`이 들어 있습니다. `version`은 지침의 버전입니다. `docs_version`은 문서 버전입니다. 로그인 정보로 프로젝트 하나를 특정하면 `project`에 프로젝트의 짧은 이름이 들어갑니다. 그 밖의 경우 값은 `null`입니다.
+결과에는 `role`, `trigger`, `version`, `project`, `text`, `docs_version`, `skill_install`이 들어 있습니다. `version`은 지침의 버전입니다. `docs_version`은 문서 버전입니다. 로그인 정보로 프로젝트 하나를 특정하면 `project`에 프로젝트의 짧은 이름이 들어갑니다. 그 밖의 경우 값은 `null`입니다. `skill_install`에는 현재 서버 버전에 맞는 스킬 설치 또는 업데이트 방법이 들어 있습니다. 이전 버전이나 시험 버전에는 릴리스 브랜치를 사용합니다.
 
 ### Muse 훅 도구
 

@@ -18,6 +18,22 @@ from . import USER_AGENT
 from .slack.avatar_files import agent_avatar_url
 
 _STATIC = resources.files("switchboard") / "static"
+_FAVICON = _STATIC / "favicon"
+_FAVICON_TYPES = {
+    "apple-touch-icon.png": "image/png",
+    "favicon.ico": "image/vnd.microsoft.icon",
+    "site.webmanifest": "application/manifest+json",
+    "swb-512.png": "image/png",
+    "swb.svg": "image/svg+xml",
+}
+_FAVICON_FILES = {name: (_FAVICON / name).read_bytes() for name in sorted(_FAVICON_TYPES)}
+_FAVICON_VERSION = hashlib.sha256(b"".join(_FAVICON_FILES.values())).hexdigest()[:16]
+_BROWSER_META = (_FAVICON / "metadata.html").read_text(encoding="utf-8").strip().replace(
+    "%FAVICON_VERSION%", _FAVICON_VERSION,
+)
+_FAVICON_FILES["site.webmanifest"] = _FAVICON_FILES["site.webmanifest"].replace(
+    b"%FAVICON_VERSION%", _FAVICON_VERSION.encode(),
+)
 _ASSETS = {
     "claim.css": ("text/css; charset=utf-8", (_STATIC / "claim.css").read_bytes()),
     "console-tokens.css": ("text/css; charset=utf-8", (_STATIC / "console-tokens.css").read_bytes()),
@@ -26,18 +42,14 @@ _ASSETS = {
     "claim-connectors.svg": ("image/svg+xml", (_STATIC / "claim-connectors.svg").read_bytes()),
     **{name: ("font/woff2", (_STATIC / "fonts" / name).read_bytes())
        for name in ("inter.woff2", "jetbrains-mono.woff2")},
+    **{name: (_FAVICON_TYPES[name], content) for name, content in _FAVICON_FILES.items()},
 }
 
-CSP = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'"
+CSP = "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'"
 CLAIM_CSP = CSP.replace("img-src 'self' data:", "img-src 'self'").replace(
     "form-action 'self' https: http://localhost:* http://127.0.0.1:*", "form-action 'self'",
 )
 CLAIM_BRAND = '<img class="brand" src="/assets/claim-brand.svg" alt="SwB" width="56" height="56">'
-THEME_META = (
-    '<meta name="color-scheme" content="light dark">\n'
-    '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">\n'
-    '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">'
-)
 CLAIM_CONNECTORS = {
     "slack": ("Slack", "Slack token"),
     "discord": ("Discord", "Discord bot token"),
@@ -74,7 +86,7 @@ def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", 
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="same-origin">
-{THEME_META}
+{_BROWSER_META}
 <title>{html.escape(tab_title)}</title>
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/console-tokens.css">

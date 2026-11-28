@@ -21,7 +21,7 @@ export function pageMetadata(
 ): Metadata {
   const url = page?.url ?? localize(lang, path);
   const image = new URL(
-    lang === 'zh-Hans' || lang === 'zh-Hant' ? '/og/swb-launch-zh-hans.png' : '/og/swb-launch-en.png',
+    lang === 'zh-Hans' || lang === 'zh-Hant' ? '/og/swb-launch-v2-zh-hans.png' : '/og/swb-launch-v2-en.png',
     siteUrl,
   ).href;
 

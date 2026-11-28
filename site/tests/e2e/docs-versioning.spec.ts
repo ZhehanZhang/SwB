@@ -120,7 +120,7 @@ test.describe('archived docs fixture', () => {
     await expect(page).toHaveURL(`/zh-Hant${archive}/install`);
   });
 
-  test('search and Ask AI use the viewed version while search defaults to latest', async ({ page, request }) => {
+  test('search uses the viewed version and defaults to latest', async ({ page, request }) => {
     const query = 'amber rhomboid';
     const latest = await request.get('/api/search', { params: { query } });
     const snapshot = await request.get('/api/search', { params: { query, version: fixture } });
@@ -141,19 +141,6 @@ test.describe('archived docs fixture', () => {
       await expect(searchDialog.getByRole('combobox')).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(searchDialog).toBeHidden();
-    }
-
-    await page.route('**/api/chat', (route) => route.fulfill({ status: 503, body: 'Test response' }));
-    for (const [path, version] of [[`${archive}/install`, fixture], ['/docs/install', latestDocsVersion]]) {
-      await page.goto(path);
-      await page.getByRole('button', { name: 'Ask AI', exact: true }).click();
-      const question = page.getByRole('textbox', { name: 'Message' });
-      await question.fill(query);
-      const outbound = page.waitForRequest((candidate) => candidate.url().endsWith('/api/chat') && candidate.method() === 'POST');
-      await question.press('Enter');
-      expect((await outbound).postDataJSON()).toMatchObject({
-        lang: 'en', version, messages: [{ role: 'user', text: query, location: { location: path } }],
-      });
     }
   });
 });

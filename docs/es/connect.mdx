@@ -45,15 +45,34 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-Una habilidad es un archivo de instrucciones que puede cargar una aplicación. Elige el ZIP de la función del agente.
+Una habilidad es un archivo de instrucciones que puede cargar una aplicación. Elige la habilidad para la función de tu agente.
 
 | Agente | Habilidad |
 | - | - |
-| Captain de Capy o coordinador | [`swb-captain`](/downloads/swb-captain.zip) |
-| Agente de programación | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
-| Rutina u otro agente | [`swb-routine`](/downloads/swb-routine.zip) |
+| Captain de Capy o coordinador | `swb-captain` |
+| Agente de programación | `swb-coding-agent` |
+| Rutina u otro agente | `swb-routine` |
 
-El complemento SwB para Claude Code incluye las habilidades. Para los chats de Claude.ai, consulta [Añadir la habilidad de SwB](/es/docs/setup/claude#añadir-la-habilidad-de-swb).
+Pide a tu agente que llame a `swb_guide(trigger="setup")` para ver cómo instalar la habilidad en tu versión de SwB.
+
+En Claude Code, añade el complemento SwB para cargar las habilidades.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Para Codex, Gemini CLI o Cursor, ejecuta el comando de tu aplicación en una terminal.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+Para otra función, cambia `swb-coding-agent` por la habilidad de la tabla. Para usar el comando con Claude Code, indica `-a claude-code`.
+
+Para los chats de Claude.ai, consulta [Añadir la habilidad de SwB](/es/docs/setup/claude#añadir-la-habilidad-de-swb).
 
 ## Conectar desde la terminal
 

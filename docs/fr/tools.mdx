@@ -127,7 +127,7 @@ L’outil renvoie les instructions SwB à jour pour l’agent qui l’appelle. S
 
 Le paramètre facultatif `trigger` accepte `wake`, `message`, `handoff` ou `setup`. Sa valeur par défaut est `wake`. Le paramètre facultatif `include_docs` vaut `false` par défaut. Avec `true`, `docs` contient les pages liées de cette version de SwB.
 
-Le résultat contient `role`, `trigger`, `version`, `project`, `text` et `docs_version`. `version` correspond à la version des instructions. `docs_version` correspond à la version de la documentation. `project` contient le nom court du projet si la connexion identifie un projet unique. Sinon, la valeur est `null`.
+Le résultat contient `role`, `trigger`, `version`, `project`, `text`, `docs_version` et `skill_install`. `version` correspond à la version des instructions. `docs_version` correspond à la version de la documentation. `project` contient le nom court du projet si la connexion identifie un projet unique. Sinon, la valeur est `null`. `skill_install` indique comment installer ou mettre à jour la compétence pour cette version du serveur. Les versions anciennes ou de test utilisent la branche de publication.
 
 ### Outils du hook Muse
 

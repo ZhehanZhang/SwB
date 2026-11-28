@@ -516,7 +516,7 @@ class Kit:
 
         @mcp.tool(
             title="Message another agent",
-            description=kit.deprecated("send(to='agent:<name>')", "Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in."),
+            description=kit.deprecated("send(to='agent:<name>')", "Leave a message in another agent's mailbox and wake its routine when configured. You are named as the sender from your sign-in."),
             annotations=SEND,
         )
         async def agent_send(ctx: Context, to: Annotated[str, Field(description="The agent's name, as switchboard_status shows it")], text: str,
@@ -530,5 +530,5 @@ class Kit:
             if project:
                 kit.need(p, kit.pscope(project))
             if p.targets is not None:
-                await kit.run(core.check_target(p, f"agent:{to}", project))
+                await kit.run(core.check_target(p, f"agent:{to.strip().lower().removeprefix('agent:')}", project))
             return await kit.run(core.agent_send(p, to=to, text=text, project=project))

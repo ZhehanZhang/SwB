@@ -254,9 +254,13 @@ class Block:
             raise BlockError(f"a {self.name} route target looks like <kind>:<id>")
         return {kind.strip().lower(): ident.strip()}
 
-    def wake_target(self, agent: str, project: str) -> Address | None:
-        """For a block that wakes agents: the target that wakes this agent for this project (a project routine), if any."""
+    def wake_target(self, agent: str, project: str | None) -> Address | None:
+        """The primary wake target for this agent and project, or the general primary when project is absent."""
         return None
+
+    async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+        """Wake a claimed mailbox delivery without creating another inbox item."""
+        raise BlockError("This block has no mailbox wake hook.")
 
     def default_address(self) -> Address:
         return Address(self.name, "", "")

@@ -55,20 +55,12 @@
 
 .navigation {
   display: flex;
-  gap: var(--action-gap);
   margin-inline-start: auto;
 }
 
 .icon {
   inline-size: var(--action-size);
   padding: 0;
-}
-
-.ask {
-  position: static;
-  gap: 0;
-  font-size: 0;
-  translate: none;
 }
 
 @media (width < 768px) {

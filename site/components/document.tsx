@@ -39,7 +39,7 @@ export function Document({ page, version = latestDocsVersion }: { page: Document
       <div className={styles.row} data-docs-actions>
         {markdown && <PersonalizedMarkdownCopy lang={page.locale as Locale} markdownUrl={markdown} />}
         <ViewOptionsPopover className={styles.button} markdownUrl={markdown} githubUrl={githubUrl} pageUrl={new URL(markdown ?? page.url, siteUrl).href} />
-        <DocsNavigation askAI={process.env.NEXT_PUBLIC_ASK_AI === '1'} />
+        <DocsNavigation />
       </div>
       <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
       <DocsBody className="swb-mdx">

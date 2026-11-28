@@ -13,14 +13,15 @@ type GetStartedCopy = {
   copied: string;
   copy: string;
   copyWake: string;
-  downloadSkill: string;
+  pluginGuide: string;
+  captainGuide: string;
   open: string;
   guide: string;
   installGuide: string;
   deployGuide: string;
   reachAnywhere: string;
   companionGuide: string;
-  guideSetup: Record<'routine' | 'claude' | 'codingAgent' | 'captain', string>;
+  guideSetup: Record<'routine' | 'codingAgent' | 'captain', string>;
   procedure: Record<string, string>;
 };
 
@@ -38,7 +39,8 @@ const copy = {
     copied: 'Copied',
     copy: 'Copy prompt',
     copyWake: 'Copy wake prompt',
-    downloadSkill: 'Download skill ZIP',
+    pluginGuide: 'SwB plugin guide',
+    captainGuide: 'Capy skill guide',
     open: 'Open in {app}',
     guide: 'Full guide',
     installGuide: 'Install guide',
@@ -47,7 +49,6 @@ const copy = {
     companionGuide: 'Companion guide',
     guideSetup: {
       routine: 'Fill in the agent name and SwB project. Save this prompt in your routine. Enable the SwB connector for the routine.',
-      claude: 'Upload the skill under Customize → Skills. Enable the SwB connector in your chat.',
       codingAgent: 'Fill in the agent name and SwB project. Add this prompt to your agent’s instructions.',
       captain: 'Add SwB to your Captain. Fill in the agent name and SwB project. Add this prompt to your Captain’s instructions.',
     },
@@ -84,7 +85,8 @@ const copy = {
     copied: '已复制',
     copy: '复制提示词',
     copyWake: '复制唤醒提示词',
-    downloadSkill: '下载技能 ZIP',
+    pluginGuide: 'SwB 插件指南',
+    captainGuide: 'Capy 技能指南',
     open: '在 {app} 中打开',
     guide: '完整指南',
     installGuide: '安装指南',
@@ -93,7 +95,6 @@ const copy = {
     companionGuide: 'Companion 指南',
     guideSetup: {
       routine: '填入智能体名称和 SwB 项目。把提示词保存到例程中。为例程启用 SwB 连接器。',
-      claude: '在自定义菜单的技能页面上传技能。在聊天中启用 SwB 连接器。',
       codingAgent: '填入智能体名称和 SwB 项目。把提示词加入智能体的指令。',
       captain: '为 Captain 添加 SwB。填入智能体名称和 SwB 项目。把提示词加入 Captain 的指令。',
     },
@@ -130,7 +131,8 @@ const copy = {
     copied: '已複製',
     copy: '複製提示詞',
     copyWake: '複製喚醒提示詞',
-    downloadSkill: '下載技能 ZIP',
+    pluginGuide: 'SwB 外掛指南',
+    captainGuide: 'Capy 技能指南',
     open: '在 {app} 中開啟',
     guide: '完整指南',
     installGuide: '安裝指南',
@@ -139,7 +141,6 @@ const copy = {
     companionGuide: 'Companion 指南',
     guideSetup: {
       routine: '填入代理名稱和 SwB 專案。將提示詞儲存到例行工作。為例行工作啟用 SwB 連接器。',
-      claude: '在自訂選單的技能頁面上傳技能。在聊天中啟用 SwB 連接器。',
       codingAgent: '填入代理名稱和 SwB 專案。將提示詞加到代理的指示中。',
       captain: '為 Captain 加入 SwB。填入代理名稱和 SwB 專案。將提示詞加到 Captain 的指示中。',
     },
@@ -176,7 +177,8 @@ const copy = {
     "copied": "Copiado",
     "copy": "Copiar prompt",
     "copyWake": "Copiar prompt de inicio",
-    "downloadSkill": "Descargar habilidad en ZIP",
+    "pluginGuide": "Guía del plugin de SwB",
+    "captainGuide": "Guía de habilidades de Capy",
     "open": "Abrir en {app}",
     "guide": "Guía completa",
     "installGuide": "Guía de instalación",
@@ -185,7 +187,6 @@ const copy = {
     "companionGuide": "Guía de Companion",
     "guideSetup": {
       "routine": "Escribe el nombre del agente y el proyecto de SwB. Guarda este prompt en tu rutina. Activa el conector de SwB para la rutina.",
-      "claude": "Sube la habilidad en Personalizar → Habilidades. Activa el conector de SwB en el chat.",
       "codingAgent": "Escribe el nombre del agente y el proyecto de SwB. Añade este prompt a las instrucciones de tu agente.",
       "captain": "Añade SwB a tu Captain. Escribe el nombre del agente y el proyecto de SwB. Añade este prompt a las instrucciones de tu Captain."
     },
@@ -222,7 +223,8 @@ const copy = {
     "copied": "Copié",
     "copy": "Copier le prompt",
     "copyWake": "Copier le prompt de démarrage",
-    "downloadSkill": "Télécharger la compétence en ZIP",
+    "pluginGuide": "Guide du plugin SwB",
+    "captainGuide": "Guide des compétences Capy",
     "open": "Ouvrir dans {app}",
     "guide": "Guide complet",
     "installGuide": "Guide d'installation",
@@ -231,7 +233,6 @@ const copy = {
     "companionGuide": "Guide du compagnon",
     "guideSetup": {
       "routine": "Indiquez le nom de l’agent et le projet SwB. Enregistrez ce prompt dans votre routine. Activez le connecteur SwB pour la routine.",
-      "claude": "Importez la compétence dans Personnaliser → Compétences. Activez le connecteur SwB dans la discussion.",
       "codingAgent": "Indiquez le nom de l’agent et le projet SwB. Ajoutez ce prompt aux instructions de votre agent.",
       "captain": "Ajoutez SwB à votre Captain. Indiquez le nom de l’agent et le projet SwB. Ajoutez ce prompt aux instructions de votre Captain."
     },
@@ -268,7 +269,8 @@ const copy = {
     "copied": "Kopiert",
     "copy": "Prompt kopieren",
     "copyWake": "Startprompt kopieren",
-    "downloadSkill": "Skill als ZIP herunterladen",
+    "pluginGuide": "Anleitung zum SwB-Plugin",
+    "captainGuide": "Anleitung zum Capy-Skill",
     "open": "In {app} öffnen",
     "guide": "Vollständige Anleitung",
     "installGuide": "Installationsanleitung",
@@ -277,7 +279,6 @@ const copy = {
     "companionGuide": "Companion-Anleitung",
     "guideSetup": {
       "routine": "Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Speichern Sie den Prompt in Ihrer Routine. Aktivieren Sie den SwB-Connector für die Routine.",
-      "claude": "Laden Sie den Skill unter Anpassen → Skills hoch. Aktivieren Sie den SwB-Connector im Chat.",
       "codingAgent": "Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Fügen Sie den Prompt zu den Anweisungen für Ihren Agenten hinzu.",
       "captain": "Fügen Sie SwB zu Ihrem Captain hinzu. Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Fügen Sie den Prompt zu den Anweisungen für Ihren Captain hinzu."
     },
@@ -314,7 +315,8 @@ const copy = {
     "copied": "복사됨",
     "copy": "프롬프트 복사",
     "copyWake": "시작 프롬프트 복사",
-    "downloadSkill": "스킬 ZIP 다운로드",
+    "pluginGuide": "SwB 플러그인 가이드",
+    "captainGuide": "Capy 스킬 가이드",
     "open": "{app}에서 열기",
     "guide": "전체 가이드",
     "installGuide": "설치 가이드",
@@ -323,7 +325,6 @@ const copy = {
     "companionGuide": "컴패니언 가이드",
     "guideSetup": {
       "routine": "에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 루틴에 저장하세요. 루틴에서 SwB 커넥터를 켜세요.",
-      "claude": "사용자 지정 메뉴의 스킬 화면에서 스킬을 업로드하세요. 채팅에서 SwB 커넥터를 켜세요.",
       "codingAgent": "에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 에이전트 지침에 추가하세요.",
       "captain": "Captain에 SwB을 추가하세요. 에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 Captain 지침에 추가하세요."
     },
@@ -360,7 +361,8 @@ const copy = {
     "copied": "コピーしました",
     "copy": "プロンプトをコピー",
     "copyWake": "起動時のプロンプトをコピー",
-    "downloadSkill": "スキルの ZIP をダウンロード",
+    "pluginGuide": "SwB プラグインガイド",
+    "captainGuide": "Capy スキルガイド",
     "open": "{app} で開く",
     "guide": "詳しいガイド",
     "installGuide": "インストールガイド",
@@ -369,7 +371,6 @@ const copy = {
     "companionGuide": "コンパニオンのガイド",
     "guideSetup": {
       "routine": "エージェント名と SwB のプロジェクトを入力します。このプロンプトをルーティンに保存します。ルーティンで SwB コネクターを有効にします。",
-      "claude": "カスタマイズのスキル画面でスキルをアップロードします。チャットで SwB コネクターを有効にします。",
       "codingAgent": "エージェント名と SwB のプロジェクトを入力します。このプロンプトをエージェントの指示に追加します。",
       "captain": "Captain に SwB を追加します。エージェント名と SwB のプロジェクトを入力します。このプロンプトを Captain の指示に追加します。"
     },

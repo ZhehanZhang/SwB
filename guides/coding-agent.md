@@ -1,22 +1,24 @@
 ---
-version: 2
+version: 3
 ---
 # Coding agent
 
 ## Wake
 
-- Call `inbox` with your project. Handle the items it returns.
+Call `inbox` with your project. Handle the items it returns.
 
 ## Message
 
-- Use `reply` on the incoming handle. Send `final=false` for an interim update, then `final=true` with the result and any remaining checks.
+Use `reply` on the incoming handle. Send `final=false` for an update. Send `final=true` with the result and any remaining checks.
 
 ## Handoff
 
-- Use `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.
-- Use `wait` with the handoff handle when you need its result.
+Use `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.
+
+Use `wait` with the handoff handle when you need its result.
 
 ## Setup
 
-- Check your connection with `inbox` and `peek=true`.
-- Save decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.
+Check your connection with `inbox` and `peek=true`.
+
+Save decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.

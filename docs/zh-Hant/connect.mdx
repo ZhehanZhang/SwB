@@ -45,15 +45,34 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-技能是應用程式可以載入的指示檔。依照代理的角色選擇 ZIP 檔。
+技能是應用程式可以載入的指示檔。依代理的角色選擇技能。
 
 | 代理 | 技能 |
 | - | - |
-| Capy Captain 或協調者 | [`swb-captain`](/downloads/swb-captain.zip) |
-| 程式開發代理 | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
-| routine 或其他代理 | [`swb-routine`](/downloads/swb-routine.zip) |
+| Capy Captain 或協調者 | `swb-captain` |
+| 程式開發代理 | `swb-coding-agent` |
+| routine 或其他代理 | `swb-routine` |
 
-Claude Code 的 SwB 外掛程式也包含這些技能。如要在 Claude.ai 對話中使用，請參閱[加入 SwB 技能](/zh-Hant/docs/setup/claude#加入-swb-技能)。
+請代理呼叫 `swb_guide(trigger="setup")`，取得你的 SwB 版本適用的安裝指引。
+
+若要在 Claude Code 使用技能，請加入 SwB 外掛程式。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+使用 Codex、Gemini CLI 或 Cursor 時，請在終端機執行對應的指令。
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+若要為其他角色安裝技能，請把 `swb-coding-agent` 換成表中的技能名稱。若要用這個指令為 Claude Code 安裝技能，請指定 `-a claude-code`。
+
+若要在 Claude.ai 對話中使用技能，請參閱[加入 SwB 技能](/zh-Hant/docs/setup/claude#加入-swb-技能)。
 
 ## 從終端機連接
 

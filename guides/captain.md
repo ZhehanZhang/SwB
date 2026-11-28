@@ -1,22 +1,24 @@
 ---
-version: 2
+version: 3
 ---
 # Captain
 
 ## Wake
 
-- Call `inbox` with your project. Handle the items it returns.
+Call `inbox` with your project. Handle the items it returns.
 
 ## Message
 
-- Use `reply` on the incoming handle. Send `final=false` when work continues. Send `final=true` with the outcome and any decision still needed.
+Use `reply` on the incoming handle. Send `final=false` when work continues. Send `final=true` with the outcome and any decision still needed.
 
 ## Handoff
 
-- Use `send` with your project and a recipient in that project. Include the original handle, the outcome you need and the limits of the work.
-- Use `wait` on the handoff handle when a result is needed to answer. Keep replies on the original conversation with `reply`.
+Use `send` with your project and a recipient in that project. Include the original handle, the outcome you need and the limits of the work.
+
+Use `wait` on the handoff handle when you need the result to answer. Keep replies on the original conversation with `reply`.
 
 ## Setup
 
-- Check your connection with `inbox` and `peek=true`.
-- Save decisions and handoff results with `memory_write` in your project scope. Use stable keys to update entries.
+Check your connection with `inbox` and `peek=true`.
+
+Save decisions and handoff results with `memory_write` in your project scope. Use stable keys to update entries.

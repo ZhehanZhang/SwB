@@ -38,7 +38,12 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
       const docs = await headerGeometry(page);
       const { version } = docs;
       expect(version.height).toBe(home.language.height);
-      expect(version.width).toBe(width < 640 ? 58 : 64);
+      const expectedVersionWidth = width < 640 ? 58 : await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
+        const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
+        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
+        return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+      });
+      expect(version.width).toBe(expectedVersionWidth);
       expect(Object.keys(docs)).toEqual([
         'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
       ]);
@@ -240,55 +245,6 @@ test('the mobile docs drawer opens, navigates and closes inside the shared grid'
   await overview.click();
   await expect(page).toHaveURL(/\/docs$/);
   await expect(drawer).toBeHidden();
-});
-
-test('the desktop Ask AI icon opens the chat from the docs actions', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/docs/install');
-  const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-  await expect(ask).toHaveAccessibleName('Ask AI');
-  await expect(ask).toBeInViewport();
-  await ask.click();
-  await expect(ask).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(ask).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('the mobile Ask AI icon never overlaps docs text while scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const prefix of ['', '/zh-Hans', '/zh-Hant']) {
-    for (const slug of ['about', 'install', 'deploy']) {
-      const path = `${prefix}/docs/${slug}`;
-      await page.goto(path);
-      await page.evaluate(() => document.fonts.ready);
-      const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-      await expect(ask).toBeInViewport();
-      await expect(ask).toHaveCSS('position', 'static');
-      const collision = await ask.evaluate(async (control) => {
-        const elements = Array.from(document.querySelectorAll('#nd-page :is(p, li, pre, table, h1, h2, h3)'));
-        const end = document.documentElement.scrollHeight - window.innerHeight;
-        const step = Math.round(window.innerHeight / 4);
-        for (let y = 0; y <= end + step; y += step) {
-          window.scrollTo(0, Math.min(y, end));
-          await new Promise(requestAnimationFrame);
-          const icon = control.getBoundingClientRect();
-          const hit = elements.find((element) => {
-            const rect = element.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0 && icon.left < rect.right && rect.left < icon.right
-              && icon.top < rect.bottom && rect.top < icon.bottom;
-          });
-          if (hit) return { top: window.scrollY, tag: hit.tagName, text: hit.textContent?.trim().slice(0, 80) };
-        }
-        return null;
-      });
-      expect(collision, path).toBeNull();
-    }
-  }
-  const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-  await ask.click();
-  await expect(ask).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(ask).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('the open-source statement is visible in all landing heroes', async ({ page }) => {

@@ -69,7 +69,8 @@ def test_send_to_claude_fires_the_routine_and_the_reply_correlates(tmp_path, cap
         assert got["text"] == "deploy looks clean" and got["in_reply_to"] == handle and got["from"]["agent"] == "claude"
         routines = [t for t in payload(call(c, STATIC_KEY, "targets"))["targets"] if t["block"] == "claude-routine"]
         assert [(t["kind"], t["id"], t["address"]) for t in routines] == [("routine", "claude", "claude-routine:routine:claude")]
-        assert payload(call(c, STATIC_KEY, "send", {"task": "just a note", "to": "agent:claude"}))["mailbox"] and len(anthropic.requests) == 1
+        explicit = payload(call(c, STATIC_KEY, "send", {"task": "Check a follow-up.", "to": "agent:claude"}))
+        assert explicit["mailbox"] and explicit["fired"] and len(anthropic.requests) == 2
     finally:
         c.__exit__(None, None, None)
 

@@ -9,8 +9,6 @@ export type SearchSource = StaticSource<{
   metaData: MetaData;
 }>;
 
-export type AskPage = { url: string; root: boolean; text: string };
-
 export async function readDocsAsset<T>(name: string): Promise<T | undefined> {
   let assets: CloudflareEnv['ASSETS'] | undefined;
   try {

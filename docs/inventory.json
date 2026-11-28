@@ -556,6 +556,30 @@
       "label": "swb restore"
     },
     {
+      "arguments": [
+        {
+          "choices": [
+            "wake"
+          ],
+          "name": "action"
+        },
+        {
+          "choices": [],
+          "name": "handle"
+        }
+      ],
+      "command": "swb routine",
+      "flags": [
+        "--dir",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:routine",
+      "kind": "command",
+      "label": "swb routine"
+    },
+    {
       "arguments": [],
       "command": "swb serve",
       "flags": [
@@ -2861,7 +2885,7 @@
       "name": "agent_rename"
     },
     {
-      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in.",
+      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox and wake its routine when configured. You are named as the sender from your sign-in.",
       "icon": null,
       "id": "tool:agent_send",
       "input_properties": [
@@ -4108,7 +4132,7 @@
       "name": "status"
     },
     {
-      "description": "Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.",
+      "description": "Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.",
       "icon": null,
       "id": "tool:swb_guide",
       "input_properties": [

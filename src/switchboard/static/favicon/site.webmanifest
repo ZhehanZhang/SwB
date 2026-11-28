@@ -1,0 +1,9 @@
+{
+  "name": "SwB",
+  "start_url": "/",
+  "icons": [
+    { "src": "apple-touch-icon.png?v=%FAVICON_VERSION%", "sizes": "180x180", "type": "image/png" },
+    { "src": "swb-512.png?v=%FAVICON_VERSION%", "sizes": "512x512", "type": "image/png" },
+    { "src": "swb.svg?v=%FAVICON_VERSION%", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

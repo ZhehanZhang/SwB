@@ -48,6 +48,41 @@ jobs:
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
+  skill-assets:
+    needs: release-version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build the Claude.ai upload files
+        run: python scripts/build_guides.py --check --claude-ai-assets "$RUNNER_TEMP/swb-skills"
+      - name: Attach the skill archives to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets')
+          for archive in "$RUNNER_TEMP"/swb-skills/*.zip; do
+            name=${archive##*/}
+            if jq -e --arg name "$name" 'any(.[]; .name == $name)' <<< "$assets" >/dev/null; then
+              sha256=$(sha256sum "$archive" | cut -d' ' -f1)
+              jq -e --arg name "$name" --arg digest "sha256:$sha256" \
+                'any(.[]; .name == $name and .digest == $digest)' <<< "$assets" >/dev/null || {
+                echo "The release already has a different $name." >&2
+                exit 1
+              }
+            else
+              gh release upload "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
+
   verify-helper:
     needs: release-version
     runs-on: macos-15

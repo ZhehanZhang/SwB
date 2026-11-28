@@ -85,6 +85,12 @@ Select the version tag in the GitHub Release draft. Attach the locally notarized
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
 
+The release workflow also attaches the Claude.ai skill upload files. For an immutable release, generate the files before publication and attach them to the draft.
+
+```sh
+python scripts/build_guides.py --check --claude-ai-assets /path/to/release
+```
+
 For retries, keep the same archive attached and select **Re-run failed jobs**.
 
 Keep the signed app asset attached to its release. Each Python package checks for those exact bytes.

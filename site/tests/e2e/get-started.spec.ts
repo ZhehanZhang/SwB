@@ -186,54 +186,67 @@ test('links companion setup without offering it as an agent', async ({ page }) =
   await expect(agent(page, 'Muse').getByRole('link', { name: 'Companion guide' })).toHaveCount(0);
 });
 
-test('separates the saved wake prompt and skill downloads from one-time setup', async ({ page, context }) => {
+test('separates the saved wake prompt from one-time setup', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${start}?agents=claude-project,claude,grok-bot,claude-code,codex,gemini,capy,slack`);
   const cases = [
-    ['Claude Project', 'claude-project', 'swb-routine'],
-    ['Grok Bot', 'grok-bot', ''],
-    ['Claude Code', 'coding-agent', 'swb-coding-agent'],
-    ['Codex', 'coding-agent', 'swb-coding-agent'],
-    ['Gemini CLI', 'coding-agent', 'swb-coding-agent'],
-    ['Capy Captain', 'capy-captain', 'swb-captain'],
+    ['Claude Project', 'claude-project'],
+    ['Grok Bot', 'grok-bot'],
+    ['Claude Code', 'coding-agent'],
+    ['Codex', 'coding-agent'],
+    ['Gemini CLI', 'coding-agent'],
+    ['Capy Captain', 'capy-captain'],
   ];
-  for (const [name, source, skill] of cases) {
+  for (const [name, source] of cases) {
     const section = agent(page, name);
     const wake = wakePrompt(section);
     await expect(connectPrompt(section).locator('pre')).toHaveText(sourcePrompt(source));
     expect(await wake.locator('pre').textContent()).toBe(expectedWake);
-    const download = wake.getByRole('link', { name: 'Download skill ZIP' });
-    if (skill) {
-      await expect(download).toHaveAttribute('href', `/downloads/${skill}.zip`);
-      await expect(download).toHaveAttribute('download', '');
-    } else {
-      await expect(download).toHaveCount(0);
-    }
   }
   const routine = wakePrompt(agent(page, 'Claude Project'));
   await expect(agent(page, 'Claude Project')).toContainText('Enable the SwB connector for the routine.');
   await routine.getByRole('button', { name: 'Copy wake prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedWake);
-  const claude = agent(page, 'Claude');
-  await expect(claude).toContainText('Upload the skill under Customize → Skills.');
-  await expect(claude.getByRole('link', { name: 'Download skill ZIP' }))
-    .toHaveAttribute('href', '/downloads/swb-routine.zip');
-  await expect(wakePrompt(claude)).toHaveCount(0);
+  await expect(wakePrompt(agent(page, 'Claude'))).toHaveCount(0);
   await expect(wakePrompt(agent(page, 'Slack'))).toHaveCount(0);
-  await expect(agent(page, 'Slack').getByRole('link', { name: 'Download skill ZIP' })).toHaveCount(0);
   await expect(agent(page, 'Slack').locator('[data-agent-after]')).toHaveText(
     'SwB can post an agent’s answer in the original Slack thread.',
   );
   await expect(agent(page, 'Claude Project').locator('[data-agent-after]')).toHaveCount(0);
 });
 
-test('serves the three skill archives', async ({ request }) => {
+test('distributes skills through install commands and documentation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(`${start}?agents=claude-project,claude,grok-bot,claude-code,codex,gemini,capy,slack`);
+
+  for (const [name, commands] of [
+    ['Claude Code', ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb']],
+    ['Codex', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex']],
+    ['Gemini CLI', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli']],
+  ] as const) {
+    const install = agent(page, name).locator('[data-skill-install]');
+    await expect(install.locator('pre')).toHaveText(commands);
+    for (const [index, command] of commands.entries()) {
+      await install.getByRole('button', { name: 'Copy command', exact: true }).nth(index).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+    }
+  }
+  for (const name of ['Claude Project', 'Claude', 'Grok Bot', 'Capy Captain', 'Slack']) {
+    await expect(agent(page, name).locator('[data-skill-install]')).toHaveCount(0);
+  }
+  for (const name of ['Grok Bot', 'Slack']) {
+    await expect(agent(page, name).getByRole('link', { name: /SwB plugin guide|Capy skill guide/ })).toHaveCount(0);
+  }
+  await expect(setup(page).locator('a[href^="/downloads/"], a[href$=".zip"]')).toHaveCount(0);
+  await agent(page, 'Claude').getByRole('link', { name: 'SwB plugin guide' }).click();
+  await expect(page).toHaveURL('/docs/connect');
+  await expect(page.getByRole('heading', { level: 1, name: 'Connect your agents' })).toBeVisible();
+});
+
+test('retires the skill archive routes', async ({ request }) => {
   await Promise.all(['swb-routine', 'swb-coding-agent', 'swb-captain'].map(async (name) => {
     const response = await request.get(`/downloads/${name}.zip`);
-    expect(response.ok(), name).toBe(true);
-    const archive = await response.body();
-    expect(archive.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
-    expect(archive.includes(`${name}/SKILL.md`), name).toBe(true);
+    expect(response.status(), name).toBe(404);
   }));
 });
 
@@ -339,22 +352,27 @@ for (const [prefix, title, cloud, pick, guide] of [
   });
 }
 
-for (const [prefix, copy, download, routine] of [
-  ['', 'Copy wake prompt', 'Download skill ZIP', 'Save this prompt in your routine.'],
-  ['/zh-Hans', '复制唤醒提示词', '下载技能 ZIP', '把提示词保存到例程中。'],
-  ['/zh-Hant', '複製喚醒提示詞', '下載技能 ZIP', '將提示詞儲存到例行工作。'],
-  ['/es', 'Copiar prompt de inicio', 'Descargar habilidad en ZIP', 'Guarda este prompt en tu rutina.'],
-  ['/fr', 'Copier le prompt de démarrage', 'Télécharger la compétence en ZIP', 'Enregistrez ce prompt dans votre routine.'],
-  ['/de', 'Startprompt kopieren', 'Skill als ZIP herunterladen', 'Speichern Sie den Prompt in Ihrer Routine.'],
-  ['/ko', '시작 프롬프트 복사', '스킬 ZIP 다운로드', '이 프롬프트를 루틴에 저장하세요.'],
-  ['/ja', '起動時のプロンプトをコピー', 'スキルの ZIP をダウンロード', 'このプロンプトをルーティンに保存します。'],
+for (const [prefix, copy, plugin, captain, routine] of [
+  ['', 'Copy wake prompt', 'SwB plugin guide', 'Capy skill guide', 'Save this prompt in your routine.'],
+  ['/zh-Hans', '复制唤醒提示词', 'SwB 插件指南', 'Capy 技能指南', '把提示词保存到例程中。'],
+  ['/zh-Hant', '複製喚醒提示詞', 'SwB 外掛指南', 'Capy 技能指南', '將提示詞儲存到例行工作。'],
+  ['/es', 'Copiar prompt de inicio', 'Guía del plugin de SwB', 'Guía de habilidades de Capy', 'Guarda este prompt en tu rutina.'],
+  ['/fr', 'Copier le prompt de démarrage', 'Guide du plugin SwB', 'Guide des compétences Capy', 'Enregistrez ce prompt dans votre routine.'],
+  ['/de', 'Startprompt kopieren', 'Anleitung zum SwB-Plugin', 'Anleitung zum Capy-Skill', 'Speichern Sie den Prompt in Ihrer Routine.'],
+  ['/ko', '시작 프롬프트 복사', 'SwB 플러그인 가이드', 'Capy 스킬 가이드', '이 프롬프트를 루틴에 저장하세요.'],
+  ['/ja', '起動時のプロンプトをコピー', 'SwB プラグインガイド', 'Capy スキルガイド', 'このプロンプトをルーティンに保存します。'],
 ]) {
-  test(`${prefix.slice(1) || 'en'} localizes the routine controls`, async ({ page }) => {
-    await page.goto(`${prefix}${start}?agents=claude-project`);
+  test(`${prefix.slice(1) || 'en'} localizes the wake controls and skill guides`, async ({ page }) => {
+    await page.goto(`${prefix}${start}?agents=claude-project,claude,capy`);
     const section = agent(page, 'Claude Project');
     await expect(section).toContainText(routine);
     await expect(wakePrompt(section).getByRole('button', { name: copy, exact: true })).toBeVisible();
-    await expect(wakePrompt(section).getByRole('link', { name: download, exact: true })).toBeVisible();
+    await expect(wakePrompt(section).getByRole('link', { name: plugin, exact: true }))
+      .toHaveAttribute('href', `${prefix}/docs/connect`);
+    await expect(agent(page, 'Claude').getByRole('link', { name: plugin, exact: true }))
+      .toHaveAttribute('href', `${prefix}/docs/connect`);
+    await expect(wakePrompt(agent(page, 'Capy Captain')).getByRole('link', { name: captain, exact: true }))
+      .toHaveAttribute('href', `${prefix}/docs/connect`);
     expect(await wakePrompt(section).locator('pre').textContent()).toBe(expectedWake);
   });
 }

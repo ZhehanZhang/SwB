@@ -45,15 +45,34 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-Une compétence est un fichier d’instructions qu’une application peut charger. Choisissez le ZIP qui correspond au rôle de l’agent.
+Une compétence est un fichier d’instructions qu’une application peut charger. Choisissez la compétence qui correspond au rôle de votre agent.
 
 | Agent | Compétence |
 | - | - |
-| Captain Capy ou coordinateur | [`swb-captain`](/downloads/swb-captain.zip) |
-| Agent de code | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
-| Routine ou autre agent | [`swb-routine`](/downloads/swb-routine.zip) |
+| Captain Capy ou coordinateur | `swb-captain` |
+| Agent de code | `swb-coding-agent` |
+| Routine ou autre agent | `swb-routine` |
 
-Le plugin SwB pour Claude Code contient les compétences. Pour les chats sur Claude.ai, consultez [Ajouter la compétence SwB](/fr/docs/setup/claude#ajouter-la-compétence-swb).
+Demandez à votre agent d’appeler `swb_guide(trigger="setup")` pour obtenir les instructions d’installation pour votre version de SwB.
+
+Dans Claude Code, ajoutez le plugin SwB pour charger les compétences.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Pour Codex, Gemini CLI ou Cursor, exécutez la commande de votre application dans un terminal.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+Pour un autre rôle, remplacez `swb-coding-agent` par la compétence du tableau. Pour utiliser cette commande avec Claude Code, indiquez `-a claude-code`.
+
+Pour les chats sur Claude.ai, consultez [Ajouter la compétence SwB](/fr/docs/setup/claude#ajouter-la-compétence-swb).
 
 ## Connecter une plateforme depuis le terminal
 

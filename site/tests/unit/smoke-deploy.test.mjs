@@ -23,10 +23,7 @@ const pages = {
   '/': html('en', 'SwB', '<h1 id="landing-heading">First-party agents working together</h1>'),
   '/about': html('en', 'About'),
   '/docs/setup/wechat': html('en', 'WeChat ClawBot'),
-  ...Object.fromEntries(['swb-routine', 'swb-captain', 'swb-coding-agent'].map((name) => [
-    `/downloads/${name}.zip`,
-    ['application/zip', Buffer.from([0x50, 0x4b, 0x03, 0x04])],
-  ])),
+  '/docs/connect.mdx': ['text/markdown', '# Connect your agents\n\n```sh\nnpx skills add ZhehanZhang/SwB\n```'],
   '/prompts/claude.md': ['text/markdown', 'Help me connect Claude to SwB.'],
   '/llms.txt': ['text/plain', '# SwB\n\n## Prompts\n\n- [Claude](https://swb.one/prompts/claude.md)'],
 };
@@ -53,26 +50,22 @@ async function startFixture(t, respond) {
 test('fetches all public routes and follows redirects', async (t) => {
   const { requested, run } = await startFixture(t);
   const { stdout } = await run();
-  assert.match(stdout, /passed for 24 routes/);
+  assert.match(stdout, /passed for 22 routes/);
   assert.deepEqual(requested.sort(), ['/docs', ...Object.keys(pages)].sort());
 });
 
-test('fails on a missing WeChat page, a non-ZIP body, and a partial archive response', async (t) => {
+test('fails on a missing WeChat page and missing skill install command', async (t) => {
   const { run } = await startFixture(t, (url, response) => {
     if (url === '/docs/setup/wechat') return response.writeHead(404).end();
-    if (url === '/downloads/swb-routine.zip') {
-      return response.writeHead(200, { 'content-type': 'application/zip' }).end('Not a ZIP');
-    }
-    if (url === '/downloads/swb-coding-agent.zip') {
-      return response.writeHead(206, { 'content-type': 'application/zip' }).end(pages[url][1]);
+    if (url === '/docs/connect.mdx') {
+      return response.writeHead(200, { 'content-type': 'text/markdown' }).end('# Connect your agents');
     }
   });
 
   await assert.rejects(run(), ({ code, stderr }) => {
     assert.equal(code, 1);
     assert.match(stderr, /\/docs\/setup\/wechat: HTTP 404/);
-    assert.match(stderr, /\/downloads\/swb-routine\.zip: missing ZIP signature/);
-    assert.match(stderr, /\/downloads\/swb-coding-agent\.zip: HTTP 206/);
+    assert.match(stderr, /\/docs\/connect\.mdx: missing body marker npx skills add ZhehanZhang\/SwB/);
     return true;
   });
 });

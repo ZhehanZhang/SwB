@@ -127,7 +127,7 @@ description: SwB 提供給代理的 MCP 工具。
 
 選用參數 `trigger` 接受 `wake`、`message`、`handoff` 或 `setup`。預設值是 `wake`。選用參數 `include_docs` 的預設值是 `false`。設為 `true` 時，`docs` 會傳回連結指向的頁面，內容與目前的 SwB 版本相符。
 
-結果包含 `role`、`trigger`、`version`、`project`、`text` 和 `docs_version`。`version` 是指引版本。`docs_version` 是文件版本。登入身分明確對應單一專案時，`project` 會傳回該專案的短名稱。其餘情形傳回 `null`。
+結果包含 `role`、`trigger`、`version`、`project`、`text`、`docs_version` 和 `skill_install`。`version` 是指引版本。`docs_version` 是文件版本。登入身分明確對應單一專案時，`project` 會傳回該專案的短名稱。其餘情形傳回 `null`。`skill_install` 提供目前伺服器版本適用的技能安裝或更新指引。舊版及測試版使用發行分支。
 
 ### Muse 掛鉤工具
 

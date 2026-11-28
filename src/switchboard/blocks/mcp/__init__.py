@@ -347,7 +347,7 @@ class MCPBlock(Block):
                 raise ToolError("unauthenticated")
             return p
 
-        @mcp.tool(title="Read the SwB guide", description="Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.", annotations=READ)
+        @mcp.tool(title="Read the SwB guide", description="Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.", annotations=READ)
         async def swb_guide(ctx: Context, trigger: GuideTrigger = "wake", include_docs: bool = False) -> dict[str, Any]:
             return guide_for(who(ctx), core.agents, core.projects, core.cfg.public_url, trigger, include_docs)
 

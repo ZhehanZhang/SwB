@@ -2,11 +2,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { createMDX } from 'fumadocs-mdx/next';
-import { parse } from 'jsonc-parser';
 import { i18n } from './lib/i18n';
 import { promptSourceFiles, readPromptFile } from './lib/prompt-source';
 
-const { vars } = parse(readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'));
 const locales = i18n.languages.filter((lang) => lang !== i18n.defaultLanguage).join('|');
 const markdown = (prefix: string, targetPrefix = prefix) => [
   { source: `${prefix}/docs.mdx`, destination: `/llms.mdx${targetPrefix}/docs` },
@@ -17,9 +15,6 @@ const markdown = (prefix: string, targetPrefix = prefix) => [
 const config: NextConfig = {
   turbopack: {
     resolveAlias: { 'lucide-react': './node_modules/lucide-react' },
-  },
-  env: {
-    NEXT_PUBLIC_ASK_AI: process.env.NEXT_PUBLIC_ASK_AI ?? vars.NEXT_PUBLIC_ASK_AI,
   },
   async rewrites() {
     const locale = `/:lang(${locales})`;

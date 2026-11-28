@@ -27,13 +27,13 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from .. import Action, Block, BlockError, Call, Manifest, TargetKind
+from .. import Action, Address, Block, BlockError, Call, Manifest, TargetKind
 from ...audit import iso
 from ...block_env import claude_token_env
 from ...config import SLUG_RE
 from ...guidance import routine_stub
 from ...projects import ProjectError
-from ...subject import lead_with_subject, mailbox_subject
+from ...subject import lead_with_subject
 
 if TYPE_CHECKING:
     from ...auth import Principal
@@ -706,11 +706,9 @@ class ClaudeRoutineBlock(Block):
         routine = self.pick(f"routine:{addr.id}" if addr.id else None, project) if addr.kind in ("routine", "") else None
         return Address(self.name, "routine", routine["name"]) if routine else addr
 
-    def wake_target(self, agent: str, project: str) -> Any:
-        from .. import Address
-
-        p = (project or "").strip().lower().removeprefix("project:")
-        own = self.primary(p, agent) if p else None
+    def wake_target(self, agent: str, project: str | None) -> Address | None:
+        p = (project or "").strip().lower().removeprefix("project:") or None
+        own = self.primary(p, agent)
         return Address(self.name, "routine", own["name"]) if own else None
 
     def pick(self, target: str | None, project: str | None, agent: str | None = None) -> dict[str, Any] | None:
@@ -740,22 +738,28 @@ class ClaudeRoutineBlock(Block):
         name = routine["name"]
         project = project or routine["project"]
         out = await self.core.agent_send(call.principal, to=routine["agent"], text=task, project=project, allow_self=True,
-                                         handle=call.handle, handle_meta=call.handle_meta, title=title, dry_run=call.dry_run)
+                                         handle=call.handle, handle_meta=call.handle_meta, title=title, dry_run=call.dry_run, _wake=False)
         if call.dry_run:
             return {**out, "to": f"{self.name}:routine:{name}"}
-        handle = out["handle"]
-        call.note(target=f"routine:{name}", ref=handle, title=self.core.inbox.handle(handle)["title"], excerpt=task)
+        call.handle = out["handle"]
+        return {**out, **(await self.core.fire_mailbox(call, target=name, task=task))}
+
+    async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+        routine = self.routines().get(target)
+        if routine is None or routine["agent"] != record["owner"]:
+            raise BlockError("No Claude routine matches that mailbox.")
+        handle, name = record["handle"], routine["name"]
+        task, sender = item["text"], item["from"]["label"]
+        call.note(target=f"routine:{name}", ref=handle, title=record["title"], excerpt=task)
         token = self.token(routine)
-        base = {**out, "routine": name, "routine_project": routine["project"]}
+        base = {"routine": name, "routine_project": routine["project"]}
         if not token or not routine["routine_id"]:
             return {**base, "fired": False, "note": f"no token for routine {name}: left in the {routine['agent']} mailbox"}
         stored = routine["source"] == "stored"
         credential = f"routine:{name}" if stored else routine["token_env"]
         tag = _credential_tag(routine["sealed"]) if stored else self.core.credential_tag(credential, token)
-        sender = self.core.agents.label(call.principal.source)
-        title = mailbox_subject(title, sender, task, trust=call.principal.trust)
-        text = lead_with_subject(title, task.strip()[:MAX_TEXT]) + reply_hint(
-            handle, sender, routine["project"], listen=bool(call.handle_meta.get("listen")))
+        text = lead_with_subject(item["subject"], task.strip()[:MAX_TEXT]) + reply_hint(
+            handle, sender, routine["project"], listen=bool(record["meta"].get("listen")))
         headers = {"Authorization": f"Bearer {token}", "anthropic-version": API_VERSION}
         bare = False
         try:
@@ -778,8 +782,13 @@ class ClaudeRoutineBlock(Block):
             self.core.credential_accepted(self, credential, tag)
         if bare:
             self.core.store.x("INSERT OR REPLACE INTO routine_pickups(handle, routine, routine_id, project, text, created_at) VALUES (?,?,?,?,?,?)",
-                              (handle, name, routine["routine_id"], project, text, self.core.clock()))
-        body = resp.json()
+                              (handle, name, routine["routine_id"], record["project"], text, self.core.clock()))
+        try:
+            body = resp.json()
+        except ValueError:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
         session = {"session_id": body.get("claude_code_session_id"), "session_url": body.get("claude_code_session_url"), "routine": name}
         self.core.inbox.update_handle(handle, state={"routine": {**session, "bare": bare}})
         return {**base, "fired": True, **session, **({"woken_without_text": True} if bare else {}),

@@ -24,4 +24,4 @@ Call `connect(what="claude-project")` again with `fire_url`, `claude_project` an
 
 Use `targets` to find the routine's address. Call `send` to test it. Use `wait` to collect the reply. Show me the reply.
 
-For Claude.ai chats, offer the optional `swb-routine` skill at https://swb.one/downloads/swb-routine.zip. The routine uses the SwB connector to call `swb_guide`.
+Call `swb_guide(trigger="setup")`. Follow the install guidance in `skill_install` for this version of SwB. Offer the optional `swb-routine` skill for Claude.ai chats. The routine uses the SwB connector to call `swb_guide`.

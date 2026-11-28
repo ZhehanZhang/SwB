@@ -14,7 +14,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
   return (
     <>
       <DocsSiteHeader lang={lang} repository={repository} versions={versions} />
-      <DocsShell lang={lang} askAI={process.env.NEXT_PUBLIC_ASK_AI === '1'} trees={trees}>
+      <DocsShell trees={trees}>
         {children}
       </DocsShell>
     </>
