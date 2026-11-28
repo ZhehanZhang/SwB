@@ -31,7 +31,7 @@ type Copy = {
     freePlan: string;
   };
   usage: { title: string; examples: [string, string, string, string, string, string] };
-  hero: { stem: string; endingPrefix?: string; endings: string[]; between: [string, string, string] };
+  hero: { leadIn: string; subject?: string; stem: string; endingPrefix?: string; endings: string[]; between: [string, string, string] };
 };
 
 export const landingCopy: Record<Locale, Copy> = {
@@ -48,7 +48,9 @@ export const landingCopy: Record<Locale, Copy> = {
     boardAlt: 'SwB connects your apps',
     boardHint: 'Select an app to set it up.',
     hero: {
-      stem: 'First-party agents working together, without',
+      leadIn: 'The one switchboard where…',
+      subject: 'First-party agents',
+      stem: 'work together, without',
       endings: ['running CLIs', 'risking a ban', 'sharing session tokens', 'leaving their apps', 'moving them', 'scripting websites'],
       between: ['Real-time conversations between ', ' and ', ''],
     },
@@ -94,6 +96,7 @@ export const landingCopy: Record<Locale, Copy> = {
     boardAlt: 'SwB 连接你的各个应用',
     boardHint: '选择一个应用，开始设置。',
     hero: {
+      leadIn: '唯一一个让',
       stem: '第一方智能体协同工作，',
       endingPrefix: '不必',
       endings: ['运行 CLI', '担心封号', '交出会话令牌', '离开自己的应用', '更换平台', '模拟网页操作'],
@@ -141,6 +144,7 @@ export const landingCopy: Record<Locale, Copy> = {
     boardAlt: 'SwB 連接你的各個應用程式',
     boardHint: '選取一個應用程式，開始設定。',
     hero: {
+      leadIn: '唯一一個讓',
       stem: '第一方代理協同工作，',
       endingPrefix: '不必',
       endings: ['執行 CLI', '擔心帳號遭停權', '交出工作階段權杖', '離開自己的應用程式', '更換平台', '模擬網頁操作'],
@@ -188,7 +192,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB conecta tus apps",
     "boardHint": "Selecciona una app para configurarla.",
     "hero": {
-      "stem": "Agentes oficiales de cada plataforma que trabajan juntos,",
+      "leadIn": "El único conmutador donde…",
+      "stem": "los agentes oficiales de cada plataforma trabajan juntos,",
       "endingPrefix": "sin ",
       "endings": [
         "ejecutar CLI",
@@ -246,7 +251,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB connecte vos applications",
     "boardHint": "Sélectionnez une application pour la configurer.",
     "hero": {
-      "stem": "Des agents officiels qui collaborent,",
+      "leadIn": "Le seul tableau de connexion où…",
+      "stem": "les agents officiels collaborent,",
       "endingPrefix": "sans ",
       "endings": [
         "lancer de CLI",
@@ -304,7 +310,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB verbindet Ihre Apps",
     "boardHint": "Wählen Sie eine App zum Einrichten aus.",
     "hero": {
-      "stem": "Offizielle Agenten arbeiten zusammen,",
+      "leadIn": "Das einzige Switchboard, auf dem…",
+      "stem": "offizielle Agenten zusammenarbeiten,",
       "endingPrefix": "ohne ",
       "endings": [
         "CLIs zu starten",
@@ -362,7 +369,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB이 내 앱들을 연결합니다",
     "boardHint": "설정할 앱을 선택하세요.",
     "hero": {
-      "stem": "각 플랫폼의 자체 에이전트 협업,",
+      "leadIn": "하나뿐인 스위치보드에서",
+      "stem": "각 플랫폼의 자체 에이전트가 협업합니다,",
       "endings": [
         "CLI 실행 없이",
         "계정 정지 걱정 없이",
@@ -419,7 +427,9 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB がアプリをつなぎます",
     "boardHint": "アプリを選択してセットアップしてください。",
     "hero": {
-      "stem": "公式のエージェント同士が連携。",
+      "leadIn": "唯一のスイッチボードで",
+      "subject": "公式のエージェント同士が",
+      "stem": "連携し、",
       "endings": [
         "CLI の実行は不要",
         "BAN の心配は不要",

@@ -403,7 +403,7 @@ test('the inline install command copies without moving the hero controls', async
 test('commands, keycaps and docs previews share one preloaded mono stack', async ({ page }) => {
   const stacks: string[] = [];
   for (const [path, selectors] of [
-    ['/', ['[data-install-chip] code', '[data-deploy-option] pre', '[data-search-full] kbd']],
+    ['/', ['[data-install-chip] code', '[data-deploy-list] code', '[data-deploy-option] pre', '[data-search-full] kbd']],
     ['/docs/get-started', ['[data-start-run="local"] pre']],
     ['/docs/setup/claude', ['.swb-prompt pre', 'figure.shiki pre']],
   ] as const) {
@@ -422,7 +422,7 @@ test('shared actions use the correct leading icon size', async ({ page }) => {
   const mobile = page.viewportSize()!.width < 640;
   for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/setup', '/docs/setup/claude']) {
     await page.goto(path);
-    const actions = page.locator('.swb-button:visible');
+    const actions = page.locator(':is(a, button, [role="button"]).swb-button:visible');
     const assertIcons = async () => {
       expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
@@ -568,7 +568,7 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           const { top, bottom } = element.getBoundingClientRect();
           return { top, bottom };
         };
-        const uvx = blocks[0].querySelector('[data-deploy-primary] pre')!;
+        const commands = [...blocks[0].querySelectorAll('[data-deploy-list] [data-deploy-command]')];
         const compose = blocks[1].querySelector('[data-deploy-primary] pre')!;
         const composeStyle = getComputedStyle(compose);
         const composeChrome = [composeStyle.paddingBlockStart, composeStyle.paddingBlockEnd,
@@ -588,14 +588,35 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
             .map(edges).slice(1).map(({ top }, index) => top - edges(block.children[index]).bottom)),
           composeHeight: compose.getBoundingClientRect().height,
           composeNaturalHeight: composeChrome + parseFloat(composeStyle.lineHeight) * compose.textContent!.split('\n').length,
-          uvxCenterDelta: Math.abs(center(uvx.querySelector('code')!) - center(uvx)),
+          commands: commands.map((row) => {
+            const code = row.querySelector('code')!;
+            const button = row.querySelector('button')!;
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const { right } = range.getBoundingClientRect();
+            return {
+              height: row.getBoundingClientRect().height,
+              centerDelta: Math.abs(center(code) - center(row)),
+              fits: row.scrollWidth <= row.clientWidth && right <= button.getBoundingClientRect().left,
+              lines: range.getClientRects().length,
+            };
+          }),
+          fitsViewport: document.documentElement.scrollWidth <= innerWidth,
         };
       });
       expect(layout.columns).toHaveLength(width < 900 ? 1 : 3);
       expect(layout.options).toHaveLength(3);
       for (const { top, bottom } of layout.intro) expect(bottom - top, `${path} at ${width}px intro`).toBe(20);
       expect(layout.composeHeight, `${path} at ${width}px compose height`).toBe(layout.composeNaturalHeight);
-      expect(layout.uvxCenterDelta, `${path} at ${width}px uvx center`).toBeLessThanOrEqual(1);
+      const at = `${path} at ${width}px`;
+      expect(layout.fitsViewport, at).toBe(true);
+      expect(layout.commands, at).toHaveLength(2);
+      for (const { height, centerDelta, fits, lines } of layout.commands) {
+        expect(height, at).toBeCloseTo(width >= 900 ? (layout.composeHeight - 2) / 2 : 44, 1);
+        expect(centerDelta, at).toBeLessThanOrEqual(1);
+        expect(fits, at).toBe(true);
+        expect(lines, at).toBe(1);
+      }
       if (width >= 900) {
         for (const row of ['options', 'intro', 'primary', 'secondary'] as const) {
           for (const edge of ['top', 'bottom'] as const) {
@@ -612,8 +633,8 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
   }
 });
 
-test('provider and secondary rows fit one line in English and Chinese', async ({ page }) => {
-  for (const path of ['/', '/zh-Hans', '/zh-Hant']) {
+test('provider and secondary rows fit one line in all locales', async ({ page }) => {
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
@@ -629,7 +650,7 @@ test('provider and secondary rows fit one line in English and Chinese', async ({
           isProvider: link.closest('[data-deploy-providers]') !== null,
         };
       }));
-      expect(rows).toHaveLength(5);
+      expect(rows).toHaveLength(6);
       const cloud = rows.filter((row) => row.isProvider);
       expect(new Set(cloud.map(({ width }) => width)).size).toBe(1);
       for (const row of rows) {

@@ -6,6 +6,8 @@ import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
 type Props = {
+  leadIn: string;
+  subject?: string;
   stem: string;
   endingPrefix?: string;
   endings: string[];
@@ -28,7 +30,7 @@ function Slot({ first, current }: { first: HeroApp; current: HeroApp }) {
   );
 }
 
-export function HeroTitle({ stem, endingPrefix, endings, between }: Props) {
+export function HeroTitle({ leadIn, subject, stem, endingPrefix, endings, between }: Props) {
   const [word, setWord] = useState(0);
   const subtitle = useRef<HTMLSpanElement>(null);
   const { pair, initial } = useHeroMotion();
@@ -78,9 +80,13 @@ export function HeroTitle({ stem, endingPrefix, endings, between }: Props) {
   return (
     <>
       <h1 id="landing-heading" className="text-display-xl swb-hero-title">
+        <span className="mb-2 block text-[clamp(1rem,4cqw,1.375rem)] leading-tight font-semibold tracking-normal text-fd-muted-foreground" data-hero-lead-in>
+          {leadIn}
+        </span>{' '}
         <span className="block text-balance" data-hero-stem>
+          {subject && <span className="block">{subject}{' '}</span>}
           {stem.endsWith('，') ? <>{stem.slice(0, -1)}<span className="swb-hero-comma">，</span></> : stem}
-        </span>
+        </span>{' '}
         <span className="swb-rotate" aria-live="off">
           {endings.map((text, index) => (
             <span key={text} className={`swb-rotate-item${index === word ? ' swb-rotate-on' : ''}${endingPrefix ? ' whitespace-nowrap' : ''}`}

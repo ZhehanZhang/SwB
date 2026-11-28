@@ -1,10 +1,70 @@
 import { expect, test } from '@playwright/test';
+import { localize, locales } from '../../lib/i18n';
+import { landingCopy } from '../../lib/landing-copy';
 import { PAIR_ACTIVE_MS, PAIR_RELEASE_MS, PAIRS_PER_ROUND } from '../../lib/live';
 import { advanceHeroPair, pauseHeroClock, seedHero } from './hero-seed';
 
 const pairs = Array.from({ length: PAIRS_PER_ROUND }, (_, i) => String(i + 1));
 const nextRound = String(PAIRS_PER_ROUND + 1);
 const roundDuration = (PAIR_ACTIVE_MS + PAIR_RELEASE_MS) * PAIRS_PER_ROUND;
+
+for (const locale of locales) {
+  test(`${locale} lead-in and headline fit without orphaned glyphs`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(localize(locale, '/'));
+    await page.evaluate(() => document.fonts.ready);
+    const heading = page.getByRole('heading', { level: 1 });
+    const { leadIn, subject, stem } = landingCopy[locale].hero;
+    await expect(heading.locator(':scope > [data-hero-lead-in]')).toHaveText(leadIn);
+    expect(await heading.textContent()).toMatch(/^\S/);
+    expect((await heading.textContent())!.startsWith([leadIn, subject, stem].filter(Boolean).join(' '))).toBe(true);
+
+    for (const width of [390, 900, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await heading.evaluate((node) => {
+        const heading = node.getBoundingClientRect();
+        const lines = (element: Element) => {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          const rows: { top: number; bottom: number; text: string }[] = [];
+          let fits = true;
+          for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            let offset = 0;
+            for (const glyph of text.textContent!) {
+              range.setStart(text, offset);
+              offset += glyph.length;
+              range.setEnd(text, offset);
+              const rect = range.getClientRects().item(0);
+              if (!rect) continue;
+              if (glyph.trim()) fits &&= rect.left >= heading.left - 1 && rect.right <= heading.right + 1;
+              const row = rows.find(({ top, bottom }) =>
+                Math.min(bottom, rect.bottom) - Math.max(top, rect.top) > Math.min(bottom - top, rect.height) / 2);
+              if (row) row.text += glyph;
+              else rows.push({ top: rect.top, bottom: rect.bottom, text: glyph });
+            }
+          }
+          return { fits, lines: rows.map(({ text }) => text.trim()).filter(Boolean) };
+        };
+        const lead = node.querySelector('[data-hero-lead-in]')!;
+        return {
+          leadIn: lines(lead),
+          stem: lines(node.querySelector('[data-hero-stem]')!),
+          endings: [...node.querySelectorAll('.swb-rotate-item')].map(lines),
+          leadSize: parseFloat(getComputedStyle(lead).fontSize),
+          titleSize: parseFloat(getComputedStyle(node).fontSize),
+        };
+      });
+      const at = `${locale} at ${width}px`;
+      expect(layout.leadIn.lines, at).toEqual([leadIn]);
+      expect(layout.leadSize, at).toBeLessThan(layout.titleSize);
+      if (locale === 'en' || locale === 'ja') expect(layout.stem.lines, at).toEqual([subject, stem]);
+      for (const row of [layout.leadIn, layout.stem, ...layout.endings]) {
+        expect(row.fits, at).toBe(true);
+        for (const line of row.lines) expect(line.match(/[\p{L}\p{N}]/gu)?.length ?? 0, `${at} ${line}`).toBeGreaterThan(1);
+      }
+    }
+  });
+}
 
 for (const [locale, path] of [['en', '/'], ['zh-Hans', '/zh-Hans'], ['zh-Hant', '/zh-Hant']]) {
   test(`${locale} tweens pill widths and keeps text gaps through a full cycle`, async ({ page }) => {

@@ -1,12 +1,12 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
-import { ArrowRight, BookOpen, Plug } from 'lucide-react';
+import { Apple, BookOpen, Plug } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AgentExchange } from '@/components/agent-exchange';
 import { BlockHeader, GuideLink } from '@/components/block-actions';
-import { deployRowClass, DeployProviders, DeployTile } from '@/components/deploy-providers';
+import { DeployGuideTile, DeployList, DeployProviders, DeployTile, groupedDeployRowClass } from '@/components/deploy-providers';
 import { GitHubMark } from '@/components/github-mark';
 import { HeroMotion } from '@/components/hero-motion';
 import { HeroTitle } from '@/components/hero-title';
@@ -20,6 +20,7 @@ import { landingCopy, usageMarks } from '@/lib/landing-copy';
 import { createHeroSequence } from '@/lib/live';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
+import { source } from '@/lib/source';
 import { tagline } from '@/lib/tagline';
 import { releaseBranch, repository } from '@/lib/urls';
 
@@ -27,6 +28,7 @@ export const dynamicParams = false;
 
 const sectionTitle = 'font-display text-3xl font-extrabold tracking-tight sm:text-4xl';
 const deployIntro = 'text-sm leading-5 text-fd-muted-foreground';
+const copyButtonClass = 'swb-button swb-button-icon size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground';
 const compose = `git clone -b ${releaseBranch} \\
   ${repository}.git
 cd SwB
@@ -59,7 +61,7 @@ function DeployCommand({ children, labels }: {
     <div className="relative grid min-w-0" data-deploy-command>
       <pre className={`overflow-x-auto whitespace-pre rounded-lg border bg-fd-muted py-2 ps-3 pe-9 font-mono text-[13px] leading-[18px] content-center`}><code>{children}</code></pre>
       <CopyTextButton text={children} labels={labels} iconOnly
-        className="swb-button swb-button-icon absolute top-1 right-1 size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground" />
+        className={`${copyButtonClass} absolute top-1 right-1`} />
     </div>
   );
 }
@@ -72,6 +74,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
   const copyLabels = { copy: copy.copy, copied: copy.copied };
   const license = `${repository}/blob/${releaseBranch}/LICENSE`;
   const deployGuide = localize(lang, '/docs/deploy');
+  const companion = source.getPage(['companion'], lang)!;
 
   return (
     <>
@@ -110,8 +113,15 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
             <div className="mt-6 grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1fr)] min-[900px]:gap-x-4 min-[900px]:gap-y-2 lg:gap-x-6" data-deploy-grid>
               <DeployOption heading={deploy.local} intro={deploy.localIntro}
                 guide={<GuideLink href={localize(lang, '/docs/install')}>{deploy.localGuide}</GuideLink>}
-                secondary={<DeployCommand labels={copyLabels}>{'pipx install swb.one && swb up'}</DeployCommand>}>
-                <DeployCommand labels={copyLabels}>{copy.install}</DeployCommand>
+                secondary={<DeployGuideTile href={companion.url} icon={<Apple aria-hidden="true" />} name={companion.data.title} />}>
+                <DeployList>
+                  {[copy.install, 'pipx install swb.one && swb up'].map((command) => (
+                    <div key={command} className={groupedDeployRowClass} data-deploy-command>
+                      <code className="col-span-2 text-[clamp(11px,4.35cqw,13px)] font-normal">{command}</code>
+                      <CopyTextButton text={command} labels={copyLabels} iconOnly className={copyButtonClass} />
+                    </div>
+                  ))}
+                </DeployList>
               </DeployOption>
               <DeployOption heading={deploy.server} intro={deploy.serverIntro}
                 guide={<GuideLink href={`${deployGuide}#docker-compose`}>{deploy.serverGuide}</GuideLink>}
@@ -122,13 +132,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 <DeployCommand labels={copyLabels}>{compose}</DeployCommand>
               </DeployOption>
               <DeployOption heading={deploy.cloud} intro={deploy.cloudIntro}
-                secondary={
-                  <Link href={deployGuide} className={deployRowClass}>
-                    <BookOpen aria-hidden="true" />
-                    <strong className="font-semibold">{deploy.cloudGuide}</strong>
-                    <ArrowRight aria-hidden="true" className="text-fd-muted-foreground" />
-                  </Link>
-                }>
+                secondary={<DeployGuideTile href={deployGuide} icon={<BookOpen aria-hidden="true" />} name={deploy.cloudGuide} />}>
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>

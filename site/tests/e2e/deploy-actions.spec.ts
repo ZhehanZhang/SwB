@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { localize, type Locale } from '../../lib/i18n';
+import { localize, locales, type Locale } from '../../lib/i18n';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -51,37 +51,42 @@ test('landing deploy guides align with their block titles', async ({ page }) => 
   await expect(deploy.locator('[data-deploy-tunnel] [data-provider-arrow]')).toBeVisible();
 });
 
-test('the landing Deploy guide row links to the current page in every locale', async ({ page }) => {
+test('landing guide rows use the localized Deploy and Companion links', async ({ page }) => {
   const labels = [
-    ['en', 'Deploy guide'], ['zh-Hans', '部署指南'], ['zh-Hant', '部署指南'], ['es', 'Guía de despliegue'],
-    ['fr', 'Guide de déploiement'], ['de', 'Anleitung zur Bereitstellung'], ['ko', '배포 가이드'], ['ja', 'デプロイガイド'],
-  ] as const satisfies ReadonlyArray<readonly [Locale, string]>;
-  for (const [locale, label] of labels) {
+    ['en', 'Deploy guide', 'Companion'], ['zh-Hans', '部署指南', 'Companion'], ['zh-Hant', '部署指南', 'Companion'],
+    ['es', 'Guía de despliegue', 'Companion'], ['fr', 'Guide de déploiement', 'Compagnon'], ['de', 'Anleitung zur Bereitstellung', 'Companion'],
+    ['ko', '배포 가이드', '컴패니언'], ['ja', 'デプロイガイド', 'コンパニオン'],
+  ] as const satisfies ReadonlyArray<readonly [Locale, string, string]>;
+  for (const [locale, deploy, companion] of labels) {
     await page.goto(localize(locale, '/'));
     const row = page.locator('#landing-deploy + [data-deploy-grid] [data-deploy-secondary]');
-    await expect(row.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', localize(locale, '/docs/deploy'));
+    await expect(row.getByRole('link', { name: deploy, exact: true })).toHaveAttribute('href', localize(locale, '/docs/deploy'));
+    await expect(row.getByRole('link', { name: companion, exact: true })).toHaveAttribute('href', localize(locale, '/docs/companion'));
   }
 });
 
 test('landing shows uvx and pipx together with every deploy column the same height', async ({ page }) => {
-  for (const width of [1440, 1024]) for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'es', 'fr', 'de', 'ko', 'ja'] as const) {
-    if (page.viewportSize()!.width >= 900) await page.setViewportSize({ width, height: 900 });
+  const widths = page.viewportSize()!.width < 900 ? [390] : [1440, 1024];
+  for (const width of widths) for (const locale of locales) {
+    await page.setViewportSize({ width, height: 900 });
     await page.goto(localize(locale, '/'));
     await page.evaluate(() => document.fonts.ready);
     const grid = page.locator('[data-deploy-grid]');
     await expect(grid.locator('summary, details, [role="tab"]')).toHaveCount(0);
     const local = grid.locator('[data-deploy-option]').first();
-    await expect(local.locator('code')).toHaveText(['uvx swb.one up', 'pipx install swb.one && swb up']);
-    await expect(local.getByRole('button', { name: /./ })).toHaveCount(2);
-    if (page.viewportSize()!.width < 900) continue;
+    const list = local.locator('[data-deploy-primary] > [data-deploy-list]');
+    await expect(list.locator('code')).toHaveText(['uvx swb.one up', 'pipx install swb.one && swb up']);
+    await expect(list.getByRole('button', { name: /./ })).toHaveCount(2);
+    await expect(local.locator('[data-deploy-secondary] > a')).toHaveCount(1);
+    if (width < 900) continue;
     const layout = await grid.evaluate((node) => ({
       options: [...node.querySelectorAll('[data-deploy-option]')].map((option) => option.getBoundingClientRect().height),
       primary: [...node.querySelectorAll('[data-deploy-primary] > *')].map((option) => { const { top, bottom } = option.getBoundingClientRect(); return `${top} ${bottom}`; }),
       secondary: [...node.querySelectorAll('[data-deploy-secondary] > *')].map((option) => { const { top, bottom } = option.getBoundingClientRect(); return `${top} ${bottom}`; }),
     }));
-    expect(new Set(layout.options).size, locale).toBe(1);
-    expect(new Set(layout.primary).size, locale).toBe(1);
-    expect(new Set(layout.secondary).size, locale).toBe(1);
+    expect(new Set(layout.options).size, `${locale} at ${width}px`).toBe(1);
+    expect(new Set(layout.primary).size, `${locale} at ${width}px`).toBe(1);
+    expect(new Set(layout.secondary).size, `${locale} at ${width}px`).toBe(1);
   }
 });
 
@@ -94,12 +99,20 @@ test('landing commands use matching copy controls and copy the exact text', asyn
   for (const command of await commands.all()) {
     const copy = command.getByRole('button', { name: 'Copy', exact: true });
     const measure = () => command.evaluate((node) => {
-      const { top, right } = node.querySelector('pre')!.getBoundingClientRect();
+      const pre = node.querySelector('pre');
+      const { top, bottom, right } = (pre ?? node).getBoundingClientRect();
       const button = node.querySelector('button')!.getBoundingClientRect();
-      return { top: button.top - top, right: right - button.right, width: button.width, height: button.height };
+      return {
+        grouped: !pre,
+        top: button.top - top,
+        centerDelta: Math.abs(top + bottom - button.top - button.bottom) / 2,
+        right: right - button.right, width: button.width, height: button.height,
+      };
     });
-    const position = { top: 4, right: 4, width: 24, height: 24 };
-    expect(await measure()).toEqual(position);
+    const position = await measure();
+    expect(position).toMatchObject({ width: 24, height: 24, right: position.grouped ? 12 : 4 });
+    if (position.grouped) expect(position.centerDelta).toBeLessThanOrEqual(1);
+    else expect(position.top).toBe(4);
     await copy.click();
     await expect(command.getByRole('status')).toHaveText('Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await command.locator('code').textContent());
