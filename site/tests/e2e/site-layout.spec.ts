@@ -38,7 +38,12 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
       const docs = await headerGeometry(page);
       const { version } = docs;
       expect(version.height).toBe(home.language.height);
-      expect(version.width).toBe(width < 640 ? 58 : 64);
+      const expectedVersionWidth = width < 640 ? 58 : await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
+        const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
+        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
+        return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+      });
+      expect(version.width).toBe(expectedVersionWidth);
       expect(Object.keys(docs)).toEqual([
         'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
       ]);

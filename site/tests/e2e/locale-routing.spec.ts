@@ -197,7 +197,7 @@ for (const prefix of ['', ...locales.map((lang) => `/${lang}`)]) {
 
 test('serves absolute launch card metadata for every locale', async ({ request }) => {
   for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja', '/docs/install']) {
-    const image = `${site}/og/swb-launch-${path === '/zh-Hans' || path === '/zh-Hant' ? 'zh-hans' : 'en'}.png`;
+    const image = `${site}/og/swb-launch-v2-${path === '/zh-Hans' || path === '/zh-Hant' ? 'zh-hans' : 'en'}.png`;
     const response = await request.get(path, noRedirects);
     expect(response.status(), path).toBe(200);
     const html = await response.text();

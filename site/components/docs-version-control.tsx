@@ -2,12 +2,11 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose } from 'fumadocs-ui/components/ui/popover';
-import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { docsRoot, docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
 import { isDocsPath, localize, type Locale } from '@/lib/i18n';
 import { headerLinks } from '@/lib/layout.shared';
-import { HeaderControl, HeaderPopover } from './header-controls';
+import { HeaderControl, HeaderPopover, HeaderVersionLabel, headerVersionButton } from './header-controls';
 import { SiteHeader } from './site-header';
 
 const labels = {
@@ -45,7 +44,7 @@ export function DocsSiteHeader({ lang, repository, versions }: {
     version,
     href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
-  return <SiteHeader lang={lang} repository={repository} links={links}
+  return <SiteHeader lang={lang} repository={repository} links={links} version={version}
     versionControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
 }
 
@@ -59,12 +58,9 @@ export function DocsVersionControl({ lang, version, options }: {
 
   return (
     <Popover>
-      <HeaderControl data-header-item="version" className="w-16 text-sm font-medium tabular-nums max-sm:w-[3.625rem] max-sm:justify-items-stretch"
+      <HeaderControl data-header-item="version" className={headerVersionButton}
         aria-label={`${label.version} ${version}`}>
-        <span className="flex min-w-0 items-center gap-1 max-sm:justify-between max-sm:gap-0.5">
-          <span className="truncate">{version}</span>
-          <ChevronDown className="size-3.5 shrink-0 max-sm:[&>path]:origin-center max-sm:[&>path]:scale-110" aria-hidden="true" />
-        </span>
+        <HeaderVersionLabel version={version} />
       </HeaderControl>
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">
         {options.map(({ version: option, href }) => {
