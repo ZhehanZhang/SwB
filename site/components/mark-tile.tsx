@@ -6,7 +6,7 @@ export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook';
 
-type TileKind = MarkKind | 'claude-project' | 'amp' | 'orca' | 'paseo' | 'conductor';
+type TileKind = MarkKind | 'claude-project' | 'amp' | 'orca' | 'paseo' | 'conductor' | 'herdr' | 'rex';
 
 const avatar: Partial<Record<TileKind, string>> = {
   claude: '/avatars/claude.png',
@@ -26,6 +26,8 @@ const avatar: Partial<Record<TileKind, string>> = {
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   conductor: '/avatars/conductor.png',
+  herdr: '/avatars/herdr.png',
+  rex: '/avatars/rex.png',
 };
 const platform: Partial<Record<TileKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],

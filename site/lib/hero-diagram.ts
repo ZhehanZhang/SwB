@@ -5,19 +5,20 @@ export type Spring = Point & { vx: number; vy: number };
 export type Pose = Point & { size: number; headline: number; exitAngle?: number };
 export type Slot = Point & { size: number };
 export const rings: HeroApp[][] = [
-  ['grok', 'grok-bot', 'capy', 'claude-code', 'chatgpt', 'codex', 'gemini', 'amp', 'orca', 'paseo', 'conductor', 'openclaw', 'claude', 'claude-project', 'dots', 'muse'],
+  ['grok', 'grok-bot', 'capy', 'claude-code', 'chatgpt', 'codex', 'gemini', 'amp', 'orca', 'paseo', 'conductor', 'openclaw', 'claude', 'claude-project', 'dots', 'muse', 'herdr', 'rex'],
   ['discord', 'telegram', 'wechat', 'github', 'webhook', 'slack'],
 ];
 export const sockets = rings.flat();
 const initialFan: HeroApp[] = [
-  'openclaw', 'dots', 'conductor', 'paseo', 'amp', 'claude-code', 'codex', 'claude-project', 'gemini', 'grok-bot', 'grok', 'orca', 'muse', 'capy',
+  'openclaw', 'dots', 'conductor', 'paseo', 'amp', 'claude-code', 'codex', 'claude-project', 'gemini', 'grok-bot', 'grok', 'orca', 'muse', 'capy', 'herdr', 'rex',
   'discord', 'wechat', 'webhook', 'github', 'slack', 'telegram',
 ];
+export const FAN = initialFan.length;
 export const initialSeats = [...initialFan, HERO_INITIAL.a, HERO_INITIAL.b];
 
 export function exchangeSeats(previous: HeroApp[], pair: HeroPair) {
   const seats = [...previous];
-  for (const [seat, kind] of [[20, pair.a], [21, pair.b]] as const) {
+  for (const [seat, kind] of [[FAN, pair.a], [FAN + 1, pair.b]] as const) {
     const vacated = seats.indexOf(kind);
     [seats[vacated], seats[seat]] = [seats[seat], seats[vacated]];
   }
@@ -80,39 +81,45 @@ export function layout(width: number, survey?: Survey) {
   }));
   const marks: Point[] = [], portAngles: number[] = [];
   if (compact) {
-    for (const point of [...dial(radius, 12, -125, -55, 0), ...dial(radius * PHONE_INNER, 8, -120, -60, .5)]) {
+    for (const point of [...dial(radius, 13, -125, -55, 0), ...dial(radius * PHONE_INNER, 9, -120, -60, .5)]) {
       marks.push({ x: hub.x + point.x, y: hub.y + point.y });
       portAngles.push(Math.atan2(point.y, point.x));
     }
     portAngles.push(-Math.PI / 2 - .2, -Math.PI / 2 + .2);
-    return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: radius,
+    return { hub, marks, headlineSlots, portAngles, compact, outer: 13, depth: radius,
       ranges: [[Math.max(30, 40 * scale), phoneOuterMax(width)], [Math.max(26, 34 * scale), Math.max(26, 42 * scale)]] };
   }
   const top = Math.max(survey?.baseline ?? 142, ...headlineSlots.map(({ y, size }) => y + size / 2)) + 20;
   const bottom = (survey?.lineTop ?? top + 360) - 20;
   const room = (bottom - top) / 2;
   hub.y = (top + bottom) / 2;
-  const sizes = Array.from({ length: 20 }, (_, k) => 100 - 32 * k / 19);
-  const area = sizes.reduce((sum, size) => sum + (size + FIELD_GAP) ** 2, (diameter + 2 * FIELD_GAP) ** 2) * 1.15;
-  const reachX = clamp(area / (Math.PI * room), room, Math.min(1200, width - 80) / 2);
-  const points = sizes.map((size, k) => {
-    const angle = k * GOLDEN + FIELD_TURN, rho = Math.sqrt((k + .5) / 20);
-    return { x: rho * (reachX - size / 2) * Math.cos(angle), y: rho * (room - size / 2) * Math.sin(angle) };
-  });
-  for (let pass = 0; pass < 600; pass++) {
-    points.forEach((p, i) => {
-      let fx = -.004 * p.x, fy = -.004 * p.y;
-      const push = (x: number, y: number, want: number, share: number) => {
-        const d = Math.hypot(p.x - x, p.y - y) || .01;
-        if (d < want) { fx += (p.x - x) / d * (want - d) * share; fy += (p.y - y) / d * (want - d) * share; }
-      };
-      push(0, 0, diameter / 2 + FIELD_GAP + sizes[i] / 2, 1);
-      points.forEach((q, j) => { if (j !== i) push(q.x, q.y, (sizes[i] + sizes[j]) / 2 + 4 + FIELD_GAP, .5); });
-      p.x += fx;
-      p.y += fy;
-      const a = reachX - sizes[i] / 2, b = room - sizes[i] / 2, k = Math.hypot(p.x / a, p.y / b);
-      if (k > 1) { p.x /= k; p.y /= k; }
+  const rx = (width - 32) / 2;
+  let unit = clamp(Math.sqrt((.9 * Math.PI * rx * room - (diameter + 2 * FIELD_GAP) ** 2) / (.87 * FAN)) - FIELD_GAP, 72, 152);
+  let sizes: number[] = [], points: Point[] = [];
+  for (let attempt = 0; attempt < 8; attempt++, unit *= .94) {
+    sizes = Array.from({ length: FAN }, (_, k) => unit * (1.12 - .24 * k / (FAN - 1)));
+    points = sizes.map((size, k) => {
+      const angle = k * GOLDEN + FIELD_TURN, rho = Math.sqrt((k + .5) / FAN);
+      return { x: rho * (rx - size / 2) * Math.cos(angle), y: rho * (room - size / 2) * Math.sin(angle) };
     });
+    for (let pass = 0; pass < 600; pass++) {
+      points.forEach((p, i) => {
+        let fx = 0, fy = 0;
+        const push = (x: number, y: number, want: number, share: number) => {
+          const d = Math.hypot(p.x - x, p.y - y) || .01;
+          if (d < want) { fx += (p.x - x) / d * (want - d) * share; fy += (p.y - y) / d * (want - d) * share; }
+        };
+        push(0, 0, diameter / 2 + FIELD_GAP + sizes[i] / 2, 1);
+        points.forEach((q, j) => { if (j !== i) push(q.x, q.y, (sizes[i] + sizes[j]) / 2 + 4 + FIELD_GAP, .5); });
+        p.x += fx;
+        p.y += fy;
+        const a = rx - sizes[i] / 2, b = room - sizes[i] / 2, k = Math.hypot(p.x / a, p.y / b);
+        if (k > 1) { p.x /= k; p.y /= k; }
+      });
+    }
+    const circles = [...points.map((p, i) => ({ ...p, d: sizes[i] + 8 })), { x: 0, y: 0, d: diameter }];
+    const least = Math.min(...circles.flatMap((p, i) => circles.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y) - (p.d + q.d) / 2)));
+    if (least >= 16) break;
   }
   const seatRanges: number[][] = [];
   points.forEach((point, k) => {
@@ -131,7 +138,7 @@ export type LaneLimits = { width: number; obstacles: Rect[] };
 
 
 export function baseSize(diagram: Diagram, kind: HeroApp, slot: number, cycle: number) {
-  if (slot >= 20) return { size: diagram.headlineSlots[slot - 20].size, min: 0, max: Infinity };
+  if (slot >= FAN) return { size: diagram.headlineSlots[slot - FAN].size, min: 0, max: Infinity };
   const [min, max] = diagram.seatRanges?.[slot] ?? diagram.ranges[slot < diagram.outer ? 0 : 1];
   const band = (max - min - 4.2) / 2;
   const lo = slot % 2 ? max - band : min;

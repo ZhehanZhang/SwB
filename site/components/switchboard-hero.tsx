@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { baseSize, clamp, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
+import { baseSize, clamp, ease, exchangeSeats, FAN, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
   spring, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
 import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS, flightAt, hubPulseAt, springAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
 import { heroNames, PAIR_LEG_MS, PAIR_PULSE_MS, type HeroApp, type HeroPair } from '@/lib/live';
@@ -85,11 +85,11 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
 
     function baseOf(index: number, sizeProgress: number) {
       const { seat, from, size, old } = cached[index];
-      return seat >= 20 ? size.size : mix(old.size, size.size, from === seat ? sizeProgress : 1);
+      return seat >= FAN ? size.size : mix(old.size, size.size, from === seat ? sizeProgress : 1);
     }
 
     function restPose(index: number, time: number, sizeProgress: number, home = false): FlightPose {
-      const { seat, dest, size, angle, phase } = cached[index], live = seat >= 20;
+      const { seat, dest, size, angle, phase } = cached[index], live = seat >= FAN;
       const launch = launched[index];
       const stamp = document.documentElement.dataset.heroFloat;
       if (stamp !== undefined) time = Number(stamp);
@@ -168,7 +168,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         pan.current.y = pan.current.vx = pan.current.vy = 0;
       } else integrate(pan.current, dt);
       lastPoses = cached.map(({ seat }, i) => {
-        const isLive = seat >= 20;
+        const isLive = seat >= FAN;
         const track = lifting ? tracks?.get(i) : undefined;
         const lane = track ? flightAt(track, progress) : restPose(i, clock, sizeProgress);
         const shift = track ? carried.get(i) : undefined, fade = 1 - ease(clamp(elapsed / CARRY_FADE_MS));

@@ -21,6 +21,8 @@ export const heroApps = [
   { kind: 'openclaw', label: 'OpenClaw' },
   { kind: 'wechat', label: 'WeChat ClawBot' },
   { kind: 'webhook', label: 'Webhooks' },
+  { kind: 'herdr', label: 'Herdr' },
+  { kind: 'rex', label: 'Rex' },
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
