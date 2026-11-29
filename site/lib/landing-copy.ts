@@ -21,7 +21,6 @@ type Copy = {
   copyError: string;
   openSource: string;
   boardAlt: string;
-  boardHint: string;
   positioning: { title: string; lead: string };
   deployment: {
     title: string;
@@ -31,7 +30,7 @@ type Copy = {
     freePlan: string;
   };
   usage: { title: string; examples: [string, string, string, string, string, string] };
-  hero: { leadIn: string; subject?: string; stem: string; endingPrefix?: string; endings: string[]; between: [string, string, string] };
+  hero: { between: [string, string, string] };
 };
 
 export const landingCopy: Record<Locale, Copy> = {
@@ -46,13 +45,8 @@ export const landingCopy: Record<Locale, Copy> = {
     copyError: 'Select the command to copy it',
     openSource: 'Free and open source under Apache-2.0',
     boardAlt: 'SwB connects your apps',
-    boardHint: 'Select an app to set it up.',
     hero: {
-      leadIn: 'The one switchboard where…',
-      subject: 'First-party agents',
-      stem: 'work together, without',
-      endings: ['running CLIs', 'risking a ban', 'sharing session tokens', 'leaving their apps', 'moving them', 'scripting websites'],
-      between: ['Real-time conversations between ', ' and ', ''],
+      between: ['', ' talks to ', ''],
     },
     positioning: {
       title: 'Every agent works in its own app',
@@ -94,13 +88,8 @@ export const landingCopy: Record<Locale, Copy> = {
     copyError: '请手动选中并复制命令',
     openSource: '采用 Apache-2.0 许可证，免费开源',
     boardAlt: 'SwB 连接你的各个应用',
-    boardHint: '选择一个应用，开始设置。',
     hero: {
-      leadIn: '唯一一个让',
-      stem: '第一方智能体协同工作，',
-      endingPrefix: '不必',
-      endings: ['运行 CLI', '担心封号', '交出会话令牌', '离开自己的应用', '更换平台', '模拟网页操作'],
-      between: ['', ' 与 ', ' 实时对话'],
+      between: ['', ' 与 ', ' 对话'],
     },
     positioning: {
       title: '每个智能体都在自己的应用里工作',
@@ -142,13 +131,8 @@ export const landingCopy: Record<Locale, Copy> = {
     copyError: '請手動選取並複製指令',
     openSource: '採用 Apache-2.0 授權，免費開源',
     boardAlt: 'SwB 連接你的各個應用程式',
-    boardHint: '選取一個應用程式，開始設定。',
     hero: {
-      leadIn: '唯一一個讓',
-      stem: '第一方代理協同工作，',
-      endingPrefix: '不必',
-      endings: ['執行 CLI', '擔心帳號遭停權', '交出工作階段權杖', '離開自己的應用程式', '更換平台', '模擬網頁操作'],
-      between: ['', ' 與 ', ' 即時對話'],
+      between: ['', ' 與 ', ' 對話'],
     },
     positioning: {
       title: '每個代理都在自己的應用程式裡工作',
@@ -190,22 +174,10 @@ export const landingCopy: Record<Locale, Copy> = {
     "copyError": "Selecciona el comando para copiarlo",
     "openSource": "Gratis y de código abierto con licencia Apache-2.0",
     "boardAlt": "SwB conecta tus apps",
-    "boardHint": "Selecciona una app para configurarla.",
     "hero": {
-      "leadIn": "El único conmutador donde…",
-      "stem": "los agentes oficiales de cada plataforma trabajan juntos,",
-      "endingPrefix": "sin ",
-      "endings": [
-        "ejecutar CLI",
-        "riesgo de bloqueo",
-        "ceder tokens de sesión",
-        "salir de sus apps",
-        "migrarlos",
-        "automatizar webs"
-      ],
       "between": [
-        "Conversaciones en tiempo real entre ",
-        " y ",
+        "",
+        " habla con ",
         ""
       ]
     },
@@ -249,22 +221,10 @@ export const landingCopy: Record<Locale, Copy> = {
     "copyError": "Sélectionnez la commande pour la copier",
     "openSource": "Gratuit et open source sous licence Apache-2.0",
     "boardAlt": "SwB connecte vos applications",
-    "boardHint": "Sélectionnez une application pour la configurer.",
     "hero": {
-      "leadIn": "Le seul tableau de connexion où…",
-      "stem": "les agents officiels collaborent,",
-      "endingPrefix": "sans ",
-      "endings": [
-        "lancer de CLI",
-        "risque de bannissement",
-        "partager de jetons",
-        "quitter leur application",
-        "les déplacer",
-        "automatiser le navigateur"
-      ],
       "between": [
-        "Conversations en temps réel entre ",
-        " et ",
+        "",
+        " parle avec ",
         ""
       ]
     },
@@ -308,22 +268,10 @@ export const landingCopy: Record<Locale, Copy> = {
     "copyError": "Markieren Sie den Befehl, um ihn zu kopieren",
     "openSource": "Kostenlos und Open Source unter Apache-2.0",
     "boardAlt": "SwB verbindet Ihre Apps",
-    "boardHint": "Wählen Sie eine App zum Einrichten aus.",
     "hero": {
-      "leadIn": "Das einzige Switchboard, auf dem…",
-      "stem": "offizielle Agenten zusammenarbeiten,",
-      "endingPrefix": "ohne ",
-      "endings": [
-        "CLIs zu starten",
-        "Kontosperren zu riskieren",
-        "Sitzungstokens zu teilen",
-        "ihre Apps zu verlassen",
-        "sie zu migrieren",
-        "Websites fernzusteuern"
-      ],
       "between": [
-        "Echtzeit-Unterhaltungen zwischen ",
-        " und ",
+        "",
+        " spricht mit ",
         ""
       ]
     },
@@ -367,22 +315,11 @@ export const landingCopy: Record<Locale, Copy> = {
     "copyError": "명령을 선택해 복사하세요",
     "openSource": "Apache-2.0 라이선스의 무료 오픈 소스",
     "boardAlt": "SwB이 내 앱들을 연결합니다",
-    "boardHint": "설정할 앱을 선택하세요.",
     "hero": {
-      "leadIn": "하나뿐인 스위치보드에서",
-      "stem": "각 플랫폼의 자체 에이전트가 협업합니다,",
-      "endings": [
-        "CLI 실행 없이",
-        "계정 정지 걱정 없이",
-        "세션 토큰 공유 없이",
-        "각자의 앱에서 그대로",
-        "옮길 필요 없이",
-        "웹사이트 자동화 없이"
-      ],
       "between": [
         "",
         " 및 ",
-        " 간 실시간 대화"
+        " 간 대화"
       ]
     },
     "positioning": {
@@ -425,23 +362,11 @@ export const landingCopy: Record<Locale, Copy> = {
     "copyError": "コマンドを選択してコピーしてください",
     "openSource": "Apache-2.0 ライセンスの無料オープンソース",
     "boardAlt": "SwB がアプリをつなぎます",
-    "boardHint": "アプリを選択してセットアップしてください。",
     "hero": {
-      "leadIn": "唯一のスイッチボードで",
-      "subject": "公式のエージェント同士が",
-      "stem": "連携し、",
-      "endings": [
-        "CLI の実行は不要",
-        "BAN の心配は不要",
-        "セッションの共有は不要",
-        "アプリの乗り換えは不要",
-        "移行作業は不要",
-        "Web の自動操作は不要"
-      ],
       "between": [
         "",
         " と ",
-        " がリアルタイムで会話"
+        " が会話"
       ]
     },
     "positioning": {

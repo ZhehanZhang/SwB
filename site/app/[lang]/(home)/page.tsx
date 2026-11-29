@@ -1,6 +1,6 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
-import { Apple, BookOpen, Plug } from 'lucide-react';
+import { Apple, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { AgentExchange } from '@/components/agent-exchange';
 import { BlockHeader, GuideLink } from '@/components/block-actions';
 import { DeployGuideTile, DeployList, DeployProviders, DeployTile, groupedDeployRowClass } from '@/components/deploy-providers';
 import { GitHubMark } from '@/components/github-mark';
+import { HeroActions } from '@/components/hero-actions';
 import { HeroMotion } from '@/components/hero-motion';
 import { HeroTitle } from '@/components/hero-title';
 import { CopyInstall } from '@/components/landing-controls';
@@ -19,7 +20,6 @@ import { isLocale, localize } from '@/lib/i18n';
 import { landingCopy, usageMarks } from '@/lib/landing-copy';
 import { createHeroSequence } from '@/lib/live';
 import { pageMetadata } from '@/lib/metadata';
-import { getStartedHref } from '@/lib/setup';
 import { source } from '@/lib/source';
 import { tagline } from '@/lib/tagline';
 import { releaseBranch, repository } from '@/lib/urls';
@@ -86,22 +86,15 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 <div className="swb-hero-content" data-hero-prefix={copy.hero.between[0] ? '' : undefined}>
                   <HeroTitle {...copy.hero} />
                   <div className="swb-hero-controls">
-                    <div className="flex items-stretch gap-2" data-hero-actions>
-                      <Link className="swb-button swb-button-primary" href={getStartedHref(lang)} prefetch={false}>
-                        <Plug aria-hidden="true" />{copy.setupWithAgent}
-                      </Link>
-                      <a className="swb-button swb-button-outline" href={repository}>
-                        <GitHubMark />GitHub
-                      </a>
-                    </div>
+                    <HeroActions lang={lang} setup={copy.setupWithAgent} />
                     <p className="text-xs text-fd-muted-foreground" data-hero-license>
                       <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
                     </p>
                     <CopyInstall lang={lang} />
                   </div>
+                  <SwitchboardHero label={copy.boardAlt} />
                 </div>
               </div>
-              <SwitchboardHero label={copy.boardAlt} hint={copy.boardHint} lang={lang} />
             </section>
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">

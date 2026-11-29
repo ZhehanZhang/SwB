@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { heroApps } from '../../lib/live';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 import { exchangeScenes } from '../../lib/exchange-copy';
 
@@ -376,17 +377,19 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 
   const board = page.locator('.swb-board:visible');
-  const app = board.getByRole('link', { name: 'Claude', exact: true });
+  const app = board.getByRole('button', { name: 'Claude', exact: true });
   await expect(app).toHaveCSS('animation-name', 'none');
   const pulse = board.locator('.swb-hub-pulse:visible');
   const spokes = board.locator('.swb-transit');
-  await expect(spokes).toHaveCount(14);
+  await expect(spokes).toHaveCount(heroApps.length);
   const stillSpokes = () => spokes.evaluateAll((paths) => paths.map((path) => {
     const style = getComputedStyle(path);
     return { d: path.getAttribute('d'), fill: style.fill, stroke: style.stroke, active: path.hasAttribute('data-active') };
   }));
   const cords = await stillSpokes();
-  expect(cords.every(({ d, fill, stroke }) => d?.includes(' Q ') && fill === 'none' && stroke !== 'none')).toBe(true);
+  expect(cords.every(({ d, fill, stroke, active }) => active
+    ? d?.includes(' C') && fill === 'none' && stroke !== 'none'
+    : d === null && fill === 'none')).toBe(true);
   expect(cords.filter(({ active }) => active)).toHaveLength(2);
   await expect(pulse).toHaveCount(0);
   await page.waitForTimeout(1500);

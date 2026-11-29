@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { landingCopy } from '../../lib/landing-copy';
+import { heroApps, PAIRS_PER_ROUND } from '../../lib/live';
+import { advanceHeroPair, expectHeadingFits, pauseHeroClock, seedHero } from './hero-seed';
 
 const added = ['es', 'fr', 'de', 'ko', 'ja'] as const;
 const names = ['English', '简体中文', '繁體中文', 'Español', 'Français', 'Deutsch', '한국어', '日本語'];
@@ -68,46 +71,29 @@ for (const lang of added) {
     }
   });
 
-  test(`${lang} hero endings stay on one line without orphaned glyphs`, async ({ page }) => {
+  test(`${lang} cycles all pairs and keeps the localized heading together`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.clock.install();
+    await seedHero(page);
+    await pauseHeroClock(page);
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}`);
       await page.evaluate(() => document.fonts.ready);
+      await page.addStyleTag({ content: '.swb-pair, .swb-chip { transition: none; }' });
+      await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
       const heading = page.locator('#landing-heading');
-      const active = heading.locator('.swb-rotate-on');
-      const count = await heading.locator('.swb-rotate-item').count();
-      for (let frame = 0; frame < count; frame++) {
-        const previous = await active.textContent();
-        const lines = await heading.evaluate((node) => {
-          const rows = (element: Element) => {
-            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-            const range = document.createRange();
-            const found: { top: number; right: number; text: string }[] = [];
-            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-              let offset = 0;
-              for (const char of text.textContent!) {
-                range.setStart(text, offset);
-                offset += char.length;
-                range.setEnd(text, offset);
-                const rect = range.getClientRects().item(0);
-                if (!rect) continue;
-                const row = found.find(({ top }) => Math.abs(top - rect.top) < rect.height / 2);
-                if (row) { row.text += char; row.right = Math.max(row.right, rect.right); } else found.push({ top: rect.top, right: rect.right, text: char });
-              }
-            }
-            return found.map(({ right, text }) => ({ right, text: text.trim() })).filter(({ text }) => text);
-          };
-          return { stem: rows(node.querySelector('[data-hero-stem]')!), ending: rows(node.querySelector('.swb-rotate-on')!), right: node.getBoundingClientRect().right };
-        });
-        const at = `${lang} at ${width}px ending ${previous}`;
-        expect(lines.ending.length, at).toBe(1);
-        for (const { text } of [...lines.stem, ...lines.ending]) expect([...text.replace(/[\s,，。、.]/g, '')].length, at).toBeGreaterThan(1);
-        for (const { right } of [...lines.stem, ...lines.ending]) expect(right, at).toBeLessThanOrEqual(lines.right + 1);
-        await page.clock.fastForward(2400);
-        await expect(active).not.toHaveText(previous!);
+      const seen = new Set<string>();
+      for (let frame = 1; frame <= PAIRS_PER_ROUND; frame++) {
+        const at = `${lang} at ${width}px pair ${frame}`;
+        await expect(heading).toHaveAttribute('data-hero-pair', String(frame));
+        const [a, b] = await heading.locator('.swb-chip-on').allTextContents();
+        const [lead, conjunction, tail] = landingCopy[lang].hero.between;
+        await expect(heading).toHaveAccessibleName(`${lead}${a}${conjunction}${b}${tail}`);
+        await expectHeadingFits(heading, at);
+        seen.add(a).add(b);
+        await advanceHeroPair(page);
       }
+      expect([...seen].sort()).toEqual(heroApps.map(({ label }) => label).sort());
     }
   });
 }

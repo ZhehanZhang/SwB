@@ -1,90 +1,84 @@
 import { expect, test } from '@playwright/test';
+import { BOARD } from '../../lib/hero-diagram';
+import { heroApps, PAIR_ACTIVE_MS } from '../../lib/live';
+import { pauseHeroClock } from './hero-seed';
 
-test('hub transit fades in and out on a non-active spoke', async ({ page }) => {
+test('active cords draw to full contrast and retract on the same curve', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await pauseHeroClock(page);
   await page.goto('/');
-  const board = page.locator('.swb-board:visible');
-  await board.scrollIntoViewIfNeeded();
-  const paths = board.locator('.swb-transit');
-  await expect(paths.first()).toHaveCSS('transition-duration', '0.3s, 0.3s, 0.3s');
-  const tracked = await board.evaluate((element) => new Promise<{
-    rise: boolean; fall: boolean; contrast: string; stable: boolean;
-  }>((resolve) => {
-    const paths = [...element.querySelectorAll('.swb-transit')];
-    const states = paths.map((path) => ({
-      shape: path.getAttribute('d'), before: Number(getComputedStyle(path).opacity),
-      rise: false, fall: false, contrast: '', stable: true,
-    }));
-    const end = performance.now() + 8_000;
-    const sample = (time: number) => {
-      paths.forEach((path, i) => {
-        const state = states[i];
-        const style = getComputedStyle(path);
-        const opacity = Number(style.opacity);
-        if (opacity > 0.08 && opacity < 1) {
-          state.rise ||= opacity > state.before;
-          state.fall ||= opacity < state.before;
-        }
-        if (path.hasAttribute('data-flow') && opacity === 1 && style.stroke === 'rgb(39, 39, 42)') state.contrast = style.stroke;
-        state.stable &&= path.getAttribute('d') === state.shape;
-        state.before = opacity;
-      });
-      const finished = states.find(({ rise, fall, contrast, before }) => rise && fall && contrast && before <= 0.08);
-      if (finished || time >= end) resolve(finished ?? states.find(({ rise }) => rise) ?? states[0]);
-      else requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  }));
-  expect(tracked.rise).toBe(true);
-  expect(tracked.fall).toBe(true);
-  expect(tracked.stable).toBe(true);
-  expect(tracked.contrast).toBe('rgb(39, 39, 42)');
+  const board = page.locator('.swb-board');
+  await expect(board).toHaveAttribute('data-running', '');
+  const cords = board.locator('.swb-transit[data-active]');
+  const paths = board.locator('.swb-retract[data-retract]');
+  const offset = (path: Element) => Number(path.getAttribute('stroke-dashoffset'));
+  const shape = (path: Element) => path.getAttribute('d');
+  await page.clock.runFor(140);
+  for (const amount of await cords.evaluateAll((items) => items.map((path) => Number(path.getAttribute('stroke-dashoffset'))))) {
+    expect(amount).toBeGreaterThan(0);
+    expect(amount).toBeLessThan(1);
+  }
+  await page.clock.runFor(400);
+  expect(await cords.evaluateAll((items) => items.map((path) => getComputedStyle(path).stroke)).then((colors) => colors.sort()))
+    .toEqual(['rgb(46, 125, 79)', 'rgb(47, 91, 211)']);
+  expect(await cords.evaluateAll((items) => items.map((path) => Number(path.getAttribute('stroke-dashoffset'))))).toEqual([0, 0]);
+  const original = await cords.evaluateAll((items) => items.map((path) => path.getAttribute('d')).sort());
+  await page.clock.runFor(PAIR_ACTIVE_MS - 540);
+  await expect(paths).toHaveCount(2);
+  await expect(cords).toHaveCount(0);
+  expect(await paths.evaluateAll((items) => items.map((path) => path.getAttribute('d')).sort())).toEqual(original);
+  const retract = await paths.evaluateAll((items) => items.map((path) => Number(path.getAttribute('stroke-dashoffset'))));
+  await page.clock.runFor(140);
+  for (const [i, path] of (await paths.all()).entries()) {
+    const amount = await path.evaluate(offset);
+    expect(amount).toBeGreaterThan(retract[i]);
+    expect(amount).toBeLessThan(1);
+  }
+  expect((await Promise.all((await paths.all()).map((path) => path.evaluate(shape)))).sort()).toEqual(original);
+  await page.clock.runFor(180);
+  await expect(paths).toHaveCount(0);
 });
 
-test('the same DOM pulse moves over 300 ms and crosses the hub', async ({ page }) => {
+test('the same DOM packet follows each cord and crosses the hub', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const board = page.locator('.swb-board:visible');
-  await board.scrollIntoViewIfNeeded();
-  await expect(board.locator('.swb-hub-pulse:visible').first()).toBeVisible();
+  const board = page.locator('.swb-board');
+  await expect(board.locator('.swb-hub-pulse:visible')).toBeVisible();
   const hub = board.locator('.swb-hub');
   const before = await hub.boundingBox();
-  const travel = await board.evaluate((element) => new Promise<{ movement: number; crossed: boolean; followsCord: boolean }>((resolve) => {
+  const travel = await board.evaluate((element, center) => new Promise<{ movement: number; crossed: boolean; followsCord: boolean }>((resolve) => {
     const svg = element.querySelector('svg')!;
-    const { width, height } = svg.viewBox.baseVal;
-    const pulses = [...svg.querySelectorAll('circle.swb-hub-pulse')];
-    const states = pulses.map(() => ({ start: null as { x: number; y: number; time: number } | null, phase: 0 }));
+    const pulse = svg.querySelector('.swb-hub-pulse')!;
+    let start: { x: number; y: number; time: number } | undefined;
+    let phase = 0;
     let movement = 0;
     let crossed = false;
     let followsCord = true;
-    const end = performance.now() + 4_000;
+    const end = performance.now() + 4500;
     const sample = (time: number) => {
-      pulses.forEach((pulse, i) => {
-        const state = states[i];
-        if (!pulse.hasAttribute('data-flow')) {
-          state.start = null;
-          state.phase = 0;
-          return;
-        }
+      if (pulse.hasAttribute('data-flow')) {
         const x = Number(pulse.getAttribute('cx'));
         const y = Number(pulse.getAttribute('cy'));
-        followsCord &&= [...svg.querySelectorAll<SVGPathElement>('.swb-transit[data-flow]')]
-          .some((cord) => cord.isPointInStroke(new DOMPoint(x, y)));
-        const distance = Math.hypot(x - width / 2, y - height / 2);
-        if (distance > 100 && state.phase === 0) state.phase = 1;
-        if (distance < 20 && state.phase === 1) state.phase = 2;
-        if (distance > 100 && state.phase === 2) crossed = true;
-        if (!state.start) state.start = { x, y, time };
-        else if (time - state.start.time >= 300) {
-          movement = Math.max(movement, Math.hypot(x - state.start.x, y - state.start.y));
-          state.start = { x, y, time };
+        const cord = svg.querySelector<SVGPathElement>('.swb-transit[data-flow]')!;
+        followsCord &&= cord.isPointInStroke(new DOMPoint(x, y));
+        const distance = Math.hypot(x - center.x, y - center.y);
+        if (distance > 65 && phase === 0) phase = 1;
+        if (distance < 30 && phase === 1) phase = 2;
+        if (distance > 65 && phase === 2) crossed = true;
+        if (!start) start = { x, y, time };
+        else if (time - start.time >= 300) {
+          movement = Math.max(movement, Math.hypot(x - start.x, y - start.y));
+          start = { x, y, time };
         }
-      });
+      } else {
+        start = undefined;
+        phase = 0;
+      }
       if ((crossed && movement > 50) || time >= end) resolve({ crossed, movement, followsCord });
       else requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
-  }));
+  }), BOARD.hub);
   expect(travel.movement).toBeGreaterThan(50);
   expect(travel.crossed).toBe(true);
   expect(travel.followsCord).toBe(true);
@@ -95,94 +89,111 @@ test('reduced motion shows only still hub connections', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install();
   await page.goto('/');
-  const board = page.locator('.swb-board:visible');
+  const board = page.locator('.swb-board');
   const active = board.locator('.swb-transit[data-active]');
   await expect(active).toHaveCount(2);
   await expect(board.locator('.swb-transit[data-flow]')).toHaveCount(0);
   await expect(board.locator('.swb-hub-pulse:visible')).toHaveCount(0);
-  await expect(board.getByRole('link', { name: 'Claude', exact: true })).toHaveCSS('animation-name', 'none');
-  await expect(board.getByRole('link', { name: 'Claude', exact: true }).locator('.swb-mark-tile')).toHaveCSS('animation-name', 'none');
+  await expect(board.getByRole('button', { name: 'Claude', exact: true })).toHaveCSS('animation-name', 'none');
+  await expect(board.getByRole('button', { name: 'Claude', exact: true }).locator('.swb-mark-tile')).toHaveCSS('animation-name', 'none');
   const pair = () => active.evaluateAll((items) => items.map((path) => path.getAttribute('data-app')).sort());
   const first = await pair();
-  const pills = await page.locator('.swb-chip-on').evaluateAll((items) => items.map((chip) => chip.getAttribute('data-hero-app')).sort());
-  expect(first).toEqual(pills);
-  await page.clock.fastForward(5_000);
+  const chips = await page.locator('.swb-chip-on').evaluateAll((items) => items.map((chip) => chip.getAttribute('data-hero-app')).sort());
+  expect(first).toEqual(chips);
+  const orientation = await board.locator('.swb-rotation').getAttribute('transform');
+  await page.clock.fastForward(5000);
   expect(await pair()).toEqual(first);
+  await expect(board.locator('.swb-rotation')).toHaveAttribute('transform', orientation!);
   await expect(board.locator('.swb-hub-pulse:visible')).toHaveCount(0);
 });
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`${theme} hub keeps idle spokes faint and emphasizes the active pair`, async ({ page }) => {
+for (const [theme, idle, a, b] of [
+  ['light', 'rgb(228, 228, 231)', 'rgb(47, 91, 211)', 'rgb(46, 125, 79)'],
+  ['dark', 'rgb(63, 63, 70)', 'rgb(107, 143, 240)', 'rgb(79, 174, 120)'],
+] as const) {
+  test(`${theme} hub keeps the fan faint and emphasizes the two active cords`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
-    const paths = page.locator('.swb-board:visible .swb-transit');
-    const spokes = await paths.evaluateAll((items) => items.map((path) => {
-      const { fill, stroke, opacity } = getComputedStyle(path);
-      return { active: path.hasAttribute('data-active'), fill, stroke, opacity: Number(opacity) };
-    }));
-    const active = spokes.filter((spoke) => spoke.active);
-    const idle = spokes.filter((spoke) => !spoke.active);
-    expect(active).toHaveLength(2);
-    expect(idle).toHaveLength(12);
-    for (const spoke of idle) {
-      expect(spoke.opacity).toBeLessThanOrEqual(0.08);
-    }
-    for (const spoke of active) {
-      expect(spoke.stroke).toBe(theme === 'light' ? 'rgb(82, 82, 91)' : 'rgb(161, 161, 170)');
-      expect(spoke.fill).toBe('none');
-      expect(spoke.opacity).toBe(1);
+    const board = page.locator('.swb-board');
+    await expect(board.locator('.swb-fan line')).toHaveCount(heroApps.length);
+    expect(await board.locator('.swb-fan line').evaluateAll((lines) => lines.map((line) => getComputedStyle(line).stroke)))
+      .toEqual(Array(heroApps.length).fill(idle));
+    await expect(board.locator('.swb-transit[data-active]')).toHaveCount(2);
+    const idleCords = board.locator('.swb-transit:not([data-active])');
+    await expect(idleCords).toHaveCount(heroApps.length - 2);
+    expect(await idleCords.evaluateAll((paths) => paths.every((path) => getComputedStyle(path).visibility === 'hidden'))).toBe(true);
+    for (const [index, stroke] of [a, b].entries()) {
+      const active = board.locator(`.swb-transit[data-endpoint="${index}"][data-active]`);
+      await expect(active).toHaveCSS('stroke', stroke);
+      await expect(active).toHaveCSS('fill', 'none');
+      await expect(active).toHaveCSS('visibility', 'visible');
+      await expect(active).toHaveCSS('stroke-dashoffset', '0px');
     }
   });
 }
 
-test('the visible ring retains the live quadratic connectors and mark sizes', async ({ page }) => {
+test('the fan meets every round mark and the cubic cords meet the title and hub', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const board = page.locator('.swb-board:visible');
-  const compact = page.viewportSize()!.width < 640;
-  const marks = await board.evaluate((element) => {
-    const paths = [...element.querySelectorAll<SVGPathElement>('.swb-transit')];
-    const { width } = element.getBoundingClientRect();
-    const { height } = element.querySelector('svg')!.viewBox.baseVal;
-    return {
-      height,
-      hub: element.querySelector('.swb-hub')!.getBoundingClientRect().width / width,
-      app: element.querySelector('.swb-node .swb-mark-tile')!.getBoundingClientRect().width / width,
-      strokes: paths.map((path) => path.getAttribute('d')!.split(/\s+/).slice(1)),
+  const board = page.locator('.swb-board');
+  const geometry = await board.evaluate((element, { width, height, hub }) => {
+    const svg = element.querySelector('svg')!;
+    const matrix = svg.getScreenCTM()!;
+    const center = (node: Element) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
     };
-  });
-  const center = marks.height / 2;
-  const radius = compact ? 338 : 282;
-  expect(marks.height).toBe(compact ? 1000 : 820);
-  expect(marks.hub).toBeCloseTo(compact ? .17 : .117, 3);
-  expect(marks.app).toBeCloseTo(compact ? .12 : .086, 3);
-  expect(marks.strokes).toHaveLength(14);
-  for (const [sx, sy, command, qx, qy, x, y, ...rest] of marks.strokes) {
-    expect(rest).toEqual([]);
-    expect(command).toBe('Q');
-    expect(Number(sx)).toBe(500);
-    expect(Number(sy)).toBe(center);
-    const dx = Number(x) - 500;
-    const dy = Number(y) - center;
-    expect(Math.hypot(dx, dy)).toBeCloseTo(radius, 6);
-    expect(Number(qx)).toBeCloseTo(500 + dx / 2 - dy * .14, 6);
-    expect(Number(qy)).toBeCloseTo(center + dy / 2 + dx * .14, 6);
+    const markOffsets = [...element.querySelectorAll('.swb-fan line')].map((line, index) => {
+      const node = element.querySelectorAll('.swb-node .swb-mark-tile')[index];
+      const end = new DOMPoint(Number(line.getAttribute('x2')), Number(line.getAttribute('y2'))).matrixTransform(matrix);
+      const point = center(node);
+      const box = node.getBoundingClientRect();
+      const radius = getComputedStyle(node).borderRadius;
+      const pixels = parseFloat(radius) * (radius.endsWith('%') ? box.width / 100 : 1);
+      return { offset: Math.hypot(end.x - point.x, end.y - point.y), round: box.width === box.height && pixels >= box.width / 2 };
+    });
+    const centerPoint = new DOMPoint(hub.x, hub.y).matrixTransform(matrix);
+    const hubMark = center(element.querySelector('.swb-hub')!);
+    const cords = [...svg.querySelectorAll<SVGPathElement>('.swb-transit[data-active]')].map((path) => {
+      const index = Number(path.getAttribute('data-endpoint'));
+      const mark = document.querySelectorAll('.swb-chip-on .swb-chip-mark')[index].getBoundingClientRect();
+      const from = path.getPointAtLength(0).matrixTransform(matrix);
+      const to = path.getPointAtLength(path.getTotalLength()).matrixTransform(matrix);
+      return {
+        cubic: path.getAttribute('d')?.includes(' C'),
+        titleOffset: Math.hypot(from.x - mark.x - mark.width / 2, from.y - mark.bottom - 2),
+        hubOffset: Math.hypot(to.x - centerPoint.x, to.y - centerPoint.y),
+      };
+    });
+    return {
+      viewBoxCorrect: svg.viewBox.baseVal.width === width && svg.viewBox.baseVal.height === height,
+      hubOffset: Math.hypot(hubMark.x - centerPoint.x, hubMark.y - centerPoint.y),
+      markOffsets, cords,
+    };
+  }, BOARD);
+  expect(geometry.viewBoxCorrect).toBe(true);
+  expect(geometry.hubOffset).toBeLessThan(1);
+  expect(geometry.markOffsets).toHaveLength(heroApps.length);
+  for (const mark of geometry.markOffsets) {
+    expect(mark.round).toBe(true);
+    expect(mark.offset).toBeLessThan(1);
+  }
+  expect(geometry.cords).toHaveLength(2);
+  for (const cord of geometry.cords) {
+    expect(cord.cubic).toBe(true);
+    expect(cord.titleOffset).toBeLessThan(1);
+    expect(cord.hubOffset).toBeLessThan(24);
   }
 });
 
-test('the setup caption sits directly below the ring', async ({ page }) => {
+test('the pair heading and the CTA frame the diagram without a setup caption', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const caption = page.locator('.swb-hero figcaption');
-  await expect(caption).toHaveText('Select an app to set it up.');
-  const gap = await caption.evaluate((label) => {
-    const board = label.parentElement!.querySelector('.swb-board:not(.hidden)');
-    const visible = [...label.parentElement!.querySelectorAll('.swb-board')].find((node) => node.getClientRects().length) ?? board!;
-    const ringBottom = Math.max(...[...visible.querySelectorAll('.swb-node, .swb-node-label')]
-      .filter((node) => node.getClientRects().length).map((node) => node.getBoundingClientRect().bottom));
-    return label.getBoundingClientRect().top - ringBottom;
-  });
-  expect(gap).toBeGreaterThanOrEqual(6);
-  expect(gap).toBeLessThanOrEqual(22);
+  await expect(page.locator('.swb-hero figcaption')).toHaveCount(0);
+  const heading = (await page.locator('#landing-heading').boundingBox())!;
+  const board = (await page.locator('.swb-board').boundingBox())!;
+  const actions = (await page.locator('[data-hero-actions]').boundingBox())!;
+  expect(board.y).toBeGreaterThan(heading.y + heading.height);
+  expect(actions.y).toBeGreaterThan(board.y + board.height);
 });

@@ -3,8 +3,8 @@ import { createServer, get, type ServerResponse } from 'node:http';
 import { expect, test } from '@playwright/test';
 
 const streamed = [
-  ['caption streams', '<figcaption', ['.swb-hero', '.swb-board:visible'], '.swb-hero figcaption', undefined],
-  ['hero subtitle streams', '<p class="swb-between', ['.swb-hero-copy'], '.swb-between', undefined],
+  ['diagram streams', '<figure class="swb-hero"', ['.swb-between', '[data-hero-actions]'], '.swb-board', undefined],
+  ['hero heading streams', '<h1 id="landing-heading"', ['.swb-hero-copy'], '.swb-between', undefined],
   ['hero actions stream', '<div class="swb-hero-controls"', ['.swb-hero-copy'], '[data-hero-actions]', undefined],
   ['hero actions stream at 1024px', '<div class="swb-hero-controls"', ['.swb-hero-copy'], '[data-hero-actions]', 1024],
   ['hero buttons stream', 'Set up with agent</a>', ['[data-hero-actions]'], '[data-hero-actions] a + a', undefined],

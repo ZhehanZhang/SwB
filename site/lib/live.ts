@@ -1,26 +1,34 @@
 export const heroApps = [
   { kind: 'slack', label: 'Slack' },
   { kind: 'claude', label: 'Claude' },
-  { kind: 'capy', label: 'Capy Captain' },
-  { kind: 'dots', label: 'Dots' },
+  { kind: 'capy', label: 'Capy Captains' },
+  { kind: 'dots', label: 'ChatGPT dots' },
   { kind: 'discord', label: 'Discord' },
   { kind: 'chatgpt', label: 'ChatGPT' },
   { kind: 'codex', label: 'Codex' },
   { kind: 'github', label: 'GitHub' },
-  { kind: 'gemini', label: 'Gemini' },
+  { kind: 'gemini', label: 'Gemini CLI' },
   { kind: 'claude-code', label: 'Claude Code' },
   { kind: 'grok', label: 'Grok' },
   { kind: 'telegram', label: 'Telegram' },
   { kind: 'grok-bot', label: 'Grok Bot' },
   { kind: 'muse', label: 'Muse' },
+  { kind: 'claude-project', label: 'Claude Projects' },
+  { kind: 'amp', label: 'Amp' },
+  { kind: 'orca', label: 'Orca' },
+  { kind: 'paseo', label: 'Paseo' },
+  { kind: 'conductor', label: 'Conductor' },
+  { kind: 'openclaw', label: 'OpenClaw' },
+  { kind: 'wechat', label: 'WeChat ClawBot' },
+  { kind: 'webhook', label: 'Webhooks' },
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
 export type HeroPair = { a: HeroApp; b: HeroApp; n: number };
 type Pair = [number, number];
 
-export const PAIR_ACTIVE_MS = 1600;
-export const PAIR_RELEASE_MS = 600;
+export const PAIR_ACTIVE_MS = 2200;
+export const PAIR_RELEASE_MS = 300;
 export const PAIR_LEG_MS = 650;
 export const PAIRS_PER_ROUND = heroApps.length / 2;
 

@@ -383,7 +383,8 @@ test('hero actions share a baseline and keep mobile actions, license and command
         expect(Math.abs((chip.top + chip.bottom) / 2 - (github.top + github.bottom) / 2)).toBeLessThanOrEqual(1);
       }
       expect(Math.abs(setup.left - license.left)).toBeLessThanOrEqual(1);
-      if (width >= 1024) expect(Math.abs((copy.top + copy.bottom) / 2 - (hub.top + hub.bottom) / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs((copy.left + copy.right) / 2 - (hub.left + hub.right) / 2)).toBeLessThanOrEqual(1);
+      expect(setup.top).toBeGreaterThan(hub.bottom);
     }
   }
 });

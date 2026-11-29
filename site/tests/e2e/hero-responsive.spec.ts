@@ -56,11 +56,7 @@ for (const [path, inlineWidth] of [['/', 480], ['/zh-Hans', 452], ['/de', 500], 
         expect(Math.abs(command.left - actions.left), at).toBeLessThanOrEqual(1);
       }
       expect(Math.max(actions.right, license.right, command.right), at).toBeLessThanOrEqual(copy.right + 1);
-      if (path === '/zh-Hans' || path === '/ja') expect(prefix, at).toBeNull();
-      else {
-        expect(prefix, at).not.toBeNull();
-        expect(Math.min(...slots.map((slot) => slot.top)), at).toBeGreaterThanOrEqual(prefix!.bottom);
-      }
+      expect(prefix, at).toBeNull();
       expect(Math.abs(conjunction.left - slots[0].right - 8), at).toBeLessThanOrEqual(1);
       expect(Math.max(...slots.map((slot) => slot.right)), at).toBeLessThanOrEqual(copy.right + 1);
       const midpoint = ({ top, bottom }: { top: number; bottom: number }) => (top + bottom) / 2;

@@ -15,7 +15,7 @@ test('a seeded hero draws every app fairly, matches its pills and fully releases
   const chips = caption.locator('.swb-chip-on');
   const appearances = new Map(heroApps.map(({ kind }) => [kind, 0]));
   const appOrder = heroApps.map(({ kind }) => kind);
-  const cycles = 210;
+  const cycles = PAIRS_PER_ROUND * 20;
   let previous: HeroApp[] = [];
   const round = new Set<HeroApp>();
 

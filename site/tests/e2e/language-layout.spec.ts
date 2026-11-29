@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { heroApps, PAIRS_PER_ROUND } from '../../lib/live';
+import { advanceHeroPair, expectHeadingFits, pauseHeroClock, seedHero } from './hero-seed';
 
 test('the language dropdown shows native names and saves the selection', async ({ page, context }) => {
   await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-TW' });
@@ -49,61 +51,33 @@ test('localized shared navigation fits at 390px, 1024px and 1440px', async ({ pa
   }
 });
 
-for (const [lang, stem] of [
-  ['zh-Hans', '第一方智能体协同工作，'], ['zh-Hant', '第一方代理協同工作，'],
+for (const [lang, conjunction, suffix] of [
+  ['zh-Hans', '与', '对话'], ['zh-Hant', '與', '對話'],
 ] as const) {
-  test(`${lang} keeps 不必 with every ending and avoids orphaned headline glyphs`, async ({ page }) => {
+  test(`${lang} fits the connector and closing text through every heading pair`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.clock.install();
+    await seedHero(page);
+    await pauseHeroClock(page);
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}`);
       await page.evaluate(() => document.fonts.ready);
+      await page.addStyleTag({ content: '.swb-pair, .swb-chip { transition: none; }' });
+      await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
       const heading = page.locator('#landing-heading');
-      const active = heading.locator('.swb-rotate-on');
-      const expected = await heading.locator('.swb-rotate-item').allTextContents();
-      expect(expected).toHaveLength(6);
       const seen = new Set<string>();
-      for (let frame = 0; frame < expected.length; frame++) {
-        const previous = await active.textContent();
-        const boxes = await heading.evaluate((node) => {
-          const lines = (selector: string) => {
-            const element = node.querySelector(selector)!;
-            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-            const range = document.createRange();
-            const rows: { top: number; bottom: number; right: number; content: string }[] = [];
-            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-              let offset = 0;
-              for (const char of text.textContent!) {
-                range.setStart(text, offset);
-                offset += char.length;
-                range.setEnd(text, offset);
-                const rect = range.getClientRects().item(0)!;
-                const line = rows.find(({ top, bottom }) =>
-                  Math.min(bottom, rect.bottom) - Math.max(top, rect.top) > Math.min(bottom - top, rect.height) / 2);
-                if (line) {
-                  line.content += char;
-                  line.top = Math.min(line.top, rect.top);
-                  line.bottom = Math.max(line.bottom, rect.bottom);
-                  line.right = Math.max(line.right, rect.right);
-                } else rows.push({ top: rect.top, bottom: rect.bottom, right: rect.right, content: char });
-              }
-            }
-            return rows;
-          };
-          return { stem: lines('[data-hero-stem]'), ending: lines('.swb-rotate-on'), right: node.getBoundingClientRect().right };
-        });
-        const at = `${lang} at ${width}px ending ${previous}`;
-        expect(boxes.stem.map(({ content }) => content), at).toEqual([stem]);
-        expect(boxes.ending.map(({ content }) => content), at).toEqual([previous]);
-        expect(previous, at).toMatch(/^不必./);
-        expect(boxes.ending[0].top, at).toBeGreaterThan(boxes.stem[0].top);
-        for (const { right } of [...boxes.stem, ...boxes.ending]) expect(right, at).toBeLessThanOrEqual(boxes.right + 1);
-        seen.add(previous!);
-        await page.clock.fastForward(2400);
-        await expect(active).not.toHaveText(previous!);
+      for (let frame = 1; frame <= PAIRS_PER_ROUND; frame++) {
+        const at = `${lang} at ${width}px pair ${frame}`;
+        await expect(heading).toHaveAttribute('data-hero-pair', String(frame));
+        await expect(heading.locator('.swb-between-text')).toHaveText(conjunction);
+        await expect(heading.locator('.swb-pair-suffix')).toHaveText(suffix);
+        const [a, b] = await heading.locator('.swb-chip-on').allTextContents();
+        await expect(heading).toHaveAccessibleName(`${a} ${conjunction} ${b} ${suffix}`);
+        await expectHeadingFits(heading, at);
+        seen.add(a).add(b);
+        await advanceHeroPair(page);
       }
-      expect([...seen].sort()).toEqual(expected.sort());
+      expect([...seen].sort()).toEqual(heroApps.map(({ label }) => label).sort());
     }
   });
 }

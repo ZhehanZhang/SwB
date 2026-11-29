@@ -6,8 +6,11 @@ export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook';
 
-const avatar: Partial<Record<MarkKind, string>> = {
+type TileKind = MarkKind | 'claude-project' | 'amp' | 'orca' | 'paseo' | 'conductor' | 'openclaw';
+
+const avatar: Partial<Record<TileKind, string>> = {
   claude: '/avatars/claude.png',
+  'claude-project': '/avatars/claude.png',
   'claude-code': '/avatars/claude-code.png',
   chatgpt: '/avatars/chatgpt.png',
   dots: '/avatars/dots.png',
@@ -18,18 +21,23 @@ const avatar: Partial<Record<MarkKind, string>> = {
   muse: '/avatars/muse.png',
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
+  amp: '/avatars/amp.png',
+  orca: '/avatars/orca.png',
+  paseo: '/avatars/paseo.png',
+  conductor: '/avatars/conductor.png',
+  openclaw: '/avatars/openclaw.png',
 };
-const platform: Partial<Record<MarkKind, [string, string]>> = {
+const platform: Partial<Record<TileKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
   github: ['/marks/github.svg', 'var(--foreground)'],
 };
-const platformColor: Partial<Record<MarkKind, string>> = {
+const platformColor: Partial<Record<TileKind, string>> = {
   discord: '/marks/discord.svg',
   telegram: '/marks/telegram.svg',
   wechat: wechat.src,
 };
 
-export function MarkTile({ kind, className = '', style }: { kind: MarkKind; className?: string; style?: CSSProperties }) {
+export function MarkTile({ kind, className = '', style }: { kind: TileKind; className?: string; style?: CSSProperties }) {
   const face = avatar[kind];
   if (face) {
     return <span className={`swb-mark-tile swb-mark-avatar ${className}`} style={style} aria-hidden="true"><img src={face} alt="" /></span>;

@@ -1,0 +1,2 @@
+Conductor
+The Conductor mark is the site icon from https://www.conductor.build/icon.png (linked as rel="icon" at https://www.conductor.build/), downloaded on 2026-11-29 and cropped to a circle when rendered. Conductor retains its trademark rights.

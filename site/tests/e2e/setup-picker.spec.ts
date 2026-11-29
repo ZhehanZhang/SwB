@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
+import { heroApps } from '../../lib/live';
 
 async function dimensions(locator: Locator) {
   return locator.evaluate((node) => {
@@ -85,13 +86,7 @@ test('the docs picker combines and copies setup prompts without shifting', async
   })).toBeGreaterThan(0);
 });
 
-test('the hero CTA and all hub apps link to localized Get started routes', async ({ page }) => {
-  const apps = {
-    Slack: 'slack', Claude: 'claude', 'Capy Captain': 'capy', Dots: 'chatgpt-dots',
-    Discord: 'discord', ChatGPT: 'chatgpt-dots', Codex: 'codex', GitHub: 'github',
-    Gemini: 'gemini', 'Claude Code': 'claude-code', Grok: 'grok',
-    Telegram: 'telegram', 'Grok Bot': 'grok-bot', Muse: 'muse',
-  };
+test('the hero CTA opens localized setup and every hub button selects its app in place', async ({ page }) => {
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -101,9 +96,14 @@ test('the hero CTA and all hub apps link to localized Get started routes', async
     await expect(cta).toHaveAttribute('href', path);
     await expect(cta.locator('svg.lucide-plug')).toHaveCount(1);
     const board = page.locator('.swb-board:visible');
-    await expect(board.getByRole('link')).toHaveCount(Object.keys(apps).length);
-    for (const [name, id] of Object.entries(apps)) {
-      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${path}?agents=${id}`);
+    await expect(board.getByRole('button')).toHaveCount(heroApps.length);
+    await expect(board.getByRole('link')).toHaveCount(0);
+    for (const { label, kind } of heroApps) {
+      const button = board.getByRole('button', { name: label, exact: true });
+      await expect(button).toHaveAttribute('data-app', kind);
+      await button.press('Enter');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator(`.swb-chip-on[data-hero-app="${kind}"]`)).toHaveCount(1);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
   }
