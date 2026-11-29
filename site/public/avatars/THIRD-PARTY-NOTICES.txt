@@ -27,7 +27,3 @@ Copyright (c) 2026 OpenClaw Foundation
 The OpenClaw favicon is rendered as a PNG at 512 pixels square.
 https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475dda/ui/public/favicon.svg
 The MIT license accompanies this file in OPENCLAW-LICENSE.txt.
-
-Conductor
-The mark is the Conductor site icon. SwB displays it in a circle.
-https://www.conductor.build/icon.png

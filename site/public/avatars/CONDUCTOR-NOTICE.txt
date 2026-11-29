@@ -1,0 +1,3 @@
+Conductor
+The mark is the Conductor site icon. SwB displays it in a circle.
+https://www.conductor.build/icon.png
