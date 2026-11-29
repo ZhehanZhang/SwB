@@ -1,22 +1,18 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { baseSize, clamp, cordPath, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
-  spring, terminals, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
+import { baseSize, clamp, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
+  spring, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
 import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS, flightAt, hubPulseAt, springAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
 import { heroNames, PAIR_LEG_MS, PAIR_PULSE_MS, type HeroApp, type HeroPair } from '@/lib/live';
 import { flyover } from '@/lib/hero-ports';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
-type Tone = [idle: number, intake: number, route: number];
 type Gesture = {
   id: number; index: number; x: number; y: number; moved: boolean; px: number; py: number;
   grabX: number; grabY: number; homeX: number; homeY: number; trail: { t: number; x: number; y: number }[];
 };
-const colors = ['var(--cord-idle)', 'var(--cord-intake)', 'var(--cord-route)'];
-const toneOf = (seat: number): Tone => seat === 20 ? [0, 1, 0] : seat === 21 ? [0, 0, 1] : [1, 0, 0];
-const outOfCubic = (t: number) => 1 - (1 - clamp(t)) ** 3;
 const HOLD_MS = 80;
 const PLAN_LIMIT_MS = 10_000;
 const SUPERSEDE_AFTER_MS = 120;
@@ -24,14 +20,6 @@ const RETARGET_PLAN_MS = 250;
 const STRICT_PLAN_MS = 600;
 const CARRY_FADE_MS = 60;
 const ENVELOPE_RAMP_MS = 300;
-const PULSE_MS = 240;
-
-function paint([idle, intake, route]: Tone) {
-  if (route >= .9999) return colors[2];
-  const base = intake < .0001 ? colors[0] : idle < .0001 ? colors[1]
-    : `color-mix(in oklab, ${colors[0]} ${idle / (idle + intake) * 100}%, ${colors[1]})`;
-  return route < .0001 ? base : `color-mix(in oklab, ${base} ${(1 - route) * 100}%, ${colors[2]})`;
-}
 
 export function SwitchboardHero({ label, children }: { label: string; children: ReactNode }) {
   const motion = useHeroMotion();
@@ -56,14 +44,8 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     const ring = svg.querySelector<SVGCircleElement>('[data-hub-ring]')!;
     const hubButton = element.querySelector<HTMLButtonElement>('.swb-hub')!;
     const nodes = [...element.querySelectorAll<HTMLButtonElement>('.swb-node')];
-    const paths = [...svg.querySelectorAll<SVGPathElement>('[data-cord]')];
-    const ports = [...svg.querySelectorAll<SVGCircleElement>('[data-port]')];
     const headingSlots = [...element.querySelectorAll<HTMLElement>('[data-hero-slot]')];
     const baseline = element.querySelector<HTMLElement>('[data-headline-baseline]')!;
-    const slotCords = [...svg.querySelectorAll<SVGPathElement>('[data-slot-cord]')];
-    const packet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    packet.setAttribute('class', 'swb-hub-pulse');
-    packet.setAttribute('r', '5.5');
     let diagram: Diagram;
     let limits: LaneLimits;
     let frame = 0, clock = 0, elapsed = 0, last = 0, cycle = 1;
@@ -82,10 +64,8 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     let deferred: { pair: HeroPair; resolve: (ready: boolean) => void } | null = null;
     let disposed = false;
     const baseNow: number[] = sockets.map(() => NaN);
-    const tones: Tone[] = sockets.map((_, i) => toneOf(initialSeats.indexOf(sockets[i])));
-    let startTones = tones.map(tone => [...tone] as Tone);
     const centers = sockets.map(() => ({ x: 0, y: 0 }));
-    const written = { transform: [] as string[], d: [] as string[], stroke: [] as string[], width: [] as string[], radius: [] as string[], seat: [] as string[] };
+    const written = { transform: [] as string[], seat: [] as string[] };
 
     const flying = () => new Set(tracks && elapsed < EXCHANGE_SETTLE_MS ? tracks.keys() : []);
 
@@ -167,7 +147,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         carried = prepared?.carried ?? new Map();
         for (const index of tracks?.keys() ?? []) launched[index] = clock;
         prepared = null;
-        startTones = tones.map(tone => [...tone] as Tone);
       }
       const active = !reduced && (phase === 'draw' || !!tracks && elapsed < EXCHANGE_SETTLE_MS);
       const delivery = elapsed - EXCHANGE_PACKET_MS;
@@ -177,7 +156,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       const stage = !active ? 'still' : delivery < 0 ? 'lift' : delivery < PAIR_LEG_MS ? 'packet-a'
         : delivery < PAIR_LEG_MS + PAIR_PULSE_MS ? 'hub'
         : delivery < 2 * PAIR_LEG_MS + PAIR_PULSE_MS ? 'packet-b' : 'still';
-      const scale = active ? 1 + .06 * hubPulseAt(diagram.compact ? delivery : delivery - PAIR_LEG_MS) : 1;
+      const scale = active ? 1 + .04 * hubPulseAt(delivery) : 1;
       const hub = { ...diagram.hub, size: diagram.hub.size * scale };
       hubButton.style.transform = `translate(-50%, -50%) scale(${scale})`;
       ring.setAttribute('r', String(hub.size / 2));
@@ -230,45 +209,8 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
           if (isLive) delete node.dataset.slotIndex;
           else node.dataset.slotIndex = slotIndex;
         }
-        const { port, hubPoint } = terminals(mark, hub, mark.angle);
-        const path = paths[i], dot = ports[i];
-        const d = cordPath(port, hubPoint, hub, diagram.compact && headline > .5 ? diagram.depth : undefined);
-        if (written.d[i] !== d) {
-          written.d[i] = d;
-          path.setAttribute('d', d);
-          dot.setAttribute('cx', String(port.x));
-          dot.setAttribute('cy', String(port.y));
-        }
-        tones[i] = track ? startTones[i].map((value, k) => mix(value, toneOf(seat)[k], clamp(progress))) as Tone : toneOf(seat);
-        const hover = !isLive && !!node.dataset.preview && !track;
-        const color = hover ? 'color-mix(in oklab, var(--cord-intake) 70%, transparent)' : paint(tones[i]);
-        if (written.stroke[i] !== color) {
-          written.stroke[i] = color;
-          path.style.stroke = dot.style.fill = color;
-        }
-        path.style.strokeWidth = '0';
-        path.style.opacity = dot.style.opacity = '0';
-        const radius = String(mix(2.5, 4, headline));
-        if (written.radius[i] !== radius) {
-          written.radius[i] = radius;
-          dot.setAttribute('r', radius);
-        }
         return pose;
       });
-      slotCords.forEach((cord, side) => {
-        const landing = active && prior[20 + side] !== seats[20 + side] ? clamp((delivery + PULSE_MS) / PULSE_MS) : 0;
-        cord.style.strokeWidth = String(2.5 + Math.sin(Math.PI * landing));
-      });
-      const leg = stage === 'packet-a' ? 0 : stage === 'packet-b' ? 1 : -1;
-      if (running && leg >= 0 && !diagram.compact) {
-        const path = slotCords[leg];
-        const travel = outOfCubic(leg === 0 ? delivery / PAIR_LEG_MS : (delivery - PAIR_LEG_MS - PAIR_PULSE_MS) / PAIR_LEG_MS);
-        const point = path.getPointAtLength(path.getTotalLength() * (leg === 0 ? travel : 1 - travel));
-        packet.setAttribute('cx', String(point.x));
-        packet.setAttribute('cy', String(point.y));
-        packet.dataset.leg = String(leg);
-        if (!packet.isConnected) svg.appendChild(packet);
-      } else packet.remove();
       if (running || dragging) frame = requestAnimationFrame(render);
     }
 
@@ -325,13 +267,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       ring.setAttribute('cx', String(diagram.hub.x));
       ring.setAttribute('cy', String(diagram.hub.y));
       cached = targets();
-      slotCords.forEach((cord, side) => {
-        const slot = diagram.headlineSlots[side], angle = diagram.portAngles[20 + side];
-        const port = { x: slot.x, y: slot.y + slot.size / 2 };
-        const hubPoint = { x: diagram.hub.x + diagram.hub.size / 2 * Math.cos(angle), y: diagram.hub.y + diagram.hub.size / 2 * Math.sin(angle) };
-        cord.setAttribute('d', cordPath(port, hubPoint, diagram.hub));
-        cord.style.display = diagram.compact ? 'none' : '';
-      });
       element.dataset.measured = '';
       update();
     }
@@ -482,7 +417,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       cancelAnimationFrame(frame);
       observer.disconnect();
       visible.disconnect();
-      packet.remove();
       element.removeEventListener('pointerdown', down);
       element.removeEventListener('pointermove', move);
       element.removeEventListener('pointerup', release);
@@ -509,10 +443,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         onKeyDown={event => { if (event.key === 'Escape') motion.clear(); }}>
         {children}
         <svg className="swb-board-art" aria-hidden="true">
-          {sockets.map(kind => <path key={kind} data-cord="" data-mark={kind} fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
-          {sockets.map(kind => <circle key={kind} data-port={kind} />)}
-          <path data-slot-cord="a" fill="none" strokeLinecap="round" style={{ stroke: colors[1] }} />
-          <path data-slot-cord="b" fill="none" strokeLinecap="round" style={{ stroke: colors[2] }} />
           <circle data-hub-ring="" />
         </svg>
         <button type="button" className="swb-hub" aria-label="SwB" onClick={motion.clear}>SwB</button>

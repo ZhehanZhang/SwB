@@ -16,20 +16,17 @@ async function open(page: Page, width: number, height: number) {
 }
 
 const visibleLines = (page: Page) => page.evaluate(() =>
-  [...document.querySelectorAll<SVGGeometryElement>('.swb-board-art path, .swb-board-art line, .swb-board-art polyline')].filter((shape) => {
-    const style = getComputedStyle(shape);
-    return style.display !== 'none' && Number(style.opacity) > 0 && parseFloat(style.strokeWidth) > 0;
-  }).length);
+  [...document.querySelectorAll('.swb-board path, .swb-board line, .swb-board polyline')].filter((shape) => !shape.closest('.swb-node')).length);
 
 for (const [width, height] of [...desktop, [390, 844], [320, 640]] as const) {
-  test(`${width}x${height} draws ${width < 768 ? 0 : 2} lines at rest and through a switch`, async ({ page }, info) => {
+  test(`${width}x${height} draws no lines at rest and through a switch`, async ({ page }, info) => {
     test.skip(info.project.name !== (width < 768 ? '390' : '1440'), 'This test sets its own viewport');
     await open(page, width, height);
-    expect(await visibleLines(page)).toBe(width < 768 ? 0 : 2);
+    expect(await visibleLines(page)).toBe(0);
     await page.clock.fastForward(PAIR_CYCLE_MS);
     for (let t = 0; t < EXCHANGE_SETTLE_MS + 1400; t += 120) {
       await page.clock.runFor(120);
-      expect(await visibleLines(page), `${t} ms`).toBe(width < 768 ? 0 : 2);
+      expect(await visibleLines(page), `${t} ms`).toBe(0);
     }
   });
 }
@@ -54,24 +51,23 @@ for (const [width, height] of desktop) {
     expect(least, pair).toBeGreaterThanOrEqual(16);
   });
 
-  test(`${width}x${height} cords stay pinned through switches and a press`, async ({ page }, info) => {
+  test(`${width}x${height} leaves no void wider than 1.2 mark sizes`, async ({ page }, info) => {
     test.skip(info.project.name !== '1440', 'This test sets its own desktop viewports');
+    await holdHome(page);
     await open(page, width, height);
-    const read = () => page.locator('[data-slot-cord]').evaluateAll((cords) => cords.map((cord) => cord.getAttribute('d')));
-    const pinned = await read();
-    expect(pinned.every(Boolean)).toBe(true);
-    const widths: number[] = [];
-    for (let n = 0; n < 3; n++) {
-      if (n === 2) await page.locator('.swb-node:not([data-live])').first().click();
-      else await page.clock.fastForward(PAIR_CYCLE_MS);
-      for (let t = 0; t < EXCHANGE_SETTLE_MS + 1400; t += 40) {
-        await page.clock.runFor(40);
-        expect(await read(), `switch ${n} at ${t} ms`).toEqual(pinned);
-        widths.push(...await page.locator('[data-slot-cord]').evaluateAll((cords) => cords.map((cord) => parseFloat(getComputedStyle(cord).strokeWidth))));
+    const worst = await page.evaluate(() => {
+      const circle = (node: Element) => { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, live: node.hasAttribute('data-live') }; };
+      const marks = [...document.querySelectorAll('.swb-node, .swb-hub')].map(circle);
+      const board = document.querySelector('.swb-board')!.getBoundingClientRect();
+      const top = Math.max(...marks.filter(({ live }) => live).map(({ y, d }) => y + d / 2)), width = Math.min(1200, innerWidth - 80), left = (innerWidth - width) / 2;
+      let worst = { ratio: 0, at: '' };
+      for (let row = 0; row < 4; row++) for (let col = 0; col < 6; col++) {
+        const x = left + width * (col + .5) / 6, y = top + (board.bottom - top) * (row + .5) / 4;
+        const ratio = Math.min(...marks.map((m) => Math.max(0, Math.hypot(x - m.x, y - m.y) - m.d / 2) / m.d));
+        if (ratio > worst.ratio) worst = { ratio, at: Math.round(x) + ',' + Math.round(y) };
       }
-    }
-    expect(Math.min(...widths)).toBeCloseTo(2.5, 1);
-    expect(Math.max(...widths)).toBeGreaterThan(3);
-    expect(Math.max(...widths)).toBeLessThanOrEqual(3.5 + .01);
+      return worst;
+    });
+    expect(worst.ratio, worst.at).toBeLessThanOrEqual(1.2);
   });
 }

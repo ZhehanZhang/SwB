@@ -744,4 +744,4 @@ html:lang(zh) .prose :is(code, kbd) {
   overflow-wrap: anywhere;
 }
 
-.swb-hero-content :is(h1, h2, p, span, a, button), .swb-line-slot, .swb-line-reserve, .swb-hero-heading { hyphens: none; text-wrap: balance; overflow-wrap: normal; word-break: normal; }
+.swb-hero-content :is(h1, h2, p, span, a, button), .swb-line-slot, .swb-line-reserve, .swb-hero-heading { hyphens: none; text-wrap-style: balance; overflow-wrap: normal; word-break: normal; }

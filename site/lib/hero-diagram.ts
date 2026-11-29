@@ -46,8 +46,10 @@ export function hash(kind: HeroApp, cycle = 0) {
   return ((value ^ (value >>> 13)) >>> 0) / 0x100000000;
 }
 
-const radians = Math.PI / 180;
 const PHONE_INNER = .6;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const FIELD_TURN = -Math.PI / 2;
+const FIELD_GAP = 26;
 const PHONE_TOP_CLEAR = 20;
 const phoneScale = (width: number) => (width / 390) ** 1.3;
 const phoneOuterMax = (width: number) => Math.max(30, 52 * phoneScale(width));
@@ -55,20 +57,6 @@ const phoneRadius = (width: number) => (width - 32) / 2 - phoneOuterMax(width) /
 const dialTop = Math.sin(55 * Math.PI / 180);
 const slope = (k: number) => (k * (1 - 52 / 390) / 2 + 52 / 390) * 100;
 export const phoneFanDepth = 'calc(' + slope(1 + dialTop) + 'cqw - ' + (16 * (1 + dialTop) + 225 - 88 - PHONE_TOP_CLEAR + 16) + 'px)';
-
-function arcSpread(rx: number, ry: number, from: number, to: number, count: number) {
-  const n = 600, length = [0];
-  const at = (t: number) => ({ x: rx * Math.cos(t), y: ry * Math.sin(t) });
-  for (let i = 1; i <= n; i++) {
-    const p = at(mix(from, to, i / n)), q = at(mix(from, to, (i - 1) / n));
-    length.push(length[i - 1] + Math.hypot(p.x - q.x, p.y - q.y));
-  }
-  return Array.from({ length: count }, (_, k) => {
-    const goal = length[n] * k / (count - 1);
-    const i = Math.max(1, length.findIndex(l => l >= goal - 1e-9));
-    return at(mix(from, to, (i - 1 + (goal - length[i - 1]) / (length[i] - length[i - 1] || 1)) / n));
-  });
-}
 
 function dial(radius: number, count: number, skipFrom: number, skipTo: number, offset: number) {
   const span = 360 - (skipTo - skipFrom), step = span / (offset ? count : count - 1);
@@ -102,34 +90,38 @@ export function layout(width: number, survey?: Survey) {
   }
   const top = Math.max(survey?.baseline ?? 142, ...headlineSlots.map(({ y, size }) => y + size / 2)) + 20;
   const bottom = (survey?.lineTop ?? top + 360) - 20;
-  const half = Math.min(1280, width - 80) / 2, fit = clamp(half / 640);
-  const full = [[64, 80], [50, 60]].map(([lo, hi]) => [lo * fit, hi * fit]);
-  const rx = half - full[0][1] / 2, ry = (bottom - top) / 2 - full[0][1] / 2;
+  const room = (bottom - top) / 2;
   hub.y = (top + bottom) / 2;
-  const outer = arcSpread(rx, ry, -55 * radians, 235 * radians, 12);
-  const ringAt = (ratio: number) => arcSpread(rx * ratio, ry * ratio, -60 * radians, 240 * radians, 17).filter((_, k) => k % 2);
-  const shrunk = (share: number) => full.map(([lo, hi]) => [lo, lo + Math.max(6, (hi - lo) * share)]);
-  const gap = (inner: Point[], ranges: number[][]) => {
-    const seats = [...outer.map(point => ({ ...point, ring: 0 })), ...inner.map(point => ({ ...point, ring: 1 })), { x: 0, y: 0, ring: 2 }];
-    const size = (ring: number) => ring === 2 ? diameter : ranges[ring][1];
-    let least = Infinity;
-    seats.forEach((p, i) => seats.slice(i + 1).forEach(q => {
-      least = Math.min(least, Math.hypot(p.x - q.x, p.y - q.y) - (size(p.ring) + size(q.ring)) / 2);
-    }));
-    return least;
-  };
-  const ratios = (survey?.viewHeight ?? 900) > 860 ? [PHONE_INNER] : [.55, .54, .53, .52];
-  const shares = [1, .8, .6, .4, .2, 0];
-  const fits = ratios.flatMap(ratio => shares.map(share => ({ inner: ringAt(ratio), share })))
-    .map(fit => ({ ...fit, least: gap(fit.inner, shrunk(fit.share)) }));
-  const { inner, share } = fits.find(({ least }) => least >= 16) ?? fits.reduce((best, fit) => fit.least > best.least ? fit : best);
-  const ranges = shrunk(share);
-  for (const point of [...outer, ...inner]) {
+  const sizes = Array.from({ length: 20 }, (_, k) => 100 - 32 * k / 19);
+  const area = sizes.reduce((sum, size) => sum + (size + FIELD_GAP) ** 2, (diameter + 2 * FIELD_GAP) ** 2) * 1.15;
+  const reachX = clamp(area / (Math.PI * room), room, Math.min(1200, width - 80) / 2);
+  const points = sizes.map((size, k) => {
+    const angle = k * GOLDEN + FIELD_TURN, rho = Math.sqrt((k + .5) / 20);
+    return { x: rho * (reachX - size / 2) * Math.cos(angle), y: rho * (room - size / 2) * Math.sin(angle) };
+  });
+  for (let pass = 0; pass < 600; pass++) {
+    points.forEach((p, i) => {
+      let fx = -.004 * p.x, fy = -.004 * p.y;
+      const push = (x: number, y: number, want: number, share: number) => {
+        const d = Math.hypot(p.x - x, p.y - y) || .01;
+        if (d < want) { fx += (p.x - x) / d * (want - d) * share; fy += (p.y - y) / d * (want - d) * share; }
+      };
+      push(0, 0, diameter / 2 + FIELD_GAP + sizes[i] / 2, 1);
+      points.forEach((q, j) => { if (j !== i) push(q.x, q.y, (sizes[i] + sizes[j]) / 2 + 4 + FIELD_GAP, .5); });
+      p.x += fx;
+      p.y += fy;
+      const a = reachX - sizes[i] / 2, b = room - sizes[i] / 2, k = Math.hypot(p.x / a, p.y / b);
+      if (k > 1) { p.x /= k; p.y /= k; }
+    });
+  }
+  const seatRanges: number[][] = [];
+  points.forEach((point, k) => {
     marks.push({ x: hub.x + point.x, y: hub.y + point.y });
     portAngles.push(Math.atan2(point.y, point.x));
-  }
+    seatRanges.push([sizes[k] - 4, sizes[k] + 4]);
+  });
   portAngles.push(-Math.PI / 2 - .25, -Math.PI / 2 + .25);
-  return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: ry, ranges };
+  return { hub, marks, headlineSlots, portAngles, compact, outer: 20, depth: room, ranges: [[64, 104], [64, 104]], seatRanges };
 }
 
 export type Diagram = ReturnType<typeof layout>;
@@ -140,7 +132,7 @@ export type LaneLimits = { width: number; obstacles: Rect[] };
 
 export function baseSize(diagram: Diagram, kind: HeroApp, slot: number, cycle: number) {
   if (slot >= 20) return { size: diagram.headlineSlots[slot - 20].size, min: 0, max: Infinity };
-  const [min, max] = diagram.ranges[slot < diagram.outer ? 0 : 1];
+  const [min, max] = diagram.seatRanges?.[slot] ?? diagram.ranges[slot < diagram.outer ? 0 : 1];
   const band = (max - min - 4.2) / 2;
   const lo = slot % 2 ? max - band : min;
   const hi = lo + band;
@@ -155,12 +147,6 @@ export function cordControl(port: Point, hubPoint: Point, hub: Point) {
     side = port.y < hub.y ? Math.sign(dx) : -Math.sign(dx);
   }
   return { x: mid.x - .1 * side * dy, y: mid.y + .1 * side * dx };
-}
-
-export function cordPath(port: Point, hubPoint: Point, hub: Point, gate?: number) {
-  const control = gate === undefined ? cordControl(port, hubPoint, hub)
-    : { x: hub.x, y: hub.y - 1.3 * gate };
-  return `M${port.x} ${port.y} Q${control.x} ${control.y} ${hubPoint.x} ${hubPoint.y}`;
 }
 
 export function terminals(mark: Pose, hub: Slot, angle?: number) {
