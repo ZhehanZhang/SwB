@@ -1,3 +1,4 @@
 Conductor
-The mark is the Conductor site icon. SwB displays it in a circle.
-https://www.conductor.build/icon.png
+The mark is the Conductor letter mark from the official brand kit. SwB displays it on a circle in the color of the Conductor app icon.
+https://www.conductor.build/brandkit
+Conductor retains its trademark rights.
