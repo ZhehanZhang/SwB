@@ -37,13 +37,13 @@
 [安裝 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
 
 ~~~bash
-uvx swb-one up --tunnel cloudflare
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 在 5 分鐘內開啟終端機顯示的一次性登入連結。要使用 pipx，請執行下列指令。
 
 ~~~bash
-pipx install swb-one
+pipx install swb.one
 swb up --tunnel cloudflare
 ~~~
 

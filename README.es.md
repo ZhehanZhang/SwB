@@ -37,13 +37,13 @@ Ejecuta SwB en tu equipo y obtén una dirección HTTPS pública gratuita con [Cl
 [Instala cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Instala uv](https://docs.astral.sh/uv/getting-started/installation/). Ejecuta este comando en una carpeta vacía.
 
 ~~~bash
-uvx swb-one up --tunnel cloudflare
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 Abre en un plazo de cinco minutos el enlace de inicio de sesión de un solo uso que aparece en tu terminal. Para usar pipx, ejecuta estos comandos.
 
 ~~~bash
-pipx install swb-one
+pipx install swb.one
 swb up --tunnel cloudflare
 ~~~
 
