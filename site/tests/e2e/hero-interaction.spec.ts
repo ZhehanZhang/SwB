@@ -187,6 +187,11 @@ test.describe('touch with reduced motion', () => {
     await touch('touchMove', 150);
     await expect.poll(async () => (await node.boundingBox())!.x - origin.x).toBeCloseTo(120, 0);
     expect(await board.locator('.swb-hub').boundingBox()).toEqual(hub);
+    expect(await board.locator('.swb-hub').evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return [[.2, .5], [.5, .5], [.5, .75], [.8, .5]].every(([x, y]) =>
+        node.contains(document.elementFromPoint(box.x + x * box.width, box.y + y * box.height)));
+    })).toBe(true);
     await touch('touchEnd');
     await expect(board).not.toHaveAttribute('data-dragging', '-1');
     expect((await node.boundingBox())!.x).toBeCloseTo(origin.x, 0);

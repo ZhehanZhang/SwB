@@ -293,6 +293,7 @@
 }
 .swb-node[data-preview]:not([data-live]) .swb-node-label { visibility: visible; }
 .swb-hub {
+  z-index: 4;
   left: 50%;
   width: 104px;
   height: 104px;
