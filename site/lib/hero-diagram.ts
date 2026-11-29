@@ -2,7 +2,7 @@ import { HERO_INITIAL, type HeroApp, type HeroPair } from './live';
 
 export type Point = { x: number; y: number };
 export type Spring = Point & { vx: number; vy: number };
-export type Pose = Point & { size: number; headline: number };
+export type Pose = Point & { size: number; headline: number; exitAngle?: number };
 export type Slot = Point & { size: number };
 export const rings: HeroApp[][] = [
   ['grok', 'grok-bot', 'capy', 'claude-code', 'chatgpt', 'codex', 'gemini', 'amp', 'orca', 'paseo', 'conductor', 'openclaw', 'claude', 'claude-project', 'dots', 'muse'],
@@ -212,7 +212,7 @@ export function cordPath(port: Point, hubPoint: Point, hub: Point) {
 export function terminals(mark: Pose, hub: Slot, angle?: number) {
   const bearing = Math.atan2(hub.y - mark.y, hub.x - mark.x);
   const turn = (Math.PI / 2 - bearing + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-  const exit = bearing + turn * mark.headline;
+  const exit = mark.exitAngle ?? bearing + turn * mark.headline;
   const port = { x: mark.x + mark.size / 2 * Math.cos(exit), y: mark.y + mark.size / 2 * Math.sin(exit) };
   const radial = angle ?? Math.atan2(port.y - hub.y, port.x - hub.x);
   return { port, hubPoint: { x: hub.x + hub.size / 2 * Math.cos(radial), y: hub.y + hub.size / 2 * Math.sin(radial) } };

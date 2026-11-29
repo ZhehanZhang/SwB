@@ -1,8 +1,8 @@
 import { clamp, mix, type LaneLimits, type Point, type Slot } from './hero-diagram';
 
-export type FlightPose = Slot & { angle: number; headline: number };
+export type FlightPose = Slot & { angle: number; headline: number; exitAngle?: number };
 export type Flight = { index: number; start: FlightPose; end: FlightPose };
-export type Track = Flight & { bow: Point; rim?: number[] };
+export type Track = Flight & { bow: Point; rim?: number[]; exitBias?: number };
 export type FlightJob = { moves: Flight[]; fixed: FlightPose[]; hub: Slot; limits: LaneLimits };
 const divisions = 256;
 
@@ -14,13 +14,18 @@ export function flightAt(track: Track, u: number): FlightPose {
   const { start, end, bow } = track;
   const weight = 4 * u * (1 - u);
   const delta = end.angle - start.angle;
+  const exitTurn = (end.exitAngle ?? 0) - (start.exitAngle ?? 0);
+  const bias = track.exitBias ?? 0;
+  const rotation = bias < 0 ? u ** (1 - bias) : bias > 0 ? 1 - (1 - u) ** (1 + bias) : u;
   const index = u * ((track.rim?.length ?? 1) - 1), lo = Math.floor(index), hi = Math.ceil(index);
   return { x: mix(start.x, end.x, u) + bow.x * weight, y: mix(start.y, end.y, u) + bow.y * weight,
     size: diameter(track, u), headline: mix(start.headline, end.headline, u),
+    exitAngle: start.exitAngle === undefined ? undefined : start.exitAngle +
+      Math.atan2(Math.sin(exitTurn), Math.cos(exitTurn)) * rotation,
     angle: track.rim ? mix(track.rim[lo], track.rim[hi], index - lo) : start.angle + Math.atan2(Math.sin(delta), Math.cos(delta)) * u };
 }
 
-function lane(move: Flight, hub: Slot, limits: LaneLimits, peers: Track[], step: number, bias: number): Point | null {
+function lane(move: Flight, hub: Slot, limits: LaneLimits, peers: Track[], step: number, bias: number, preferred?: Point): Point | null {
   const { start, end } = move;
   const dx = end.x - start.x, dy = end.y - start.y;
   const length = Math.hypot(dx, dy) || 1;
@@ -39,10 +44,11 @@ function lane(move: Flight, hub: Slot, limits: LaneLimits, peers: Track[], step:
     return { w, x, y, r, peers: peers.map(track => flightAt(track, u)) };
   });
   if (xMin > xMax) return null;
-  const xs = new Set([clamp(bx, xMin, xMax),clamp(-bx, xMin, xMax),clamp(0, xMin, xMax),xMin,xMax]);
+  const wantX = preferred?.x ?? (bias === 1 ? -bx : bx);
+  const wantY = preferred?.y ?? (bias === 1 ? -by : by + (bias >= 2 ? (bias === 2 ? -1 : 1) * length / 3 : 0));
+  const xs = new Set([clamp(wantX, xMin, xMax),clamp(bx, xMin, xMax),clamp(-bx, xMin, xMax),clamp(0, xMin, xMax),xMin,xMax]);
   for (let x = xMin + step / 2; x < xMax; x += step) xs.add(x);
   let best: Point | null = null, cost = Infinity;
-  const wantX = bias === 1 ? -bx : bx, wantY = bias === 1 ? -by : by + (bias >= 2 ? (bias === 2 ? -1 : 1) * length / 3 : 0);
   for (const x of [...xs].sort((a, b) => Math.abs(a - wantX) - Math.abs(b - wantX))) {
     const xCost = (x - wantX) ** 2;
     if (xCost >= cost) break;
@@ -79,8 +85,50 @@ function lane(move: Flight, hub: Slot, limits: LaneLimits, peers: Track[], step:
   return best;
 }
 
-export function planExchange(moves: Flight[], hub: Slot, limits: LaneLimits): Map<number, Track> | null {
+export function planExchange(moves: Flight[], hub: Slot, limits: LaneLimits,
+  conflicts?: (tracks: Map<number, Track>) => number[]): Map<number, Track> | null {
   if (!moves.length) return new Map();
+  const tried = new Set<string>();
+  let alternatives = 0;
+  const check = (tracks: Map<number, Track>) => {
+    const key = moves.map(({ index }) => {
+      const { bow, exitBias } = tracks.get(index)!;
+      return [bow.x.toFixed(2), bow.y.toFixed(2), exitBias ?? 0].join(',');
+    }).join('/');
+    if (tried.has(key)) return null;
+    tried.add(key);
+    return conflicts!(tracks);
+  };
+  const refine = (tracks: Map<number, Track>, hits: number[]): boolean => {
+    const improves = () => {
+      const next = check(tracks);
+      return next !== null && (next.length === 0 || next.length < hits.length && refine(tracks, next));
+    };
+    for (const i of hits) {
+      const track = tracks.get(i)!;
+      for (const exitBias of [-1, 1, -2, 2, -4, 4]) {
+        tracks.set(i, { ...track, exitBias });
+        if (improves()) return true;
+      }
+      tracks.set(i, track);
+      const peers = [...tracks.values()].filter((peer) => peer.index !== i);
+      for (const radius of [6, 16, 36]) for (let direction = 0; direction < 8; direction++) {
+        const theta = Math.PI * direction / 4;
+        const preferred = { x: track.bow.x + radius * Math.cos(theta), y: track.bow.y + radius * Math.sin(theta) };
+        const bow = lane(track, hub, limits, peers, 12, 0, preferred);
+        if (!bow) continue;
+        tracks.set(i, { ...track, bow });
+        if (improves()) return true;
+      }
+      tracks.set(i, track);
+    }
+    return false;
+  };
+  const clear = (tracks: Map<number, Track>) => {
+    if (!conflicts) return true;
+    const hits = check(tracks);
+    return hits !== null && (hits.length === 0 || ++alternatives <= 4 && refine(tracks, hits));
+  };
   const ordered = [...moves].sort((a, b) => {
     const margin = (m: Flight) => Math.min(m.start.x, m.end.x, limits.width - m.start.x, limits.width - m.end.x);
     return margin(a) - margin(b) || b.end.headline - a.end.headline;
@@ -165,11 +213,11 @@ export function planExchange(moves: Flight[], hub: Slot, limits: LaneLimits): Ma
         if (!bow) break;
         tracks.set(move.index, { ...move, bow });
       }
-      if (tracks.size === moves.length) return tracks;
+      if (tracks.size === moves.length && clear(tracks)) return tracks;
       if (attempt === 0 && step === 12) {
         for (let seed = 0; seed < 10; seed++) {
           const fit = fitTogether(seed);
-          if (fit) return fit;
+          if (fit && clear(fit)) return fit;
         }
       }
     }

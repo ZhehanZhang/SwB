@@ -4,7 +4,7 @@ import { heroBoard } from './hero-geometry';
 import { exchangeDefects, installRoutingCapture, routingDefects } from './hero-routing';
 import { pauseHeroClock, seedHero } from './hero-seed';
 
-for (const width of [320, 390, 1440]) {
+for (const width of [320, 360, 390, 1440]) {
   test(`${width}px keeps the fan clear at rest and through 20 seeded exchanges`, async ({ page, viewport }, testInfo) => {
     test.skip((width > 767) !== (testInfo.project.name === '1440'), 'This test sets its own viewport width');
     test.setTimeout(120_000);

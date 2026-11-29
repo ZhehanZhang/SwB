@@ -247,6 +247,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
             point.y += newSeats[n].y - oldSeats[n].y;
             point.size = baseSize(diagram, sockets[i], n, n === seat ? cycle - 1 : Math.max(0, cycle - 2)).size;
             point.angle = diagram.portAngles[n];
+            point.exitAngle = point.headline ? Math.PI / 2 : Math.atan2(diagram.hub.y - point.y, diagram.hub.x - point.x);
           }
           track.bow.x *= diagram.hub.x / previous.hub.x;
           track.bow.y *= diagram.depth / previous.depth;

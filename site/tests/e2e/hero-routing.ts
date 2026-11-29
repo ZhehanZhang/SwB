@@ -1,4 +1,7 @@
 import type { Page } from '@playwright/test';
+import { cordControl, ease, sockets, terminals, type Slot } from '../../lib/hero-diagram';
+import { flightAt, type FlightJob, type FlightPose, type Track } from '../../lib/hero-exchange';
+import { PAIR_MARK_MS } from '../../lib/live';
 
 type Point = { x: number; y: number };
 type Mark = {
@@ -10,11 +13,30 @@ type Frame = {
   time: number; phase: string; hub: Point; radius: number; dark: boolean; width: number; maskCount: number;
   marks: Mark[]; cords: Cord[];
 };
+export type CompletedFlight = { job: FlightJob; tracks: [number, Track][] | null };
 
 declare global {
   interface Window {
     swbRoutingCapture: { take(): Frame; frames: Frame[]; record(): void };
+    swbCompletedFlights: CompletedFlight[];
   }
+}
+
+export function installFlightCapture(page: Page) {
+  return page.addInitScript(() => {
+    window.swbCompletedFlights = [];
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message: unknown, ...options: [Transferable[]] | [StructuredSerializeOptions?]) {
+      const job = message as FlightJob | null;
+      if (Array.isArray(job?.moves) && Array.isArray(job.fixed) && job.hub && job.limits) {
+        const input = structuredClone(job);
+        this.addEventListener('message', ({ data }: MessageEvent<Map<number, Track> | null>) => {
+          window.swbCompletedFlights.push({ job: input, tracks: data instanceof Map ? structuredClone([...data]) : null });
+        }, { once: true });
+      }
+      Reflect.apply(post, this, [message, ...options]);
+    };
+  });
 }
 
 export function installRoutingCapture(page: Page) {
@@ -317,4 +339,73 @@ export function exchangeDefects(before: Frame, started: Frame, frames: Frame[], 
     if (!Number.isFinite(error) || error > 1) issues.push(`non-quadratic flight lane: ${id} (${error.toFixed(2)}px deviation)`);
   }
   return issues;
+}
+
+function flightCord(pose: FlightPose, hub: Slot) {
+  const { port: tip, hubPoint: rim } = terminals(pose, hub, pose.angle);
+  const control = cordControl(tip, rim, hub);
+  const count = Math.max(2, Math.ceil(Math.sqrt(Math.hypot(tip.x - 2 * control.x + rim.x, tip.y - 2 * control.y + rim.y) / .12)));
+  const points = Array.from({ length: count + 1 }, (_, i) => at(at(tip, control, i / count), at(control, rim, i / count), i / count));
+  const lines = points.slice(1).map((p, i) => segment(points[i], p));
+  return {
+    tip, rim, lines, far: lines.flatMap((line) => outside(line, hub, hub.size / 2 + 30)),
+    centerAngle: angle(pose, hub), rimAngle: angle(rim, hub), width: 1.25 + 1.25 * pose.headline, tipRadius: 2.5 + 1.5 * pose.headline,
+  };
+}
+
+function relativeAngles(a: number[], b: number[]) {
+  let relative = positive(a[0] - b[0]);
+  return a.map((value, i) => {
+    if (i) relative += signed(value - a[i - 1]) - signed(b[i] - b[i - 1]);
+    return relative;
+  });
+}
+
+export function flightSweepDefects({ fixed, hub }: FlightJob, tracks: ReadonlyMap<number, Track>) {
+  const frameMs = 16;
+  const phaseStepMs = .5;
+  const framesPerPhase = frameMs / phaseStepMs;
+  const times = Array.from({ length: PAIR_MARK_MS / phaseStepMs + 1 }, (_, i) => i * phaseStepMs);
+  const actors = fixed.map((pose, index) => {
+    const track = tracks.get(index);
+    const samples = track ? times.map((t) => flightCord(flightAt(track, ease(t / PAIR_MARK_MS)), hub))
+      : Array<ReturnType<typeof flightCord>>(times.length).fill(flightCord(pose, hub));
+    return { index, moving: !!track, samples };
+  });
+  const defects = new Map<string, string>();
+  const outsideHub = (p: Point) => distance(p, hub) >= hub.size / 2 + 30;
+  const reaches = (p: Point, lines: Segment[], limit: number) => lines.some((line) =>
+    p.x >= line.left - limit && p.x <= line.right + limit && p.y >= line.top - limit && p.y <= line.bottom + limit && pointGap(p, line) < limit);
+  for (const [i, a] of actors.entries()) for (const b of actors.slice(i + 1)) {
+    if (!a.moving && !b.moving) continue;
+    const centerOrder = relativeAngles(a.samples.map((s) => s.centerAngle), b.samples.map((s) => s.centerAngle));
+    const centersExchangeOrder = centerOrder.some((r) => r < 0 || r > turn);
+    const rimOrder = relativeAngles(a.samples.map((s) => s.rimAngle), b.samples.map((s) => s.rimAngle));
+    const paintedPassage = times.map((_, j) => (rimOrder[j] < 0 || rimOrder[j] > turn) &&
+      distance(a.samples[j].rim, b.samples[j].rim) > (a.samples[j].width + b.samples[j].width) / 2);
+    const encounter = (j: number) => {
+      const x = a.samples[j], y = b.samples[j];
+      const strokeRadii = (x.width + y.width) / 2;
+      return a.moving && (reaches(x.tip, y.lines, x.tipRadius + y.width / 2) ||
+        outsideHub(x.tip) && reaches(x.tip, y.far, 8 + strokeRadii)) ||
+        b.moving && (reaches(y.tip, x.lines, y.tipRadius + x.width / 2) ||
+        outsideHub(y.tip) && reaches(y.tip, x.far, 8 + strokeRadii));
+    };
+    const pair = [sockets[a.index], sockets[b.index]].sort().join('/');
+    for (let j = 0; j < times.length; j++) {
+      const t = times[j], x = a.samples[j], y = b.samples[j];
+      const crossing = pairGap(x.lines, y.lines, .001) === 0;
+      const strokeRadii = (x.width + y.width) / 2;
+      const limit = 7.9 + strokeRadii;
+      const gap = crossing ? limit : pairGap(x.far, y.far, limit);
+      const rule = crossing ? 'cord crossing' : gap < limit ? '8px spoke spacing beyond hub' : null;
+      if (!rule || defects.has(`${rule} ${pair}`)) continue;
+      if (t > 0 && t < PAIR_MARK_MS && centersExchangeOrder) continue;
+      const lo = Math.max(0, j - framesPerPhase), hi = Math.min(times.length, j + framesPerPhase + 1);
+      if (t > 0 && t < PAIR_MARK_MS && paintedPassage.slice(lo, hi).some(Boolean) &&
+        times.slice(lo, hi).some((_, k) => encounter(lo + k))) continue;
+      defects.set(`${rule} ${pair}`, `${rule}: ${pair} at ${t}ms (RAF offset ${t % frameMs}ms${crossing ? '' : `, ${(gap - strokeRadii).toFixed(2)}px`})`);
+    }
+  }
+  return [...defects.values()];
 }
