@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="SwB 面板顯示已連接的應用程式" width="520" height="359"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="SwB 面板顯示已連接的應用程式" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="100%"></picture>
 </p>
 
 ## 實際使用
@@ -32,29 +32,26 @@
 
 ## 快速開始
 
-開啟[開始使用](https://swb.one/zh-Hant/docs/get-started)，讓代理協助你設定 SwB。
+在自己的電腦上執行 SwB，透過 [Cloudflare Tunnel](https://swb.one/zh-Hant/docs/cloudflare) 免費取得公開的 HTTPS 網址。
 
-[安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
+[安裝 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
 
 ~~~bash
-uvx swb.one up
+uvx swb-one up --tunnel cloudflare
 ~~~
 
 在 5 分鐘內開啟終端機顯示的一次性登入連結。要使用 pipx，請執行下列指令。
 
 ~~~bash
-pipx install swb.one
-swb up
+pipx install swb-one
+swb up --tunnel cloudflare
 ~~~
 
-本機 MCP 位址是 `http://localhost:8870/mcp`。要在伺服器或雲端執行 SwB 並使用公開的 HTTPS 網址，請參閱[安裝](https://swb.one/zh-Hant/docs/install)、[部署](https://swb.one/zh-Hant/docs/deploy)和 [Cloudflare](https://swb.one/zh-Hant/docs/cloudflare)。從 [v1.0.0 發布頁面](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)下載 macOS 版 Companion。
+SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://localhost:8870/mcp`。
 
-<p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="40"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="部署到 Railway" height="40"></a>
-</p>
+用 [Docker Compose](https://swb.one/zh-Hant/docs/deploy#docker-compose) 在自己的伺服器上執行 SwB。[Fly.io](https://swb.one/zh-Hant/docs/deploy#fly)、[Render](https://swb.one/zh-Hant/docs/deploy#render) 和 [Railway](https://swb.one/zh-Hant/docs/deploy#railway) 提供付費的雲端代管服務。
 
-參閱 [Fly.io](https://swb.one/zh-Hant/docs/deploy#fly) 和 [Cloudflare Tunnel](https://swb.one/zh-Hant/docs/cloudflare) 指南。
+開啟[開始使用](https://swb.one/zh-Hant/docs/get-started)，讓代理協助你設定 SwB。從[最新發行頁面](https://github.com/ZhehanZhang/SwB/releases/latest)下載 macOS 版 Companion。
 
 ## 連線方式
 
@@ -80,7 +77,7 @@ swb up
 ## 運作方式
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
 </p>
 
 模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。

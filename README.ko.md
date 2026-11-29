@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="연결된 앱을 보여 주는 SwB 보드" width="520" height="359"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="연결된 앱을 보여 주는 SwB 보드" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="100%"></picture>
 </p>
 
 ## 사용 예
@@ -32,29 +32,26 @@ Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가
 
 ## 빠른 시작
 
-에이전트와 함께 SwB를 설정하려면 [시작하기](https://swb.one/ko/docs/get-started)를 여세요.
+컴퓨터에서 SwB를 실행하고 [Cloudflare Tunnel](https://swb.one/ko/docs/cloudflare)로 무료 공개 HTTPS 주소를 받으세요.
 
-[uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
+[cloudflared를 설치하세요](https://developers.cloudflare.com/tunnel/downloads/). [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
 
 ~~~bash
-uvx swb.one up
+uvx swb-one up --tunnel cloudflare
 ~~~
 
 터미널에 표시된 일회용 로그인 링크를 5분 안에 여세요. pipx를 사용하려면 다음 명령을 실행하세요.
 
 ~~~bash
-pipx install swb.one
-swb up
+pipx install swb-one
+swb up --tunnel cloudflare
 ~~~
 
-로컬 MCP 주소는 `http://localhost:8870/mcp`입니다. 서버나 클라우드에서 SwB을 실행하고 공개 HTTPS 주소를 사용하려면 [설치](https://swb.one/ko/docs/install), [배포](https://swb.one/ko/docs/deploy), [Cloudflare](https://swb.one/ko/docs/cloudflare) 문서를 참고하세요. [v1.0.0 릴리스](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)에서 macOS용 컴패니언을 다운로드하세요.
+SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localhost:8870/mcp`입니다.
 
-<p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render에 배포" height="40"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway에 배포" height="40"></a>
-</p>
+[Docker Compose](https://swb.one/ko/docs/deploy#docker-compose)로 내 서버에서 SwB를 실행하세요. [Fly.io](https://swb.one/ko/docs/deploy#fly), [Render](https://swb.one/ko/docs/deploy#render), [Railway](https://swb.one/ko/docs/deploy#railway)는 유료 클라우드 호스팅을 제공합니다.
 
-[Fly.io](https://swb.one/ko/docs/deploy#fly)와 [Cloudflare Tunnel](https://swb.one/ko/docs/cloudflare) 안내를 읽으세요.
+에이전트와 함께 SwB를 설정하려면 [시작하기](https://swb.one/ko/docs/get-started)를 여세요. [최신 릴리스](https://github.com/ZhehanZhang/SwB/releases/latest)에서 macOS용 컴패니언을 다운로드하세요.
 
 ## 연결 방식
 
@@ -80,7 +77,7 @@ swb up
 ## 작동 방식
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
 </p>
 
 블록은 앱을 SwB에 연결합니다. 설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.

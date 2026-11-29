@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="El tablero de SwB muestra las apps conectadas" width="520" height="359"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="El tablero de SwB muestra las apps conectadas" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@ Cada agente trabaja en su propia app. SwB lleva mensajes entre Claude Projects, 
 Cada app conserva su propio inicio de sesión y sus herramientas. Las apps usan el Model Context Protocol (MCP) para llamar a las herramientas de SwB.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="100%"></picture>
 </p>
 
 ## SwB en acción
@@ -32,29 +32,26 @@ Configura una ruta de Slack para enviar mensajes a ChatGPT. Si ChatGPT se suscri
 
 ## Empezar
 
-Abre [Empezar](https://swb.one/es/docs/get-started) para configurar SwB con un agente.
+Ejecuta SwB en tu equipo y obtén una dirección HTTPS pública gratuita con [Cloudflare Tunnel](https://swb.one/es/docs/cloudflare).
 
-[Instala uv](https://docs.astral.sh/uv/getting-started/installation/). Ejecuta este comando en una carpeta vacía.
-
-~~~bash
-uvx swb.one up
-~~~
-
-Abre en un plazo de cinco minutos el enlace de inicio de sesión de un solo uso que aparece en tu terminal. Si prefieres pipx, ejecuta estos comandos.
+[Instala cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Instala uv](https://docs.astral.sh/uv/getting-started/installation/). Ejecuta este comando en una carpeta vacía.
 
 ~~~bash
-pipx install swb.one
-swb up
+uvx swb-one up --tunnel cloudflare
 ~~~
 
-La dirección MCP local es `http://localhost:8870/mcp`. Consulta [Instalación](https://swb.one/es/docs/install), [Despliegue](https://swb.one/es/docs/deploy) y [Cloudflare](https://swb.one/es/docs/cloudflare) para ejecutar SwB en un servidor o en la nube. Allí encontrarás cómo usar una dirección HTTPS pública. Descarga el companion para macOS desde la [versión v1.0.0](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0).
+Abre en un plazo de cinco minutos el enlace de inicio de sesión de un solo uso que aparece en tu terminal. Para usar pipx, ejecuta estos comandos.
 
-<p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Desplegar en Render" height="40"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Desplegar en Railway" height="40"></a>
-</p>
+~~~bash
+pipx install swb-one
+swb up --tunnel cloudflare
+~~~
 
-Consulta las guías de [Fly.io](https://swb.one/es/docs/deploy#fly) y [Cloudflare Tunnel](https://swb.one/es/docs/cloudflare).
+SwB muestra la dirección MCP pública. La dirección MCP local es `http://localhost:8870/mcp`.
+
+Ejecuta SwB en tu servidor con [Docker Compose](https://swb.one/es/docs/deploy#docker-compose). [Fly.io](https://swb.one/es/docs/deploy#fly), [Render](https://swb.one/es/docs/deploy#render) y [Railway](https://swb.one/es/docs/deploy#railway) ofrecen alojamiento en la nube de pago.
+
+Abre [Empezar](https://swb.one/es/docs/get-started) para configurar SwB con un agente. Descarga el companion para macOS desde la [última versión](https://github.com/ZhehanZhang/SwB/releases/latest).
 
 ## Conexiones
 
@@ -80,7 +77,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 ## Cómo funciona SwB
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
 </p>
 
 Los bloques conectan las apps a SwB. Consulta la [documentación](https://swb.one/es/docs) para conocer la configuración, las rutas, la memoria y las herramientas.
