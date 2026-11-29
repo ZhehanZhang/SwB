@@ -398,7 +398,10 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
 
   await app.focus();
   await expect(app).toBeFocused();
-  await expect(app).toHaveAttribute('href', '/docs/get-started?agents=claude');
+  await app.press('Enter');
+  await expect(app).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.swb-chip-on[data-hero-app="claude"]')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('reduced motion shows every final transcript in a fitted row', async ({ page }) => {
