@@ -55,6 +55,8 @@ Ejecuta SwB en tu servidor con [Docker Compose](https://swb.one/es/docs/deploy#d
   <a href="https://swb.one/es/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/hosting-dark.png"><img src="./docs/assets/readme/es/hosting-light.png" alt="Fly.io Gratis con tarjeta. Render Desde 7,25 USD al mes. Railway Hobby desde 5 USD al mes" width="100%"></picture></a>
 </p>
 
+<p align="center"><a href="https://swb.one/es/docs/deploy#fly">Guía Fly.io</a>&emsp;&emsp;<a href="https://swb.one/es/docs/deploy#render">Guía Render</a>&emsp;&emsp;<a href="https://swb.one/es/docs/deploy#railway">Guía Railway</a></p>
+
 Abre [Empezar](https://swb.one/es/docs/get-started) para configurar SwB con un agente. Descarga el companion para macOS desde la [última versión](https://github.com/ZhehanZhang/SwB/releases/latest).
 
 ## Conexiones
@@ -67,7 +69,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 | ChatGPT y sus dots | Servidor MCP personalizado con OAuth | `wait`, `inbox` o eventos MCP |
 | Grok | Conector MCP personalizado con OAuth | `wait`, `inbox` o eventos MCP con un cliente compatible |
 | Grok Bot | Webhook de rutina con clave o firma | El webhook inicia una rutina |
-| Capy Captain | Claves de la API de Capy | Mensajes en un hilo de Capy |
+| Capy Captains | Claves de la API de Capy | Mensajes en un hilo de Capy |
 | Claude Code | Servidor MCP remoto o [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` o entrega automática mediante el plugin |
 | Codex, Gemini CLI y otros agentes de programación | OAuth o código de emparejamiento | `wait`, `inbox` o eventos MCP con un cliente compatible |
 | Sesiones locales | Dispositivo emparejado con el companion | Buzón o entrega directa a una sesión abierta |

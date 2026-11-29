@@ -6,6 +6,7 @@ import * as copy from './copy.mjs';
 import { agentNames, exchangeCopy, exchangeScenes } from '../../lib/exchange-copy.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
+const ringed = (kind, theme) => theme === 'dark' && config.darkRing.kinds.includes(kind);
 const swbFace = (theme) => theme === 'dark' ? 'site/public/brand/swb-reversed.svg' : 'site/public/avatars/swb.png';
 const file = (path) => {
   if (!existsSync(repo + path)) throw new Error('Missing canonical mark ' + path);
@@ -20,7 +21,7 @@ const avatars = {
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'src/switchboard/slack/avatars/default.png',
   'claude-project': 'site/public/avatars/claude.png', 'gemini-cli': 'site/public/avatars/gemini.png',
-  openclaw: 'site/scripts/readme-render/marks/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
+  openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
 };
 const masked = { slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'] };
 const glyphs = {
@@ -52,7 +53,7 @@ export function mark(kind, size, theme, { radius = Math.round(size * 0.22), bare
     return '<span class="hub" style="' + box + 'font-size:' + Math.round(size * 0.34) + 'px">SwB</span>';
   }
   if (avatars[kind]) {
-    return '<span class="tile round" style="' + box + '"><img src="' + file(avatars[kind]) + '" alt=""></span>';
+    return '<span class="tile round" style="' + box + (ringed(kind, theme) ? 'border-color:' + p[config.darkRing.color] + ';' : '') + '"><img src="' + file(avatars[kind]) + '" alt=""></span>';
   }
   const shell = bare ? 'tile bare' : 'tile';
   const style = box + 'border-radius:' + radius + 'px';
@@ -100,7 +101,7 @@ export function tile(kind, size, theme) {
   const inner = (fraction) => Math.round(size * fraction);
   let face;
   if (kind === 'swb') face = '<img src="' + file(swbFace(theme)) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%">';
-  else if (avatars[kind]) face = '<img src="' + file(avatars[kind]) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%;object-fit:cover">';
+  else if (avatars[kind]) face = '<img src="' + file(avatars[kind]) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%;object-fit:cover' + (ringed(kind, theme) ? ';box-shadow:0 0 0 1px ' + p[config.darkRing.color] : '') + '">';
   else if (masked[kind]) face = '<span style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;background:' + p[masked[kind][1]] + ';mask:url(' + inline(masked[kind][0]) + ') center/contain no-repeat"></span>';
   else if (glyphs[kind]) face = '<img src="' + file(glyphs[kind](theme)) + '" alt="" style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;object-fit:contain">';
   else if (['webhook', 'local'].includes(kind)) face = icon(kind, inner(k.icon), p.foreground);
@@ -225,7 +226,7 @@ export function howItWorks(locale, theme) {
     rows.map((row, i) => '<div style="height:' + rowHeight + 'px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 17px;font-size:' + w.text + 'px;' + (i < rows.length - 1 ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
   const named = (kind) => tile(kind, w.mark, theme) + copy.names[kind];
   const connector = (label) => '<div style="position:relative;width:' + gap + 'px;height:' + w.height + 'px"><div style="position:absolute;left:0;right:0;top:' + (w.height / 2 - 4.5) + 'px;border-top:1px solid var(--border-strong)"></div>' +
-    '<div style="position:absolute;left:-2px;right:-2px;top:' + (w.height / 2 + 7) + 'px;text-align:center;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
+    '<div style="position:absolute;left:-2px;right:-2px;top:' + (w.height / 2 + 7) + 'px;text-align:center;text-wrap:balance;word-break:keep-all;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
   return '<div style="display:flex">' + column(header(c.agents), w.agents.map(named), w.row) + connector(c.in) +
     column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), c.features, w.featureRow) + connector(c.out) +
     column(header(c.channels), w.channels.map(named), w.row) + '</div>';

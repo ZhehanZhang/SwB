@@ -52,8 +52,10 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。
 
 <p align="center">
-  <a href="https://swb.one/zh-Hans/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/hosting-dark.png"><img src="./docs/assets/readme/zh-Hans/hosting-light.png" alt="Fly.io 添加付款卡即可免费. Render 每月 7.25 美元起. Railway Hobby 每月 5 美元起" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hans/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/hosting-dark.png"><img src="./docs/assets/readme/zh-Hans/hosting-light.png" alt="Fly.io 绑定支付卡即可免费。Render 每月 7.25 美元起。Railway Hobby 套餐每月 5 美元起" width="100%"></picture></a>
 </p>
+
+<p align="center"><a href="https://swb.one/zh-Hans/docs/deploy#fly">Fly.io 指南</a>&emsp;&emsp;<a href="https://swb.one/zh-Hans/docs/deploy#render">Render 指南</a>&emsp;&emsp;<a href="https://swb.one/zh-Hans/docs/deploy#railway">Railway 指南</a></p>
 
 打开[开始使用](https://swb.one/zh-Hans/docs/get-started)，让智能体帮你设置 SwB。从[最新发布页](https://github.com/ZhehanZhang/SwB/releases/latest)下载 macOS 版 Companion。
 
@@ -67,7 +69,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | ChatGPT 和 dots | 支持 OAuth 的自定义 MCP 服务器 | `wait`、`inbox` 或 MCP 事件 |
 | Grok | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | Grok Bot | 使用密钥或签名的 routine Webhook | Webhook 启动 routine |
-| Capy Captain | Capy API 密钥 | 在 Capy 线程中接收消息 |
+| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
 | Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
 | Codex、Gemini CLI 和其他编程智能体 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |

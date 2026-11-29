@@ -19,7 +19,7 @@
 各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可接上 SwB 的應用" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>
 
 ## 實際使用
@@ -52,8 +52,10 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 用 [Docker Compose](https://swb.one/zh-Hant/docs/deploy#docker-compose) 在自己的伺服器上執行 SwB。
 
 <p align="center">
-  <a href="https://swb.one/zh-Hant/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/hosting-dark.png"><img src="./docs/assets/readme/zh-Hant/hosting-light.png" alt="Fly.io 新增付款卡即可免費. Render 每月 7.25 美元起. Railway Hobby 每月 5 美元起" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hant/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/hosting-dark.png"><img src="./docs/assets/readme/zh-Hant/hosting-light.png" alt="Fly.io 綁定付款卡即可免費。Render 每月 7.25 美元起。Railway Hobby 方案每月 5 美元起" width="100%"></picture></a>
 </p>
+
+<p align="center"><a href="https://swb.one/zh-Hant/docs/deploy#fly">Fly.io 指南</a>&emsp;&emsp;<a href="https://swb.one/zh-Hant/docs/deploy#render">Render 指南</a>&emsp;&emsp;<a href="https://swb.one/zh-Hant/docs/deploy#railway">Railway 指南</a></p>
 
 開啟[開始使用](https://swb.one/zh-Hant/docs/get-started)，讓代理協助你設定 SwB。從[最新發行頁面](https://github.com/ZhehanZhang/SwB/releases/latest)下載 macOS 版 Companion。
 
@@ -67,7 +69,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | ChatGPT 和 dots | 支援 OAuth 的自訂 MCP 伺服器 | `wait`、`inbox` 或 MCP 事件 |
 | Grok | 支援 OAuth 的自訂 MCP 連接器 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | Grok Bot | 使用金鑰或簽章的 routine Webhook | Webhook 會啟動 routine |
-| Capy Captain | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
 | Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
 | Codex、Gemini CLI 和其他程式開發代理 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
@@ -81,7 +83,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 ## 運作方式
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hant/how-it-works-light.png" alt="訊息從應用經過 SwB 送到代理" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hant/how-it-works-light.png" alt="訊息從應用程式經過 SwB 送到代理" width="100%"></picture>
 </p>
 
 模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。

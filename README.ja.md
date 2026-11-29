@@ -55,6 +55,8 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
   <a href="https://swb.one/ja/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/hosting-dark.png"><img src="./docs/assets/readme/ja/hosting-light.png" alt="Fly.io カード登録で無料. Render 月額 7.25 米ドルから. Railway Hobby 月額 5 米ドルから" width="100%"></picture></a>
 </p>
 
+<p align="center"><a href="https://swb.one/ja/docs/deploy#fly">Fly.io ガイド</a>&emsp;&emsp;<a href="https://swb.one/ja/docs/deploy#render">Render ガイド</a>&emsp;&emsp;<a href="https://swb.one/ja/docs/deploy#railway">Railway ガイド</a></p>
+
 [はじめる](https://swb.one/ja/docs/get-started) を開き、エージェントと SwB を設定してください。[最新のリリースページ](https://github.com/ZhehanZhang/SwB/releases/latest)から macOS 用コンパニオンをダウンロードしてください。
 
 ## 接続方法
@@ -67,7 +69,7 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | ChatGPT と dots | OAuth 対応のカスタム MCP サーバー | `wait`、`inbox`、または MCP イベント |
 | Grok | OAuth 対応のカスタム MCP コネクター | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | Grok Bot | キーまたは署名を使うルーティン用 Webhook | Webhook がルーティンを開始 |
-| Capy Captain | Capy API キー | Capy のスレッド内のメッセージ |
+| Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
 | Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
 | Codex、Gemini CLI、その他のコーディングエージェント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
