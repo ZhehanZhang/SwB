@@ -6,6 +6,7 @@ import * as copy from './copy.mjs';
 import { agentNames, exchangeCopy, exchangeScenes } from '../../lib/exchange-copy.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
+const swbFace = (theme) => theme === 'dark' ? 'site/public/brand/swb-reversed.svg' : 'site/public/avatars/swb.png';
 const file = (path) => {
   if (!existsSync(repo + path)) throw new Error('Missing canonical mark ' + path);
   return pathToFileURL(repo + path).href;
@@ -19,7 +20,7 @@ const avatars = {
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'src/switchboard/slack/avatars/default.png',
   'claude-project': 'site/public/avatars/claude.png', 'gemini-cli': 'site/public/avatars/gemini.png',
-  amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
+  openclaw: 'site/scripts/readme-render/marks/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
 };
 const masked = { slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'] };
 const glyphs = {
@@ -83,11 +84,151 @@ export function shell(locale, theme) {
     '#c{position:relative;width:' + config.canvas.width + 'px;}' +
     '.tile{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;overflow:hidden;border:1px solid var(--border);background:var(--surface);}' +
     '.tile.round{border-radius:9999px;}.tile.round img{width:100%;height:100%;object-fit:cover;}' +
-    '.tile.bare{border-color:transparent;background:transparent;}' +
+    '.tile.bare{border-color:transparent;background:transparent;}.tile.bare .glyph{width:100%;height:100%;}' +
     '.glyph{width:62%;height:62%;object-fit:contain;mask-size:contain;mask-repeat:no-repeat;mask-position:center;}' +
     '.hub{display:inline-grid;place-items:center;flex:none;border-radius:9999px;background:var(--hub);color:var(--hub-text);font-weight:800;letter-spacing:-.02em;}' +
     '.mono{font-family:"' + config.type.mono + '",monospace;}' +
     '</style></head><body><div id="c"></div></body></html>';
+}
+
+
+const place = (x, y, w, hh, inner) => '<div style="position:absolute;left:' + (x - w / 2) + 'px;top:' + (y - hh / 2) + 'px;width:' + w + 'px;height:' + hh + 'px;display:grid;place-items:center">' + inner + '</div>';
+
+export function tile(kind, size, theme) {
+  const p = config.palette[theme];
+  const k = config.tiles;
+  const inner = (fraction) => Math.round(size * fraction);
+  let face;
+  if (kind === 'swb') face = '<img src="' + file(swbFace(theme)) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%">';
+  else if (avatars[kind]) face = '<img src="' + file(avatars[kind]) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%;object-fit:cover">';
+  else if (masked[kind]) face = '<span style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;background:' + p[masked[kind][1]] + ';mask:url(' + inline(masked[kind][0]) + ') center/contain no-repeat"></span>';
+  else if (glyphs[kind]) face = '<img src="' + file(glyphs[kind](theme)) + '" alt="" style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;object-fit:contain">';
+  else if (['webhook', 'local'].includes(kind)) face = icon(kind, inner(k.icon), p.foreground);
+  else throw new Error('No canonical mark for ' + kind);
+  return '<span style="display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:' + size + 'px;height:' + size + 'px;border:1px solid var(--border);border-radius:' + Math.round(size * k.radius) + 'px;background:var(--surface)">' + face + '</span>';
+}
+
+function ring(theme, h) {
+  const p = config.palette[theme];
+  const nodes = h.ring.nodes.map(({ kind, ring: which, angle }) => {
+    const r = h.ring[which];
+    const rad = angle * Math.PI / 180;
+    return { kind, size: r.size, x: h.hub.x + r.radius * Math.cos(rad), y: h.hub.y + r.radius * Math.sin(rad) };
+  });
+  const spokes = nodes.map(({ kind, x, y }) => {
+    const active = h.ring.active.includes(kind);
+    return '<line x1="' + h.hub.x + '" y1="' + h.hub.y + '" x2="' + x + '" y2="' + y + '" stroke="' + (active ? p.foreground : p.spoke) + '" stroke-width="' + (active ? 1.5 : h.ring.spokeWidth) + '"/>';
+  }).join('');
+  const decorations = h.ring.decorations.map(({ type, angle, radius }) => {
+    const rad = angle * Math.PI / 180;
+    const x = h.hub.x + radius * Math.cos(rad);
+    const y = h.hub.y + radius * Math.sin(rad);
+    if (type === 'check') return place(x, y, 18, 18, '<span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:' + p.route + '">' + icon('check', 11, '#fff', 3) + '</span>');
+    if (type === 'doc') return place(x, y, 22, 28, '<span class="tile" style="width:22px;height:28px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 5px"><i style="width:11px;height:2px;background:' + p.intake + '"></i><i style="width:9px;height:2px;background:' + p.subtle + '"></i><i style="width:11px;height:2px;background:' + p.subtle + '"></i><i style="width:7px;height:2px;background:' + p.subtle + '"></i></span>');
+    return place(x, y, 36, 20, '<span class="tile" style="width:36px;height:20px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 7px"><i style="width:20px;height:2px;background:' + p.subtle + '"></i><i style="width:13px;height:2px;background:' + p.subtle + '"></i></span>');
+  }).join('');
+  const marks = nodes.map(({ kind, size: s, x, y }) => place(x, y, s, s, mark(kind, s, theme))).join('');
+  return '<svg width="' + config.canvas.width + '" height="' + h.height + '" style="position:absolute;inset:0">' + spokes + '</svg>' +
+    decorations + marks + place(h.hub.x, h.hub.y, h.hub.size, h.hub.size, mark('swb', h.hub.size, theme));
+}
+
+function cordSvg(p, x0, y0, x3, y3, { color, width = 2.25, beads = [], jack = 0, bend = [0.38, 0.62] }) {
+  const { d, at } = cordPath(x0, y0, x3, y3, bend);
+  let out = '<path d="' + d + '" fill="none" stroke="' + p[color] + '" stroke-width="' + width + '" stroke-linecap="round"/>';
+  if (jack) out += '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + jack + '" fill="' + p[color] + '"/>';
+  for (const t of beads) {
+    const [x, y] = at(t);
+    out += '<circle cx="' + x + '" cy="' + y + '" r="6.5" fill="' + p.surfaceBg + '"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="' + p[color] + '"/>';
+  }
+  return out;
+}
+
+export function banner(locale, theme) {
+  const b = config.banner;
+  const h = { ...config.hero, height: b.height };
+  const p = { ...config.palette[theme], surfaceBg: config.background[theme] };
+  const c = copy.banner[locale];
+  const x = b.text;
+  const cjk = Boolean(config.type.cjk[locale]);
+  const chip = (kind, height, size, markSize) => '<span style="display:inline-flex;align-items:center;gap:' + Math.round(markSize * 0.5) + 'px;height:' + height + 'px;box-sizing:border-box;padding:0 ' + Math.round(height * 0.4) + 'px 0 ' + Math.round(height * 0.3) + 'px;border:1px solid var(--border);border-radius:9999px;font-size:' + size + 'px;font-weight:500;white-space:nowrap">' + mark(kind, markSize, theme, { shape: 'circle', bare: kind === 'github' }) + copy.names[kind] + '</span>';
+  const [lead, mid, tail] = c.between;
+  const word = (text) => text ? '<span style="color:var(--muted)">' + text + '</span>' : '';
+  const button = (label, primary, kind) => '<span style="display:inline-flex;align-items:center;gap:7px;height:' + x.cta.height + 'px;box-sizing:border-box;padding:0 13px;border-radius:' + x.cta.radius + 'px;font-size:' + x.cta.size + 'px;font-weight:500;white-space:nowrap;' +
+    (primary ? 'background:' + p.foreground + ';color:' + config.background[theme] : 'border:1px solid var(--border)') + '">' + (kind ? mark(kind, 12, theme, { bare: true }) : '') + label + '</span>';
+  const text = '<div style="position:absolute;left:0;top:0;height:' + b.height + 'px;width:' + x.width + 'px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start">' +
+    (c.eyebrow ? '<div style="font-size:' + x.eyebrow.size + 'px;line-height:' + x.eyebrow.lineHeight + 'px;color:var(--muted)">' + c.eyebrow + '</div>' : '') +
+    '<div style="margin-top:' + (c.eyebrow ? x.title.gap : 0) + 'px;font-size:' + (cjk ? x.title.cjkSize : x.title.size) + 'px;line-height:' + x.title.lineHeight + 'px;font-weight:' + x.title.weight + ';letter-spacing:' + (cjk ? 0 : x.title.tracking) + 'em">' + c.title + '</div>' +
+    (lead ? '<div style="margin-top:' + x.between.gap + 'px;font-size:' + x.between.size + 'px;line-height:' + x.between.lineHeight + 'px;color:var(--muted)">' + lead + '</div>' : '') +
+    '<div style="margin-top:' + (lead ? x.chips.gap : x.between.gap) + 'px;display:flex;align-items:center;gap:7px;font-size:' + x.between.size + 'px">' + chip(x.chips.kinds[0], x.chips.height, x.chips.size, x.chips.mark) + word(mid) + chip(x.chips.kinds[1], x.chips.height, x.chips.size, x.chips.mark) + word(tail) + '</div>' +
+    '<div style="margin-top:' + x.cta.gap + 'px;display:flex;align-items:center;gap:6px">' + button(c.setup, true) + button('GitHub', false, 'github') +
+    '<span class="mono" style="font-size:' + x.command.size + 'px;white-space:nowrap">$ ' + x.command.text + '</span></div>' +
+    '<div style="margin-top:' + x.footnote.gap + 'px;font-size:' + x.footnote.size + 'px;line-height:' + x.footnote.lineHeight + 'px;color:var(--muted)">' + c.footnote + '</div></div>';
+  const g = b.plugs;
+  const plugs = g.items.map(({ kind, y }) => '<div style="position:absolute;right:' + (config.canvas.width - g.right) + 'px;top:' + (y - g.height / 2) + 'px">' + chip(kind, g.height, g.size, g.mark) + '</div>').join('');
+  const cords = '<svg width="' + config.canvas.width + '" height="' + b.height + '" style="position:absolute;inset:0;overflow:visible">' + g.items.map(({ y, color, end, beads }) =>
+    '<path d="M' + (g.right - 1) + ' ' + (y - 4) + ' a4 4 0 0 1 0 8" fill="' + p[color] + '"/>' +
+    cordSvg(p, g.right + 3, y, h.hub.x - h.hub.size / 2, h.hub.y + end, { color, beads, bend: [0.45, 0.55] })).join('') + '</svg>';
+  return '<div style="position:relative;height:' + b.height + 'px">' + ring(theme, h) + cords + plugs + text + '</div>';
+}
+
+export function appsGrid(locale, theme) {
+  const a = config.apps;
+  const cell = (config.canvas.width - a.columnGap * (a.columns - 1)) / a.columns;
+  return '<div style="display:flex;flex-direction:column;gap:' + a.groupGap + 'px;padding:' + a.padding.map((v) => v + 'px').join(' ') + '">' + a.groups.map(({ id, items }) =>
+    '<div style="display:flex;flex-direction:column;gap:' + a.labelGap + 'px">' +
+    '<div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:600;color:var(--muted)">' + copy.groups[locale][id] + '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(' + a.columns + ',' + cell + 'px);column-gap:' + a.columnGap + 'px;row-gap:' + a.rowGap + 'px">' + items.map((kind) =>
+      '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + tile(kind, a.mark, theme) + copy.names[kind] + '</span>').join('') +
+    '</div></div>').join('') + '</div>';
+}
+
+export function seeItWork(locale, theme) {
+  const s = config.seeItWork;
+  const p = config.palette[theme];
+  const c = copy.seeItWork[locale];
+  const you = exchangeCopy[locale].you;
+  const avatar = (speaker) => speaker === 'you'
+    ? '<span style="display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:' + s.avatar + 'px;height:' + s.avatar + 'px;border-radius:50%;border:1px solid var(--border-strong)">' + icon('user', 15, p.muted, 1.75) + '</span>'
+    : mark(speaker, s.avatar, theme, { shape: 'circle' });
+  const label = (speaker) => speaker === 'you' ? you : speaker === 'dots' ? 'Dots' : copy.names[speaker];
+  const card = ({ app, title, messages }) =>
+    '<div style="display:flex;flex-direction:column;border:1px solid var(--border);border-radius:' + s.radius + 'px;overflow:hidden;background:var(--surface)">' +
+    '<div style="flex:none;height:' + s.bar + 'px;box-sizing:border-box;display:flex;align-items:center;gap:10.5px;padding:0 17.5px;background:var(--sunken);border-bottom:1px solid var(--border);font-size:14px;font-weight:600">' + tile(app, s.barMark, theme) + (title.startsWith('#') ? title : c[title]) + '</div>' +
+    '<div style="flex:1;display:flex;flex-direction:column;gap:' + s.messageGap + 'px;padding:' + s.padding.map((v) => v + 'px').join(' ') + '">' + messages.map(([speaker, key, badge]) =>
+      '<div style="display:flex;gap:10.5px;align-items:flex-start">' + avatar(speaker) +
+      '<div style="min-width:0"><div style="display:flex;align-items:center;gap:6px;font-size:' + s.name + 'px;line-height:21px;font-weight:600">' + label(speaker) +
+      (badge ? '<img src="' + file(swbFace(theme)) + '" alt="" style="width:' + s.badge + 'px;height:' + s.badge + 'px;border-radius:50%">' : '') + '</div>' +
+      '<div style="font-size:' + s.text + 'px;line-height:' + s.lineHeight + 'px">' + c[key] + '</div></div></div>').join('') + '</div></div>';
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:' + s.gap + 'px">' + s.cards.map(card).join('') + '</div>';
+}
+
+function hostTile(locale, theme, id) {
+  const t = config.hosting.tile;
+  const h = config.hosting.hosts.find((x) => x.id === id);
+  const width = (config.canvas.width - t.gap * 2) / 3;
+  return '<div style="width:' + width + 'px;height:' + t.height + 'px;box-sizing:border-box;border:1px solid var(--border);border-radius:' + t.radius + 'px;padding:0 ' + t.padding + 'px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--surface)">' +
+    '<div style="display:flex;align-items:center;gap:10px;font-size:' + t.label + 'px;line-height:24px;font-weight:600"><img src="' + file(glyphs[h.mark](theme)) + '" alt="" style="width:' + t.mark + 'px;height:' + t.mark + 'px">' + h.label + '</div>' +
+    '<div style="font-size:' + t.plan + 'px;line-height:20px;font-weight:500">' + copy.hosting[locale][id] + '</div>' +
+    (t.details ? '<div style="font-size:' + t.detail + 'px;line-height:18px;color:var(--muted)">' + copy.hostDetails[locale][id] + '</div>' : '') + '</div>';
+}
+
+export function hostingRow(locale, theme) {
+  return '<div style="display:flex;gap:' + config.hosting.tile.gap + 'px">' + config.hosting.hosts.map(({ id }) => hostTile(locale, theme, id)).join('') + '</div>';
+}
+
+export function howItWorks(locale, theme) {
+  const w = config.howItWorks;
+  const c = copy.howItWorks[locale];
+  const gap = (config.canvas.width - w.column * 3) / 2;
+  const header = (inner) => '<div style="height:' + w.header + 'px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 17px;background:var(--sunken);border-bottom:1px solid var(--border);font-size:' + w.title + 'px;font-weight:600;color:var(--muted)">' + inner + '</div>';
+  const column = (head, rows, rowHeight) => '<div style="width:' + w.column + 'px;height:' + w.height + 'px;box-sizing:border-box;border:1px solid var(--border);border-radius:' + w.radius + 'px;overflow:hidden;background:var(--surface)">' + head +
+    rows.map((row, i) => '<div style="height:' + rowHeight + 'px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 17px;font-size:' + w.text + 'px;' + (i < rows.length - 1 ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
+  const named = (kind) => tile(kind, w.mark, theme) + copy.names[kind];
+  const connector = (label) => '<div style="position:relative;width:' + gap + 'px;height:' + w.height + 'px"><div style="position:absolute;left:0;right:0;top:' + (w.height / 2 - 4.5) + 'px;border-top:1px solid var(--border-strong)"></div>' +
+    '<div style="position:absolute;left:-2px;right:-2px;top:' + (w.height / 2 + 7) + 'px;text-align:center;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
+  return '<div style="display:flex">' + column(header(c.agents), w.agents.map(named), w.row) + connector(c.in) +
+    column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), c.features, w.featureRow) + connector(c.out) +
+    column(header(c.channels), w.channels.map(named), w.row) + '</div>';
 }
 
 function cubic(a, b, c, d, t) {
@@ -184,7 +325,7 @@ export function exchange(locale, theme) {
     const messages = scene.messages.map(([speaker, text]) =>
       '<div style="display:flex;gap:8px;align-items:flex-start">' + avatar(speaker) +
       '<div style="min-width:0"><p style="margin:0;font-size:' + e.text + 'px;line-height:20px;font-weight:600">' + name(speaker) +
-      (speaker !== 'you' && speaker !== app ? '<img src="' + file('site/public/avatars/swb.png') + '" alt="" style="width:14px;height:14px;border-radius:50%;margin-inline-start:6px;vertical-align:-2px">' : '') +
+      (speaker !== 'you' && speaker !== app ? '<img src="' + file(swbFace(theme)) + '" alt="" style="width:14px;height:14px;border-radius:50%;margin-inline-start:6px;vertical-align:-2px">' : '') +
       '</p><p style="margin:0;font-size:' + e.text + 'px;line-height:20px">' + text[locale] + '</p></div></div>').join('');
     return '<div style="border:1px solid var(--border);border-radius:' + e.radius + 'px;overflow:hidden;background:var(--surface)">' +
       '<div style="height:' + e.bar + 'px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:var(--sunken);border-bottom:1px solid var(--border)">' +
@@ -196,13 +337,13 @@ export function exchange(locale, theme) {
 }
 
 function hostRow(theme, { markKind, title, sub, aside, command, accent }) {
-  const r = config.hosting.radius;
-  return '<div style="border:1px solid var(--border);border-radius:' + r + 'px;padding:20px 24px;display:flex;flex-direction:column;gap:16px">' +
-    '<div style="display:flex;align-items:center;gap:14px">' + mark(markKind, 40, theme, { bare: true }) +
-    '<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:600;line-height:24px">' + title + '</div>' +
-    '<div style="font-size:14px;line-height:20px;color:var(--muted)">' + sub + '</div></div>' +
-    (aside ? '<div style="font-size:24px;font-weight:700;letter-spacing:-.02em;color:' + accent + '">' + aside + '</div>' : '') + '</div>' +
-    '<div class="mono" style="font-size:14px;line-height:20px;color:var(--fg)"><span style="color:var(--subtle)">$ </span>' + command + '</div></div>';
+  const t = config.hosting.tile;
+  const face = glyphs[markKind] ? '<img src="' + file(glyphs[markKind](theme)) + '" alt="" style="width:' + t.mark + 'px;height:' + t.mark + 'px">' : icon(markKind, t.mark, config.palette[theme].foreground, 1.75);
+  return '<div style="box-sizing:border-box;border:1px solid var(--border);border-radius:' + t.radius + 'px;padding:18px ' + t.padding + 'px;display:flex;flex-direction:column;gap:10px;background:var(--surface)">' +
+    '<div style="display:flex;align-items:center;gap:10px;font-size:' + t.label + 'px;line-height:24px;font-weight:600">' + face + '<span style="flex:1">' + title + '</span>' +
+    (aside ? '<span style="font-size:' + t.label + 'px;font-weight:600;color:' + accent + '">' + aside + '</span>' : '') + '</div>' +
+    '<div style="font-size:' + t.plan + 'px;line-height:20px;font-weight:500">' + sub + '</div>' +
+    '<div class="mono" style="font-size:' + t.detail + 'px;line-height:18px;color:var(--muted)">$ ' + command + '</div></div>';
 }
 
 export function hostLocal(locale, theme) {
@@ -267,21 +408,28 @@ export function lanes(locale, theme) {
 }
 
 export const components = {
-  hero: { render: hero, localized: true },
-  apps: { render: apps, localized: true },
-  exchange: { render: exchange, localized: true },
-  'host-local': { render: hostLocal, localized: true },
-  'host-compose': { render: hostCompose, localized: true },
-  'host-fly': { render: host('fly'), localized: true },
-  'host-render': { render: host('render'), localized: true },
-  'host-railway': { render: host('railway'), localized: true },
-  lanes: { render: lanes, localized: false },
+  banner: { render: banner, localized: true },
+  apps: { render: appsGrid, localized: true },
+  'see-it-work': { render: seeItWork, localized: true },
+  hosting: { render: hostingRow, localized: true },
+  'host-fly': { render: (l, t) => hostTile(l, t, 'fly'), localized: true, optional: true },
+  'host-render': { render: (l, t) => hostTile(l, t, 'render'), localized: true, optional: true },
+  'host-railway': { render: (l, t) => hostTile(l, t, 'railway'), localized: true, optional: true },
+  'how-it-works': { render: howItWorks, localized: true },
+  'host-local': { render: hostLocal, localized: true, optional: true },
+  'host-compose': { render: hostCompose, localized: true, optional: true },
+  patch: { render: hero, localized: true, optional: true },
+  lanes: { render: lanes, localized: false, optional: true },
 };
 
 export function visibleCopy() {
   return [
     ...Object.values(copy.heroLines).flat(2).filter((t) => typeof t === 'string'),
     ...Object.values(copy.heroAlt),
+    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.between, b.setup, b.footnote].filter(Boolean)),
+    ...Object.values(copy.seeItWork).flatMap(Object.values),
+    ...Object.values(copy.hostDetails).flatMap(Object.values),
+    ...Object.values(copy.howItWorks).flatMap((h) => [h.agents, h.channels, h.in, h.out, ...h.features]),
     ...Object.values(copy.groups).flatMap(Object.values),
     ...Object.values(copy.hosting).flatMap(Object.values),
     ...Object.values(copy.names),

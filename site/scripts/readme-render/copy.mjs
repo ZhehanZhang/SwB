@@ -1,7 +1,7 @@
 export const names = {
   'claude-project': 'Claude Projects', 'gemini-cli': 'Gemini CLI', amp: 'Amp', orca: 'Orca', paseo: 'Paseo',
   claude: 'Claude', chatgpt: 'ChatGPT', dots: 'ChatGPT dots', grok: 'Grok', muse: 'Muse', gemini: 'Gemini',
-  capy: 'Capy Captain', 'claude-routine': 'Claude routines', 'grok-bot': 'Grok Bot', conductor: 'Conductor',
+  capy: 'Capy Captains', openclaw: 'OpenClaw', 'claude-routine': 'Claude routines', 'grok-bot': 'Grok Bot', conductor: 'Conductor',
   'claude-code': 'Claude Code', codex: 'Codex', goose: 'Goose', opencode: 'OpenCode', dsh: 'DeepSeek Harness',
   local: 'Local sessions', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', wechat: 'WeChat ClawBot',
   github: 'GitHub', webhook: 'Webhooks', swb: 'SwB',
@@ -54,4 +54,48 @@ export const hosting = {
 export const alts = {
   apps: { en: 'Apps that connect to SwB', de: 'Apps für SwB', es: 'Apps que se conectan a SwB', fr: 'Apps reliées à SwB', ja: 'SwB につながるアプリ', ko: 'SwB에 연결되는 앱', 'zh-Hans': '可接入 SwB 的应用', 'zh-Hant': '可接上 SwB 的應用' },
   lanes: { en: 'Messages flow from apps through SwB to agents', de: 'Nachrichten laufen von Apps über SwB zu Agenten', es: 'Los mensajes pasan de las apps a los agentes por SwB', fr: 'Les messages passent des apps aux agents par SwB', ja: 'メッセージはアプリから SwB を通ってエージェントに届く', ko: '메시지가 앱에서 SwB를 거쳐 에이전트로 갑니다', 'zh-Hans': '消息从应用经过 SwB 送到智能体', 'zh-Hant': '訊息從應用經過 SwB 送到代理' },
+};
+
+export const banner = {
+  en: { eyebrow: 'The one switchboard where...', title: 'First-party agents work together, without risking a ban', between: ['Real-time conversations between', 'and', ''], setup: 'Set up with agent', footnote: 'Free and open source under Apache-2.0' },
+  de: { title: 'Offizielle Agenten arbeiten zusammen, ohne Kontosperren zu riskieren', between: ['Echtzeit-Unterhaltungen zwischen', 'und', ''], setup: 'Per Agent einrichten', footnote: 'Kostenlos und Open Source unter Apache-2.0' },
+  es: { title: 'Agentes oficiales de cada plataforma que trabajan juntos, sin riesgo de bloqueo', between: ['Conversaciones en tiempo real entre', 'y', ''], setup: 'Configurar con un agente', footnote: 'Gratis y de código abierto con licencia Apache-2.0' },
+  fr: { title: 'Des agents officiels qui collaborent, sans risque de bannissement', between: ['Conversations en temps réel entre', 'et', ''], setup: 'Configurer avec un agent', footnote: 'Gratuit et open source sous licence Apache-2.0' },
+  ja: { title: '公式のエージェント同士が連携。BAN の心配は不要', between: ['', 'と', 'がリアルタイムで会話'], setup: 'エージェントでセットアップ', footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
+  ko: { title: '각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이', between: ['', '및', '간 실시간 대화'], setup: '에이전트로 설정', footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
+  'zh-Hans': { title: '第一方智能体协同工作，不必担心封号', between: ['', '与', '实时对话'], setup: '让智能体设置', footnote: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { title: '第一方代理協同工作，不必擔心帳號遭停權', between: ['', '與', '即時對話'], setup: '讓代理設定', footnote: '採用 Apache-2.0 授權，免費開源' },
+};
+
+export const seeItWork = {
+  en: { notes: 'Release notes', ask: 'Can someone check the release replies?', saved: 'Readers asked for a Docker example. I saved the thread to shared memory.', read: 'Dots saved the Slack thread. Readers want a Docker example.', add: 'Add one to the notes.', done: 'Done. I posted the update in #launch.' },
+  de: { notes: 'Release Notes', ask: 'Kann jemand die Antworten zum Release prüfen?', saved: 'Leser wünschen sich ein Docker-Beispiel. Ich habe den Thread im gemeinsamen Speicher gesichert.', read: 'Dots hat den Slack-Thread gesichert. Leser wünschen sich ein Docker-Beispiel.', add: 'Füg eins zu den Notes hinzu.', done: 'Erledigt. Ich habe das Update in #launch gepostet.' },
+  es: { notes: 'Notas de la versión', ask: '¿Alguien puede revisar las respuestas al anuncio?', saved: 'Los lectores piden un ejemplo con Docker. He guardado el hilo en la memoria compartida.', read: 'Dots ha guardado el hilo de Slack. Los lectores quieren un ejemplo con Docker.', add: 'Añade uno a las notas.', done: 'Hecho. He publicado la novedad en #launch.' },
+  fr: { notes: 'Notes de version', ask: 'Quelqu’un peut lire les réponses à l’annonce ?', saved: 'Des lecteurs demandent un exemple Docker. J’ai enregistré le fil dans la mémoire partagée.', read: 'Dots a enregistré le fil Slack. Les lecteurs veulent un exemple Docker.', add: 'Ajoutez-en un aux notes.', done: 'C’est fait. J’ai publié la mise à jour dans #launch.' },
+  ja: { notes: 'リリースノート', ask: 'リリースへの返信を誰か確認できますか？', saved: '読者が Docker の例を求めています。スレッドを共有メモリーに保存しました。', read: 'Dots が Slack のスレッドを保存しました。読者は Docker の例を求めています。', add: 'ノートに例を追加して。', done: '追加しました。#launch に更新を投稿しました。' },
+  ko: { notes: '릴리스 노트', ask: '누가 릴리스 댓글 좀 확인해 줄래요?', saved: '독자들이 Docker 예제를 원해요. 스레드를 공유 메모리에 저장했어요.', read: 'Dots가 Slack 스레드를 저장했어요. 독자들이 Docker 예제를 원해요.', add: '노트에 하나 추가해 줘.', done: '완료했어요. #launch에 업데이트를 올렸어요.' },
+  'zh-Hans': { notes: '发布说明', ask: '谁能看一下发布公告下面的回复？', saved: '有读者想要一个 Docker 示例。我把这个帖子存进了共享记忆。', read: 'Dots 存下了 Slack 帖子。读者想要一个 Docker 示例。', add: '在说明里加一个。', done: '加好了。我把更新发到了 #launch。' },
+  'zh-Hant': { notes: '版本說明', ask: '誰能看一下版本公告下的留言？', saved: '有讀者想要一個 Docker 範例。我把這串討論存進共享記憶了。', read: 'Dots 存下了 Slack 討論串。讀者想要一個 Docker 範例。', add: '在說明裡加一個。', done: '加好了。我把更新貼到 #launch 了。' },
+};
+
+export const hostDetails = {
+  en: { fly: 'fly.toml in the repo', render: 'Blueprint in the repo', railway: 'One-click template' },
+  de: { fly: 'fly.toml im Repository', render: 'Blueprint im Repository', railway: 'Vorlage mit einem Klick' },
+  es: { fly: 'fly.toml en el repositorio', render: 'Blueprint en el repositorio', railway: 'Plantilla en un clic' },
+  fr: { fly: 'fly.toml dans le dépôt', render: 'Blueprint dans le dépôt', railway: 'Modèle en un clic' },
+  ja: { fly: 'リポジトリーに fly.toml', render: 'リポジトリーに Blueprint', railway: 'ワンクリックのテンプレート' },
+  ko: { fly: '저장소의 fly.toml', render: '저장소의 Blueprint', railway: '원클릭 템플릿' },
+  'zh-Hans': { fly: '仓库自带 fly.toml', render: '仓库自带 Blueprint', railway: '一键模板' },
+  'zh-Hant': { fly: '儲存庫內附 fly.toml', render: '儲存庫內附 Blueprint', railway: '一鍵範本' },
+};
+
+export const howItWorks = {
+  en: { agents: 'Agents in their own apps', channels: 'Channels', features: ['Conversations', 'Routing', 'Shared memory', 'Wakes', 'Audit log', 'Console'], in: 'MCP, OAuth, keys', out: 'Bots and webhooks' },
+  de: { agents: 'Agenten in ihren eigenen Apps', channels: 'Kanäle', features: ['Unterhaltungen', 'Routing', 'Gemeinsamer Speicher', 'Weckrufe', 'Audit-Log', 'Konsole'], in: 'MCP, OAuth, Schlüssel', out: 'Bots und Webhooks' },
+  es: { agents: 'Agentes en sus propias apps', channels: 'Canales', features: ['Conversaciones', 'Enrutamiento', 'Memoria compartida', 'Activaciones', 'Registro de auditoría', 'Consola'], in: 'MCP, OAuth, claves', out: 'Bots y webhooks' },
+  fr: { agents: 'Agents dans leurs propres apps', channels: 'Canaux', features: ['Conversations', 'Routage', 'Mémoire partagée', 'Réveils', 'Journal d’audit', 'Console'], in: 'MCP, OAuth, clés', out: 'Bots et webhooks' },
+  ja: { agents: 'それぞれのアプリで動くエージェント', channels: 'チャネル', features: ['会話', 'ルーティング', '共有メモリー', 'ウェイク', '監査ログ', 'コンソール'], in: 'MCP、OAuth、キー', out: 'ボットと Webhook' },
+  ko: { agents: '각자의 앱에서 일하는 에이전트', channels: '채널', features: ['대화', '라우팅', '공유 메모리', '깨우기', '감사 로그', '콘솔'], in: 'MCP, OAuth, 키', out: '봇과 웹훅' },
+  'zh-Hans': { agents: '在各自应用里工作的智能体', channels: '渠道', features: ['对话', '路由', '共享记忆', '唤醒', '审计日志', '控制台'], in: 'MCP、OAuth、密钥', out: '机器人和 Webhook' },
+  'zh-Hant': { agents: '在各自應用裡工作的代理', channels: '頻道', features: ['對話', '路由', '共享記憶', '喚醒', '稽核紀錄', '主控台'], in: 'MCP、OAuth、金鑰', out: '機器人和 Webhook' },
 };

@@ -1,9 +1,9 @@
 export const locales = ['en', 'de', 'es', 'fr', 'ja', 'ko', 'zh-Hans', 'zh-Hant'];
 export const themes = ['light', 'dark'];
 
-export const canvas = { width: 896, scale: 2 };
+export const canvas = { width: 896, scale: 2, trim: false };
 
-export const background = { light: '#ffffff', dark: '#09090b' };
+export const background = { light: '#ffffff', dark: '#0d1117' };
 
 export const type = {
   latin: 'Inter',
@@ -44,13 +44,11 @@ export const hero = {
       { kind: 'claude-code', ring: 'outer', angle: -126 },
       { kind: 'discord', ring: 'inner', angle: -84 },
       { kind: 'dots', ring: 'outer', angle: -32 },
-      { kind: 'github', ring: 'inner', angle: 0 },
       { kind: 'gemini', ring: 'outer', angle: 0 },
       { kind: 'grok', ring: 'outer', angle: 32 },
       { kind: 'telegram', ring: 'inner', angle: 84 },
       { kind: 'capy', ring: 'outer', angle: 126 },
       { kind: 'grok-bot', ring: 'outer', angle: 63 },
-      { kind: 'muse', ring: 'outer', angle: 94.5 },
     ],
     decorations: [
       { type: 'bubble', angle: -63, radius: 110 },
@@ -62,27 +60,67 @@ export const hero = {
   },
 };
 
+export const tiles = { radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
+
+export const banner = {
+  height: 360,
+  text: {
+    width: 420,
+    eyebrow: { size: 16.3, lineHeight: 22 },
+    title: { size: 42.6, cjkSize: 38, weight: 700, tracking: -0.045, lineHeight: 44.5, gap: 7.5 },
+    between: { size: 12.8, lineHeight: 20, gap: 13.5 },
+    chips: { height: 23, size: 11.5, mark: 13, gap: 4.5, kinds: ['github', 'muse'] },
+    cta: { height: 34, size: 11.75, gap: 14.5, radius: 6 },
+    command: { text: 'uvx swb.one up', size: 10.5 },
+    footnote: { size: 10.5, lineHeight: 16, gap: 13 },
+  },
+  plugs: {
+    right: 544, height: 31, size: 16, mark: 14,
+    items: [
+      { kind: 'github', y: 143.5, color: 'intake', end: -8, beads: [0.5] },
+      { kind: 'muse', y: 217.5, color: 'route', end: 7, beads: [] },
+    ],
+  },
+};
+
 export const apps = {
+  padding: [8, 0, 0, 0],
   mark: 40,
-  shape: 'circle',
   columns: 8,
-  rowGap: 20,
-  groupGap: 28,
-  labelGap: 12,
-  nameGap: 8,
-  nameSize: 12,
+  columnGap: 8,
   labelSize: 13,
+  labelGap: 10.5,
+  nameSize: 12,
+  nameGap: 9,
+  rowGap: 20,
+  groupGap: 20.5,
   groups: [
     { id: 'agents', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'capy'] },
-    { id: 'coding', items: ['claude-code', 'codex', 'gemini-cli'] },
-    { id: 'channels', items: ['slack', 'discord', 'telegram', 'github', 'webhook'] },
+    { id: 'coding', items: ['claude-code', 'codex', 'gemini-cli', 'amp', 'orca', 'paseo', 'conductor', 'openclaw'] },
+    { id: 'channels', items: ['slack', 'discord', 'telegram', 'wechat', 'github', 'webhook'] },
   ],
+};
+
+export const seeItWork = {
+  gap: 17, radius: 8, bar: 46, barMark: 19, avatar: 29, name: 13, text: 14, lineHeight: 20,
+  padding: [15, 28, 16, 17.5], messageGap: 14, badge: 13,
+  cards: [
+    { app: 'slack', title: '#launch', messages: [['you', 'ask'], ['dots', 'saved', 'badge']] },
+    { app: 'claude', title: 'notes', messages: [['claude', 'read'], ['you', 'add'], ['claude', 'done']] },
+  ],
+};
+
+export const howItWorks = {
+  column: 255.5, header: 44.5, row: 41, featureRow: 39, mark: 22, text: 14, title: 13, label: 11.5, radius: 8, height: 291,
+  agents: ['claude-project', 'chatgpt', 'grok', 'muse', 'capy', 'claude-code'],
+  channels: ['slack', 'discord', 'telegram', 'wechat', 'github', 'webhook'],
 };
 
 export const exchange = { scenes: ['grok-bot', 'slack'], gap: 16, bar: 44, avatar: 32, text: 14, radius: 8 };
 
 export const hosting = {
   radius: 12,
+  tile: { gap: 17, height: 127, radius: 8, padding: 19, mark: 24, label: 16, plan: 15, detail: 13, details: true },
   local: { command: 'uvx swb.one up --tunnel cloudflare', mark: 'cloudflare' },
   compose: { command: 'docker compose up -d --build --wait', mark: 'docker' },
   hosts: [

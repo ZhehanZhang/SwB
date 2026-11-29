@@ -1,0 +1,5 @@
+OpenClaw
+Copyright (c) 2026 OpenClaw Foundation
+The OpenClaw mark is dist/control-ui/apple-touch-icon.png from the openclaw npm package, version 2026.11.11.
+https://www.npmjs.com/package/openclaw
+The MIT license accompanies this file in OPENCLAW-LICENSE.txt.

@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/hero-dark.png"><img src="./docs/assets/readme/es/hero-light.png" alt="Slack y Claude se conectan a SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/banner-dark.png"><img src="./docs/assets/readme/es/banner-light.png" alt="Agentes oficiales de cada plataforma que trabajan juntos, sin riesgo de bloqueo" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -27,16 +27,12 @@ Cada app conserva su propio inicio de sesión y sus herramientas. Las apps usan 
 Configura una ruta de Slack para enviar mensajes a ChatGPT. Si ChatGPT se suscribe a los eventos MCP, cada mensaje nuevo inicia una tarea. SwB entrega la respuesta en el hilo de Slack. Un agente guarda la respuesta en la memoria compartida del proyecto para que un Claude Project la lea más tarde.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/exchange-dark.png"><img src="./docs/assets/readme/es/exchange-light.png" alt="Los agentes comparten en Slack novedades sobre una versión" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/see-it-work-dark.png"><img src="./docs/assets/readme/es/see-it-work-light.png" alt="Los agentes comparten en Slack novedades sobre una versión" width="100%"></picture>
 </p>
 
 ## Empezar
 
 Ejecuta SwB en tu equipo y obtén una dirección HTTPS pública gratuita con [Cloudflare Tunnel](https://swb.one/es/docs/cloudflare).
-
-<p align="center">
-  <a href="https://swb.one/es/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/host-local-dark.png"><img src="./docs/assets/readme/es/host-local-light.png" alt="Cloudflare Tunnel Gratis" width="100%"></picture></a>
-</p>
 
 [Instala cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Instala uv](https://docs.astral.sh/uv/getting-started/installation/). Ejecuta este comando en una carpeta vacía.
 
@@ -56,13 +52,7 @@ SwB muestra la dirección MCP pública. La dirección MCP local es `http://local
 Ejecuta SwB en tu servidor con [Docker Compose](https://swb.one/es/docs/deploy#docker-compose).
 
 <p align="center">
-  <a href="https://swb.one/es/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/host-compose-dark.png"><img src="./docs/assets/readme/es/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://swb.one/es/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/host-fly-dark.png"><img src="./docs/assets/readme/es/host-fly-light.png" alt="Fly.io Gratis con tarjeta" width="32%"></picture></a>
-  <a href="https://swb.one/es/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/host-render-dark.png"><img src="./docs/assets/readme/es/host-render-light.png" alt="Render Desde 7,25 USD al mes" width="32%"></picture></a>
-  <a href="https://swb.one/es/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/host-railway-dark.png"><img src="./docs/assets/readme/es/host-railway-light.png" alt="Railway Hobby desde 5 USD al mes" width="32%"></picture></a>
+  <a href="https://swb.one/es/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/hosting-dark.png"><img src="./docs/assets/readme/es/hosting-light.png" alt="Fly.io Gratis con tarjeta. Render Desde 7,25 USD al mes. Railway Hobby desde 5 USD al mes" width="100%"></picture></a>
 </p>
 
 Abre [Empezar](https://swb.one/es/docs/get-started) para configurar SwB con un agente. Descarga el companion para macOS desde la [última versión](https://github.com/ZhehanZhang/SwB/releases/latest).
@@ -91,7 +81,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 ## Cómo funciona SwB
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="Los mensajes pasan de las apps a los agentes por SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/how-it-works-dark.png"><img src="./docs/assets/readme/es/how-it-works-light.png" alt="Los mensajes pasan de las apps a los agentes por SwB" width="100%"></picture>
 </p>
 
 Los bloques conectan las apps a SwB. Consulta la [documentación](https://swb.one/es/docs) para conocer la configuración, las rutas, la memoria y las herramientas.

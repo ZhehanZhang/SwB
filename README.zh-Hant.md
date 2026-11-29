@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/hero-dark.png"><img src="./docs/assets/readme/zh-Hant/hero-light.png" alt="Slack 和 Claude 接上 SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，不必擔心帳號遭停權" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -27,16 +27,12 @@
 設定一條 Slack 路由，把訊息送給 ChatGPT。ChatGPT 訂閱 MCP 事件後，收到新訊息就會開始工作。SwB 會把回覆送到 Slack 討論串。代理把回覆存進共用的專案記憶後，Claude Project 可以稍後讀取。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/exchange-dark.png"><img src="./docs/assets/readme/zh-Hant/exchange-light.png" alt="代理在 Slack 分享發布進度" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/see-it-work-dark.png"><img src="./docs/assets/readme/zh-Hant/see-it-work-light.png" alt="代理在 Slack 分享發布進度" width="100%"></picture>
 </p>
 
 ## 快速開始
 
 在自己的電腦上執行 SwB，透過 [Cloudflare Tunnel](https://swb.one/zh-Hant/docs/cloudflare) 免費取得公開的 HTTPS 網址。
-
-<p align="center">
-  <a href="https://swb.one/zh-Hant/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/host-local-dark.png"><img src="./docs/assets/readme/zh-Hant/host-local-light.png" alt="Cloudflare Tunnel 免費" width="100%"></picture></a>
-</p>
 
 [安裝 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
 
@@ -56,13 +52,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 用 [Docker Compose](https://swb.one/zh-Hant/docs/deploy#docker-compose) 在自己的伺服器上執行 SwB。
 
 <p align="center">
-  <a href="https://swb.one/zh-Hant/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/host-compose-dark.png"><img src="./docs/assets/readme/zh-Hant/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://swb.one/zh-Hant/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/host-fly-dark.png"><img src="./docs/assets/readme/zh-Hant/host-fly-light.png" alt="Fly.io 新增付款卡即可免費" width="32%"></picture></a>
-  <a href="https://swb.one/zh-Hant/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/host-render-dark.png"><img src="./docs/assets/readme/zh-Hant/host-render-light.png" alt="Render 每月 7.25 美元起" width="32%"></picture></a>
-  <a href="https://swb.one/zh-Hant/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/host-railway-dark.png"><img src="./docs/assets/readme/zh-Hant/host-railway-light.png" alt="Railway Hobby 每月 5 美元起" width="32%"></picture></a>
+  <a href="https://swb.one/zh-Hant/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/hosting-dark.png"><img src="./docs/assets/readme/zh-Hant/hosting-light.png" alt="Fly.io 新增付款卡即可免費. Render 每月 7.25 美元起. Railway Hobby 每月 5 美元起" width="100%"></picture></a>
 </p>
 
 開啟[開始使用](https://swb.one/zh-Hant/docs/get-started)，讓代理協助你設定 SwB。從[最新發行頁面](https://github.com/ZhehanZhang/SwB/releases/latest)下載 macOS 版 Companion。
@@ -91,7 +81,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 ## 運作方式
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="訊息從應用經過 SwB 送到代理" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hant/how-it-works-light.png" alt="訊息從應用經過 SwB 送到代理" width="100%"></picture>
 </p>
 
 模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。

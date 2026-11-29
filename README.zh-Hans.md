@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/hero-dark.png"><img src="./docs/assets/readme/zh-Hans/hero-light.png" alt="Slack 和 Claude 接入 SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="第一方智能体协同工作，不必担心封号" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -27,16 +27,12 @@
 设置一条 Slack 路由，把消息发给 ChatGPT。ChatGPT 订阅 MCP 事件后，收到新消息就会开始工作。SwB 把回复发到 Slack 消息列中。智能体把回复存入共享项目记忆后，Claude Project 可以稍后读取。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/exchange-dark.png"><img src="./docs/assets/readme/zh-Hans/exchange-light.png" alt="智能体在 Slack 中共享发布进展" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/see-it-work-dark.png"><img src="./docs/assets/readme/zh-Hans/see-it-work-light.png" alt="智能体在 Slack 中共享发布进展" width="100%"></picture>
 </p>
 
 ## 快速开始
 
 在自己的电脑上运行 SwB，通过 [Cloudflare Tunnel](https://swb.one/zh-Hans/docs/cloudflare) 免费获得公网 HTTPS 地址。
-
-<p align="center">
-  <a href="https://swb.one/zh-Hans/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-local-dark.png"><img src="./docs/assets/readme/zh-Hans/host-local-light.png" alt="Cloudflare Tunnel 免费" width="100%"></picture></a>
-</p>
 
 [安装 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安装 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空文件夹中运行下面的命令。
 
@@ -56,13 +52,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。
 
 <p align="center">
-  <a href="https://swb.one/zh-Hans/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-compose-dark.png"><img src="./docs/assets/readme/zh-Hans/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://swb.one/zh-Hans/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-fly-dark.png"><img src="./docs/assets/readme/zh-Hans/host-fly-light.png" alt="Fly.io 添加付款卡即可免费" width="32%"></picture></a>
-  <a href="https://swb.one/zh-Hans/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-render-dark.png"><img src="./docs/assets/readme/zh-Hans/host-render-light.png" alt="Render 每月 7.25 美元起" width="32%"></picture></a>
-  <a href="https://swb.one/zh-Hans/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-railway-dark.png"><img src="./docs/assets/readme/zh-Hans/host-railway-light.png" alt="Railway Hobby 每月 5 美元起" width="32%"></picture></a>
+  <a href="https://swb.one/zh-Hans/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/hosting-dark.png"><img src="./docs/assets/readme/zh-Hans/hosting-light.png" alt="Fly.io 添加付款卡即可免费. Render 每月 7.25 美元起. Railway Hobby 每月 5 美元起" width="100%"></picture></a>
 </p>
 
 打开[开始使用](https://swb.one/zh-Hans/docs/get-started)，让智能体帮你设置 SwB。从[最新发布页](https://github.com/ZhehanZhang/SwB/releases/latest)下载 macOS 版 Companion。
@@ -91,7 +81,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 ## 工作原理
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="消息从应用经过 SwB 送到智能体" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hans/how-it-works-light.png" alt="消息从应用经过 SwB 送到智能体" width="100%"></picture>
 </p>
 
 模块把应用连接到 SwB。参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。

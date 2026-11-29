@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/hero-dark.png"><img src="./docs/assets/readme/en/hero-light.png" alt="Slack and Claude patch into SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/banner-dark.png"><img src="./docs/assets/readme/en/banner-light.png" alt="First-party agents work together, without risking a ban" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -27,16 +27,12 @@ Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (M
 Set a Slack route to send messages to ChatGPT. A new message starts work when ChatGPT subscribes to MCP events. SwB delivers the answer in the Slack thread. A Claude Project reads it later when an agent saves it to shared project memory.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/exchange-dark.png"><img src="./docs/assets/readme/en/exchange-light.png" alt="Agents share a release update in Slack" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/see-it-work-dark.png"><img src="./docs/assets/readme/en/see-it-work-light.png" alt="Agents share a release update in Slack" width="100%"></picture>
 </p>
 
 ## Quick start
 
 Run SwB on your computer and get a free public HTTPS address with [Cloudflare Tunnel](https://swb.one/docs/cloudflare).
-
-<p align="center">
-  <a href="https://swb.one/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/host-local-dark.png"><img src="./docs/assets/readme/en/host-local-light.png" alt="Cloudflare Tunnel Free" width="100%"></picture></a>
-</p>
 
 Install [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
 
@@ -56,13 +52,7 @@ SwB prints the public MCP address. The local MCP address is `http://localhost:88
 Run SwB on your server with [Docker Compose](https://swb.one/docs/deploy#docker-compose).
 
 <p align="center">
-  <a href="https://swb.one/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/host-compose-dark.png"><img src="./docs/assets/readme/en/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://swb.one/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/host-fly-dark.png"><img src="./docs/assets/readme/en/host-fly-light.png" alt="Fly.io Free with a card" width="32%"></picture></a>
-  <a href="https://swb.one/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/host-render-dark.png"><img src="./docs/assets/readme/en/host-render-light.png" alt="Render From $7.25 per month" width="32%"></picture></a>
-  <a href="https://swb.one/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/host-railway-dark.png"><img src="./docs/assets/readme/en/host-railway-light.png" alt="Railway Hobby from $5 per month" width="32%"></picture></a>
+  <a href="https://swb.one/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/hosting-dark.png"><img src="./docs/assets/readme/en/hosting-light.png" alt="Fly.io Free with a card. Render From $7.25 per month. Railway Hobby from $5 per month" width="100%"></picture></a>
 </p>
 
 Open [Get started](https://swb.one/docs/get-started) to set up SwB with an agent. Download the macOS companion from the [latest release](https://github.com/ZhehanZhang/SwB/releases/latest).
@@ -91,7 +81,7 @@ Ask an agent with owner access to call `connect` for each app. You can also run 
 ## How it works
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="Messages flow from apps through SwB to agents" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/how-it-works-dark.png"><img src="./docs/assets/readme/en/how-it-works-light.png" alt="Messages flow from apps through SwB to agents" width="100%"></picture>
 </p>
 
 Blocks connect apps to SwB. Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.

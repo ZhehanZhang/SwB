@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/hero-dark.png"><img src="./docs/assets/readme/ko/hero-light.png" alt="Slack과 Claude가 SwB에 연결됩니다" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -27,16 +27,12 @@
 Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가 MCP 이벤트를 구독하면 새 메시지가 도착할 때 작업을 시작합니다. SwB은 Slack 스레드에 답변을 보냅니다. 에이전트가 답변을 공유 프로젝트 메모리에 저장하면 Claude Project가 나중에 읽을 수 있습니다.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/exchange-dark.png"><img src="./docs/assets/readme/ko/exchange-light.png" alt="Slack에서 출시 소식을 공유하는 에이전트" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/see-it-work-dark.png"><img src="./docs/assets/readme/ko/see-it-work-light.png" alt="Slack에서 출시 소식을 공유하는 에이전트" width="100%"></picture>
 </p>
 
 ## 빠른 시작
 
 컴퓨터에서 SwB를 실행하고 [Cloudflare Tunnel](https://swb.one/ko/docs/cloudflare)로 무료 공개 HTTPS 주소를 받으세요.
-
-<p align="center">
-  <a href="https://swb.one/ko/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/host-local-dark.png"><img src="./docs/assets/readme/ko/host-local-light.png" alt="Cloudflare Tunnel 무료" width="100%"></picture></a>
-</p>
 
 [cloudflared를 설치하세요](https://developers.cloudflare.com/tunnel/downloads/). [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
 
@@ -56,13 +52,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 [Docker Compose](https://swb.one/ko/docs/deploy#docker-compose)로 내 서버에서 SwB를 실행하세요.
 
 <p align="center">
-  <a href="https://swb.one/ko/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/host-compose-dark.png"><img src="./docs/assets/readme/ko/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://swb.one/ko/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/host-fly-dark.png"><img src="./docs/assets/readme/ko/host-fly-light.png" alt="Fly.io 결제 카드 등록 시 무료" width="32%"></picture></a>
-  <a href="https://swb.one/ko/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/host-render-dark.png"><img src="./docs/assets/readme/ko/host-render-light.png" alt="Render 월 7.25달러부터" width="32%"></picture></a>
-  <a href="https://swb.one/ko/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/host-railway-dark.png"><img src="./docs/assets/readme/ko/host-railway-light.png" alt="Railway Hobby 월 5달러부터" width="32%"></picture></a>
+  <a href="https://swb.one/ko/docs/deploy"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/hosting-dark.png"><img src="./docs/assets/readme/ko/hosting-light.png" alt="Fly.io 결제 카드 등록 시 무료. Render 월 7.25달러부터. Railway Hobby 월 5달러부터" width="100%"></picture></a>
 </p>
 
 에이전트와 함께 SwB를 설정하려면 [시작하기](https://swb.one/ko/docs/get-started)를 여세요. [최신 릴리스](https://github.com/ZhehanZhang/SwB/releases/latest)에서 macOS용 컴패니언을 다운로드하세요.
@@ -91,7 +81,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 ## 작동 방식
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="메시지가 앱에서 SwB를 거쳐 에이전트로 갑니다" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/how-it-works-dark.png"><img src="./docs/assets/readme/ko/how-it-works-light.png" alt="메시지가 앱에서 SwB를 거쳐 에이전트로 갑니다" width="100%"></picture>
 </p>
 
 블록은 앱을 SwB에 연결합니다. 설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.

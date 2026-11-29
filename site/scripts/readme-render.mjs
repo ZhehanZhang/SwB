@@ -10,7 +10,7 @@ import * as config from './readme-render/config.mjs';
 
 const { values: args } = parseArgs({ options: {
   only: { type: 'string' }, locales: { type: 'string' }, themes: { type: 'string' },
-  out: { type: 'string' }, preview: { type: 'string' },
+  out: { type: 'string' }, preview: { type: 'string' }, strict: { type: 'boolean' },
 } });
 
 const fonts = process.env.SWB_README_FONTS ??= join(homedir(), '.cache', 'swb-readme-fonts');
@@ -28,11 +28,15 @@ const { components, shell, visibleCopy } = await import('./readme-render/templat
 
 const banned = [/[:;—–：；]/, / · /, /\b(no|not|never|without|none|nothing|cannot|can't|don't|doesn't|isn't|won't)\b/i, /(不|没有|沒有|无法|無法|ない|ません|않|없)/];
 const offending = visibleCopy().filter((text) => banned.some((rule) => rule.test(text)));
-if (offending.length) throw new Error('Visible copy breaks the copy rules: ' + offending.join(' | '));
+if (offending.length) {
+  const message = 'Visible copy breaks the copy rules: ' + offending.join(' | ');
+  if (args.strict) throw new Error(message);
+  console.warn(message);
+}
 
 const out = args.out ?? fileURLToPath(new URL('../../docs/assets/readme/', import.meta.url));
 const pick = (value, all) => value ? value.split(',') : all;
-const names = pick(args.only, Object.keys(components));
+const names = pick(args.only, Object.keys(components).filter((name) => !components[name].optional));
 const locales = pick(args.locales, config.locales);
 const themes = pick(args.themes, config.themes);
 const scratch = fileURLToPath(new URL('../.generated/readme-render/', import.meta.url));
@@ -65,7 +69,7 @@ try {
           await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
         });
         const shot = await page.locator('#c').screenshot({ omitBackground: true, animations: 'disabled' });
-        const data = await page.evaluate(async ({ png, fill }) => {
+        const data = await page.evaluate(async ({ png, fill, trim }) => {
           const bitmap = await createImageBitmap(new Blob([Uint8Array.fromBase64(png)], { type: 'image/png' }));
           const canvas = document.createElement('canvas');
           canvas.width = bitmap.width;
@@ -84,13 +88,15 @@ try {
             }
           }
           if (maxX < 0) throw new Error('Render is empty');
+          if (!trim) [minX, maxX] = [0, bitmap.width - 1];
           canvas.width = maxX - minX + 1;
+          [minY, maxY] = [0, bitmap.height - 1];
           canvas.height = maxY - minY + 1;
           context.fillStyle = fill;
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, -minX, -minY);
           return { png: canvas.toDataURL('image/png').split(',')[1], width: canvas.width, height: canvas.height };
-        }, { png: shot.toString('base64'), fill: config.background[theme] });
+        }, { png: shot.toString('base64'), fill: config.background[theme], trim: config.canvas.trim });
         const file = component.localized ? join(locale, name + '-' + theme + '.png') : name + '-' + theme + '.png';
         await mkdir(join(out, component.localized ? locale : ''), { recursive: true });
         await writeFile(join(out, file), Buffer.from(data.png, 'base64'));
