@@ -1,3 +1,5 @@
+# SwB
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，不必擔心帳號遭停權" width="100%"></picture>
 </p>

@@ -1,3 +1,5 @@
+# SwB
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/banner-dark.png"><img src="./docs/assets/readme/fr/banner-light.png" alt="Des agents officiels qui collaborent, sans risque de bannissement" width="100%"></picture>
 </p>

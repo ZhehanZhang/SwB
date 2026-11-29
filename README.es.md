@@ -1,3 +1,5 @@
+# SwB
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/banner-dark.png"><img src="./docs/assets/readme/es/banner-light.png" alt="Agentes oficiales de cada plataforma que trabajan juntos, sin riesgo de bloqueo" width="100%"></picture>
 </p>

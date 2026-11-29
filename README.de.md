@@ -1,3 +1,5 @@
+# SwB
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Offizielle Agenten arbeiten zusammen, ohne Kontosperren zu riskieren" width="100%"></picture>
 </p>

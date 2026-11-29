@@ -1,3 +1,5 @@
+# SwB
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携。BAN の心配は不要" width="100%"></picture>
 </p>
