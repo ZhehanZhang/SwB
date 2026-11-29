@@ -2,7 +2,7 @@
 
 import { heroApps } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
-import { MarkTile } from './mark-tile';
+import { HeroMark } from './switchboard-hero';
 
 type Props = { lead: string; talks: string; realtime: string; sub: string; without: string[] };
 
@@ -13,10 +13,12 @@ export function HeroTitle({ lead, talks, realtime, sub, without }: Props) {
     <>
       <p className="swb-hero-lead">{lead}</p>
       <h1 id="landing-heading" className="swb-hero-headline" aria-label={`${name(initial.a)} ${talks} ${name(initial.b)} ${realtime}`}>
-        <MarkTile kind={initial.a} className="swb-headline-mark" />
-        <span>{talks}</span>
-        <MarkTile kind={initial.b} className="swb-headline-mark" />
-        <span>{realtime}</span>
+        <span className="swb-headline-line">
+          <HeroMark kind={initial.a} className="swb-headline-mark" />
+          <span>{talks}</span>
+          <HeroMark kind={initial.b} className="swb-headline-mark" />
+        </span>
+        <span className="swb-headline-line">{realtime}</span>
       </h1>
       <p className="swb-hero-sub">
         <span>{sub.split(', ').flatMap((part, i, parts) => [i ? ' ' : '', <span key={part} className="whitespace-nowrap">{part}{i < parts.length - 1 ? ',' : ''}</span>])}</span>

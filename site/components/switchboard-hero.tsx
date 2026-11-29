@@ -1,58 +1,62 @@
 'use client';
 
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import { Terminal } from 'lucide-react';
+import capy from '../../src/switchboard/slack/avatars/capy.png';
 import type { Locale } from '@/lib/i18n';
+import { along, boards, seats, type Layout } from '@/lib/hero-layout';
 import { heroApps, type HeroApp } from '@/lib/live';
 import { getStartedHref, setup, type SetupMark } from '@/lib/setup';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
-const BEND = .12;
-const layouts = {
-  wide: { W: 1000, H: 860, r: 360, near: .7 },
-  tall: { W: 1000, H: 1000, r: 400, near: .52 },
-};
-type Layout = keyof typeof layouts;
-const artifacts = [[1, 'message'], [4, 'doc'], [8, 'check'], [12, 'message'], [15, 'doc']] as const;
+const front = ['claude', 'chatgpt'] as const satisfies readonly [HeroApp, HeroApp];
+const layers: HeroApp[][] = [
+  ['slack', 'capy', 'gemini', 'github', 'codex', 'claude-code'],
+  ['discord', 'dots', 'openclaw', 'telegram', 'grok', 'muse', 'grok-bot'],
+  ['herdr', 'amp', 'conductor', 'orca', 'wechat', 'mcp', 'paseo', 'webhook'],
+];
+const artifacts = [['discord', .56, 'message'], ['telegram', .6, 'message'], ['grok', .62, 'doc'], ['openclaw', .6, 'check']] as const;
 const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 
-function seats(layout: Layout, a: HeroApp, b: HeroApp) {
-  const { W, H, r, near } = layouts[layout];
-  const at = (degrees: number, reach: number, kind: HeroApp, live: boolean) => {
-    const angle = degrees * Math.PI / 180, x = W / 2 + reach * Math.cos(angle), y = H / 2 + reach * Math.sin(angle);
-    const dx = x - W / 2, dy = y - H / 2;
-    return { kind, live, x, y, qx: W / 2 + dx / 2 - dy * BEND, qy: H / 2 + dy / 2 + dx * BEND };
-  };
-  const others = heroApps.filter(({ kind }) => kind !== a && kind !== b);
-  const step = (504 - 218) / (others.length - 1);
-  return [at(200, r * near, a, true), at(160, r * near, b, true), ...others.map(({ kind }, i) => at(218 + step * i, r, kind, false))];
+export function HeroMark({ kind, className = '' }: { kind: HeroApp; className?: string }) {
+  if (kind === 'capy') {
+    return <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true"><img src={capy.src} alt="" /></span>;
+  }
+  if (kind === 'mcp') {
+    return <span className={`swb-mark-tile ${className}`} aria-hidden="true"><Terminal className="swb-mark-glyph [stroke-width:2.5]" /></span>;
+  }
+  return <MarkTile kind={kind} className={className} />;
 }
 
 function Board({ layout, className, lang }: { layout: Layout; className: string; lang: Locale }) {
-  const { W, H } = layouts[layout];
+  const { W, H } = boards[layout];
   const { initial } = useHeroMotion();
-  const list = seats(layout, initial.a, initial.b);
+  const list = seats(layout, front, layers);
+  const tone = (kind: HeroApp) => kind === initial.a ? 'a' : kind === initial.b ? 'b' : undefined;
   const label = (kind: HeroApp) => heroApps.find((app) => app.kind === kind)!.label;
+  const seat = (kind: HeroApp) => list.find((item) => item.kind === kind)!;
+  const pulse = along(layout, seat(initial.a), .5);
   return (
     <div className={`swb-board swb-board-${layout} ${className}`} style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
-        {list.map(({ kind, x, y, qx, qy }) => (
-          <path key={kind} className="swb-spoke" data-app={kind} d={`M ${W / 2} ${H / 2} Q ${qx} ${qy} ${x} ${y}`} vectorEffect="non-scaling-stroke" />
+        {[...list].sort((p, q) => Number(!!tone(p.kind)) - Number(!!tone(q.kind))).map(({ kind, x, y, c }) => (
+          <path key={kind} className="swb-spoke" data-app={kind} data-tone={tone(kind)}
+            d={`M ${W / 2} ${H / 2} C ${c[0]} ${c[1]} ${c[2]} ${c[3]} ${x} ${y}`} vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      {artifacts.map(([index, kind]) => {
-        const { x, y, qx, qy } = list[index + 2], t = .58, u = 1 - t;
-        return <span key={index} className={`swb-artifact swb-artifact-${kind}`} aria-hidden="true"
-          style={{ left: pct(u * u * W / 2 + 2 * u * t * qx + t * t * x, W), top: pct(u * u * H / 2 + 2 * u * t * qy + t * t * y, H) }} />;
+      {artifacts.map(([kind, t, look]) => {
+        const { x, y } = along(layout, seat(kind), t);
+        return <span key={kind} className={`swb-artifact swb-artifact-${look}`} style={{ left: pct(x, W), top: pct(y, H) }} aria-hidden="true" />;
       })}
+      <span className="swb-pulse" data-tone="a" style={{ left: pct(pulse.x, W), top: pct(pulse.y, H) }} aria-hidden="true" />
       <img className="swb-hub" src="/avatars/swb.png" alt="" />
-      {list.map(({ kind, live, x, y }) => (
+      {list.map(({ kind, layer, side, x, y }) => (
         <Link key={kind} href={getStartedHref(lang, kind in setup ? [kind as SetupMark] : [])} prefetch={false}
-          className={`swb-node${live ? ' swb-node-live' : ''}`} style={{ left: pct(x, W), top: pct(y, H) } as CSSProperties}
-          aria-label={label(kind)}>
-          <MarkTile kind={kind} />
-          {live && <span className="swb-node-name">{label(kind)}</span>}
+          className="swb-node" data-layer={layer} data-side={side} data-tone={tone(kind)}
+          style={{ left: pct(x, W), top: pct(y, H) }} aria-label={label(kind)}>
+          <HeroMark kind={kind} />
+          {tone(kind) && <span className="swb-node-name">{label(kind)}</span>}
         </Link>
       ))}
     </div>

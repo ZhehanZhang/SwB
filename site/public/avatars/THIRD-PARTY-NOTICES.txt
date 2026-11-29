@@ -27,3 +27,12 @@ Copyright (c) 2026 OpenClaw Foundation
 The OpenClaw favicon is rendered as a PNG at 512 pixels square.
 https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475dda/ui/public/favicon.svg
 The MIT license accompanies this file in OPENCLAW-LICENSE.txt.
+
+Conductor
+The Conductor letter mark is from the official Conductor brand kit at https://www.conductor.build/brandkit.
+https://www.conductor.build/brandkit/conductor-letter-light.svg
+The SVG is rendered unchanged in white on a round tile in the color of the Conductor app icon. Conductor retains its trademark rights.
+
+Herdr
+The Herdr mark is the official app icon from https://herdr.dev/assets/logo.png.
+The icon is clipped to a circle with transparent corners. The pixels inside the circle are unchanged. Herdr retains its trademark rights.

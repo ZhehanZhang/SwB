@@ -749,36 +749,35 @@ html:lang(zh) .prose :is(code, kbd) {
   .swb-hero-grid > .swb-hero-controls { justify-items: start; align-self: start; margin-block-start: 2rem; }
 }
 .swb-hero-lead { font-size: 1.25rem; color: var(--color-fd-muted-foreground); }
-.swb-hero-headline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: inherit;
-  gap: .25em .3em;
-  margin-block-start: .5rem;
-  font-size: clamp(2.25rem, 4.6vw, 4rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -.03em;
-}
+.swb-hero-lead { text-wrap: balance; }
+.swb-hero-headline { display: grid; margin-block-start: .5rem; font-size: clamp(2.25rem, 4.6vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
+.swb-headline-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: var(--swb-justify); gap: 0 .28em; }
 .swb-hero-grid { --swb-justify: center; }
-.swb-hero-headline { justify-content: var(--swb-justify); }
 @media (min-width: 1024px) { .swb-hero-grid { --swb-justify: flex-start; } }
-.swb-hero-headline .swb-headline-mark { width: 1.1em; height: 1.1em; }
-.swb-hero-sub { display: grid; gap: .1em; margin-block-start: 1.25rem; font-size: clamp(1.125rem, 1.6vw, 1.4rem); font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.swb-hero-headline .swb-headline-mark { width: .96em; height: .96em; }
+.swb-hero-sub { display: grid; margin-block-start: 1.25rem; font-size: clamp(1.125rem, 1.6vw, 1.4rem); font-weight: 700; line-height: 1.3; letter-spacing: -.015em; }
+.swb-hero-sub > span:not(:first-child) { white-space: nowrap; }
 .swb-hero-sub > span { color: color-mix(in oklab, var(--color-fd-foreground) 82%, var(--color-fd-background)); }
 .swb-hero-sub > span:nth-child(2) { color: color-mix(in oklab, var(--color-fd-foreground) 70%, var(--color-fd-background)); }
 .swb-hero-sub > span:nth-child(3) { color: color-mix(in oklab, var(--color-fd-foreground) 60%, var(--color-fd-background)); }
 .swb-hero-sub > span:nth-child(4) { color: color-mix(in oklab, var(--color-fd-foreground) 50%, var(--color-fd-background)); }
-.swb-board { --swb-line: #d4d4d8; }
-.dark .swb-board { --swb-line: #3f3f46; }
-.swb-spoke { fill: none; stroke: var(--swb-line); stroke-width: 1.5px; stroke-linecap: round; }
+.swb-board { --swb-line: #dcdce0; --swb-a: #cf3f30; --swb-b: #2f5bd3; }
+.dark .swb-board { --swb-line: #34343a; --swb-a: #ee5d4c; --swb-b: #5b84f2; }
+.swb-spoke { fill: none; stroke: var(--swb-line); stroke-width: 2px; stroke-linecap: round; }
+.swb-spoke[data-tone="a"], .swb-pulse[data-tone="a"] { stroke: var(--swb-a); background: var(--swb-a); }
+.swb-spoke[data-tone="b"] { stroke: var(--swb-b); }
+.swb-pulse { position: absolute; width: 1.7cqw; height: 1.7cqw; border-radius: 9999px; transform: translate(-50%, -50%); }
 .swb-board-wide .swb-hub { width: 16.4cqw; height: 16.4cqw; }
 .swb-board-tall .swb-hub { width: 21cqw; height: 21cqw; }
-.swb-board-wide .swb-mark-tile { width: 7.6cqw; height: 7.6cqw; }
-.swb-board-tall .swb-mark-tile { width: 9.6cqw; height: 9.6cqw; }
-.swb-board-wide .swb-node-live .swb-mark-tile { width: 9.5cqw; height: 9.5cqw; }
-.swb-board-tall .swb-node-live .swb-mark-tile { width: 12cqw; height: 12cqw; }
+.swb-board-wide .swb-node[data-layer="0"] .swb-mark-tile { width: 8.4cqw; height: 8.4cqw; }
+.swb-board-wide .swb-node[data-layer="1"] .swb-mark-tile { width: 7.2cqw; height: 7.2cqw; }
+.swb-board-wide .swb-node[data-layer="2"] .swb-mark-tile { width: 6cqw; height: 6cqw; }
+.swb-board-tall .swb-node[data-layer="0"] .swb-mark-tile { width: 10cqw; height: 10cqw; }
+.swb-board-tall .swb-node[data-layer="1"] .swb-mark-tile { width: 8.8cqw; height: 8.8cqw; }
+.swb-board-tall .swb-node[data-layer="2"] .swb-mark-tile { width: 7.4cqw; height: 7.4cqw; }
+.swb-board-wide .swb-node[data-tone] .swb-mark-tile { width: 9.5cqw; height: 9.5cqw; }
+.swb-board-tall .swb-node[data-tone] .swb-mark-tile { width: 12cqw; height: 12cqw; }
+.swb-node[data-side="right"] .swb-node-name { right: auto; left: calc(100% + 1.6cqw); }
 .swb-node-name { position: absolute; right: calc(100% + 1.6cqw); top: 50%; transform: translateY(-50%); font-size: max(13px, 2.3cqw); font-weight: 500; color: var(--color-fd-foreground); }
 .swb-board-tall .swb-node-name { font-size: max(12px, 3.6cqw); }
 .swb-artifact { position: absolute; transform: translate(-50%, -50%); width: 5.4cqw; height: 3cqw; border: 1px solid var(--color-fd-border); border-radius: .6cqw; background: var(--color-fd-background); }
@@ -800,4 +799,4 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-hero .swb-mark-tile, .swb-headline-mark { border-radius: 9999px; }
 
 .swb-hero-grid > .swb-hero-controls { --swb-hero-controls-grid: "actions" "command" "license" / minmax(0, 1fr); }
-.swb-hero-sub > span { text-wrap: balance; }
+.swb-hero-sub > span:first-child { text-wrap: balance; }
