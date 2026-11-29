@@ -93,3 +93,13 @@ test('omits Companion from the choices and preserves its standalone prompt', () 
   assert.ok(standalone.includes('swb companion service install'));
   assert.ok(standalone.includes('Call `companion_list`'));
 });
+
+test('adds the OpenClaw channel and tool settings to the setup prompt', () => {
+  const prompt = combineSetupPrompts(sources, ['openclaw']);
+  assert.match(prompt, /^### OpenClaw$/m);
+  assert.ok(prompt.includes('https://swb.one/docs/setup/openclaw'));
+  assert.ok(prompt.includes('connect(what="openclaw")'));
+  assert.ok(prompt.includes('openclaw plugins install --link --force --accept-capabilities'));
+  assert.ok(prompt.includes('openclaw mcp set swb'));
+  assert.equal(count(prompt, 'switchboard.message.created'), 1);
+});

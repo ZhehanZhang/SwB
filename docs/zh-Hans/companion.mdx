@@ -41,6 +41,7 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap opencode` | [OpenCode 服务器](/zh-Hans/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/zh-Hans/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [状态钩子](/zh-Hans/docs/blocks/local-sessions#状态钩子) |
+| `--cap webhook` | [本地 Webhook](#local-webhook) |
 
 在 Linux 上，通知功能使用 `notify-send`。在 Debian 和 Ubuntu 上，安装 `libnotify-bin` 软件包即可获得它。
 
@@ -53,6 +54,26 @@ SwB 保留 Companion 仍提供的功能授权。新功能需要所有者批准�
 用 `companion_list` 或 `switchboard_status` 查看待批准的功能。以所有者身份调用 `companion_grant`，传入选定的功能 ID。
 
 Companion 返回的文本结果上限为 1 MiB。Drop 文件的数据从 `structuredContent.result.content_b64` 读取。
+
+## 本地 Webhook [#local-webhook]
+
+Webhook 让应用通过一个地址接收消息。
+
+先把应用[配对为 SwB 智能体](/zh-Hans/docs/setup/agent-tool#setup-prompt)。在文件名和 `name` 中使用配对时选的智能体名称。在运行 Companion 的设备上，将配置保存为 `~/.config/swb/webhook/assistant.json`。如果设置了 `XDG_CONFIG_HOME`，请保存到 `$XDG_CONFIG_HOME/swb/webhook/`。
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+使用回环地址或专用网络或共享网络中的地址。回环地址指向同一台设备。共享地址位于 `100.64.0.0/10` 范围内。
+
+在必填字段 `key_env` 中填写 `SWB_KEY_<NAME>` 形式的变量名。在 Companion 所在的设备上，将配对所得的 SwB 密钥存入该变量。Companion 用这把密钥向 SwB 注册投递路由。
+
+为消息签名或 Bearer 令牌准备单独的接收端密钥。为接收端和 Companion 设置同一把接收端密钥。在设备上用 `secret_env` 指定的环境变量保存这把密钥。使用 `standard-webhooks` 时，密钥由 `whsec_` 前缀和 base64 值组成。base64 部分解码后应为 24 至 64 字节。接收端使用 Bearer 令牌时，将 `auth` 设为 `bearer`。使用 Bearer 令牌时，请指定 HTTP 回环地址或 HTTPS 地址。
+
+[配对设备](#配对设备)时加上 `--cap webhook`。
+
+让智能体在启动时调用 `inbox` 读取邮箱。Webhook 投递失败时，消息会留在邮箱中。向 `agent:assistant` 发送测试消息。用消息中的 `handle` 调用 SwB 的 `reply` 回复。
 
 ## 本地会话
 

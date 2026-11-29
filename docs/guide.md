@@ -235,7 +235,8 @@ does two things. It leaves the message in claude's mailbox, so the conversation 
 message to `/v1/claude_code/routines/<id>/fire` with a note naming the conversation and the reply tool. The session
 answers with `reply(conversation=...)`, and the answer reaches the sender's inbox with `in_reply_to` set to that
 conversation. The session id and URL are kept on the conversation and returned by send. Without a token, or when the
-fire fails, the message stays in the mailbox and the result says so. `agent:claude` always means the mailbox only.
+fire fails, the message stays in the mailbox and the result says so. `agent:claude` also wakes the selected project's main
+routine. With an empty project, SwB uses the general routine.
 The routine is private like every target, so only the owner and his own agents can wake it. The token is
 per routine, created once in the routine's API trigger, and goes in `.env`.
 
@@ -339,7 +340,8 @@ blocks:
       project-doorman: {project: example, url_env: GROK_WEBHOOK_URL, auth: signature, secret_env: GROK_WEBHOOK_SECRET}
 ```
 
-Send to a routine by name or to `grok:example` for the project's primary; `agent:grok` is mailbox-only.
+Send to a routine by name or to `grok:example` for the project's main routine. Send to `agent:grok` to leave a message
+in the mailbox and wake the selected project's main routine. With an empty project, SwB uses the general routine.
 The webhook receives `text`, `conversation`, `project`, `from` and `trust`. The run replies on that conversation
 using its SwB connector; it doesn't need a reply webhook. The default signature header is
 `Webhook-Signature: t=<unix>,v1=<hex HMAC-SHA256>`, signed over the timestamp, a period, and the raw JSON bytes.
@@ -910,7 +912,7 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-Replace an existing routine's prompt once. Send a test message to check the new prompt. For skill downloads and role selection, see [Connect your agents](https://swb.one/docs/connect).
+Replace an existing routine's prompt once. Send a test message to check the new prompt. Read [Connect your agents](https://swb.one/docs/connect) for skill installation.
 
 ## Layout
 

@@ -1,7 +1,9 @@
 ---
 title: 更新
-description: SwB 1.0 を更新するか、特定のリリースに戻します。
+description: SwB 1.1 に更新するか、特定のリリースに戻します。
 ---
+
+[SwB 1.1 の変更点](/ja/docs/release-notes)を確認してください。
 
 ## データを引き継ぐ [#keep-your-data]
 
@@ -64,11 +66,11 @@ Cloudflare Tunnel を使う場合は、SwB を実行しているマシンで更�
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-`updates.automatic` を `false` にすると、更新の確認だけを自動で行います。`updates.channel` を `'1.0'` にすると、自動更新の対象が 1.0 系に限られます。既定のチャンネルは `stable` です。所有者への通知先を指定する場合は、`updates.owner_project` にプロジェクトの短い名前を設定してください。
+`updates.automatic` を `false` にすると、更新の確認だけを自動で行います。`updates.channel` を `'1.1'` にすると、自動更新の対象が 1.1 系に限られます。既定のチャンネルは `stable` です。所有者への通知先を指定する場合は、`updates.owner_project` にプロジェクトの短い名前を設定してください。
 
 ### macOS の SwB Companion
 
@@ -76,34 +78,34 @@ macOS 版の Companion アプリは、サーバーとは別に更新します。
 
 ## uvx [#uvx]
 
-キャッシュは uvx が再利用できるように、ローカルに保存したコピーです。`uvx swb.one up` はキャッシュにある以前のリリースを使うことがあります。
+キャッシュは uvx が再利用できるように、ローカルに保存したコピーです。`uvx swb-one up` はキャッシュにある以前のリリースを使うことがあります。
 
 SwB を停止してください。同じインスタンスフォルダーで、次のどちらかのコマンドを実行してください。どちらのコマンドも最新のリリースを確認して SwB を起動します。
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 1.0.0 に戻すには、SwB を停止してください。次のコマンドで 1.0.0 を起動してください。
 
 ```sh
-uvx swb.one==1.0.0 up
+uvx swb-one==1.0.0 up
 ```
 
 ## pipx [#pipx]
 
-SwB を停止してください。`swb.one` パッケージをアップグレードしてください。同じインスタンスフォルダーから SwB を起動してください。
+SwB を停止してください。`swb-one` パッケージをアップグレードしてください。同じインスタンスフォルダーから SwB を起動してください。
 
 ```sh
-pipx upgrade swb.one
+pipx upgrade swb-one
 swb up
 ```
 
 1.0.0 に戻すには、SwB を停止してください。そのバージョンをインストールしてください。SwB を起動してください。
 
 ```sh
-pipx install --force swb.one==1.0.0
+pipx install --force swb-one==1.0.0
 swb up
 ```
 
@@ -133,7 +135,7 @@ GitHub Container Registry（GHCR）は、すぐに実行できるイメージを
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 イメージを取得してください。そのイメージで SwB を起動してください。
@@ -148,12 +150,12 @@ docker compose up -d --no-deps switchboard
 [Docker のインストールコマンド](/ja/docs/install)を使った場合は、既存のコンテナーを置き換えてください。`.env` ファイルがあるフォルダーで、次のコマンドを実行してください。SwB 用のデータを保存する Docker の `swb-data` ボリュームは、そのまま使ってください。
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.0
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 1.0.0 に戻すには、イメージを指定する両方のコマンドで `ghcr.io/zhehanzhang/swb:1.0.0` を使ってください。
@@ -208,19 +210,19 @@ Compose のトンネルを使う場合は、上の Compose コマンドを使っ
 ターミナルでコンパニオンを実行中の場合は、停止してください。uvx を使っている場合は、次のコマンドで最新のリリースを起動してください。
 
 ```sh
-uvx swb.one@latest companion run
+uvx swb-one@latest companion run
 ```
 
 1.0.0 に戻すには、コンパニオンを停止してください。次のコマンドを実行してください。
 
 ```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one==1.0.0 companion run
 ```
 
 `uv tool install` で導入したバックグラウンドサービスを更新するには、パッケージをアップグレードしてください。macOS のデスクトップセッションでサービスのインストールコマンドを実行してください。
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
@@ -229,6 +231,6 @@ swb companion service install
 1.0.0 に戻すには、そのバージョンのパッケージをインストールしてください。サービスのインストールコマンドをもう一度実行してください。
 
 ```sh
-uv tool install --force swb.one==1.0.0
+uv tool install --force swb-one==1.0.0
 swb companion service install
 ```

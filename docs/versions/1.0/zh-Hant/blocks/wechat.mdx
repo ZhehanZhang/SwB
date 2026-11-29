@@ -1,0 +1,23 @@
+---
+title: WeChat ClawBot
+description: 在 WeChat 的一對一聊天中與代理收發文字訊息。
+---
+
+使用自行託管的個人 SwB 伺服器連接 WeChat ClawBot。在與 ClawBot 的一對一聊天中傳送文字訊息，即可開始對話。SwB 會將代理的文字回覆送回同一個聊天。
+
+SwB 會將掃描行動條碼並確認連線的 WeChat 帳號視為此連線的擁有者。
+
+[設定 WeChat](/zh-Hant/docs/setup/wechat)
+
+SwB 透過騰訊的 iLink 服務連接 ClawBot。 請參閱[騰訊 iLink v2.4.10 文件](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol_zh_CN.md)、[騰訊 PIN 碼說明](https://github.com/Tencent/openclaw-weixin/discussions/381)。
+
+## 模組設定
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.wechat` | WeChat ClawBot 的設定 |
+| `blocks.wechat.use` | 設為 `wechat` |
+| `blocks.wechat.enabled` | 設為 `true` 以載入模組 |
+| `blocks.wechat.project` | 聊天使用的 SwB 專案 |
+| `blocks.wechat.default_target` | 聊天訊息的預設目標 |
+| `blocks.wechat.agents` | 可以接收訊息和回覆的代理。為每個代理授予 `owner` 聊天的存取權限。 |

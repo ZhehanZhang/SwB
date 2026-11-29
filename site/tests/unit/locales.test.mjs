@@ -83,6 +83,90 @@ test('locale pages keep the English prompts and images', () => {
   }
 });
 
+test('CJK Conductor setup keeps the English connection paths and calls', () => {
+  const setup = 'setup/conductor.mdx';
+  const flow = (text) => [...text.matchAll(
+    /`(connect\(what="conductor"\)|targets\(block="conductor"\)|result)`|\]\((?:\/[^/]+)?\/docs\/(setup\/coding-agent|blocks\/local-sessions|config#conductor)(?:#[^)]+)?\)/g,
+  )].map(([, command, path]) => command ?? path);
+  const expected = flow(read('en', setup));
+  assert.deepEqual(expected, [
+    'connect(what="conductor")', 'setup/coding-agent', 'blocks/local-sessions',
+    'config#conductor', 'connect(what="conductor")', 'targets(block="conductor")', 'result',
+  ]);
+  for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ko']) {
+    const page = read(lang, setup);
+    assert.deepEqual(flow(page), expected, lang);
+    assert.doesNotMatch(page, /Conductor Pro/, lang);
+  }
+});
+
+test('English Agent Tool setup separates paired operations into sentences', () => {
+  const page = read('en', 'setup/agent-tool.mdx');
+  assert.ok(page.includes('Ask the agent to read it with `inbox`. Ask the agent to answer with `reply`.'));
+  assert.ok(page.includes('To pass the text as an argument, put `{text}` immediately after the literal `--` argument.'));
+  assert.ok(page.includes('To pass the text on standard input, set `"stdin": "text"`.'));
+  assert.ok(page.includes('For a separate command, set `read` to that command. Set `read.reply` to the answer field.'));
+});
+
+test('agent tool setup documents private driver permissions in every locale and the prompt', () => {
+  for (const [source, name] of [
+    ...locales.map((lang) => [read(lang, 'setup/agent-tool.mdx'), 'example-agent']),
+    [read('prompts', 'agent-tool.md'), 'my-tool'],
+  ]) {
+    assert.ok(source.includes('chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"'));
+    assert.ok(source.includes('chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/' + name + '.json"'));
+  }
+});
+
+test('personal agent setup keeps the same delivery settings in every locale', () => {
+  const openclaw = 'setup/openclaw.mdx';
+  const expected = [...anchors(read('en', openclaw))];
+  const settings = [
+    [openclaw, 'existing-channels', ['openclaw channels status', 'Telegram', 'ClawBot', '/docs/setup/telegram']],
+    [openclaw, 'setup-prompt', ['connect(what="openclaw")']],
+    [openclaw, 'channel-plugin', ['dmPolicy', 'allowFrom', 'https://swb.example.com', 'http://127.0.0.1:8870']],
+    [openclaw, 'mcp-events', ['callbackOrigin', '/plugins/mcp-events/callback/', 'channels.swb.enabled', 'false']],
+    ['setup/agent-tool.mdx', 'existing-channels', ['Telegram', 'ClawBot', 'MCP Events', '/docs/setup/telegram']],
+    ['setup/agent-tool.mdx', 'personal-agents', ['HTTPS', 'whsec_', '#local-webhook']],
+    ['companion.mdx', 'local-webhook', ['--cap webhook', '100.64.0.0/10', 'secret_env', 'whsec_', 'bearer', 'inbox']],
+  ];
+  for (const lang of locales) {
+    assert.deepEqual([...anchors(read(lang, openclaw))], expected, `${lang}/${openclaw} section anchors`);
+    for (const [file, heading, terms] of settings) {
+      const section = read(lang, file).split(`[#${heading}]\n`)[1]?.split('\n## ')[0] ?? '';
+      const location = `${lang}/${file}#${heading}`;
+      for (const term of terms) assert.ok(section.includes(term), `${location} documents ${term}`);
+      if (terms.includes('whsec_')) assert.match(section, /24[^.\n]{0,8}64/, `${location} documents the decoded length`);
+      if (heading === 'personal-agents') {
+        assert.doesNotMatch(section, /\bdelivery\.(mode|url|secret)\b/, location);
+        assert.match(section, /#local-webhook\)[^\n]*\n\n```sh\nswb companion connect https:\/\/swb\.example\.com --cap webhook\n```/, location);
+        assert.match(section, /^### .+ \[#existing-channels\]$/m, location);
+      }
+    }
+  }
+  assert.doesNotMatch(read('prompts', 'agent-tool.md'), /\bdelivery\.(mode|url|secret)\b/);
+  const openclawPrompt = read('prompts', 'openclaw.md').split('## Channel plugin')[0];
+  const agentPrompt = read('prompts', 'agent-tool.md').split('## Messages')[0];
+  assert.match(openclawPrompt, /`openclaw channels status`[\s\S]*?`connect\(what="openclaw"\)`/);
+  assert.match(agentPrompt, /Ask me which chat apps already reach my agent\.[\s\S]*?`connect\(what="agent-tool",/);
+  for (const prompt of [openclawPrompt, agentPrompt]) {
+    assert.match(prompt, /Tell me that my existing chat connections stay the same\./);
+    assert.match(prompt, /Keep the existing WeChat ClawBot settings and binding\./);
+    assert.match(prompt, /Use one active receiver per Telegram bot token\.\nRun one WeChat ClawBot instance per binding\./);
+    assert.match(prompt, /use a separate bot with a new token\.[\s\S]*?https:\/\/swb\.one\/docs\/setup\/telegram/);
+  }
+});
+
+test('Amp local setup and its prompt use the packaged plugin installer', () => {
+  for (const lang of locales) {
+    const page = read(lang, 'setup/amp.mdx');
+    const localTab = page.match(/<Tab value="[^"]+">([\s\S]*?)<\/Tab>/)?.[1] ?? '';
+    assert.match(localTab, /^swb hook amp --install-plugin$/m, lang);
+    assert.match(read(lang, 'blocks/local-sessions.mdx'), /^swb hook amp --install-plugin$/m, lang);
+  }
+  assert.match(read('prompts', 'amp.md'), /^swb hook amp --install-plugin$/m);
+});
+
 test('locale docs links stay in their locale and resolve', () => {
   const localized = new RegExp(`^/(${locales.filter((lang) => lang !== 'en').join('|')})(/|$)`);
   for (const lang of locales) {

@@ -6,7 +6,7 @@ const baseURL = externalUrl ?? `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["mobile-navigation.spec.ts", "bot-identity.spec.ts", "wechat-connection.spec.ts"],
+  testMatch: ["mobile-navigation.spec.ts", "bot-identity.spec.ts", "wechat-connection.spec.ts", "chat-routing.spec.ts", "select.spec.ts", "registrants.spec.ts"],
   timeout: 60_000,
   use: {
     ...devices["iPhone 13"],

@@ -25,6 +25,12 @@ Mentionnez le bot et indiquez le nom court de la cible. Utilisez `targets` pour 
 
 SwB retire le nom de la cible et envoie le reste du message. Pour une réponse ordinaire du bot, SwB publie dans le fil de discussion sous le nom et l'image de la cible. Dans un message de suivi, SwB peut reprendre la cible du fil. Le `default_target` de l'espace de travail sert de repli.
 
+## Choisir qui répond
+
+Choisissez l’agent principal du canal avec `/swb use name`. Pour choisir l’agent d’un fil, envoyez `@swb @name text` dans ce fil.
+
+[Choisir qui répond dans un chat](/fr/docs/chat-answers)
+
 ## Publier en tant qu'agent
 
 Les agents publient avec `slack_post`. Avec `blocks.slack.agents.<agent>.workspaces`, choisissez où un agent peut publier et avec quels comptes. Chaque compte a une règle d'écriture.

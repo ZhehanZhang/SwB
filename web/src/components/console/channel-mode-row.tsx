@@ -7,7 +7,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agentLogo } from "@/lib/agent-identity"
+import { agentLogo, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
 import { cn } from "@/lib/utils"
 import type { Mode, ModeChanges, ModeRow, ModesStatus, ModeTarget, TriageAction } from "@/lib/channel-modes"
 
@@ -50,14 +50,23 @@ export function ModeMenu({ label, value, options, reset, disabled, onChange }: {
   )
 }
 
-function TargetIdentity({ target }: { target: ModeTarget }) {
+function targetIdentity(target: ModeTarget) {
+  if (target.kind === "session") return sessionIdentity({
+    name: target.name, kind: target.agent || target.persona?.id || target.block || target.kind,
+    harness: target.harness, detail: target.detail, avatarUrl: target.console_avatar_url,
+  })
+  return {
+    label: target.kind === "agent" ? agentToolLabel(target.name) : target.name,
+    kind: target.kind === "agent" ? agentLogo(target.id) : target.kind,
+    avatarUrl: target.console_avatar_url,
+  }
+}
+
+function TargetIdentity({ identity }: { identity: ReturnType<typeof targetIdentity> }) {
   return (
     <>
-      {target.kind === "captain"
-        ? <LogoTile kind="captain" avatarUrl={target.console_avatar_url} className="size-4.5" />
-        : <LogoTile kind={target.kind === "agent" ? agentLogo(target.id) : target.kind}
-          avatarUrl={target.console_avatar_url} className="size-4.5" />}
-      <span className="min-w-0 truncate">{target.name}</span>
+      <LogoTile kind={identity.kind} avatarUrl={identity.avatarUrl} className="size-4.5" />
+      <span className="min-w-0 truncate">{identity.label}</span>
     </>
   )
 }
@@ -72,7 +81,7 @@ export function TargetMenu({ label, address, targets, unavailable, busy, bulk, d
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={menuButton} aria-label={label} title={address || undefined} disabled={disabled}>
-          {active ? <TargetIdentity target={active} />
+          {active ? <TargetIdentity identity={targetIdentity(active)} />
             : <span className="truncate">{bulk ? "Target" : address === "" ? "Inherit target" : address ? "Agent unavailable" : "Choose target"}</span>}
           <ChevronDown aria-hidden />
         </Button>
@@ -81,11 +90,12 @@ export function TargetMenu({ label, address, targets, unavailable, busy, bulk, d
         <DropdownMenuRadioGroup value={active?.address ?? (address === "" ? "" : undefined)}
           onValueChange={onChange}>
           <DropdownMenuRadioItem value="">Inherit target</DropdownMenuRadioItem>
-          {targets.map(target => (
-            <DropdownMenuRadioItem key={target.address} value={target.address} title={target.address} textValue={target.name}>
-              <TargetIdentity target={target} />
+          {targets.map(target => {
+            const identity = targetIdentity(target)
+            return <DropdownMenuRadioItem key={target.address} value={target.address} title={target.address} textValue={identity.label}>
+              <TargetIdentity identity={identity} />
             </DropdownMenuRadioItem>
-          ))}
+          })}
         </DropdownMenuRadioGroup>
         {(busy || unavailable || targets.length === 0) && (
           <div className="px-2.5 py-2 text-caption text-muted-foreground" role="status">

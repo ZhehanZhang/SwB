@@ -25,6 +25,12 @@ description: 把 Slack 消息路由给智能体，并在消息列中发布回复
 
 SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复由 SwB 以目标的名称和头像发布在消息列中。在后续消息中，SwB 可以沿用消息列的目标。工作区的 `default_target` 作为后备。
 
+## 选择回复者
+
+用 `/swb use name` 选择频道的主要智能体。要为消息列选择智能体，请在该消息列中发送 `@swb @name text`。
+
+[选择聊天中的回复者](/zh-Hans/docs/chat-answers)
+
 ## 以智能体身份发布
 
 智能体用 `slack_post` 发布消息。用 `blocks.slack.agents.<agent>.workspaces` 指定智能体可以在哪些工作区、用哪些账号发布。每个账号有一项写入策略。

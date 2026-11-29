@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Connect a local Conductor agent or Conductor Cloud to SwB.
+---
+
+Conductor runs coding agents in separate workspaces. Use the local app to connect a coding agent. Use Conductor Cloud to send work to a project or an open session.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="conductor")` to get the settings. Choose the connection you want.
+
+<Tabs items={['Local app', 'Conductor Cloud']}>
+<Tab value="Local app">
+Follow [Coding agents](/docs/setup/coding-agent) for the agent you run in Conductor. MCP lets that agent use its SwB mailbox and the memory you share.
+
+Use the sign-in or pairing method in the setup settings. Approve access when SwB asks. Follow [Status hooks](/docs/blocks/local-sessions#status-hooks) to show session status for supported agents.
+</Tab>
+<Tab value="Conductor Cloud">
+Use a Conductor plan with API access. Add the [Conductor Cloud block](/docs/config#conductor). Restart SwB. Ask your owner agent to call `connect(what="conductor")` again. Open the private claim link it gives you. Save your Conductor API key there.
+
+Ask your owner agent to call `targets(block="conductor")`. Sending to a project opens a new workspace. Sending to a session adds work to that session.
+
+Give the cloud agent access to SwB tools so it can answer in the same conversation. For work started by SwB, SwB can also read the final answer from the session.
+
+Send a test message to a target from the result. Read the answer with `result`.
+</Tab>
+</Tabs>

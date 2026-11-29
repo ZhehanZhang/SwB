@@ -31,6 +31,8 @@ Replace `claude` with your agent name. Replace `example` with the workspace labe
 
 After the restart, call `connect(what="slack")` again. Ask me to save the required tokens only through the SwB claim link. Restart SwB if `connect` asks you to. Call `connect` again to check the connection.
 
+After the workspace connects, ask me which agent answers here. Use `targets` to show the choices. Set my choice with `chat_main_set`.
+
 When `connect` reports `connected`, check access with `slack_workspaces`. Ask me to choose a test channel. Call `slack_post` with the workspace, channel, test text and chosen identity. Show me whether SwB sent the message or queued it for approval.
 
 Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.

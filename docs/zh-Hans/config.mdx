@@ -49,7 +49,33 @@ SwB 只靠环境变量就能运行。MCP 模块默认启动，另一些模块在
 
 有些模块可以凭环境中的凭据启动。设置方法见[模块](/zh-Hans/docs/blocks)。[发布版的环境变量示例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作区和具名 routine 所用的凭据名称。
 
-## 发给所有者的消息
+### Conductor Cloud [#conductor]
+
+添加此模块，即可把任务发送给 [Conductor Cloud](/zh-Hans/docs/setup/conductor)。
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| 字段 | 用途 |
+| - | - |
+| `blocks.conductor` | Conductor Cloud 模块的配置 |
+| `blocks.conductor.use` | 模块类型，填写 `conductor` |
+| `blocks.conductor.enabled` | 设为 `true` 即可启用 |
+| `blocks.conductor.agent` | 新建工作区使用的智能体，可选 `codex`、`claude` 或 `cursor` |
+| `blocks.conductor.model` | 所选智能体使用的模型 ID |
+| `CONDUCTOR_API_KEY` | Conductor API 密钥 |
+
+打开 `connect(what="conductor")` 返回的认领链接。把密钥保存到链接中的私密表单。也可以用服务器环境变量 `CONDUCTOR_API_KEY` 设置密钥。
+
+<span id="发给所有者的消息" />
+
+## 发给所有者的消息 [#owner-messages]
 
 SwB 优先选择过去 30 分钟内最近一次以所有者身份活动的智能体。其次尝试项目路由或 `default_target` 指定的主智能体。最后使用所有者的全局路由。
 

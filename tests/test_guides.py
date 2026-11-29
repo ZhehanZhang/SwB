@@ -8,8 +8,10 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
+import yaml
 
 from conftest import STATIC_KEY, base_config, call, default_env, error_text, payload, rpc
+import switchboard
 from switchboard import guidance
 from switchboard.agents import Agents
 from switchboard.auth import Principal
@@ -50,10 +52,63 @@ def test_guide_for_each_role_and_trigger(guides, agent, heading, trigger):
     out = payload(call(client, pair(agent), "swb_guide", {"trigger": trigger}))
     bundle = guide_bundle()["guides"]
     expected = bundle["baseline"]["text"].rstrip() + "\n\n" + bundle[role]["sections"][trigger]
+    assert out.pop("skill_install")["name"] == f"swb-{role}"
     assert out == {"role": role, "trigger": trigger, "version": bundle[role]["version"], "project": "example",
                    "docs_version": docs_version(), "text": rewrite_doc_links(expected, core.cfg.public_url)}
     assert f"# {heading}\n" in out["text"]
     assert re.findall(r"^## (Wake|Message|Handoff|Setup)$", out["text"], re.MULTILINE) == [trigger.title()]
+
+
+@pytest.mark.parametrize(("agent", "platform", "role", "cli_agent"), [
+    ("claude-code", "claude_code", "coding-agent", "claude-code"),
+    ("codex", "skills_cli", "coding-agent", "codex"),
+    ("gemini-cli", "skills_cli", "coding-agent", "gemini-cli"),
+    ("cursor", "skills_cli", "coding-agent", "cursor"),
+    ("claude", "claude_ai", "routine", ""),
+    ("claude-project", "claude_ai", "routine", ""),
+    ("coordinator", "saved_prompt", "captain", ""),
+])
+def test_guide_returns_skill_install_for_the_platform(guides, monkeypatch, agent, platform, role, cli_agent):
+    _, client, pair, _ = guides
+    monkeypatch.setattr(switchboard, "__version__", "1.1.0")
+    install = payload(call(client, pair(agent), "swb_guide", {"trigger": "setup"}))["skill_install"]
+    skill = f"swb-{role}"
+    assert install["name"] == skill
+    assert install["recommended"] == platform
+    assert install["server_version"] == "1.1.0"
+    assert install["ref"] == "v1.1.0"
+    assert install["claude_code"]["install"] == [
+        "/plugin marketplace add ZhehanZhang/SwB#v1.1.0", "/plugin install swb@swb",
+    ]
+    assert install["claude_code"]["source"] == {"source": "github", "repo": "ZhehanZhang/SwB", "ref": "v1.1.0"}
+    assert "claude plugin update swb@swb" in install["claude_code"]["update"]
+    agent_flag = f" -a {cli_agent}" if cli_agent else ""
+    assert install["skills_cli"] == f"npx skills add ZhehanZhang/SwB@v1.1.0 --skill {skill}{agent_flag}"
+    assert install["claude_ai"]["instructions"] == (
+        "Open Plugins. In the older layout, open Customize > Plugins. Select Add > Add marketplace. "
+        "Enter `ZhehanZhang/SwB`. Select SwB and choose Add."
+    )
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
+
+
+@pytest.mark.parametrize(("version", "agent"), [
+    ("1.0.0", "codex"),
+    ("1.0.0-canary+abc123", "gemini-cli"),
+    ("1.0.1", "cursor"),
+    ("1.0.2+dev", "claude-code"),
+    ("1.1.0.dev0", "cursor"),
+])
+def test_guide_uses_release_branch_for_old_or_unreleased_versions(guides, monkeypatch, version, agent):
+    _, client, pair, _ = guides
+    monkeypatch.setattr(switchboard, "__version__", version)
+    install = payload(call(client, pair(agent), "swb_guide"))["skill_install"]
+    assert install["server_version"] == version
+    assert install["ref"] == "release/1.0"
+    assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#release/1.0"
+    assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#release/1.0' --skill swb-coding-agent -a {agent}"
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
 
 
 def test_wake_and_handoff_return_different_sections(guides):
@@ -93,6 +148,8 @@ def test_guide_project_comes_from_the_credential_and_inline_docs_are_scoped(guid
     key = pair("claude-code")
     out = payload(call(client, key, "swb_guide", {"include_docs": True}))
     assert out["project"] == "example" and out["trigger"] == "wake"
+    assert out["docs_version"] == guide_bundle()["docs_version"] == docs_version()
+    assert f"https://swb.one/docs/v{out['docs_version']}/how-it-works" in out["text"]
     assert set(out["docs"]) == {"how-it-works"}
     assert "## Conversations" in out["docs"]["how-it-works"]
     assert len(out["docs"]["how-it-works"]) < 6_000
@@ -190,7 +247,7 @@ def test_baseline_only_bump_changes_the_guide_and_skill_version(guides, generato
     after = payload(call(client, key, "swb_guide"))
     assert after["version"] == f"{next_baseline}.{role_version}"
     assert "Use this shared baseline during setup." in after["text"]
-    skill = (root / "channel/skills/swb-routine/SKILL.md").read_text(encoding="utf-8")
+    skill = (root / "skills/swb-routine/SKILL.md").read_text(encoding="utf-8")
     assert f'  guide_version: "{after["version"]}"' in skill
     assert f'This skill is for SwB {after["docs_version"]} and guide version {after["version"]}.' in skill
 
@@ -208,15 +265,29 @@ def test_generator_stale_artifacts_and_source_version(generator_checkout):
     assert run_generator(tmp_path).returncode == 0
     assert run_generator(tmp_path, "--check").returncode == 0
 
+    stale_skill = tmp_path / "skills/old-skill/SKILL.md"
+    stale_skill.parent.mkdir()
+    stale_skill.write_text("Old skill\n", encoding="utf-8")
+    failed = run_generator(tmp_path, "--check")
+    assert failed.returncode == 1 and b"skills/old-skill/SKILL.md" in failed.stderr
+    stale_skill.unlink()
+
+    release_assets = tmp_path / "release-assets"
+    assert run_generator(tmp_path, "--check", "--claude-ai-assets", str(release_assets)).returncode == 0
     for role in ("routine", "coding-agent", "captain"):
         name = f"swb-{role}"
-        skill = tmp_path / "channel/skills" / name / "SKILL.md"
-        with ZipFile(tmp_path / "site/public/downloads" / f"{name}.zip") as archive:
-            member = f"{name}/SKILL.md"
+        member = f"{name}/SKILL.md"
+        skill = tmp_path / "skills" / member
+        assert (tmp_path / "channel/skills" / member).read_bytes() == skill.read_bytes()
+        with ZipFile(release_assets / f"{name}.zip") as archive:
             assert archive.namelist() == [member]
             assert archive.read(member) == skill.read_bytes()
-        assert f"name: {name}\n" in skill.read_text(encoding="utf-8")
-        assert "swb_version:" in skill.read_text(encoding="utf-8")
+        frontmatter = yaml.safe_load(skill.read_text(encoding="utf-8").split("---\n", 2)[1])
+        assert set(frontmatter) == {"name", "description", "metadata"}
+        assert frontmatter["name"] == name and len(name) <= 64 and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
+        assert 0 < len(frontmatter["description"]) <= 1024
+        assert set(frontmatter["metadata"]) == {"swb_version", "guide_version"}
+        assert all(isinstance(value, str) for value in frontmatter["metadata"].values())
 
     for name in ("routine", "baseline"):
         source = tmp_path / f"guides/{name}.md"

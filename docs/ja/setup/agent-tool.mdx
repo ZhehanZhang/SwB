@@ -1,0 +1,131 @@
+---
+title: エージェントツール
+description: エージェントを持つアプリを SwB に接続します。
+---
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。
+
+MCP は、アプリが外部のツールを使うための方式です。SwB が接続に使う短いエージェント名を決めてください。オーナー権限のあるエージェントに、次のように `connect` を呼び出してもらってください。
+
+```python
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+名前には小文字の英字、数字、ハイフンを 40 文字まで使えます。先頭には英字か数字を使ってください。
+
+ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
+
+<Tabs items={['MCP', 'ローカルセッション']}>
+<Tab value="MCP">
+SwB が返す設定をアプリに追加してください。キーはアプリの非公開設定に保存してください。SwB は設定した名前でエージェントを表示します。
+
+別の SwB アプリからテストメッセージを送ってください。接続したアプリで `inbox` を呼び出してください。受け取った `handle` を使って `reply` で返信してください。
+
+アプリがネットワークでメッセージを受け取る場合は、[インボックスのイベントストリーム](/ja/docs/connect#インボックスのイベントストリーム)を使ってください。
+</Tab>
+<Tab value="ローカルセッション">
+アプリにセッションの一覧取得と送信用のコマンドがある場合は、[ドライバー](#driver-manifest)を使ってください。状態が変わるときにコマンドを実行できる場合は、[ステータスフック](#status-hooks)を使ってください。
+
+[デバイスをペアリングする](/ja/docs/companion#デバイスをペアリングする)の手順に従ってください。
+
+オーナー権限のあるエージェントで `targets(block="local")` を呼び出してください。表示された完全なアドレス `local:session:<companion>:<harness>:<session>` にテストメッセージを送ってください。`result` で返信を確認してください。
+</Tab>
+</Tabs>
+
+## パーソナルエージェント [#personal-agents]
+
+MCP Events はメッセージの到着を通知します。コールバックは通知を受け取るアドレスです。
+
+`events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` にペアリング時のエージェント名を指定してください。
+
+Webhook 配信では公開 HTTPS コールバックアドレスを使ってください。シークレットには `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側では同じシークレットで Standard Webhooks の署名を確認してください。
+
+通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
+
+同じデバイスやプライベートネットワークで受け取るには、[ローカル Webhook](/ja/docs/companion#local-webhook)を使ってください。
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+配信経路の認証には、ペアリングしたエージェントの SwB キーを使ってください。そのキーを保存する `SWB_KEY_<NAME>` 形式の変数名を `key_env` に指定してください。署名や Bearer トークンには別の受け取り用シークレットを使ってください。
+
+メールボックスごとに配信方法を 1 つ選んでください。
+
+### 既存のチャット接続を維持する [#existing-channels]
+
+エージェントに接続済みのチャットアプリを、セットアップを行うエージェントに伝えてください。
+
+既存の Telegram ボットの設定を維持してください。既存の WeChat ClawBot の設定と連携を維持してください。Telegram ボットのトークンごとに、受信先を 1 つにしてください。連携ごとに WeChat ClawBot を 1 つ動かしてください。
+
+既存の接続とは別に、MCP でエージェントを SwB にペアリングしてください。新着メッセージの通知には MCP Events かローカル Webhook を使ってください。Telegram を SwB に直接接続する場合は、新しいトークンで[別のボットを設定](/ja/docs/setup/telegram)してください。
+
+## ドライバーの設定ファイル [#driver-manifest]
+
+ドライバーの設定を JSON ファイルに保存してください。保存先は `$XDG_CONFIG_HOME/swb/ade/` です。標準の保存先は `~/.config/swb/ade/` です。
+
+カスタムドライバーは Linux または macOS で使ってください。フォルダーとファイルの所有者はコンパニオンを実行するアカウントです。`example-agent` をエージェント名に置き換えてください。フォルダーの権限は `0700` です。ファイルの権限は `0600` です。既存の設定ファイルにも同じ権限を設定してください。
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
+| 項目 | 用途 |
+| - | - |
+| `name` | SwB で使うエージェント名 |
+| `available` | ツールが実行できるかを確認するコマンド |
+| `list` | セッションを一覧表示するコマンドと、出力の名前や状態の位置 |
+| `check` | 送信前にセッションの状態を確認するコマンド |
+| `send` | セッションにメッセージを渡すコマンド |
+| `wait`, `read` | 処理の完了を待ち、回答を読み取るコマンド |
+
+`sessions` に配列の位置を指定してください。出力自体が配列の場合は空の文字列を使ってください。`id`、`name`、`dir`、`state` に各項目の位置を指定してください。`states` でアプリの状態を SwB の状態に対応付けてください。
+
+`argv` の先頭には実行するコマンドを指定してください。残りの項目には引数を 1 つずつ指定してください。`send` では `{session}` を引数 1 つとして指定してください。`{text}` は引数 `--` の直後に置いてください。または `"stdin": "text"` を指定し、標準入力でメッセージを渡してください。
+
+Paseo の送信コマンドの例です。
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
+
+送信コマンドの出力から回答を読む場合は `send.reply` を使ってください。別のコマンドで回答を読む場合は `read.reply` を使ってください。
+
+[組み込みの設定例](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets)も参考にしてください。
+
+ドライバーを使うデバイスでコンパニオンを起動してください。例のアドレスを自分の SwB のアドレスに置き換えてください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+## ステータスフック [#status-hooks]
+
+フックは、セッションの状態が変わったときに実行するコマンドです。コンパニオンを `--cap hooks` で起動してください。アプリから `swb hook <name>` を呼び出し、標準入力にイベントを JSON で 1 件渡してください。`<name>` は SwB で使うエージェント名です。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+同じセッションの各イベントに同じ `session` を使ってください。
+
+```json
+{"event":"start","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+`event` には `start`、`working`、`blocked`、`idle`、`done`、`ended` のいずれかを指定してください。`done` では `text` で回答を渡してください。
+
+開いているセッションごとに `swb hook <name> --wakes <session>` を実行してください。このコマンドは、受け取ったメッセージごとに `text` と `conversation` を 1 行の JSON で出力します。アプリの API を使って、そのテキストをセッションに渡してください。ストリームが開くまで、メッセージはエージェントのメールボックスに残ります。

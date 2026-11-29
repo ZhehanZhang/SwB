@@ -11,7 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from ..harness import STATES, Session, harness
+from ..harness import HERDR_PANE_ID as _PANE_ID, STATES, Session, harness
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args, reconnect
 from .base import Capability, CapabilityError, CompanionContext, JobContext
 
@@ -23,7 +23,6 @@ _IO_TIMEOUT = 5
 _RECONCILE_S = 5
 _MAX_LINE = 1024 * 1024
 _REQUEST_ID = "swb"
-_PANE_ID = re.compile(r"w[0-9A-HJKMNP-TV-Z]{1,16}:p[0-9A-HJKMNP-TV-Z]{1,16}")
 _UNAVAILABLE = "Herdr is unavailable on this device."
 _REQUEST_FAILED = "Herdr could not complete the request."
 _ERRORS = {

@@ -18,22 +18,22 @@ SwB のファイル用に空のフォルダーを用意してください。`swb
     [uv をインストール](https://docs.astral.sh/uv/getting-started/installation/)してください。SwB には Python 3.12 以降が必要です。
 
     ```bash
-    uvx swb.one up
+    uvx swb-one==1.1.0 up
     ```
 
-    uvx が SwB をダウンロードして起動します。ターミナルに表示されるワンタイムのサインインリンクを 5 分以内に開いてください。ほかの例では、先頭の `swb` を `uvx swb.one` に置き換えてください。
+    uvx が SwB をダウンロードして起動します。ターミナルに表示されるワンタイムのサインインリンクを 5 分以内に開いてください。ほかの例では、先頭の `swb` を `uvx swb-one==1.1.0` に置き換えてください。
   </Tab>
   <Tab value="pipx">
     [pipx をインストール](https://pipx.pypa.io/stable/how-to/install-pipx.html)してください。SwB には Python 3.12 以降が必要です。
 
     ```bash
-    pipx install swb.one
+    pipx install swb-one==1.1.0
     swb up
     ```
 
     pipx は、現在のユーザーアカウントに `swb` コマンドをインストールします。ターミナルに表示されるワンタイムのサインインリンクを 5 分以内に開いてください。
 
-    pipx が古い Python を使う場合は、`pipx install --python 3.12 swb.one` を使ってください。
+    pipx が古い Python を使う場合は、`pipx install --python 3.12 swb-one==1.1.0` を使ってください。
   </Tab>
   <Tab value="Docker">
     [Docker をインストール](https://docs.docker.com/get-started/get-docker/)してください。
@@ -42,7 +42,7 @@ SwB のファイル用に空のフォルダーを用意してください。`swb
     (umask 077; set -C; printf 'SWB_KEY_OWNER=%s\nSWB_PUBLIC_URL=http://localhost:8870\n' "$(openssl rand -hex 32)" > .env)
     docker run -d --name swb --env-file .env \
       -p 127.0.0.1:8870:8000 -v swb-data:/data \
-      ghcr.io/zhehanzhang/swb:latest
+      ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
     これらのコマンドは、非公開の `.env` ファイルを作成してコンテナーを起動します。イメージはデータを `/data` に保存します。サインインリンクは `docker exec swb swb login-link` で取得できます。コンテナー内でほかの SwB コマンドを実行するときは、`docker exec -it swb swb` に続けて入力してください。
@@ -98,4 +98,4 @@ curl -fsS https://swb.example.com/healthz
 
 {/* prepublication */}
 
-PyPI が `swb.one` パッケージを配布します。GitHub Container Registry が `ghcr.io/zhehanzhang/swb` イメージを配布します。特定のリリースを選ぶときは、`1.0.0` のようにバージョンを指定してください。イメージタグ `latest` は最新の安定版リリースを指します。
+PyPI が `swb-one` パッケージを配布します。GitHub Container Registry が `ghcr.io/zhehanzhang/swb` イメージを配布します。特定のリリースを選ぶときは、`1.1.0` のようにバージョンを指定してください。イメージタグ `latest` は最新の安定版リリースを指します。

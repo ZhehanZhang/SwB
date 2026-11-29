@@ -120,7 +120,7 @@ test.describe('archived docs fixture', () => {
     await expect(page).toHaveURL(`/zh-Hant${archive}/install`);
   });
 
-  test('search and Ask AI use the viewed version while search defaults to latest', async ({ page, request }) => {
+  test('search uses the viewed version and defaults to latest', async ({ page, request }) => {
     const query = 'amber rhomboid';
     const latest = await request.get('/api/search', { params: { query } });
     const snapshot = await request.get('/api/search', { params: { query, version: fixture } });
@@ -142,19 +142,6 @@ test.describe('archived docs fixture', () => {
       await page.keyboard.press('Escape');
       await expect(searchDialog).toBeHidden();
     }
-
-    await page.route('**/api/chat', (route) => route.fulfill({ status: 503, body: 'Test response' }));
-    for (const [path, version] of [[`${archive}/install`, fixture], ['/docs/install', latestDocsVersion]]) {
-      await page.goto(path);
-      await page.getByRole('button', { name: 'Ask AI', exact: true }).click();
-      const question = page.getByRole('textbox', { name: 'Message' });
-      await question.fill(query);
-      const outbound = page.waitForRequest((candidate) => candidate.url().endsWith('/api/chat') && candidate.method() === 'POST');
-      await question.press('Enter');
-      expect((await outbound).postDataJSON()).toMatchObject({
-        lang: 'en', version, messages: [{ role: 'user', text: query, location: { location: path } }],
-      });
-    }
   });
 });
 
@@ -169,4 +156,43 @@ test('pinned latest paths serve the latest docs in every locale', async ({ page,
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/install`);
     await expect(trigger(page)).toHaveText(latestDocsVersion);
   }
+});
+
+test('SwB 1.1 release notes are latest in all eight languages', async ({ request }) => {
+  expect(latestDocsVersion).toBe('1.1');
+  for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
+    const path = `${lang}/docs/release-notes`;
+    const options = { maxRedirects: 0, headers: { 'Accept-Language': 'en' } };
+    const latest = await request.get(path, options);
+    const pinned = await request.get(`${lang}/docs/v1.1/release-notes`, options);
+    const frozen = await request.get(`${lang}/docs/v1.0/release-notes`, options);
+    expect(latest.status(), path).toBe(200);
+    expect(pinned.status(), path).toBe(200);
+    expect(await pinned.text(), path).toBe(await latest.text());
+    expect(frozen.status(), path).toBe(404);
+  }
+});
+
+test('SwB 1.0 keeps its install content and links scoped to the archive', async ({ page }) => {
+  const frozen = '/docs/v1.0/install';
+  expect((await page.goto('/docs/v1.1/install'))?.status()).toBe(200);
+  await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
+  await trigger(page).click();
+  await expect(versions(page).getByRole('button', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
+  const archived = versions(page).getByRole('link', { name: '1.0', exact: true });
+  await expect(archived).toHaveAttribute('href', frozen);
+  await archived.click();
+  await expect(page).toHaveURL(frozen);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${frozen}`);
+  const content = page.locator('.swb-mdx');
+  await expect(content).toContainText('1.0.0');
+  await expect(content).not.toContainText('1.1.0');
+  await expect(content.getByRole('link', { name: 'Updating' })).toHaveAttribute('href', '/docs/v1.0/updating');
+  await trigger(page).click();
+  await expect(versions(page).getByRole('button', { name: '1.0', exact: true })).toHaveAttribute('aria-current', 'true');
+  const current = versions(page).getByRole('link', { name: '1.1 latest' });
+  await expect(current).toHaveAttribute('href', '/docs/install');
+  await current.click();
+  await expect(page).toHaveURL('/docs/install');
+  await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
 });

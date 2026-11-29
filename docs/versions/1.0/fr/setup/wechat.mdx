@@ -1,0 +1,18 @@
+---
+title: WeChat ClawBot
+description: Connectez WeChat ClawBot au serveur SwB que vous hébergez.
+---
+
+Connectez-vous à SwB en tant que propriétaire. Donnez ce prompt à un agent qui a les droits du propriétaire.
+
+<SetupPrompt name="wechat" lang="fr" />
+
+L’agent appelle `connect(what="wechat")` pour obtenir les instructions de connexion. Il définit quel agent reçoit vos messages WeChat.
+
+Ouvrez `/connections/wechat` dans la console SwB. Sélectionnez **Connect**. Scannez le code QR avec WeChat. Confirmez la connexion dans WeChat. Si WeChat demande un code PIN, saisissez ce code dans la console SwB.
+
+Envoyez un message texte à ClawBot dans votre conversation privée. Vérifiez que la réponse s’affiche dans la même conversation.
+
+Si WeChat ferme la session, ouvrez la même page. Sélectionnez **Reconnect**. Scannez un nouveau code QR.
+
+[Bloc WeChat ClawBot](/fr/docs/blocks/wechat)

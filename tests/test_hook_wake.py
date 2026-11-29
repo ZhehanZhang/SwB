@@ -190,6 +190,7 @@ def test_console_lists_and_revokes_the_hook(hooked):
     headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": session["csrf"]}
     rows = [row for row in client.get("/api/tokens", headers=OWNER).json()["stored"] if row["id"] == "hook:muse"]
     assert rows == [{"id": "hook:muse", "name": "Muse hook", "label": "muse", "kind": "muse", "used_by": [], "added_by": "muse",
+                     "registrant": {"kind": "delegate", "mark": "muse", "name": "Muse"},
                      "added_at": rows[0]["added_at"], "revoke_id": "hook:muse"}]
     assert path.split("/")[3] not in client.get("/api/tokens", headers=OWNER).text
     assert client.post("/api/pairing/keys/hook:muse/revoke").status_code in (401, 403)

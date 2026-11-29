@@ -51,7 +51,7 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     def mailbox_exists(body):
         assert core.inbox.handle(body["conversation"])["owner"] == "grok"
 
-    block.http = Webhook(202, when_posting=mailbox_exists)
+    block.http = Webhook(202, 202, when_posting=mailbox_exists)
     out = payload(call(client, STATIC_KEY, "send", {"to": "grok", "task": "Summarize the release."}))
     handle = out["conversation"]
     assert out["delivered"] and out["fired"] and out["block"] == "grok-routine"
@@ -75,8 +75,8 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert reply["in_reply_to"] == handle and reply["to"] == "agent:capy"
     answer, = payload(call(client, STATIC_KEY, "inbox", {"since_cursor": 0}))["items"]
     assert answer["text"] == "Looks good." and answer["from"]["agent"] == "grok"
-    passive = payload(call(client, STATIC_KEY, "send", {"to": "agent:grok", "task": "No wake."}))
-    assert passive["mailbox"] and len(block.http.requests) == 1
+    explicit = payload(call(client, STATIC_KEY, "send", {"to": "agent:grok", "task": "Check a follow-up."}))
+    assert explicit["mailbox"] and explicit["fired"] and len(block.http.requests) == 2
 
 
 def test_grok_trigger_uses_the_mailbox_subject_before_the_reply_hint(make):

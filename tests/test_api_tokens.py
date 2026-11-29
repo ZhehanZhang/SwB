@@ -38,11 +38,13 @@ def test_waiting_only_contains_live_claim_metadata(make):
     assert set(waiting) == {"EXAMPLE_WEBHOOK", "claude-context"}
     assert waiting["EXAMPLE_WEBHOOK"]["name"] == "Webhook URL"
     assert waiting["EXAMPLE_WEBHOOK"]["asked_by"] is None
+    assert waiting["EXAMPLE_WEBHOOK"]["registrant"] is None
     assert waiting["claude-context"]["asked_by"] == "claude-context"
     assert waiting["claude-context"]["used_by"] == ["context"]
     assert all(row["requested_at"] < row["expires_at"] for row in waiting.values())
     [saved] = inventory["stored"]
     assert saved["name"] == "Claude routine token" and saved["added_by"] == "you" and saved["revoke_id"] is None
+    assert saved["registrant"] == {"kind": "owner"}
     for link in (expired, pending, superseded, active, stored):
         code = link.rsplit("/", 1)[-1]
         assert code not in response.text and hashlib.sha256(code.encode()).hexdigest() not in response.text
@@ -135,6 +137,23 @@ def test_only_owner_can_revoke_a_paired_key(make):
     assert client.post(path, headers=verified).status_code == 404
     assert key["key_id"] not in client.get("/api/tokens", headers=OWNER).text
     assert core.audit.recent(action="connect_revoke", outcome="ok")[0]["target"] == key["key_id"]
+
+
+def test_agent_and_token_inventory_identify_the_registrar_not_the_paired_client(make):
+    core, client = make()
+    core.auth._issue("fixture-client", f"{PUBLIC}/mcp", "custom-ide", name="Custom iDE")
+    claude = {"kind": "delegate", "name": "Claude", "mark": "claude"}
+    custom = {"kind": "agent", "name": "Custom iDE"}
+    owner = {"kind": "owner"}
+    for agent, registrar in (("first", "oauth:claude"), ("second", "custom-ide"), ("third", "key:owner")):
+        pairing = core.connections.mint(agent=agent, project=None, client="codex", by=registrar)
+        core.connections.redeem(pairing["code"])
+
+    agents = client.get("/api/agents", headers=OWNER).json()["keys"]
+    tokens = [row for row in client.get("/api/tokens", headers=OWNER).json()["stored"] if row["name"] == "Agent access key"]
+    assert {row["agent"]: row["registrant"] for row in agents} == {"first": claude, "second": custom, "third": owner}
+    assert {row["label"]: row["registrant"] for row in tokens} == {"first": claude, "second": custom, "third": owner}
+    assert {row["agent"]: row["created_by"] for row in agents} == {"first": "oauth:claude", "second": "custom-ide", "third": "key:owner"}
 
 
 def test_chat_credential_kinds_come_from_configured_blocks(make):

@@ -32,26 +32,19 @@ const checks = [
   { path: '/', lang: 'en', title: 'SwB', marker: /<h1\b[^>]*\sid="landing-heading"/ },
   { path: '/about', lang: 'en', title: 'About' },
   { path: '/docs/setup/wechat', lang: 'en', title: 'WeChat ClawBot' },
-  ...['swb-routine', 'swb-captain', 'swb-coding-agent'].map((name) => ({
-    path: `/downloads/${name}.zip`, zip: true,
-  })),
+  { path: '/docs/connect.mdx', contentType: 'text/markdown', marker: 'npx skills add ZhehanZhang/SwB' },
   { path: '/prompts/claude.md', contentType: 'text/markdown', marker: /^Help me connect Claude to SwB\./m },
   { path: '/llms.txt', contentType: 'text/plain', marker: `${siteUrl}/prompts/claude.md)` },
 ];
 
-const results = await Promise.allSettled(checks.map(async ({ path, lang, title, marker, zip, contentType = 'text/html' }) => {
+const results = await Promise.allSettled(checks.map(async ({ path, lang, title, marker, contentType = 'text/html' }) => {
   const response = await fetch(new URL(path, baseUrl), {
     redirect: 'follow',
     headers: { 'accept-language': 'en' },
     signal: AbortSignal.timeout(15_000),
   });
-  if (zip ? response.status !== 200 : !response.ok) {
+  if (!response.ok) {
     throw new Error(`HTTP ${response.status}${response.redirected ? ' after redirect' : ''}`);
-  }
-  if (zip) {
-    const body = Buffer.from(await response.arrayBuffer());
-    if (body.subarray(0, 4).toString('hex') !== '504b0304') throw new Error('missing ZIP signature');
-    return;
   }
 
   const receivedType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();

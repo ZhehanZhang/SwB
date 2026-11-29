@@ -7,6 +7,7 @@ export const setupChoices = [
   { id: 'grok', prompt: 'grok', name: 'Grok', mark: 'grok' },
   { id: 'grok-bot', prompt: 'grok-bot', name: 'Grok Bot', mark: 'grok-bot' },
   { id: 'capy-captain', prompt: 'capy-captain', name: 'Capy Captain', mark: 'capy' },
+  { id: 'openclaw', prompt: 'openclaw', name: 'OpenClaw', mark: 'openclaw' },
   { id: 'claude-code', prompt: 'coding-agent', name: 'Claude Code', mark: 'claude-code' },
   { id: 'codex', prompt: 'coding-agent', name: 'Codex', mark: 'codex' },
   { id: 'gemini-cli', prompt: 'coding-agent', name: 'Gemini CLI', mark: 'gemini' },
@@ -70,7 +71,7 @@ export function combineSetupPrompts(sources: SetupSources, selection: Iterable<S
         return '';
       });
     }
-    if (section.includes(genericEvents)) {
+    if (prompt !== 'openclaw' && section.includes(genericEvents)) {
       events = true;
       section = section.replace(genericEvents, '');
     }

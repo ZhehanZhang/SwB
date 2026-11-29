@@ -18,7 +18,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
     'Connect agents', 'Connect your agents', 'Set up your apps', 'Companion',
     'Blocks', 'Overview', 'Claude', 'ChatGPT', 'Capy', 'Grok', 'Coding agents', 'Local sessions',
     'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub App', 'Webhooks',
-    'Concepts', 'SwB', 'How it works', 'Memory', 'Channel modes',
+    'Concepts', 'SwB', 'How it works', 'Memory', 'Channel modes', 'Choose who answers in a chat',
     'Reference', 'Tools', 'Config', 'Credentials', 'Security',
     '', 'FAQ', 'About',
   ]);
@@ -26,6 +26,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
   await expect(sidebar.getByRole('link', { name: 'Updating', exact: true })).toHaveAttribute('href', '/docs/updating');
   await expect(sidebar.getByRole('link', { name: 'Cloudflare', exact: true })).toHaveAttribute('href', '/docs/cloudflare');
   await expect(sidebar.getByRole('link', { name: 'Operate SwB', exact: true })).toHaveAttribute('href', '/docs/operate');
+  await expect(sidebar.getByRole('link', { name: 'Choose who answers in a chat', exact: true })).toHaveAttribute('href', '/docs/chat-answers');
   await expect(sidebar.getByRole('button', { name: 'Blocks', exact: true })).toHaveCount(0);
   await expect(sidebar.getByRole('link', { name: 'Local sessions', exact: true })).toHaveAttribute('href', '/docs/blocks/local-sessions');
   await sidebar.getByRole('button', { name: 'Set up your apps', exact: true }).click();

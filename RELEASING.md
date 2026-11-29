@@ -12,7 +12,7 @@ uvx twine check dist/*
 scripts/smoke-fresh-install.sh
 ```
 
-Use [the English release notes](docs/release-notes/1.0.0.md) for the GitHub Release draft.
+Use [the English release notes](docs/release-notes/1.1.0.md) for the GitHub Release draft.
 
 ## Repository owner actions
 
@@ -81,7 +81,16 @@ The tag selects the commit for the release.
 
 Make the repository public before you publish the release.
 
-Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` to each release. Publish the release.
+Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` and its `.sha256` file.
+
+Create `SHA256SUMS` from the final upload files.
+
+```sh
+(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 > SHA256SUMS)
+(cd "$work" && shasum -a 256 --check SHA256SUMS)
+```
+
+Attach `SHA256SUMS` to the draft. Publish the release.
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
 
@@ -89,6 +98,6 @@ For retries, keep the same archive attached and select **Re-run failed jobs**.
 
 Keep the signed app asset attached to its release. Each Python package checks for those exact bytes.
 
-The container workflow publishes full and minor version tags plus `latest` for AMD64 and ARM64. It publishes the hosting image as `VERSION-paas` from SwB 1.0.1.
+The container workflow publishes full and minor version tags plus `latest` for AMD64 and ARM64. It publishes the hosting image as `VERSION-paas` from SwB 1.1.0.
 
 Run the container workflow by hand on the private repository to publish a private candidate. Verify package visibility in GitHub Packages.

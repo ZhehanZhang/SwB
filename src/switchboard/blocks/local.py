@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
+import asyncio
+from contextlib import suppress
+from dataclasses import dataclass, replace
 from functools import partial
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any
@@ -9,8 +10,9 @@ from typing import TYPE_CHECKING, Any
 from ..audit import iso
 from ..auth import Principal
 from ..companion.caps.base import CapabilityError
-from ..companion.harness import STATES, WAKE_TTL_S, Session, reply_text
+from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
+from ..connect import AGENT_RE
 from ..refusals import TARGET_REQUIRED
 from ..targets import NOT_TARGETS, SLUG_RE
 from ..trust import FramedText, frame_sender, neutralize
@@ -20,14 +22,14 @@ from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, 
 if TYPE_CHECKING:
     from ..core import Switchboard
 
-CAPS = ("hooks", "herdr", "codex", "opencode", "dsh")
+CAPS = ("hooks", "herdr", "codex", "opencode", "dsh", "ade")
 AGENTS = {
     "claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "gemini": "gemini", "opencode": "opencode",
     "dsh": "dsh",
 }
 SESSION_TTL_S = 86_400
+ADE_DISCOVERY_TTL_S = 10
 WAKE_TIMEOUT_S = 10
-SESSION_ID = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}")
 SessionKey = tuple[str, str, str]
 REPLY_UNAVAILABLE = "Local wake reply unavailable."
 REPLY_SESSION = "Use the original local session."
@@ -70,7 +72,7 @@ def _session_key(ident: str) -> SessionKey | None:
         harness, _, session = tail.partition(":")
     else:
         companion, harness, session = "", head, tail
-    if harness in (*AGENTS, "herdr") and SESSION_ID.fullmatch(session):
+    if AGENT_RE.fullmatch(harness) and LOCAL_SESSION_ID.fullmatch(session):
         return companion, harness, session
     return None
 
@@ -83,8 +85,10 @@ class LocalBlock(Block):
     def __init__(self, core: Switchboard, config: dict[str, Any]):
         super().__init__(core, config)
         self.sessions: dict[SessionKey, Reported] = {}
-        self.offline: dict[SessionKey, tuple[str, float]] = {}
+        self.offline: dict[SessionKey, Reported] = {}
         self.wakes: dict[str, Pending] = {}
+        self._ade_discovery = asyncio.Lock()
+        self._ade_discovered: dict[str, float] = {}
         for cap in CAPS:
             core.companions.register_event(f"{cap}.session", partial(self._session, cap), capability=cap)
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
@@ -105,25 +109,25 @@ class LocalBlock(Block):
         now = self.core.clock()
         for key in [key for key, row in self.sessions.items() if now - row.at >= SESSION_TTL_S]:
             del self.sessions[key]
-        for key in [key for key, (_, at) in self.offline.items() if now - at >= SESSION_TTL_S]:
+        for key in [key for key, row in self.offline.items() if now - row.at >= SESSION_TTL_S]:
             del self.offline[key]
         for key in [key for key, row in self.wakes.items() if now - row.at >= WAKE_TTL_S]:
             del self.wakes[key]
 
     def _disconnect(self, companion: str) -> None:
+        self._ade_discovered.pop(companion, None)
         keys = [key for key in self.sessions if key[0] == companion]
         for key in keys:
-            row = self.sessions.pop(key)
-            self.offline[key] = (row.value.agent, row.at)
+            self.offline[key] = self.sessions.pop(key)
         if keys:
             self.core.changed()
 
     async def _session(self, cap: str, principal: Principal, payload: dict[str, Any]) -> None:
         companion = principal.client_id.removeprefix("companion:")
         harness, session, state = (payload.get(k) for k in ("harness", "session", "state"))
-        allowed = AGENTS if cap == "hooks" else (cap,)
-        if (not isinstance(harness, str) or harness not in allowed or not isinstance(session, str)
-                or not SESSION_ID.fullmatch(session) or state not in STATES):
+        if (not isinstance(harness, str)
+                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade" else harness == cap)
+                or not isinstance(session, str) or not LOCAL_SESSION_ID.fullmatch(session) or state not in STATES):
             raise CompanionError("Invalid local session report.")
         if not self.core.companions.connected(companion):
             raise CompanionError("Open the companion event stream first.", 409)
@@ -134,23 +138,35 @@ class LocalBlock(Block):
         if state == "ended":
             if previous:
                 del self.sessions[key]
-                self.offline[key] = (previous.value.agent, self.core.clock())
+                self.offline[key] = replace(previous, at=self.core.clock())
                 self.core.changed()
             return
         self.offline.pop(key, None)
-        agent = _label(payload.get("agent"), 32).lower()
+        carrier = previous.cap if cap == "hooks" and previous else cap
+        agent = harness
+        if cap == "herdr":
+            agent = _label(payload.get("agent"), 32).lower()
+        elif carrier == "herdr" and previous:
+            agent = previous.value.agent
         value = Session(harness, session, agent, _label(payload.get("name"), 64), _label(payload.get("dir"), 64), state,
                         _label(payload.get("detail"), 120))
-        carrier = previous.cap if cap == "hooks" and previous else cap
         if self.name not in self.core.blocks:
             self.core.blocks = {**self.core.blocks, self.name: self}
         self.sessions[key] = Reported(carrier, value, self.core.clock())
         if previous is None or previous.value != value or carrier != previous.cap:
             self.core.changed()
 
-    def _agent(self, harness: str, kind: str = "") -> str | None:
-        agent = AGENTS.get(harness) or AGENTS.get(kind, kind)
-        return agent if SLUG_RE.fullmatch(agent) and agent not in NOT_TARGETS and agent != "owner" and agent in self.core.known_agents() else None
+    def _agent(self, harness: str, row: Reported | None) -> str | None:
+        herdr = row is not None and row.cap == "herdr"
+        agent = row.value.agent if herdr else harness
+        builtin = AGENTS.get(agent)
+        if builtin:
+            return builtin if builtin in self.core.known_agents() else None
+        if not SLUG_RE.fullmatch(agent) or agent in NOT_TARGETS or agent == "owner":
+            return None
+        if herdr:
+            return agent if agent in self.core.known_agents() else None
+        return agent if driver_name(agent) and self.core.connections.has_local_key(agent) else None
 
     def _find(self, key: SessionKey) -> tuple[SessionKey, Reported | None, str | None, bool]:
         self._expire()
@@ -160,11 +176,10 @@ class LocalBlock(Block):
                 key = owner, harness, session
         row = self.sessions.get(key)
         if row:
-            return key, row, self._agent(harness, row.value.agent), True
+            return key, row, self._agent(harness, row), True
         if not key[0] or key[0] != self.core.companions.session_owner(harness, session):
             return key, None, None, False
-        offline = self.offline.get(key)
-        return key, None, self._agent(harness, offline[0] if offline else ""), True
+        return key, None, self._agent(harness, self.offline.get(key)), True
 
     def canonical_target(self, addr: Address) -> Address:
         if addr.kind == "session" and (key := _session_key(addr.id)) is not None:
@@ -185,7 +200,7 @@ class LocalBlock(Block):
             value = row.value
             ident = ":".join(key)
             label = value.name or value.dir
-            agent = self._agent(value.harness, value.agent)
+            agent = self._agent(value.harness, row)
             slug = f"local-{sha256(ident.encode()).hexdigest()[:16]}"
             fields = {"name": label, "dir": value.dir, "detail": value.detail}
             if framed:
@@ -198,7 +213,24 @@ class LocalBlock(Block):
         return rows
 
     async def targets(self) -> list[dict[str, Any]]:
+        async with self._ade_discovery:
+            now = self.core.clock()
+            devices = [device["id"] for device in self.core.companions.list()
+                       if "ade" in device["capabilities"] and self.core.companions.connected(device["id"])
+                       and now >= self._ade_discovered.get(device["id"], now)]
+            if devices:
+                async def discover(companion: str) -> None:
+                    self._ade_discovered[companion] = now + ADE_DISCOVERY_TTL_S
+                    with suppress(CompanionError, CapabilityError):
+                        await self.core.companions.invoke(companion, "ade", "list", {}, timeout_s=5)
+
+                await asyncio.gather(*(discover(companion) for companion in devices))
         return self._rows(framed=True)
+
+    def agent_active(self, agent: str, since: float) -> bool:
+        self._expire()
+        return any(row.at >= since and self._agent(row.value.harness, row.value.agent) == agent
+                   for row in self.sessions.values())
 
     def page_rows(self) -> list[tuple[str, str, str, bool | None]]:
         return [(row["name"], row["harness"], row["state"], row["state"] not in ("blocked", "unknown")) for row in self._rows(framed=False)]
@@ -213,7 +245,7 @@ class LocalBlock(Block):
         if kind != "session" or key is None:
             raise BlockError("Choose a local session address.")
         key, initial, agent, known = self._find(key)
-        companion, _, session = key
+        companion, harness, session = key
         principal = call.principal
         to = f"{self.name}:{kind}:{':'.join(key) if companion else ident}"
         who = principal.visibility_who or Who(owner=principal.trust == "owner")
@@ -239,7 +271,7 @@ class LocalBlock(Block):
         reason = None
         if row is None:
             reason = OFFLINE
-        elif row.cap == "hooks":
+        elif row.cap == "hooks" and "prompt" not in (self.core.companions.actions(companion, "hooks") or ()):
             reason = "Hook sessions receive messages through the mailbox."
         elif not agent:
             reason = "No agent mailbox matches this session."
@@ -264,8 +296,10 @@ class LocalBlock(Block):
                  'Otherwise, give your answer here.')
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         try:
-            await self.core.companions.invoke(companion, row.cap, "prompt", {"session": session, "text": text,
-                                                                            "conversation": conversation, "agent": agent},
+            args = {"session": session, "text": text, "conversation": conversation, "agent": agent}
+            if row.cap in ("ade", "hooks"):
+                args["harness"] = harness
+            await self.core.companions.invoke(companion, row.cap, "prompt", args,
                                               timeout_s=WAKE_TIMEOUT_S, principal=principal)
         except (CompanionError, CapabilityError) as exc:
             reason = exc.display if isinstance(exc, DeviceActionError) else str(exc)
@@ -305,7 +339,8 @@ class LocalBlock(Block):
             else:
                 reason = REPLY_DELIVERY
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=reason)
-        if (principal.client_id != f"companion:{pending.companion}" or cap not in (pending.cap, "hooks")
+        if (principal.client_id != f"companion:{pending.companion}"
+                or (cap != pending.cap and (cap != "hooks" or pending.cap == "ade"))
                 or payload.get("session") != pending.session or payload.get("agent") != pending.agent):
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
         text = reply_text(text)
@@ -329,6 +364,9 @@ class LocalBlock(Block):
         if (handle is None or handle["owner"] != pending.agent or handle["status"] == "cancelled"
                 or self.core.clock() - pending.at >= WAKE_TTL_S):
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DELIVERY)
+        if (pending.cap != "herdr" and pending.agent not in AGENTS.values()
+                and not self.core.connections.has_local_key(pending.agent)):
+            raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
         if handle["status"] == "answered":
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DUPLICATE)
 

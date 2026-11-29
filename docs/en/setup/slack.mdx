@@ -56,7 +56,7 @@ Open Slack in a browser. Give your agent the workspace ID from the address. It s
 
 ## App manifests
 
-### Bot and your account
+### Bot and your account [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -75,9 +75,15 @@ features:
   bot_user:
     display_name: swb
     always_online: true
+  slash_commands:
+    - command: /swb
+      description: Choose who answers here
+      usage_hint: use, who, agents, send
+      should_escape: false
 oauth_config:
   scopes:
     bot:
+      - commands
       - app_mentions:read      # @mentions -> push kind "mention"
       - channels:history       # watched public channels the bot is in
       - channels:read
@@ -117,7 +123,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### Your account only
+### Your account only [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.

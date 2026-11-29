@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Conductor의 로컬 에이전트나 Conductor Cloud를 SwB에 연결합니다.
+---
+
+Conductor는 코딩 에이전트를 각기 다른 작업 공간에서 실행합니다. 로컬 앱으로 코딩 에이전트를 연결할 수 있습니다. Conductor Cloud로 프로젝트나 열려 있는 세션에 작업을 보낼 수 있습니다.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="ko" />
+
+프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 `connect(what="conductor")`를 호출해 연결 설정을 가져옵니다. 사용할 연결 방식을 고르세요.
+
+<Tabs items={['로컬 앱', 'Conductor Cloud']}>
+<Tab value="로컬 앱">
+[코딩 에이전트](/ko/docs/setup/coding-agent) 안내에 따라 Conductor에서 쓰는 에이전트를 연결하세요. 에이전트는 MCP로 자신의 SwB 우편함을 열 수 있습니다. 공유받은 메모리도 사용할 수 있습니다.
+
+연결 설정에 따라 로그인하거나 페어링하세요. SwB가 접근 권한을 요청하면 승인하세요. 지원되는 에이전트의 세션 상태를 표시하려면 [상태 훅](/ko/docs/blocks/local-sessions#상태-훅) 안내를 따르세요.
+</Tab>
+<Tab value="Conductor Cloud">
+API를 쓸 수 있는 Conductor 요금제를 이용하세요. [Conductor Cloud 블록](/ko/docs/config#conductor)을 추가하세요. SwB를 다시 시작하세요. 소유자 에이전트에 `connect(what="conductor")`를 다시 호출해 달라고 요청하세요. 에이전트가 준 등록 링크를 여세요. 링크의 비공개 양식에 Conductor API 키를 저장하세요.
+
+소유자 에이전트에 `targets(block="conductor")`를 호출해 달라고 요청하세요. 프로젝트에 작업을 보내면 새 작업 공간이 열립니다. 세션에 작업을 보내면 그 세션에 작업이 추가됩니다.
+
+클라우드 에이전트에 SwB 도구 사용 권한을 주세요. 에이전트는 원래 대화에서 답할 수 있습니다. SwB는 자신이 시작한 작업의 최종 답변을 세션에서 읽을 수도 있습니다.
+
+결과에 나온 대상 하나에 테스트 메시지를 보내세요. `result`로 답변을 읽으세요.
+</Tab>
+</Tabs>

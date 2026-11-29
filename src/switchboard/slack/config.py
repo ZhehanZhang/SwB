@@ -72,6 +72,7 @@ class WorkspaceConfig:
     approver_user_id: str | None = None
     default_target: str | None = None
     owner_user_ids: frozenset[str] = frozenset()
+    command_senders: frozenset[str] = frozenset()
     known: Mapping[str, str] = field(default_factory=dict)
     sender_rate: tuple[int, float] = (5, 600.0)
     default_identity: Mapping[str, str] = field(default_factory=dict)
@@ -88,6 +89,9 @@ class WorkspaceConfig:
         if user and user in self.known:
             return "known"
         return "external"
+
+    def commands_allowed(self, user: str | None) -> bool:
+        return user in self.owner_user_ids or user in self.command_senders
 
 
 @dataclass(frozen=True)
@@ -269,12 +273,16 @@ def _parse_workspace(
     thread_cap = raw.get("bot_thread_posts_per_hour", 20)
     _need(isinstance(thread_cap, int) and not isinstance(thread_cap, bool) and thread_cap >= 1, f"{where}.bot_thread_posts_per_hour must be an integer >= 1")
     owners = frozenset(_str_list(raw.get("owner_user_ids"), f"{where}.owner_user_ids")) or frozenset(x for x in (approver,) if x)
+    command_senders = frozenset(_str_list(raw.get("command_senders"), f"{where}.command_senders"))
+    _need(all(re.fullmatch(r"[UW][A-Z0-9]{2,}", user) for user in command_senders),
+          f"{where}.command_senders must contain Slack user ids")
     known_raw = raw.get("known") or {}
     _need(isinstance(known_raw, dict), f"{where}.known must map Slack user or bot ids to names")
     _need("allow_from" not in raw, f"{where}.allow_from became visibility: mark targets and channels shared under visibility.resources")
     rate = raw.get("sender_rate") or {}
     return WorkspaceConfig(
         owner_user_ids=owners,
+        command_senders=command_senders,
         known={str(k): str(v) for k, v in known_raw.items()},
         sender_rate=(int(rate.get("count", 5)), float(rate.get("window_s", 600))),
         label=label,

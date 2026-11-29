@@ -1,8 +1,7 @@
-"""Build the packaged guides, Claude Code skills and Claude.ai downloads."""
+"""Build the packaged guides and agent skills."""
 
 import argparse
 import hashlib
-import io
 import json
 import re
 import sys
@@ -90,24 +89,26 @@ def outputs() -> dict[Path, bytes]:
             "Prefer its guidance when its guide or docs version differs from this skill.\n\n"
             + rewrite_doc_links(full_text, version=swb_version)
         ).encode()
-        member = f"{name}/SKILL.md"
-        files[ROOT / "channel/skills" / member] = text
-        buffer = io.BytesIO()
-        with ZipFile(buffer, "w") as archive:
-            archive.writestr(ZipInfo(member), text)
-        files[ROOT / f"site/public/downloads/{name}.zip"] = buffer.getvalue()
+        files[ROOT / "skills" / name / "SKILL.md"] = text
+        files[ROOT / "channel/skills" / name / "SKILL.md"] = text
     return files
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="check the committed artifacts")
+    parser.add_argument("--claude-ai-assets", type=Path, metavar="DIR", help="write skill archives for a GitHub release")
     args = parser.parse_args()
     try:
         files = outputs()
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
-    stale = []
+    stale = [
+        str(path.relative_to(ROOT))
+        for folder in ("skills", "channel/skills")
+        for path in (ROOT / folder).rglob("*")
+        if args.check and path.is_file() and path not in files
+    ]
     for path, data in files.items():
         if path.is_file() and path.read_bytes() == data:
             continue
@@ -117,7 +118,15 @@ def main() -> None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
     if stale:
-        parser.exit(1, "Guide artifacts are stale. Run python scripts/build_guides.py.\n" + "\n".join(stale) + "\n")
+        parser.exit(1, "Guide artifacts differ from the generator. Run python scripts/build_guides.py and remove stale artifacts.\n"
+                    + "\n".join(sorted(stale)) + "\n")
+    if args.claude_ai_assets:
+        args.claude_ai_assets.mkdir(parents=True, exist_ok=True)
+        for role in DESCRIPTIONS:
+            name = f"swb-{role}"
+            member = Path(name, "SKILL.md")
+            with ZipFile(args.claude_ai_assets / f"{name}.zip", "w") as archive:
+                archive.writestr(ZipInfo(member.as_posix()), files[ROOT / "skills" / member])
 
 
 if __name__ == "__main__":

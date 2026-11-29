@@ -162,6 +162,8 @@ class SlackBlock(SlackIntake, SlackActions):
         return None
 
     async def connect_steps(self, kind: str, principal: "Principal", project: str | None, choose: dict[str, Any] | None) -> dict[str, Any]:
+        from ...chat_setup import main_setup_step
+
         done = [f"Tokens {'are present' if all(self.core.secret(name) for name in names) else 'are ready to save'} for Slack workspace {label}."
                 for label, names in self.token_names.items()]
         if missing := self.missing_token():
@@ -175,7 +177,8 @@ class SlackBlock(SlackIntake, SlackActions):
             field, = fields
             return {"done": done, "next": [self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label)]}
         step = self.next_step()
-        return {"done": done, "next": [{"by": "person", "do": step}] if step else []}
+        return {"done": done, "next": [{"by": "person", "do": step}] if step else
+                await main_setup_step(self.core, principal, self, project, choose)}
 
     def problems(self) -> list[str]:
         return SlackIntake.problems(self) + SlackActions.problems(self) if self.engine is not None else SlackIntake.problems(self)

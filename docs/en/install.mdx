@@ -18,22 +18,22 @@ Use an empty folder for your SwB files. The owner key lets the `swb` command sig
     [Install uv](https://docs.astral.sh/uv/getting-started/installation/). SwB needs Python 3.12 or later.
 
     ```bash
-    uvx swb.one up
+    uvx swb-one==1.1.0 up
     ```
 
-    uvx downloads and starts SwB. Open the one-time sign-in link from your terminal within five minutes. In the other examples, replace the leading `swb` with `uvx swb.one`.
+    uvx downloads and starts SwB. Open the one-time sign-in link from your terminal within five minutes. In the other examples, replace the leading `swb` with `uvx swb-one==1.1.0`.
   </Tab>
   <Tab value="pipx">
     [Install pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html). SwB needs Python 3.12 or later.
 
     ```bash
-    pipx install swb.one
+    pipx install swb-one==1.1.0
     swb up
     ```
 
     pipx installs the `swb` command for your user account. Open the one-time sign-in link from your terminal within five minutes.
 
-    If pipx uses an older Python, use `pipx install --python 3.12 swb.one`.
+    If pipx uses an older Python, use `pipx install --python 3.12 swb-one==1.1.0`.
   </Tab>
   <Tab value="Docker">
     [Install Docker](https://docs.docker.com/get-started/get-docker/).
@@ -42,7 +42,7 @@ Use an empty folder for your SwB files. The owner key lets the `swb` command sig
     (umask 077; set -C; printf 'SWB_KEY_OWNER=%s\nSWB_PUBLIC_URL=http://localhost:8870\n' "$(openssl rand -hex 32)" > .env)
     docker run -d --name swb --env-file .env \
       -p 127.0.0.1:8870:8000 -v swb-data:/data \
-      ghcr.io/zhehanzhang/swb:latest
+      ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
     These commands create a private `.env` file and start the container. The image keeps its data in `/data`. Run `docker exec swb swb login-link` to get a sign-in link. To run another SwB command inside the container, start it with `docker exec -it swb swb`.
@@ -98,4 +98,4 @@ Run `swb --help` to see the command groups. Add `--help` to a command to see its
 
 {/* prepublication */}
 
-PyPI hosts the `swb.one` package. GitHub Container Registry hosts the `ghcr.io/zhehanzhang/swb` image. To select one release, use a version such as `1.0.0`. The image tag `latest` follows the newest stable release.
+PyPI hosts the `swb-one` package. GitHub Container Registry hosts the `ghcr.io/zhehanzhang/swb` image. To select one release, use a version such as `1.1.0`. The image tag `latest` follows the newest stable release.

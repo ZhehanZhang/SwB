@@ -1,7 +1,9 @@
 ---
 title: Updating
-description: Update SwB 1.0 or return to a specific release.
+description: Update to SwB 1.1 or return to a specific release.
 ---
+
+See the [SwB 1.1 release notes](/docs/release-notes).
 
 ## Keep your data [#keep-your-data]
 
@@ -64,11 +66,11 @@ Use the `updates` section of your [config file](/docs/config).
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-Set `updates.automatic` to `false` to turn off automatic installation and keep release checks. Set `updates.channel` to `'1.0'` to limit automatic updates to 1.0 releases. The default channel is `stable`. Use the optional `updates.owner_project` to select a project by its short name, or slug, for owner notices.
+Set `updates.automatic` to `false` to turn off automatic installation and keep release checks. Set `updates.channel` to `'1.1'` to limit automatic updates to 1.1 releases. The default channel is `stable`. Use the optional `updates.owner_project` to select a project by its short name, or slug, for owner notices.
 
 ### SwB Companion on macOS
 
@@ -76,34 +78,34 @@ The native Companion app updates separately from the server. SwB checks the down
 
 ## uvx [#uvx]
 
-A cache is a local copy that uvx can use again. A plain `uvx swb.one up` can reuse the old release from the cache.
+A cache is a local copy that uvx can use again. A plain `uvx swb-one up` can reuse the old release from the cache.
 
 Stop SwB. Run either command from the same instance folder to check for the latest release and start it.
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 To return to 1.0.0, stop SwB. Start that version with this command.
 
 ```sh
-uvx swb.one==1.0.0 up
+uvx swb-one==1.0.0 up
 ```
 
 ## pipx [#pipx]
 
-Stop SwB. Upgrade the `swb.one` package. Start SwB from the same instance folder.
+Stop SwB. Upgrade the `swb-one` package. Start SwB from the same instance folder.
 
 ```sh
-pipx upgrade swb.one
+pipx upgrade swb-one
 swb up
 ```
 
 To return to 1.0.0, stop SwB. Install that version. Start SwB.
 
 ```sh
-pipx install --force swb.one==1.0.0
+pipx install --force swb-one==1.0.0
 swb up
 ```
 
@@ -133,7 +135,7 @@ To use the published image with the repo's Compose file, add this to `compose.ov
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 Pull the image. Start SwB with that image.
@@ -148,12 +150,12 @@ To return to 1.0.0, set `image` to `ghcr.io/zhehanzhang/swb:1.0.0`. Run the same
 If you used the [Docker install command](/docs/install), replace that container. Run these commands from the folder with its `.env` file. Use the same `swb-data` volume, which is the disk Docker keeps for SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.0
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.
@@ -208,19 +210,19 @@ For the Compose tunnel, use the Compose commands above. They replace only the `s
 If your companion runs in a terminal, stop it. For uvx, run this command to start the latest release.
 
 ```sh
-uvx swb.one@latest companion run
+uvx swb-one@latest companion run
 ```
 
 To return to 1.0.0, stop the companion. Run this command.
 
 ```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one==1.0.0 companion run
 ```
 
 For the background service installed with `uv tool install`, upgrade the package. Run the service install command from your macOS desktop session.
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
@@ -229,6 +231,6 @@ The install command verifies and replaces the app in `~/Applications` when the v
 To return to 1.0.0, install that version of the package. Run the service install command again.
 
 ```sh
-uv tool install --force swb.one==1.0.0
+uv tool install --force swb-one==1.0.0
 swb companion service install
 ```

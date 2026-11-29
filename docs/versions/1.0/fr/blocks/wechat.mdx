@@ -1,0 +1,23 @@
+---
+title: WeChat ClawBot
+description: Échangez des messages texte avec votre agent dans une conversation privée sur WeChat.
+---
+
+Utilisez WeChat ClawBot avec le serveur SwB que vous hébergez. Lancez chaque échange par un message texte dans votre conversation privée avec ClawBot. SwB y transmet la réponse écrite de l’agent.
+
+SwB reconnaît le compte WeChat qui confirme le code QR comme propriétaire de la connexion.
+
+[Configurer WeChat](/fr/docs/setup/wechat)
+
+SwB se connecte à ClawBot par le service iLink de Tencent. Consultez la [documentation de Tencent pour iLink v2.4.10](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md) et [les consignes de Tencent sur le code PIN](https://github.com/Tencent/openclaw-weixin/discussions/381).
+
+## Paramètres du bloc
+
+| Clé | Usage |
+| - | - |
+| `blocks.wechat` | Paramètres de WeChat ClawBot |
+| `blocks.wechat.use` | Utilisez `wechat` |
+| `blocks.wechat.enabled` | Utilisez `true` pour charger le bloc |
+| `blocks.wechat.project` | Projet SwB pour la conversation |
+| `blocks.wechat.default_target` | Cible par défaut pour les messages de la conversation |
+| `blocks.wechat.agents` | Agents qui reçoivent les messages et peuvent répondre. Donnez à chaque agent accès à la conversation `owner`. |

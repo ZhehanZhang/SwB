@@ -1,0 +1,27 @@
+---
+title: Paseo
+description: Conecta los agentes de Paseo a SwB.
+---
+
+Paseo ejecuta agentes de código mediante un servicio en segundo plano. SwB puede enviar tareas a una sesión abierta de Paseo y devolver su respuesta.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="paseo" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="paseo")` para obtener los ajustes.
+
+Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). Esto permite a SwB entregar tareas locales a ese agente. Guarda la clave en los ajustes privados.
+
+<Tabs items={['Sesión local', 'Herramientas del agente']}>
+<Tab value="Sesión local">
+Sigue la guía de [sesiones locales de Paseo](/es/docs/blocks/local-sessions#paseo). Introduce el código de un solo uso para emparejar el dispositivo donde se ejecuta Paseo.
+
+Pide al agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión de Paseo que figure en el resultado. Lee la respuesta con `result`.
+</Tab>
+<Tab value="Herramientas del agente">
+MCP permite a un agente usar herramientas externas. Sigue la guía de [agentes de código](/es/docs/setup/coding-agent) para añadir SwB al agente que usas en Paseo.
+
+El agente puede usar su bandeja de entrada de SwB y la memoria que compartas.
+</Tab>
+</Tabs>

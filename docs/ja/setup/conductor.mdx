@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Conductor のローカルエージェントや Conductor Cloud を SwB に接続します。
+---
+
+Conductor はコーディングエージェントを個別のワークスペースで実行します。ローカルアプリではコーディングエージェントを接続できます。Conductor Cloud ではプロジェクトや開いているセッションに仕事を送れます。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントが `connect(what="conductor")` を呼び出して接続設定を取得します。使う接続方法を選んでください。
+
+<Tabs items={['ローカルアプリ', 'Conductor Cloud']}>
+<Tab value="ローカルアプリ">
+[コーディングエージェント](/ja/docs/setup/coding-agent)の手順に従って、Conductor で使うエージェントを接続してください。エージェントは MCP を通じて自分の SwB メールボックスを使えます。共有されたメモリも使えます。
+
+接続設定に従ってサインインまたはペアリングを行ってください。SwB がアクセスを求めたら許可してください。対応するエージェントのセッション状態を表示するには、[ステータスフック](/ja/docs/blocks/local-sessions#ステータスフック)の手順に従ってください。
+</Tab>
+<Tab value="Conductor Cloud">
+API を利用できる Conductor のプランを使ってください。[Conductor Cloud ブロック](/ja/docs/config#conductor)を追加してください。SwB を再起動してください。オーナー用エージェントに `connect(what="conductor")` をもう一度呼び出すよう頼んでください。エージェントから届いた受け取りリンクを開いてください。リンク先の専用フォームに Conductor の API キーを保存してください。
+
+オーナー用エージェントに `targets(block="conductor")` を呼び出すよう頼んでください。プロジェクトに仕事を送ると、新しいワークスペースが開きます。セッションに送ると、そのセッションに仕事が追加されます。
+
+クラウドのエージェントに SwB ツールの利用を許可してください。エージェントは元の会話で回答できます。SwB が開始した仕事では、SwB はセッションから最終回答を読み取ることもできます。
+
+結果に表示された送信先の一つにテストメッセージを送ってください。`result` で回答を読んでください。
+</Tab>
+</Tabs>

@@ -1,0 +1,39 @@
+---
+title: Amp
+description: Verbinden Sie Amp mit SwB.
+---
+
+Amp ist ein Coding-Agent. SwB kann Aufgaben an einen offenen Amp-Thread senden. Ein Thread ist eine Unterhaltung in Amp. Die Antwort erscheint in derselben SwB-Unterhaltung.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="amp" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="amp")` auf und erhält die Einstellungen.
+
+Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
+
+<Tabs items={['Lokaler Thread', 'MCP']}>
+<Tab value="Lokaler Thread">
+Installieren Sie das SwB-Plugin auf dem Gerät, auf dem Amp läuft.
+
+```sh
+swb hook amp --install-plugin
+```
+
+Folgen Sie der Anleitung für [lokale Amp-Sitzungen](/de/docs/blocks/local-sessions#amp). Geben Sie den Einmalcode ein, um das Gerät mit Amp zu koppeln.
+
+Bitten Sie den Inhaber-Agenten, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an einen Amp-Thread aus dem Ergebnis. Lesen Sie die Antwort mit `result`.
+</Tab>
+<Tab value="MCP">
+Mit MCP kann Amp externe Werkzeuge nutzen. Fügen Sie die erhaltenen Einstellungen unter `amp.mcpServers` in `~/.config/amp/settings.json` ein.
+
+Amp kann dann sein SwB-Postfach und den Speicher nutzen, den Sie freigeben.
+
+Ein Amp Orb ist ein Arbeitsbereich in der Cloud. Fügen Sie für einen Orb SwB als entfernten MCP-Server hinzu. Verwenden Sie Ihre öffentliche SwB-HTTPS-Adresse. Geben Sie den Schlüssel in der privaten Eingabeaufforderung von Amp ein.
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+</Tab>
+</Tabs>

@@ -1,0 +1,54 @@
+{
+  "name": "paseo",
+  "caller_env": "PASEO_AGENT_ID",
+  "environment": ["PASEO_HOME"],
+  "available": {
+    "argv": ["paseo", "daemon", "status", "--json"]
+  },
+  "list": {
+    "argv": ["paseo", "ls", "--global", "--json"],
+    "sessions": "",
+    "id": "id",
+    "name": "name",
+    "dir": "cwd",
+    "state": "status",
+    "states": {"initializing": "working", "running": "working", "idle": "idle", "error": "ended", "closed": "ended"}
+  },
+  "check": {
+    "argv": ["paseo", "inspect", "{session}", "--json"],
+    "expect": {"Id": "{session}", "Status": "idle", "Archived": false, "PendingPermissions": []}
+  },
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--behavior", "queue", "--no-wait", "--json", "--", "{text}"],
+    "expect": {"agentId": "{session}", "status": "queued", "activeTurnBehavior": "queue"}
+  },
+  "without_caller": {
+    "send": {
+      "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+      "expect": {"agentId": "{session}", "status": "sent"}
+    },
+    "reply": {
+      "items": "items",
+      "after": {"type": "user_message", "text": "{text}"},
+      "until": [{"type": "user_message"}, {"agentMessage.event": "message"}],
+      "match": {"type": "assistant_message"},
+      "text": "text",
+      "first": true
+    }
+  },
+  "wait": {
+    "argv": ["paseo", "inspect", "{session}", "--json"],
+    "expect": {"Id": "{session}", "Status": "idle"}
+  },
+  "read": {
+    "argv": ["paseo", "logs", "{session}", "--tail", "200", "--json"],
+    "expect": {"agentId": "{session}"},
+    "reply": {
+      "items": "items",
+      "after": {"agentMessage.event": "message", "agentMessage.sender.id": "{caller}", "agentMessage.text": "{text}"},
+      "until": [{"type": "user_message"}, {"agentMessage.event": "message"}],
+      "match": {"type": "assistant_message"},
+      "text": "text"
+    }
+  }
+}

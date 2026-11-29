@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom"
 import { connectionNames, isConnectionPlatform, type ConnectionPlatform } from "@/app/navigation"
 import { BotIdentityEditors } from "@/components/console/bot-identity"
 import { ChannelModeTable } from "@/components/console/channel-mode-table"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { CopyButton } from "@/components/copy-button"
 import { DataState } from "@/components/data-state"
@@ -206,7 +207,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
               <LogoTile kind={platform} className="size-10" />
               <div className="min-w-0">
                 {botName && <p className="wrap-anywhere text-heading-md">{botName}</p>}
-                <ConnectionStatus state={data.state} />
+                <ConnectionStatus state={data.state} label={data.platform === "telegram" ? data.details?.receiver_issue : undefined} />
               </div>
             </header>
             {data.platform !== "webhook" && data.block && (
@@ -245,6 +246,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
                 <ChannelModeTable key={platform} label="Channel modes" rows={modeRows} status={modes.data} />
               </section>
             )}
+            {data.platform !== "webhook" && data.block && <ChatRouting key={data.block} block={data.block} />}
           </>
         )}
     </>

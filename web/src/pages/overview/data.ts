@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
+import { agentToolKind, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
 import { requestJson, requestMarkdown } from "@/lib/api"
+import { isIdentityInput, type IdentityInput } from "@/lib/console-identity"
 
 export type LampState = "on" | "off" | "fault"
 
@@ -10,6 +12,8 @@ export type Endpoint = {
   short_label: string | null
   detail: string | null
   avatar_url?: string | null
+  identity?: IdentityInput | null
+  session?: { harness: string | null; detail: string | null }
 }
 
 type Placement = Endpoint & {
@@ -95,6 +99,9 @@ function state(value: unknown): value is LampState {
 function endpoint(value: unknown): value is Endpoint {
   return object(value) && text(value.id) && text(value.label) && text(value.kind)
     && nullable(value.short_label, text) && nullable(value.detail, text) && (value.avatar_url == null || text(value.avatar_url))
+    && isIdentityInput(value.identity)
+    && (value.session === undefined || object(value.session)
+      && nullable(value.session.harness, text) && nullable(value.session.detail, text))
 }
 
 function placement(value: unknown): value is Placement {
@@ -145,9 +152,31 @@ function projectBoard(value: unknown): value is ProjectBoard {
     && list(value.conversations, conversation) && list(value.history, history) && list(value.memory, note)
 }
 
+function displayEndpoint<T extends Endpoint>(endpoint: T): T
+function displayEndpoint(endpoint: Endpoint | null): Endpoint | null
+function displayEndpoint(endpoint: Endpoint | null): Endpoint | null {
+  if (!endpoint) return null
+  if (endpoint.session) {
+    const { label, kind, avatarUrl } = sessionIdentity({
+      ...endpoint.session, name: endpoint.label, kind: endpoint.kind, avatarUrl: endpoint.avatar_url,
+    })
+    return { ...endpoint, label, kind, avatar_url: avatarUrl }
+  }
+  const tool = endpoint.id.startsWith("agent:") && agentToolKind(endpoint.id.slice(6))
+  return tool ? { ...endpoint, label: agentToolLabel(endpoint.label), kind: tool } : endpoint
+}
+
 export const boardQuery = queryOptions({
   queryKey: ["board"],
   queryFn: ({ signal }) => requestJson("/api/board", board, { signal }),
+  select: (data): Board => ({
+    ...data,
+    projects: data.projects.map(project => ({
+      ...project,
+      agents: project.agents.map(agent => ({ ...displayEndpoint(agent), by: displayEndpoint(agent.by) })),
+    })),
+    unassigned: data.unassigned.map(endpoint => displayEndpoint(endpoint)),
+  }),
   staleTime: 15_000,
 })
 
@@ -155,6 +184,15 @@ export function projectBoardQuery(slug: string) {
   return queryOptions({
     queryKey: ["board", "project", slug],
     queryFn: ({ signal }) => requestJson(`/api/board/projects/${encodeURIComponent(slug)}`, projectBoard, { signal }),
+    select: (data): ProjectBoard => ({
+      ...data,
+      routes: data.routes.map(route => ({
+        ...route, from: displayEndpoint(route.from), to: displayEndpoint(route.to), by: displayEndpoint(route.by),
+      })),
+      conversations: data.conversations.map(conversation => ({ ...conversation, endpoint: displayEndpoint(conversation.endpoint) })),
+      history: data.history.map(row => ({ ...row, by: displayEndpoint(row.by) })),
+      memory: data.memory.map(row => ({ ...row, by: displayEndpoint(row.by) })),
+    }),
     staleTime: 15_000,
     retry: false,
   })

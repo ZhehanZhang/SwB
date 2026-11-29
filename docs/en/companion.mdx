@@ -41,6 +41,7 @@ Add one `--cap` option for each feature you want to enable.
 | `--cap opencode` | [OpenCode server](/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Status hooks](/docs/blocks/local-sessions#status-hooks) |
+| `--cap webhook` | [Local webhook](#local-webhook) |
 
 On Linux, notifications use `notify-send`. On Debian and Ubuntu, install it with the `libnotify-bin` package.
 
@@ -53,6 +54,26 @@ SwB keeps grants for the features the companion still offers. New features wait 
 Use `companion_list` or `switchboard_status` to see pending features. Use `companion_grant` from the owner session to grant the selected IDs.
 
 Companion text results have a 1 MiB limit. Read Drop file data from `structuredContent.result.content_b64`.
+
+## Local webhook [#local-webhook]
+
+A webhook receives messages at a web address.
+
+[Pair your tool as a SwB agent](/docs/setup/agent-tool#setup-prompt). Use the paired name in the file name and `name` field. Save the configuration on the companion device in `~/.config/swb/webhook/assistant.json`. Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Use a loopback address or an address on a private or shared network. A loopback address reaches the same device. A shared address is in the `100.64.0.0/10` range.
+
+Set the required `key_env` field to a `SWB_KEY_<NAME>` variable. Save the paired SwB key in that variable on the companion device. The companion uses this key to register the delivery route with SwB.
+
+Use a separate receiver secret to sign webhook messages or send a bearer token. Give the receiver and the companion the same secret. On the companion device, save it in the variable named in `secret_env`. For `standard-webhooks`, use `whsec_` followed by a base64 value that decodes to 24 to 64 bytes. For a receiver that expects a bearer token, set `auth` to `bearer`. For bearer tokens, use an HTTP loopback address or an HTTPS address.
+
+[Pair the device](#pair-a-device) with `--cap webhook`.
+
+Read the mailbox with `inbox` when the agent starts. The mailbox keeps messages if webhook delivery fails. Send a test message to `agent:assistant`. Use the SwB `reply` tool with the message's `handle`.
 
 ## Local sessions
 

@@ -127,7 +127,7 @@ Devuelve las instrucciones vigentes de SwB para el agente que llama a la herrami
 
 El parámetro opcional `trigger` acepta `wake`, `message`, `handoff` o `setup`. El valor predeterminado es `wake`. El parámetro opcional `include_docs` tiene el valor predeterminado `false`. Con `true`, `docs` contiene las páginas enlazadas de esta versión de SwB.
 
-El resultado contiene `role`, `trigger`, `version`, `project`, `text` y `docs_version`. `version` indica la versión de las instrucciones. `docs_version` indica la versión de la documentación. Si la sesión identifica un único proyecto, `project` contiene su nombre corto. En los demás casos, el valor es `null`.
+El resultado contiene `role`, `trigger`, `version`, `project`, `text`, `docs_version` y `skill_install`. `version` indica la versión de las instrucciones. `docs_version` indica la versión de la documentación. Si la sesión identifica un único proyecto, `project` contiene su nombre corto. En los demás casos, el valor es `null`. `skill_install` indica cómo instalar o actualizar la habilidad para esta versión del servidor. Usa la rama de publicación para versiones anteriores o de prueba.
 
 ### Herramientas del hook de Muse
 

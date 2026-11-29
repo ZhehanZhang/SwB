@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Select</title></head>
+  <body>
+    <main id="root"></main>
+    <script type="module">
+      import { createElement } from "react"
+      import { createRoot } from "react-dom/client"
+      import { Select } from "/src/components/ui/select.tsx"
+      import "/src/styles.css"
+
+      createRoot(document.getElementById("root")).render(createElement("form", null,
+        createElement(Select, {
+          label: "Sort conversations",
+          name: "sort",
+          defaultValue: "newest",
+          options: [{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }],
+        }),
+      ))
+    </script>
+  </body>
+</html>

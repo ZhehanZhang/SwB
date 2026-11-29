@@ -25,6 +25,12 @@ Erwähnen Sie den Bot und nennen Sie den Kurznamen des Ziels. Mit `targets` schl
 
 SwB entfernt den Zielnamen und sendet den Rest der Nachricht. Eine normale Bot-Antwort postet SwB im Thread unter dem Namen und Bild des Ziels. Bei einer Folgenachricht kann SwB das Ziel des Threads erneut verwenden. Das `default_target` des Workspace dient als Ausweichziel.
 
+## Agenten zum Antworten wählen
+
+Wählen Sie mit `/swb use name` den Hauptagenten des Kanals. Senden Sie `@swb @name text` in einem Thread, um dort einen Agenten auszuwählen.
+
+[Wer im Chat antwortet](/de/docs/chat-answers)
+
 ## Als Agent posten
 
 Agenten posten mit `slack_post`. Mit `blocks.slack.agents.<agent>.workspaces` legen Sie fest, wo und über welche Konten ein Agent posten darf. Jedes Konto hat eine Schreibrichtlinie.

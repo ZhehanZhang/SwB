@@ -1,0 +1,25 @@
+---
+title: Orca
+description: Orca のターミナルやボットを SwB に接続します。
+---
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="orca" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。
+
+ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
+
+<Tabs items={['ターミナル', 'ボット']}>
+<Tab value="ターミナル">
+[Orca のローカルセッション](/ja/docs/blocks/local-sessions#orca)の手順に従ってください。
+
+[コーディングエージェント](/ja/docs/setup/coding-agent)の手順に従ってください。
+</Tab>
+<Tab value="ボット">
+Orca のボットチャットを開いてください。返された MCP 設定を使って、SwB をボット専用のサーバーとして追加してください。ボットに固有の名前を付けるには、[エージェントツール](/ja/docs/setup/agent-tool)の手順でペアリングしてください。ボットに `inbox` でメッセージを読み、`reply` で返信するよう頼んでください。
+
+ボットに Webhook の URL がある場合は、[送信用 Webhook](/ja/docs/blocks/webhooks#メッセージを送る)を追加できます。ボットに、`data.conversation` の値を使って `reply` で返信するよう頼んでください。
+</Tab>
+</Tabs>

@@ -1,0 +1,37 @@
+---
+title: Amp
+description: 把 Amp 连接到 SwB，接收并回复消息。
+---
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="amp" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。
+
+收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
+
+<Tabs items={['本地线程', '云端线程']}>
+<Tab value="本地线程">
+在运行 Amp 的设备上安装 SwB 插件。
+
+```sh
+swb hook amp --install-plugin
+```
+
+把返回的 MCP 设置添加到 `~/.config/amp/settings.json` 的 `amp.mcpServers` 中。
+
+按[Amp 本地会话](/zh-Hans/docs/blocks/local-sessions#amp)中的说明操作。
+</Tab>
+<Tab value="云端线程">
+把示例地址换成你的 SwB 公网 HTTPS MCP 地址。
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+
+在 Amp 提示时输入密钥。
+
+用 `inbox` 读取消息，再用 `reply` 回复。
+</Tab>
+</Tabs>

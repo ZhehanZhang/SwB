@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from ..chat_routing import migrate_sent
 from ..store import open_database
 
 SCHEMA = """
@@ -23,7 +24,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_ws_created ON events(workspace, created_at);
 CREATE TABLE IF NOT EXISTS sent (
-  team TEXT NOT NULL, channel TEXT NOT NULL, ts TEXT NOT NULL, created_at REAL NOT NULL,
+  team TEXT NOT NULL, channel TEXT NOT NULL, ts TEXT NOT NULL, created_at REAL NOT NULL, target TEXT,
   PRIMARY KEY (team, channel, ts)
 );
 CREATE TABLE IF NOT EXISTS cursors (
@@ -77,6 +78,7 @@ class Store:
         self.db.executescript(SCHEMA)
         if "requester" not in {row["name"] for row in self.db.execute("PRAGMA table_info(write_requests)")}:
             self.db.execute("ALTER TABLE write_requests ADD COLUMN requester TEXT")
+        migrate_sent(self.db, "sent")
 
     def _exec(self, sql: str, args: Iterable[Any] = ()) -> sqlite3.Cursor:
         with self._lock:
@@ -94,6 +96,9 @@ class Store:
             "INSERT OR IGNORE INTO events (id, workspace, team, channel, ts, kind, payload, created_at) VALUES (?,?,?,?,?,'mode','{}',?)",
             (event["id"], event["workspace"], event["team"], event["channel"], event["ts"], self.clock()),
         ).rowcount == 1
+
+    def save_claimed_event(self, event: dict[str, Any]) -> None:
+        self._exec("UPDATE events SET kind=?, payload=? WHERE id=?", (event["kind"], json.dumps(event), event["id"]))
 
     def recent_events(self, workspaces: Iterable[str], kind: str | None = None, since: float | None = None, limit: int = 50) -> list[dict[str, Any]]:
         ws = list(workspaces)
@@ -117,8 +122,14 @@ class Store:
         self._exec("DELETE FROM sent WHERE created_at < ?", (cutoff,))
         return n
 
-    def mark_sent(self, team: str, channel: str, ts: str) -> None:
-        self._exec("INSERT OR IGNORE INTO sent (team, channel, ts, created_at) VALUES (?,?,?,?)", (team, channel, ts, self.clock()))
+    def mark_sent(self, team: str, channel: str, ts: str, target: str | None = None) -> None:
+        self._exec("INSERT INTO sent (team, channel, ts, created_at, target) VALUES (?,?,?,?,?) "
+                   "ON CONFLICT(team, channel, ts) DO UPDATE SET target=excluded.target WHERE excluded.target IS NOT NULL",
+                   (team, channel, ts, self.clock(), target))
+
+    def sent_target(self, team: str, channel: str, ts: str) -> str | None:
+        row = self._exec("SELECT target FROM sent WHERE team=? AND channel=? AND ts=?", (team, channel, ts)).fetchone()
+        return row["target"] if row else None
 
     def set_thread_target(self, workspace: str, channel: str, thread_ts: str, target: str, kind: str) -> None:
         self._exec("INSERT OR REPLACE INTO thread_targets (workspace, channel, thread_ts, target, kind, at) VALUES (?,?,?,?,?,?)",
@@ -135,6 +146,9 @@ class Store:
     def relay(self, handle: str) -> dict[str, Any] | None:
         row = self._exec("SELECT handle, workspace, channel, thread_ts, target FROM relays WHERE handle=?", (handle,)).fetchone()
         return dict(zip(("handle", "workspace", "channel", "thread_ts", "target"), row)) if row else None
+
+    def remove_relay(self, handle: str) -> None:
+        self._exec("DELETE FROM relays WHERE handle=?", (handle,))
 
     def is_sent(self, team: str, channel: str, ts: str) -> bool:
         return self._exec("SELECT 1 FROM sent WHERE team=? AND channel=? AND ts=?", (team, channel, ts)).fetchone() is not None

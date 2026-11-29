@@ -1,0 +1,29 @@
+Third-party agent artwork
+
+These marks identify the products that SwB connects to. Their owners retain their trademark rights.
+
+Orca
+Copyright (c) 2026 Lovecast Inc.
+The Orca desktop icon is from the Orca source repository. The PNG is resized to 512 pixels square.
+https://github.com/stablyai/orca/blob/c5f950fc1bdff18430441ca5a329a2f0ecd89b88/resources/build/icon.png
+https://github.com/stablyai/orca/blob/c5f950fc1bdff18430441ca5a329a2f0ecd89b88/LICENSE
+The MIT license accompanies this file in ORCA-LICENSE.txt.
+
+Paseo
+Copyright (c) 2025-present Mohamed Boudra
+The Paseo website logo is rendered as a white mark on a black tile.
+https://github.com/getpaseo/paseo/blob/aa957c9ca9f0d9d62122fc5031b293a6671960a0/packages/website/public/logo.svg
+https://github.com/getpaseo/paseo/blob/aa957c9ca9f0d9d62122fc5031b293a6671960a0/assets/brand/README.md
+https://github.com/getpaseo/paseo/blob/aa957c9ca9f0d9d62122fc5031b293a6671960a0/LICENSE
+The Apache License, Version 2.0 accompanies this file in PASEO-LICENSE.txt.
+
+Amp
+The app icon from Amp Frontier Corporation appears in the Amp press kit. The SVG is rendered as a PNG.
+https://ampcode.com/press-kit
+https://ampcode.com/app-icon.svg
+
+OpenClaw
+Copyright (c) 2026 OpenClaw Foundation
+The OpenClaw favicon is rendered as a PNG at 512 pixels square.
+https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475dda/ui/public/favicon.svg
+The MIT license accompanies this file in OPENCLAW-LICENSE.txt.

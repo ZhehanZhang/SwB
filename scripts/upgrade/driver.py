@@ -109,19 +109,22 @@ def write_json(path, value):
 
 
 class Api:
-    def __init__(self, base, origin, owner, cookie=None):
+    def __init__(self, base, origin, owner, cookie=None, *, client=None):
         self.base = base
         self.origin = origin
         self.owner = owner
         self.cookie = cookie
-        self.http = httpx.Client(base_url=base, timeout=20, follow_redirects=False, trust_env=False,
-                                 headers={"User-Agent": "SwB-upgrade-check/1"})
+        self.http = client if client is not None else httpx.Client(
+            base_url=base, timeout=20, follow_redirects=False, trust_env=False,
+            headers={"User-Agent": "SwB-upgrade-check/1"},
+        )
 
     def __enter__(self):
+        self.http.__enter__()
         return self
 
     def __exit__(self, *args):
-        self.http.close()
+        return self.http.__exit__(*args)
 
     def request(self, method, path, *, expected=200, headers=None, use_cookie=True, **kwargs):
         url = urlsplit(path)

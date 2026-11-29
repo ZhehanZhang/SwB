@@ -80,6 +80,12 @@ class Principal:
     memory_grants: tuple[str, ...] = field(default=(), repr=False)
     visibility_who: Who | None = field(default=None, repr=False)
     project: str | None = None
+    local_tool: bool = False
+    route_agent: str | None = field(default=None, repr=False)
+
+    @property
+    def routing_identity(self) -> str:
+        return self.source if self.route_agent is None else self.route_agent
 
     @property
     def is_memory_owner(self) -> bool:
@@ -245,7 +251,8 @@ class Auth:
         row = self.connections.verify(token) if self.connections is not None else None
         if row is not None:
             return Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
-                             memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"], **self._limits(row["agent"]))
+                             memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"],
+                             local_tool=bool(row["local_tool"]), **self._limits(row["agent"]))
         if not (resource := self.cfg.resource):
             return None
         row = self.store.one(

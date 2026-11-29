@@ -23,6 +23,8 @@ from starlette.routing import BaseRoute, Mount
 from ... import __version__
 from ...audit import CONVERSATION_RE
 from ...auth import Principal
+from ...chat_admin import ChatRoutingAdmin
+from ...chat_routing import ChannelCaps
 from ...doc_links import rewrite_doc_links
 from ...guard import MCP_BODY_LIMIT
 from ...guidance import GuideTrigger, guide_bundle, guide_for
@@ -347,7 +349,7 @@ class MCPBlock(Block):
                 raise ToolError("unauthenticated")
             return p
 
-        @mcp.tool(title="Read the SwB guide", description="Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.", annotations=READ)
+        @mcp.tool(title="Read the SwB guide", description="Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.", annotations=READ)
         async def swb_guide(ctx: Context, trigger: GuideTrigger = "wake", include_docs: bool = False) -> dict[str, Any]:
             return guide_for(who(ctx), core.agents, core.projects, core.cfg.public_url, trigger, include_docs)
 
@@ -409,6 +411,26 @@ class MCPBlock(Block):
                 return await core.modes.set(who(ctx), block, space, mode, channel, actions, project, target)
             except (ValueError, PermissionError) as e:
                 raise ToolError(str(e)) from e
+
+        async def chat_main(ctx: Context, block: str | None = None, space: str | None = None,
+                            chat: str | None = None) -> dict[str, Any]:
+            admin = await ChatRoutingAdmin.load(core, who(ctx))
+            return admin.status(block, space, chat)
+
+        async def chat_main_set(ctx: Context, block: str, space: str, target: str, chat: str = "") -> dict[str, Any]:
+            admin = await ChatRoutingAdmin.load(core, who(ctx))
+            try:
+                return admin.set(block, space, chat, target)
+            except (ValueError, PermissionError) as e:
+                raise ToolError(str(e)) from e
+
+        if any(isinstance(getattr(provider, "caps", None), ChannelCaps) for provider in core.blocks.values()):
+            mcp.tool(title="Read chat main agents",
+                     description="Read who answers in the blocks, spaces and chats you can see. Omit chat for every chat or pass an empty chat for the whole space.",
+                     annotations=READ)(chat_main)
+            mcp.tool(title="Set a chat main agent",
+                     description="Owner only. Choose a target from targets. Pass an empty chat for the whole space. Pass an empty target to restore the inherited main agent.",
+                     annotations=WRITE_IDEMPOTENT)(chat_main_set)
 
         # Memory and projects ------------------------------------------------------------------
 

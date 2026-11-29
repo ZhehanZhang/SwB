@@ -1,0 +1,37 @@
+---
+title: Amp
+description: Amp を SwB に接続し、メッセージを受け取ります。
+---
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="amp" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。
+
+ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
+
+<Tabs items={['ローカルスレッド', 'クラウドスレッド']}>
+<Tab value="ローカルスレッド">
+Amp を実行するデバイスに SwB のプラグインを入れてください。
+
+```sh
+swb hook amp --install-plugin
+```
+
+返された MCP 設定を `~/.config/amp/settings.json` の `amp.mcpServers` に追加してください。
+
+[Amp のローカルセッション](/ja/docs/blocks/local-sessions#amp)の手順に従ってください。
+</Tab>
+<Tab value="クラウドスレッド">
+例のアドレスを自分の SwB の公開 HTTPS の MCP アドレスに置き換えてください。
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+
+キーは Amp の入力欄で入力してください。
+
+`inbox` でメッセージを読み、`reply` で返信してください。
+</Tab>
+</Tabs>

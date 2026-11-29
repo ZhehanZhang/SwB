@@ -16,7 +16,7 @@ from .config import Instance
 from .entrypoint import cli_main
 from .env import env_value
 
-SERVER_COMMANDS = ("serve", "export", "log", "config", "blocks", "targets")
+SERVER_COMMANDS = ("serve", "export", "log", "config", "blocks", "targets", "routine")
 
 
 class _NoQuery(logging.Filter):
@@ -54,8 +54,12 @@ def add_server_commands(sub: argparse._SubParsersAction) -> None:
         command.add_argument("block", nargs="?", help="block name")
         nested.append(command)
     targets = sub.add_parser("targets", help="every target send can reach, with slugs and levels")
+    routine = sub.add_parser("routine", help="manage routine wakes")
+    wake = routine.add_subparsers(dest="action", required=True).add_parser("wake", help="wake a routine for a delivered mailbox message")
+    wake.add_argument("handle", metavar="HANDLE")
+    nested.append(wake)
     dir_help = "instance directory for config, data and .env"
-    for command in (serve, exp, log, cfg, blk, targets):
+    for command in (serve, exp, log, cfg, blk, targets, routine):
         command.add_argument("--dir", type=Path, help=dir_help)
     for command in nested:
         command.add_argument("--dir", type=Path, help=dir_help, default=argparse.SUPPRESS)
@@ -76,7 +80,7 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
     if args.cmd == "log" and not 1 <= args.limit < 2 ** 63:
         parser.error("Set --limit between 1 and 9223372036854775807.")
 
-    from .config import ConfigError, bind_address, config_path, local_origin, migrate_text
+    from .config import INSTANCE_DB, ConfigError, bind_address, config_path, instance_data_dir, local_origin, migrate_text
     from .core import Switchboard
     from .deployment import OWNER_KEY, serve_env
 
@@ -95,7 +99,7 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
         from .cli import CliError, _read_env
 
         base = directory.resolve() if directory is not None else Path.cwd()
-        instance = Instance(base, explicit=True) if directory is not None else Instance(base, bare_home=False)
+        instance = Instance(base, explicit=True) if directory is not None else Instance(base, bare_home=args.cmd == "routine")
         try:
             env = {**_read_env(base / ".env"), **env}
         except (CliError, OSError, UnicodeError):
@@ -141,6 +145,8 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
             startup_logs.defer(logging.getLogger("uvicorn"))
             startup_logs.defer(logging.getLogger("uvicorn.access"))
         try:
+            if args.cmd == "routine" and not (instance_data_dir(env, instance) / INSTANCE_DB).is_file():
+                parser.exit(2, "swb: Choose an existing instance with --dir.\n")
             core = Switchboard(tunnel_url=tunnel_url, env=deployment_env if deployment_env is not None else env,
                                loopback_origin=loopback_origin, instance=instance)
         except ConfigError as error:
@@ -185,6 +191,24 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
                 if not server.started:
                     raise SystemExit(STARTUP_FAILURE)
             return
+
+    if args.cmd == "routine":
+        import asyncio
+
+        async def wake() -> dict:
+            try:
+                return await core.wake_mailbox(args.handle)
+            finally:
+                await core.aclose()
+
+        result = asyncio.run(wake())
+        if result["fired"]:
+            print(f"Woke {result['routine']} for {args.handle}.")
+        elif result.get("already_fired"):
+            print(result["note"])
+        else:
+            parser.exit(1, f"swb: {result['note']}\n")
+        return
 
     if args.cmd == "blocks":
         import yaml

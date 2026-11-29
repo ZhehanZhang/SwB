@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import re
 import shutil
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
@@ -11,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from ..harness import STATES, Session, harness
+from ..harness import LOCAL_SESSION_ID, STATES, Session, harness
 from ..state import state_path
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args, reconnect
 from .base import Capability, CapabilityError, CompanionContext, JobContext
@@ -20,7 +19,6 @@ _METHODS = frozenset({"list", "prompt", "subscribe"})
 _IO_TIMEOUT = 5
 _RECONCILE_S = 5
 _MAX_LINE = 1 << 20
-_SESSION_ID = re.compile(r"[A-Za-z0-9_.:-]{1,160}")
 _UNAVAILABLE = "DeepSeek Harness is unavailable on this device."
 _REQUEST_FAILED = "DeepSeek Harness could not complete the request."
 _ERRORS = {
@@ -39,7 +37,7 @@ def _socket_path() -> Path:
 
 
 def _session_id(value: Any) -> str:
-    return value if isinstance(value, str) and _SESSION_ID.fullmatch(value) and value not in {".", ".."} else ""
+    return value if isinstance(value, str) and LOCAL_SESSION_ID.fullmatch(value) and value not in {".", ".."} else ""
 
 
 def _state(value: Any) -> str:

@@ -1,0 +1,36 @@
+import { expect, test } from "@playwright/test"
+
+test("Select handles keyboard navigation, selection, and form values", async ({ page }) => {
+  await page.goto("/tests/fixtures/select.html")
+  const trigger = page.getByRole("button", { name: /^Sort conversations / })
+  const menu = page.getByRole("menu", { name: /^Sort conversations / })
+  const newest = menu.getByRole("menuitemradio", { name: "Newest first" })
+  const oldest = menu.getByRole("menuitemradio", { name: "Oldest first" })
+
+  await expect(trigger).toHaveAccessibleName("Sort conversations Newest first")
+  await trigger.press("Enter")
+  await expect(newest).toBeFocused()
+  await expect(newest).toHaveAttribute("aria-checked", "true")
+  await page.keyboard.press("ArrowDown")
+  await expect(oldest).toBeFocused()
+  await page.keyboard.press("ArrowUp")
+  await expect(newest).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName("Sort conversations Newest first")
+
+  await trigger.press("Space")
+  await expect(newest).toBeFocused()
+  await page.keyboard.press("ArrowDown")
+  await expect(oldest).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName("Sort conversations Oldest first")
+  expect(await page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("sort"))).toBe("oldest")
+
+  await trigger.press("ArrowDown")
+  await expect(newest).toBeFocused()
+  await expect(oldest).toHaveAttribute("aria-checked", "true")
+})

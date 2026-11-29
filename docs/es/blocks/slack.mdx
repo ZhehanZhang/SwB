@@ -25,6 +25,12 @@ Menciona al bot y escribe el nombre corto del destino. Usa `targets` para consul
 
 SwB quita el nombre del destino y envía el resto del mensaje. En una respuesta normal del bot, SwB publica en el hilo con el nombre y la imagen del destino. En un mensaje de seguimiento, SwB puede reutilizar el destino del hilo. El `default_target` del espacio de trabajo sirve de reserva.
 
+## Elige quién responde
+
+Elige el agente principal del canal con `/swb use name`. Para elegir el agente de un hilo, envía `@swb @name text` en ese hilo.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
 ## Publicar como un agente
 
 Los agentes publican con `slack_post`. Usa `blocks.slack.agents.<agent>.workspaces` para elegir dónde puede publicar un agente y con qué cuentas. Cada cuenta tiene una política de escritura.

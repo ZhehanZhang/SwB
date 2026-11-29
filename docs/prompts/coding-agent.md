@@ -20,7 +20,7 @@ If `connect` gives a pairing code, redeem that code as described at https://swb.
 
 A scope is a group of memory entries. A paired key gets its agent scope and any scope I grant. A project named in the pairing adds its scope. Read `general` if the key has access to it.
 
-In the new client, call `inbox` to check the connection. Ask me to send a test message from another SwB app. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Subscribe to `switchboard.message.created` if it supports MCP events.
+In the new client, call `inbox` to check the connection. Ask me to send a test message from another SwB app. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
 ## Local sessions
 
@@ -48,4 +48,4 @@ Help me get a companion pairing code in private. The code works once and expires
 
 From an owner session, call `targets(block="local")`. Check that my session appears. Send a test message to the session address. For a session with status hooks alone, check its mailbox for the message. For a direct delivery, check the reply with `result`.
 
-Offer the `swb-coding-agent` skill at https://swb.one/downloads/swb-coding-agent.zip if the agent can load skills. In Claude Code, the SwB plugin includes the skill. Find the plugin at https://swb.one/docs/blocks/coding-agents#claude-code-channel.
+For the Claude Code channel, read https://swb.one/docs/blocks/coding-agents#claude-code-channel.

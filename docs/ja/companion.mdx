@@ -41,6 +41,7 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap opencode` | [OpenCode server](/ja/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/ja/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [ステータスフック](/ja/docs/blocks/local-sessions#ステータスフック) |
+| `--cap webhook` | [ローカル Webhook](#local-webhook) |
 
 Linux では、通知に `notify-send` を使います。Debian と Ubuntu では、`libnotify-bin` パッケージでインストールしてください。
 
@@ -53,6 +54,26 @@ SwB は、コンパニオンが引き続き提供する機能の利用許可を�
 `companion_list` か `switchboard_status` で、承認待ちの機能を確認してください。オーナーのセッションで `companion_grant` を使い、選んだ ID の機能を承認してください。
 
 コンパニオンのテキスト結果の上限は 1 MiB です。Drop のファイルデータは `structuredContent.result.content_b64` から読み取ってください。
+
+## ローカル Webhook [#local-webhook]
+
+Webhook は、指定したアドレスでメッセージを受け取るしくみです。
+
+[アプリを SwB のエージェントとしてペアリング](/ja/docs/setup/agent-tool#setup-prompt)してください。ファイル名と `name` にはペアリング時のエージェント名を使ってください。コンパニオンを動かすデバイスの `~/.config/swb/webhook/assistant.json` に設定を保存してください。`XDG_CONFIG_HOME` を設定した場合は、`$XDG_CONFIG_HOME/swb/webhook/` に保存してください。
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+ループバックアドレスか、プライベートネットワークまたは共有ネットワークのアドレスを使ってください。ループバックアドレスは同じデバイスを指します。共有アドレスは `100.64.0.0/10` の範囲内にあります。
+
+必須フィールドの `key_env` に `SWB_KEY_<NAME>` 形式の変数名を指定してください。コンパニオンのデバイスで、ペアリングしたエージェントの SwB キーをその変数に保存してください。コンパニオンはこのキーを使って配信経路を SwB に登録します。
+
+メッセージの署名や Bearer トークンには別の受け取り用シークレットを使ってください。受け取り側とコンパニオンに同じシークレットを設定してください。デバイスでは `secret_env` が示す環境変数に保存してください。`standard-webhooks` では `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側が Bearer トークンを使う場合は、`auth` に `bearer` を指定してください。Bearer トークンを使う場合は、HTTP のループバックアドレスか HTTPS のアドレスを指定してください。
+
+[デバイスをペアリングする](#デバイスをペアリングする)ときに `--cap webhook` を付けてください。
+
+エージェントの起動時に `inbox` でメールボックスを読んでください。Webhook の配信に失敗したメッセージはメールボックスに残ります。`agent:assistant` にテストメッセージを送ってください。メッセージの `handle` を使って `reply` で返信してください。
 
 ## ローカルセッション
 

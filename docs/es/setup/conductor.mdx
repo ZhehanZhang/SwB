@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Conecta un agente local de Conductor o Conductor Cloud a SwB.
+---
+
+Conductor ejecuta agentes de código en espacios de trabajo separados. Usa la app local para conectar un agente de código. Usa Conductor Cloud para enviar tareas a un proyecto o a una sesión abierta.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="conductor")` para obtener los ajustes. Elige el tipo de conexión.
+
+<Tabs items={['App local', 'Conductor Cloud']}>
+<Tab value="App local">
+Sigue la guía de [agentes de código](/es/docs/setup/coding-agent) para el agente que usas en Conductor. Con MCP, el agente puede usar su bandeja de entrada de SwB y la memoria que compartas.
+
+Usa el método de inicio de sesión o emparejamiento indicado en los ajustes. Aprueba el acceso cuando SwB te lo pida. Configura los [hooks de estado](/es/docs/blocks/local-sessions#hooks-de-estado) para ver el estado de las sesiones compatibles.
+</Tab>
+<Tab value="Conductor Cloud">
+Usa un plan de Conductor con acceso a la API. Añade el [bloque de Conductor Cloud](/es/docs/config#conductor). Reinicia SwB. Pide al agente con acceso de propietario que vuelva a llamar a `connect(what="conductor")`. Abre el enlace privado que te dé. Guarda ahí la clave de API de Conductor.
+
+Pide al agente con acceso de propietario que llame a `targets(block="conductor")`. Al enviar una tarea a un proyecto, se abre un espacio de trabajo. Al enviarla a una sesión, se añade a esa sesión.
+
+Da al agente en la nube acceso a las herramientas de SwB. Así podrá responder en la misma conversación. Para las tareas que inicia SwB, SwB también puede leer la respuesta final de la sesión.
+
+Envía un mensaje de prueba a un destino del resultado. Lee la respuesta con `result`.
+</Tab>
+</Tabs>

@@ -8,6 +8,7 @@ from typing import Any
 CAPY_KEY = "CAPY_API_KEY"
 CAPY_SEND_KEY = "CAPY_API_KEY_SERVICE"
 CAPY_AGENT_KEY_PREFIX = "CAPY_API_KEY_AS_"
+CONDUCTOR_API_KEY = "CONDUCTOR_API_KEY"
 GITHUB_SECRET = "GITHUB_WEBHOOK_SECRET"
 CHAT_BOT_TOKENS = {"discord": "DISCORD_BOT_TOKEN", "telegram": "TELEGRAM_BOT_TOKEN"}
 SLACK_TOKEN = re.compile(r"SLACK(?:_([A-Z0-9][A-Z0-9_]{0,31}))?_(BOT|APP|USER)_TOKEN")
@@ -33,12 +34,14 @@ def env_blocks(env: Mapping[str, str]) -> tuple[dict[str, dict[str, Any]], dict[
     required: dict[str, tuple[str, ...]] = {
         "mcp": (), "webhook": (), "slack": ("SLACK_BOT_TOKEN", "SLACK_TEAM_ID"), "capy": (CAPY_KEY, CAPY_SEND_KEY),
         "github": (GITHUB_SECRET,), "claude-routine": ("CLAUDE_ROUTINE_TOKEN", "CLAUDE_ROUTINE_ID"),
-        "grok-routine": ("GROK_ROUTINE_SECRET", "GROK_ROUTINE_URL"), "dots": (),
+        "grok-routine": ("GROK_ROUTINE_SECRET", "GROK_ROUTINE_URL"), "dots": (), "conductor": (CONDUCTOR_API_KEY,),
         **{block: (token,) for block, token in CHAT_BOT_TOKENS.items()},
     }
     present = sorted(name for name, value in env.items() if value)
     if any(name in required["capy"] or name.startswith(CAPY_AGENT_KEY_PREFIX) and len(name) > len(CAPY_AGENT_KEY_PREFIX) for name in present):
         blocks["capy"] = {"use": "capy"}
+    if env.get(CONDUCTOR_API_KEY):
+        blocks["conductor"] = {"use": "conductor"}
     if env.get(GITHUB_SECRET):
         blocks["github"] = {"use": "github"}
     for block, token in CHAT_BOT_TOKENS.items():
@@ -110,6 +113,8 @@ def configured_env(name: str, config: dict[str, Any]) -> tuple[str, ...]:
     if kind == "capy":
         send_key = config.get("send_key_env") or CAPY_SEND_KEY
         return (CAPY_KEY, send_key) if config.get("identity", "service") == "service" and send_key != CAPY_KEY else (CAPY_KEY,)
+    if kind == "conductor":
+        return (CONDUCTOR_API_KEY,)
     if kind == "github":
         return (config.get("secret_env", GITHUB_SECRET), *(sink[key] for _, sink in items(config.get("sinks"))
                 for key in ("url_env", "secret_env") if sink.get(key) and (key == "url_env" or sink.get("signature") == "stripe")))

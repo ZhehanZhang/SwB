@@ -1,0 +1,37 @@
+---
+title: Amp
+description: Amp를 SwB에 연결해 메시지를 받습니다.
+---
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="amp" lang="ko" />
+
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요.
+
+페어링 코드를 받으면 [에이전트 키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. 이 키를 받으면 같은 이름의 세션에 메시지를 보낼 수 있습니다.
+
+<Tabs items={['로컬 스레드', '클라우드 스레드']}>
+<Tab value="로컬 스레드">
+Amp를 실행하는 기기에 SwB 플러그인을 설치하세요.
+
+```sh
+swb hook amp --install-plugin
+```
+
+돌려받은 MCP 설정을 `~/.config/amp/settings.json`의 `amp.mcpServers`에 추가하세요.
+
+[Amp 로컬 세션](/ko/docs/blocks/local-sessions#amp)의 안내를 따르세요.
+</Tab>
+<Tab value="클라우드 스레드">
+예시 주소를 내 SwB의 공개 HTTPS MCP 주소로 바꾸세요.
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+
+Amp가 키를 묻는 창에 키를 입력하세요.
+
+`inbox`로 메시지를 읽고 `reply`로 답장하세요.
+</Tab>
+</Tabs>

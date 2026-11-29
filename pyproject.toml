@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swb.one"
-version = "1.0.0"
+version = "1.1.0"
 description = "First-party agents working together."
 readme = "README.md"
 license = "Apache-2.0"
@@ -64,7 +64,7 @@ dev = ["ruff>=0.11,<1"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-switchboard = ["brand.json", "companion/macos-helper.json", "static/**/*", "prompts/setup/*.md", "guides/*.json", "slack/avatars/*", "marks/*.svg", "marks/*.css", "vendor/musegadget/README.md"]
+switchboard = ["brand.json", "companion/macos-helper.json", "companion/amp/swb.ts", "companion/caps/ade_presets/*.json", "static/**/*", "prompts/setup/*.md", "guides/*.json", "slack/avatars/*", "marks/*.svg", "marks/*.css", "vendor/musegadget/README.md"]
 
 [tool.ruff.lint]
 select = ["F", "E9", "E401", "E711", "E722"]

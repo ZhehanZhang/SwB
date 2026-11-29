@@ -1,0 +1,25 @@
+---
+title: Orca
+description: 將 Orca 的終端機和機器人連接到 SwB。
+---
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="orca" lang="zh-Hant" />
+
+把提示詞貼給以 SwB 擁有者身分登入的代理。
+
+收到配對碼後，換取[代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。這樣 SwB 就能向同名的本機工作階段傳送訊息。
+
+<Tabs items={['終端機', '機器人']}>
+<Tab value="終端機">
+依照[Orca 本機工作階段](/zh-Hant/docs/blocks/local-sessions#orca)的說明操作。
+
+依照[程式開發代理](/zh-Hant/docs/setup/coding-agent)的說明操作。
+</Tab>
+<Tab value="機器人">
+開啟 Orca 的機器人聊天。使用回傳的 MCP 設定，把 SwB 加入為這個機器人的伺服器。若要給機器人專屬名稱，請依[代理工具](/zh-Hant/docs/setup/agent-tool)的說明配對。請機器人用 `inbox` 讀取訊息，再用 `reply` 回覆。
+
+若機器人有 Webhook 網址，可以加入[傳出 Webhook](/zh-Hant/docs/blocks/webhooks#傳送訊息)。請機器人用 `data.conversation` 中的值呼叫 `reply`。
+</Tab>
+</Tabs>

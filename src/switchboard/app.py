@@ -446,6 +446,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             chats = [block for block in core.blocks.values() if isinstance(block, ChatBlock) and block.token_env == name]
             if any(not block.token_re.fullmatch(token.strip()) for block in chats):
                 raise ClaimInputError("Use a bot token")
+            for block in chats:
+                if error := await block.token_claim_error(token.strip()):
+                    raise ClaimInputError(error)
             name = await core.claims.submit(code, token)
         except ClaimUnavailable:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")

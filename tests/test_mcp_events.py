@@ -104,7 +104,7 @@ async def test_advertises_and_lists_events(amake, modern):
     if modern:
         assert caps["extensions"]["io.modelcontextprotocol/events"] == {}
     listed = (await rpc(client, "events/list", modern=modern))["result"]
-    assert listed["nextCursor"] is None
+    assert "nextCursor" not in listed
     [event] = listed["events"]
     assert event["name"] == EVENT
     assert event["description"] == "A new message arrived in a switchboard mailbox."

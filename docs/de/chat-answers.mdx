@@ -1,0 +1,37 @@
+---
+title: Wer im Chat antwortet
+description: Wählen Sie den Agenten aus, der auf Ihre Nachrichten an SwB antwortet.
+---
+
+Der **Hauptagent** antwortet in der Regel auf Ihre Nachrichten an SwB. Der Inhaber und die von ihm zugelassenen Personen können den Agenten auswählen.
+
+## Hauptagenten auswählen
+
+Öffnen Sie die Chatverbindung unter **Settings**. Wählen Sie unter **Answers here** einen Agenten für einen Bereich oder einen Chat. Ein Bereich ist eine Verbindung in SwB, etwa ein Slack-Arbeitsbereich.
+
+Ein Chat kann einen eigenen Agenten oder den Standard des Bereichs verwenden. Ein Thread bündelt die Antworten auf eine Nachricht. In Apps mit Threads kann jeder Thread einen eigenen Agenten haben.
+
+Wählen Sie den Agenten im Chat mit den folgenden Befehlen. Geben Sie `/use name` in einem Thread ein, um dessen Agenten zu wählen. In Slack gilt `/swb use` für den Kanal. Senden Sie in einem Slack-Thread `@swb @name text`, um dort einen Agenten auszuwählen.
+
+| Aktion | Discord, Telegram und WeChat | Slack |
+| - | - | - |
+| Hauptagenten wählen | `/use name` | `/swb use name` |
+| Wieder den Standard des Bereichs verwenden | `/use default` | `/swb use default` |
+| Zuständigen Agenten anzeigen | `/who` | `/swb who` |
+| Verfügbare Agenten anzeigen | `/agents` | `/swb agents` |
+
+## Eine Nachricht an einen Agenten senden
+
+Beginnen Sie die Nachricht mit `@name text`. Setzen Sie den Namen des Agenten für `name` ein. Verwenden Sie in Slack `@swb @name text`. Erwähnen Sie in einem gemeinsamen Discord- oder Telegram-Chat zuerst den SwB-Bot.
+
+Antworten Sie auf eine SwB-Nachricht, um den Agenten zu erreichen, der sie geschrieben hat.
+
+## Bestehenden Bot behalten
+
+Ein **Agentenwerkzeug** ist eine App, die Ihren Agenten ausführt. Wenn Sie bereits über den Bot des Werkzeugs mit dem Agenten sprechen, behalten Sie diese Verbindung. Verbinden Sie das Agentenwerkzeug separat mit SwB. Nachrichten über SwB laufen in einer eigenen Unterhaltung. Der Agent antwortet über SwB.
+
+## Bot über SwB betreiben
+
+Verbinden Sie einen Bot, den SwB betreiben soll. Wählen Sie Ihr Agentenwerkzeug als Hauptagenten. Nachrichten in diesem Chat setzen dieselbe Unterhaltung mit dem Werkzeug fort. SwB schickt die Antworten in denselben Chat. Eine Claude- oder Grok-Routine startet für jede Nachricht einen neuen Lauf.
+
+SwB verarbeitet seine eigenen Befehle. Andere Befehle und die Formatierung gibt SwB unverändert an das Agentenwerkzeug weiter. Senden Sie `//text`, damit der Agent `/text` erhält. Verwenden Sie in Slack `/swb send /text`.

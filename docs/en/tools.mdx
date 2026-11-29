@@ -127,7 +127,7 @@ Read the current SwB instructions for the calling agent. SwB uses the sign-in to
 
 The optional `trigger` accepts `wake`, `message`, `handoff` or `setup`. The default is `wake`. The optional `include_docs` flag defaults to `false`. Set it to `true` to return the linked pages for this SwB version in `docs`.
 
-The result contains `role`, `trigger`, `version`, `project`, `text` and `docs_version`. The `version` field is the guide version. The `docs_version` field is the documentation version. The `project` field gives the short name when the sign-in identifies a single project. Otherwise, its value is `null`.
+The result contains `role`, `trigger`, `version`, `project`, `text`, `docs_version` and `skill_install`. The `version` field is the guide version. The `docs_version` field is the documentation version. The `project` field gives the short name when the sign-in identifies a single project. Otherwise, its value is `null`. The `skill_install` field gives instructions to install or update the skill for this server version. It uses the release branch for older or canary builds.
 
 ### Muse hook tools
 

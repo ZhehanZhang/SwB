@@ -26,6 +26,8 @@ class Inbox:
     def __init__(self, store: Store):
         self.store = store
         self._cond: asyncio.Condition | None = None
+        self._last_read: dict[str, float] = {}
+        self._waiting: dict[str, int] = {}
         self.owner_delivery: OwnerDelivery
         self.listeners: list[Callable[[str, int, str, str, dict[str, Any], float], None]] = []
         self.cursor_listeners: list[Callable[[str], None]] = []
@@ -61,6 +63,12 @@ class Inbox:
     @staticmethod
     def participant(handle: dict[str, Any], source: str) -> bool:
         return handle["owner"] == source or (handle["destination"] == "mailbox" and handle["ref"] == source)
+
+    def has_final_reply(self, handle: dict[str, Any]) -> bool:
+        return handle["status"] == "answered" or (handle["ref"] == "owner" and self.store.one(
+            "SELECT 1 FROM handles WHERE ref = ? AND json_extract(meta, '$.in_reply_to') = ? "
+            "AND json_extract(meta, '$.final') = 1 LIMIT 1", (handle["owner"], handle["handle"]),
+        ) is not None)
 
     @staticmethod
     def scope_filter(column: str, scopes: tuple[str, ...] | None) -> tuple[str, tuple[str, ...]]:
@@ -435,9 +443,10 @@ class Inbox:
         return {"cursor": r["id"], "handle": r["handle"], "owner": r["owner"], "destination": r["destination"], "kind": r["kind"],
                 "at": iso(r["at"]), **data, "message_id": Inbox.message_id(r["id"])}
 
-    def item(self, item_id: int) -> dict[str, Any] | None:
-        row = self.store.one("""SELECT i.* FROM inbox i JOIN handles h ON h.handle = i.handle
-            WHERE i.id = ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1""", (item_id,))
+    def item(self, item_id: int, *, scopes: tuple[str, ...] | None = None) -> dict[str, Any] | None:
+        clause, args = self.scope_filter("h.project", scopes)
+        row = self.store.one(f"""SELECT i.* FROM inbox i JOIN handles h ON h.handle = i.handle
+            WHERE i.id = ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1 AND {clause}""", (item_id, *args))
         return {**self._item(row), "owner": row["owner"]} if row is not None else None
 
     def read(self, *, owner: str | None, handle: str | None = None, since: int | None = None, destination: str | None = None,
@@ -448,6 +457,8 @@ class Inbox:
         owner None reads every caller's items (the Claude Code channel does this). Each reader keeps its own cursor,
         so the channel never moves the position wait and inbox read from.
         """
+        if owner:
+            self._last_read[owner] = self.store.clock()
         reader = reader or owner or "*"
         start = self._cursor(reader, None) if since is None else since
         position = f"conversation:{handle}" if handle else None
@@ -515,16 +526,28 @@ class Inbox:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + max(0.0, timeout)
         cond = self._condition()
-        async with cond:
-            while True:
-                out = self.read(owner=owner, handle=handle, since=since, destination=destination, reader=reader, advance=advance,
-                                project=project, scopes=scopes, owner_digests=owner_digests)
-                remaining = deadline - loop.time()
-                cancelled = out.get("handle_status") == "cancelled"
-                if out["items"] or cancelled or remaining <= 0:
-                    out["timed_out"] = not (out["items"] or cancelled)
-                    return out
-                try:
-                    await asyncio.wait_for(cond.wait(), timeout=remaining)
-                except asyncio.TimeoutError:
-                    pass
+        if owner:
+            self._waiting[owner] = self._waiting.get(owner, 0) + 1
+        try:
+            async with cond:
+                while True:
+                    out = self.read(owner=owner, handle=handle, since=since, destination=destination, reader=reader, advance=advance,
+                                    project=project, scopes=scopes, owner_digests=owner_digests)
+                    remaining = deadline - loop.time()
+                    cancelled = out.get("handle_status") == "cancelled"
+                    if out["items"] or cancelled or remaining <= 0:
+                        out["timed_out"] = not (out["items"] or cancelled)
+                        return out
+                    try:
+                        await asyncio.wait_for(cond.wait(), timeout=remaining)
+                    except asyncio.TimeoutError:
+                        pass
+        finally:
+            if owner:
+                self._last_read[owner] = self.store.clock()
+                self._waiting[owner] -= 1
+                if not self._waiting[owner]:
+                    del self._waiting[owner]
+
+    def recently_read(self, owner: str, since: float) -> bool:
+        return owner in self._waiting or self._last_read.get(owner, float("-inf")) >= since

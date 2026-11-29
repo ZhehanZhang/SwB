@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Verbinden Sie einen lokalen Conductor-Agenten oder Conductor Cloud mit SwB.
+---
+
+Conductor führt Coding-Agenten in getrennten Arbeitsbereichen aus. Verbinden Sie einen Coding-Agenten in der lokalen App. Senden Sie über Conductor Cloud Aufgaben an ein Projekt oder eine offene Sitzung.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="conductor")` auf und erhält die Einstellungen. Wählen Sie die gewünschte Verbindung.
+
+<Tabs items={['Lokale App', 'Conductor Cloud']}>
+<Tab value="Lokale App">
+Folgen Sie der Anleitung für [Coding-Agenten](/de/docs/setup/coding-agent) für Ihren Agenten in Conductor. Mit MCP kann der Agent sein SwB-Postfach und den freigegebenen Speicher nutzen.
+
+Melden Sie sich an oder koppeln Sie die App wie in den Einstellungen angegeben. Erteilen Sie die Freigabe, wenn SwB sie anfordert. Richten Sie [Status-Hooks](/de/docs/blocks/local-sessions#status-hooks) ein, um den Zustand unterstützter Sitzungen zu sehen.
+</Tab>
+<Tab value="Conductor Cloud">
+Nutzen Sie einen Conductor-Tarif mit API-Zugriff. Fügen Sie den [Conductor-Cloud-Block](/de/docs/config#conductor) hinzu. Starten Sie SwB neu. Bitten Sie den Inhaber-Agenten, `connect(what="conductor")` erneut aufzurufen. Öffnen Sie den privaten Link aus dem Ergebnis. Speichern Sie dort Ihren Conductor-API-Schlüssel.
+
+Bitten Sie den Inhaber-Agenten, `targets(block="conductor")` aufzurufen. Eine Aufgabe an ein Projekt öffnet einen neuen Arbeitsbereich. Eine Aufgabe an eine Sitzung erscheint in dieser Sitzung.
+
+Geben Sie dem Cloud-Agenten Zugriff auf die SwB-Werkzeuge. So kann er in derselben Unterhaltung antworten. Wenn SwB die Aufgabe startet, kann SwB die abschließende Antwort auch aus der Sitzung lesen.
+
+Senden Sie eine Testnachricht an ein Ziel aus dem Ergebnis. Lesen Sie die Antwort mit `result`.
+</Tab>
+</Tabs>

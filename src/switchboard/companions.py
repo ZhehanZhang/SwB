@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING, Any
 from .audit import Audit, iso
 from .auth import COMPANION_KEY_PREFIX, Principal, sha
 from .blocks import BlockError
-from .companion import COMPANION_ID, LEGACY_PROTOCOL, MIN_PROTOCOL, UPDATE_REQUIRED
+from .companion import COMPANION_ID, LEGACY_PROTOCOL, MIN_PROTOCOL, UPDATE_REQUIRED, WEBHOOK_ROUTE_LIMIT, WEBHOOK_ROUTES_EVENT, webhook_agent
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
 from .config import REQUEST_BASE
-from .connect import CODE_TTL_S, new_code, normalize_code
+from .connect import CODE_TTL_S, KEY_PREFIX, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
 from .memory import MemoryRefused
 from .store import Store, dumps
@@ -39,6 +39,7 @@ DEVICE_OUTPUT_LIMIT = 1024 * 1024
 DEVICE_OUTPUT_ERROR = "Companion output exceeds 1 MiB. Request less data."
 ONLINE_S = 45
 MAX_TIMEOUT_S = 900
+WEBHOOK_WAKE_TIMEOUT_S = 40
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS companion_codes (
   code_hash TEXT PRIMARY KEY,
@@ -67,6 +68,21 @@ CREATE TABLE IF NOT EXISTS companion_session_owners (
 );
 CREATE INDEX IF NOT EXISTS companion_session_expires ON companion_session_owners(expires_at);
 """
+WEBHOOK_ROUTE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS companion_webhook_routes (
+  agent TEXT PRIMARY KEY,
+  companion TEXT NOT NULL REFERENCES companions(id),
+  key_id TEXT NOT NULL REFERENCES agent_keys(id)
+);
+CREATE INDEX IF NOT EXISTS companion_webhook_routes_companion ON companion_webhook_routes(companion);
+CREATE INDEX IF NOT EXISTS companion_webhook_routes_key ON companion_webhook_routes(key_id);
+CREATE TRIGGER IF NOT EXISTS companion_webhook_key_changed
+AFTER UPDATE OF revoked_at, agent ON agent_keys
+WHEN NEW.revoked_at IS NOT NULL OR NEW.agent != OLD.agent
+BEGIN
+  DELETE FROM companion_webhook_routes WHERE key_id = OLD.id;
+END;
+"""
 
 Progress = Callable[[dict[str, Any]], Awaitable[None] | None]
 Claim = Callable[[Principal, dict[str, Any]], Awaitable[dict[str, Any]]]
@@ -84,6 +100,12 @@ class CompanionError(BlockError):
 class InvalidCode(CompanionError):
     def __init__(self):
         super().__init__("Pairing code expired or invalid.", 401)
+
+
+class WebhookRoutesRefused(CompanionError):
+    def __init__(self, agents: list[str]):
+        super().__init__("Use the active paired keys for the webhook routes.", 403, audit_ref=dumps(agents))
+        self.agents = agents
 
 
 class DeviceActionError(CompanionError):
@@ -170,8 +192,12 @@ def _declaration(body: dict[str, Any]) -> tuple[str, str, str, str]:
 @dataclass(eq=False)
 class Stream:
     events: asyncio.Queue[tuple[str, str, str | None]] = field(default_factory=lambda: asyncio.Queue(maxsize=32))
+    webhook_agents: frozenset[str] = frozenset()
+    webhook_tasks: set[asyncio.Task[Any]] = field(default_factory=set)
 
     def close(self, event: str) -> None:
+        for task in self.webhook_tasks:
+            task.cancel()
         while not self.events.empty():
             self.events.get_nowait()
         self.events.put_nowait((event, "{}", None))
@@ -185,6 +211,7 @@ class Job:
     stream: Stream
     future: asyncio.Future[dict[str, Any]]
     progress: Progress | None
+    webhook_route: tuple[str, str] | None = None
 
 
 class Companions:
@@ -196,9 +223,15 @@ class Companions:
         self._claims: dict[str, tuple[Claim, str | None, str | None]] = {}
         self._events: dict[str, tuple[str, Event]] = {}
         self.register_event(MEMORY_SYNC_EVENT, partial(_sync_memory, core), capability="hooks")
+        self.register_event(WEBHOOK_ROUTES_EVENT, self._webhook_routes, capability="webhook")
+        core.inbox.listeners.append(self._webhook_wake)
         self.on_disconnect: list[Callable[[str], None]] = []
         with store._lock:
             store.db.executescript(SCHEMA)
+            route_columns = {row[1] for row in store.db.execute("PRAGMA table_info(companion_webhook_routes)")}
+            if route_columns and "key_id" not in route_columns:
+                store.db.execute("DROP TABLE companion_webhook_routes")
+            store.db.executescript(WEBHOOK_ROUTE_SCHEMA)
             columns = {row[1] for row in store.db.execute("PRAGMA table_info(companions)")}
             if "granted_capabilities" not in columns:
                 store.db.execute("ALTER TABLE companions ADD COLUMN granted_capabilities TEXT")
@@ -307,6 +340,10 @@ class Companions:
     def list(self, *, details: bool = False) -> list[dict[str, Any]]:
         now = self.store.clock()
         out = []
+        routes: dict[str, list[str]] = {}
+        if details:
+            for route in self.store.q("SELECT companion, agent FROM companion_webhook_routes ORDER BY agent"):
+                routes.setdefault(route["companion"], []).append(route["agent"])
         for row in self.store.q("SELECT id, name, platform, version, capabilities, last_seen, capabilities_changed, "
                                 "pending_capabilities FROM companions WHERE revoked_at IS NULL ORDER BY created_at, id"):
             caps, seen = json.loads(row["capabilities"]), row["last_seen"]
@@ -315,7 +352,8 @@ class Companions:
                         "online": row["id"] in self._streams or (seen is not None and now - seen < ONLINE_S),
                         "last_seen": iso(seen), "capabilities": caps if details else [cap["id"] for cap in caps],
                         **({"pending_capabilities": pending} if pending else {}),
-                        **({"version": row["version"], "capabilities_changed": bool(row["capabilities_changed"])} if details else {})})
+                        **({"version": row["version"], "capabilities_changed": bool(row["capabilities_changed"]),
+                            "webhook_routes": routes.get(row["id"], [])} if details else {})})
         return out
 
     def _close(self, companion_id: str, stream: Stream, event: str) -> None:
@@ -330,6 +368,119 @@ class Companions:
 
     def connected(self, companion_id: str) -> bool:
         return companion_id in self._streams
+
+    async def _webhook_routes(self, principal: Principal, payload: dict[str, Any]) -> dict[str, Any]:
+        companion = principal.client_id.removeprefix("companion:")
+        routes = payload.get("routes")
+        agents = [route["agent"] for route in routes[:WEBHOOK_ROUTE_LIMIT]
+                  if isinstance(route, dict) and webhook_agent(route.get("agent"))] if isinstance(routes, list) else []
+
+        def audit(outcome: str, names: list[str], detail: str | None = None) -> None:
+            self.audit.record(origin="companion", source=companion, client=principal.client_id, destination="core",
+                              action="companion_webhook_route", outcome=outcome, target=companion, ref=dumps(names), detail=detail)
+
+        def claim(db: sqlite3.Connection) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+            claims, refused, moved = [], [], []
+            for route in routes:
+                agent, key = route["agent"], route.get("key")
+                proof = self.core.auth.verify_bearer(key) if (
+                    isinstance(key, str) and key.startswith(KEY_PREFIX) and len(key) <= 128 and key.isascii()
+                ) else None
+                if proof is None or proof.kind != "connect" or proof.source != agent:
+                    refused.append(agent)
+                    continue
+                claims.append((agent, companion, proof.client_id.removeprefix("connect:")))
+                owner = db.execute("SELECT companion FROM companion_webhook_routes WHERE agent = ?", (agent,)).fetchone()
+                if owner is not None and owner["companion"] != companion:
+                    moved.append((agent, owner["companion"]))
+            db.execute("DELETE FROM companion_webhook_routes WHERE companion = ?", (companion,))
+            db.executemany("INSERT INTO companion_webhook_routes(agent, companion, key_id) VALUES (?, ?, ?) "
+                           "ON CONFLICT(agent) DO UPDATE SET companion = excluded.companion, key_id = excluded.key_id", claims)
+            return [agent for agent, _, _ in claims], refused, moved
+
+        try:
+            if (stream := self._streams.get(companion)) is None:
+                raise CompanionError("Open the companion event stream first.", 409)
+            if (payload.keys() != {"routes"} or not isinstance(routes, list) or len(agents) != len(routes)
+                    or len(set(agents)) != len(agents) or not all(route.keys() <= {"agent", "key"} for route in routes)):
+                raise CompanionError("Send valid webhook routes with paired agent keys.")
+        except CompanionError as exc:
+            audit("refused", agents, exc.audit_detail)
+            raise
+
+        accepted, refused, moved = self.store.tx(claim)
+        stream.webhook_agents = frozenset(accepted)
+        for agent in refused:
+            audit("refused", [agent], "Use the active paired key for this route.")
+        if refused and not accepted:
+            raise WebhookRoutesRefused(refused)
+        audit("ok", accepted)
+        for agent, previous in moved:
+            if (old_stream := self._streams.get(previous)) is not None:
+                old_stream.webhook_agents -= {agent}
+            audit("replaced", [agent], f"Previous companion {previous}.")
+        return {"ok": True, "accepted": accepted, "refused": refused}
+
+    def _webhook_route(self, agent: str) -> tuple[str, str] | None:
+        row = self.store.one("SELECT companion, key_id FROM companion_webhook_routes WHERE agent = ?", (agent,))
+        return (row["companion"], row["key_id"]) if row is not None else None
+
+    def _webhook_wake(self, agent: str, cursor: int, handle: str, kind: str, _data: dict[str, Any], _at: float) -> None:
+        if kind != "message":
+            return
+        route = self._webhook_route(agent)
+        if route is None:
+            return
+        companion, key_id = route
+
+        def dropped(detail: str) -> None:
+            self.audit.record(origin="core", source=agent, client="core", destination="core",
+                              action="companion_webhook_wake", outcome="dropped", target=companion,
+                              ref=self.core.inbox.message_id(cursor), detail=detail)
+
+        if (stream := self._streams.get(companion)) is None or agent not in stream.webhook_agents:
+            dropped(OFFLINE)
+            return
+        if stream.events.full() or len(stream.webhook_tasks) >= stream.events.maxsize:
+            dropped("Companion busy.")
+            return
+
+        async def wake() -> None:
+            if agent not in stream.webhook_agents or self._webhook_route(agent) != route:
+                return
+            tools = self.core.cfg.key_tools.get(agent)
+            if tools is not None and "inbox" not in tools:
+                return
+            scopes = self.core.cfg.key_scopes.get(agent)
+            item = self.core.inbox.item(cursor, scopes=scopes)
+            if item is None or item["owner"] != agent or item["handle"] != handle or item["kind"] != "message":
+                return
+            if not isinstance(item.get("from"), dict) or not isinstance(item.get("text"), str):
+                return
+            if (row := self.core.inbox.handle(handle)) is None:
+                return
+            root = self.core.inbox.thread_root(row)
+            root_scope = f"project:{root['project']}" if root["project"] is not None else "general"
+            conversation = root["handle"] if scopes is None or "*" in scopes or root_scope in scopes else handle
+            args = {"agent": agent, "conversation": conversation, "handle": handle,
+                    "message_id": item["message_id"], "from": item["from"],
+                    "subject": item.get("subject") or "", "text": item["text"]}
+            if stream.events.full():
+                dropped("Companion busy.")
+                return
+            try:
+                await self.invoke(companion, "webhook", "wake", args, timeout_s=WEBHOOK_WAKE_TIMEOUT_S, webhook_route=(agent, key_id))
+            except CompanionError:
+                dropped("Webhook delivery failed.")
+
+        def settled(task: asyncio.Task[Any]) -> None:
+            stream.webhook_tasks.discard(task)
+            if task.cancelled():
+                dropped(OFFLINE)
+
+        task = self.core.spawn(wake())
+        stream.webhook_tasks.add(task)
+        task.add_done_callback(settled)
 
     def has_session_claims(self) -> bool:
         return self.store.one("SELECT 1 FROM companion_session_owners WHERE expires_at > ? LIMIT 1", (self.store.clock(),)) is not None
@@ -355,9 +506,16 @@ class Companions:
             raise CompanionError("Local session belongs to another companion.", 409)
 
     def revoke(self, companion_id: str, *, origin: str, source: str, client: str) -> bool:
-        if not self.store.n("UPDATE companions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (self.store.clock(), companion_id)):
+        def revoke(db: sqlite3.Connection) -> bool:
+            if not db.execute("UPDATE companions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+                              (self.store.clock(), companion_id)).rowcount:
+                return False
+            db.execute("DELETE FROM companion_session_owners WHERE companion = ?", (companion_id,))
+            db.execute("DELETE FROM companion_webhook_routes WHERE companion = ?", (companion_id,))
+            return True
+
+        if not self.store.tx(revoke):
             return False
-        self.store.n("DELETE FROM companion_session_owners WHERE companion = ?", (companion_id,))
         if (stream := self._streams.get(companion_id)) is not None:
             self._close(companion_id, stream, "revoked")
         self.audit.record(origin=origin, source=source, client=client, destination="core", action="companion_revoke",
@@ -389,8 +547,14 @@ class Companions:
                             event, data, job_id = await stream.events.get()
                     except TimeoutError:
                         continue
-                if job_id is not None and ((job := self._jobs.get(job_id)) is None or job.future.done()):
-                    continue
+                if job_id is not None:
+                    if (job := self._jobs.get(job_id)) is None or job.future.done():
+                        continue
+                    if job.webhook_route is not None:
+                        agent, key_id = job.webhook_route
+                        if self._webhook_route(agent) != (companion_id, key_id):
+                            job.future.set_exception(CompanionError("The webhook route changed."))
+                            continue
                 if event != "closed":
                     yield event, data
                 if event in ("closed", "revoked"):
@@ -398,8 +562,16 @@ class Companions:
         finally:
             self._close(companion_id, stream, "closed")
 
+    def actions(self, companion_id: str, capability: str) -> tuple[str, ...] | None:
+        row = self.store.one("SELECT capabilities FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,))
+        if row is None:
+            return None
+        return tuple(spec["name"] for cap in json.loads(row["capabilities"]) if cap["id"] == capability
+                     for spec in cap["actions"])
+
     async def invoke(self, companion_id: str, capability: str, action: str, args: dict[str, Any], timeout_s: float = 30,
-                     on_progress: Progress | None = None, *, principal: Principal | None = None) -> dict[str, Any]:
+                     on_progress: Progress | None = None, *, principal: Principal | None = None,
+                     webhook_route: tuple[str, str] | None = None) -> dict[str, Any]:
         target = companion_id if COMPANION_ID.fullmatch(companion_id) else None
         ref, outcome, job_id = None, "refused", None
         try:
@@ -408,11 +580,10 @@ class Companions:
             stream = self._streams.get(companion_id)
             if stream is None:
                 raise CompanionError(OFFLINE)
-            row = self.store.one("SELECT capabilities FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,))
-            if row is None:
+            actions = self.actions(companion_id, capability)
+            if actions is None:
                 raise CompanionError(OFFLINE)
-            if not any(cap["id"] == capability and any(spec["name"] == action for spec in cap["actions"])
-                       for cap in json.loads(row["capabilities"])):
+            if action not in actions:
                 raise CompanionError("Companion action unavailable.")
             ref = f"{capability}.{action}"
             if stream.events.full():
@@ -425,7 +596,7 @@ class Companions:
                 raise CompanionError("Invalid companion action arguments.") from None
             future = asyncio.get_running_loop().create_future()
             job_id = new_id
-            self._jobs[job_id] = Job(companion_id, capability, action, stream, future, on_progress)
+            self._jobs[job_id] = Job(companion_id, capability, action, stream, future, on_progress, webhook_route)
             stream.events.put_nowait(("job", data, job_id))
             outcome = "failed"
             result = await asyncio.wait_for(future, timeout_s)

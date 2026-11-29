@@ -1,0 +1,68 @@
+{
+  "id": "swb",
+  "name": "SwB",
+  "description": "Connect OpenClaw to SwB.",
+  "channels": ["swb"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "channelConfigs": {
+    "swb": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "url": { "type": "string" },
+          "key": { "$ref": "#/$defs/key" },
+          "dmPolicy": { "$ref": "#/$defs/dmPolicy" },
+          "allowFrom": { "$ref": "#/$defs/allowFrom" },
+          "defaultAccount": { "type": "string" },
+          "accounts": {
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$" },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "url": { "type": "string" },
+                "key": { "$ref": "#/$defs/key" },
+                "dmPolicy": { "$ref": "#/$defs/dmPolicy" },
+                "allowFrom": { "$ref": "#/$defs/allowFrom" }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "dmPolicy": { "enum": ["allowlist", "open", "disabled"] },
+          "allowFrom": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "key": {
+            "anyOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "provider", "id"],
+                "properties": {
+                  "source": { "enum": ["env", "file", "exec"] },
+                  "provider": { "type": "string" },
+                  "id": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "uiHints": {
+        "key": { "label": "SwB key", "sensitive": true },
+        "accounts.*.key": { "label": "SwB key", "sensitive": true },
+        "dmPolicy": { "label": "SwB sender policy" },
+        "allowFrom": { "label": "Allowed SwB senders" },
+        "url": { "label": "SwB URL" }
+      }
+    }
+  }
+}

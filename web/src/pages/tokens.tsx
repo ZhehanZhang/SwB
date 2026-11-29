@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
 import { toast } from "sonner"
+import { Actor } from "@/components/console/actor"
 import { Lamp } from "@/components/console/lamp"
 import { ConfirmAction } from "@/components/console/confirm-action"
 import { DataState } from "@/components/data-state"
@@ -9,7 +10,9 @@ import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
+import { agentToolKind, agentToolLabel } from "@/lib/agent-identity"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
+import { consoleIdentity, hasIndependentRegistrant, isIdentityInput, type ConsoleIdentity, type IdentityInput } from "@/lib/console-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
@@ -19,6 +22,7 @@ type Credential = {
   label: string
   kind: string
   used_by: string[]
+  registrant?: IdentityInput | null
 }
 
 type Waiting = Credential & {
@@ -49,6 +53,7 @@ function isCredential(value: unknown): value is Credential & Record<string, unkn
   return isObject(value) && typeof value.id === "string" && typeof value.name === "string"
     && typeof value.label === "string" && typeof value.kind === "string"
     && Array.isArray(value.used_by) && value.used_by.every((entry) => typeof entry === "string")
+    && isIdentityInput(value.registrant)
 }
 
 function isTokens(value: unknown): value is Tokens {
@@ -69,11 +74,14 @@ function memoryScopeLabel(scope: string) {
   return scope.replace(/^project:/, "")
 }
 
-function Identity({ row }: { row: Stored }) {
+function TokenName({ row, registrant }: { row: Stored; registrant: ConsoleIdentity | null }) {
   return (
     <span className="flex items-center gap-2">
-      <LogoTile kind={row.revoke_id ? connectorKind(row.label) ?? row.kind : row.kind} />
-      <span className="min-w-0 wrap-anywhere">{row.name}, {row.label}</span>
+      <LogoTile kind={row.revoke_id ? agentToolKind(row.label) ?? connectorKind(row.label) ?? row.kind : row.kind} />
+      <span className="min-w-0 wrap-anywhere">
+        <span className="block">{row.name}, {agentToolLabel(row.label)}</span>
+        {registrant?.kind === "delegate" && <Actor identity={registrant} compact className="text-label-sm text-muted-foreground" />}
+      </span>
     </span>
   )
 }
@@ -134,7 +142,11 @@ export function TokensPage() {
 
   if (!tokens.isPending && !tokens.data) return <DataState kind="error" message="Tokens unavailable." onRetry={() => void tokens.refetch()} />
 
-  const { waiting = [], stored = [] } = tokens.data ?? {}
+  const waiting = tokens.data?.waiting ?? []
+  const stored = (tokens.data?.stored ?? []).map((row) => ({
+    row, identity: consoleIdentity(row.registrant === undefined ? { source: row.added_by } : row.registrant ?? {}),
+  }))
+  const showRegistrants = hasIndependentRegistrant(stored.map(({ identity }) => identity))
 
   return (
     <div className="space-y-8 pt-2">
@@ -153,18 +165,18 @@ export function TokensPage() {
           ? <DataState kind="empty" message="0 requests" />
           : <ul className="mt-2">
               {waiting.map((row) => {
-                const detail = [
-                  row.asked_by && `Asked by ${row.asked_by}`,
-                  row.used_by.length > 0 && `${row.asked_by ? "for" : "For"} ${row.used_by.join(", ")}`,
-                ].filter(Boolean).join(" ")
+                const identity = consoleIdentity(row.registrant === undefined ? { source: row.asked_by } : row.registrant ?? {})
+                const usage = row.used_by.length ? `For ${row.used_by.join(", ")}` : null
                 return (
                   <li key={row.id} className="grid min-h-16 gap-x-4 gap-y-1.5 border-b py-3 md:grid-cols-fill-auto md:items-center">
                     <div className="flex min-w-0 items-center gap-2">
                       <LogoTile kind={row.kind} className="size-7" />
                       <div className="min-w-0">
                         <p className="text-body-sm font-semibold wrap-anywhere">{row.name}, {row.label}</p>
-                        {(detail || row.requested_at) && <p className="text-body-sm leading-5 text-muted-foreground wrap-anywhere">
-                          {detail}{detail && row.requested_at ? ", " : ""}<Time value={row.requested_at} />
+                        {(identity || usage || row.requested_at) && <p className="flex flex-wrap items-center gap-x-2 text-body-sm leading-5 text-muted-foreground wrap-anywhere">
+                          {identity && <><span>Asked by</span><Actor identity={identity} compact /></>}
+                          {usage && <span>{usage}</span>}
+                          <Time value={row.requested_at} />
                         </p>}
                       </div>
                     </div>
@@ -208,17 +220,17 @@ export function TokensPage() {
                   <th scope="col" className="w-14 pb-2 font-medium">Value</th>
                   <th scope="col" className="pb-2 font-medium">Used by</th>
                   <th scope="col" className="w-11/50 pb-2 font-medium">Memory access</th>
-                  <th scope="col" className="w-3/25 pb-2 font-medium">Added by</th>
+                  {showRegistrants && <th scope="col" className="w-3/25 pb-2 font-medium">Added by</th>}
                   <th scope="col" className="w-1/10 pb-2 font-medium">Added</th>
                   <th scope="col" className="w-20"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="block md:table-row-group" role="rowgroup">
-                {stored.map((row) => {
+                {stored.map(({ row, identity }) => {
                   const id = row.revoke_id
                   return (
                     <tr key={row.id} className="grid grid-cols-fill-auto items-center gap-x-4 gap-y-1 border-b py-3 md:table-row md:h-12" role="row">
-                      <th scope="row" className="min-w-0 font-normal md:py-2 md:pr-4"><Identity row={row} /></th>
+                      <th scope="row" className="min-w-0 font-normal md:py-2 md:pr-4"><TokenName row={row} registrant={showRegistrants ? null : identity} /></th>
                       <td className="justify-self-end text-mono-sm text-muted-foreground md:pr-4" role="cell">
                         <span aria-hidden>••••</span><span className="sr-only">Hidden</span>
                       </td>
@@ -247,9 +259,9 @@ export function TokensPage() {
                           </div>
                         )}
                       </td>
-                      <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !row.added_by && "max-md:hidden")} role="cell">
-                        {row.added_by && <><span className="md:sr-only">Added by </span>{row.added_by}</>}
-                      </td>
+                      {showRegistrants && <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !identity && "max-md:hidden")} role="cell">
+                        {identity && <><span className="md:sr-only">Added by </span><Actor identity={identity} /></>}
+                      </td>}
                       <td className={cn("text-body-sm text-muted-foreground max-md:pl-8 md:pr-2", !row.added_at && "max-md:hidden")} role="cell">
                         <Time value={row.added_at} />
                       </td>

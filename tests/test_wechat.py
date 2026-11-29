@@ -85,15 +85,24 @@ def run(tmp_path, monkeypatch):
     path = tmp_path / "switchboard.yaml"
 
     @contextmanager
-    def start(claw=None, **config):
+    def start(claw=None, *, routine=None, **config):
         claw = FakeClawBot() if claw is None else claw
-        path.write_text(yaml.safe_dump(base_config(version=2, blocks={
+        blocks = {
             "mcp": {},
             "wechat": {"use": "wechat", "agents": {"claude": ["owner"]}, **config},
-        })))
-        core = Switchboard(path, tmp_path / "data", env={"SWB_KEY_CLAUDE": STATIC_KEY, "SWB_KEY_SECOND": SECOND_KEY},
+        }
+        env = {"SWB_KEY_CLAUDE": STATIC_KEY, "SWB_KEY_SECOND": SECOND_KEY}
+        options = {"wechat": {"transport": httpx.MockTransport(claw.request)}}
+        if routine is not None:
+            from test_project_routines import BOTH, TOKEN
+
+            blocks["claude-routine"] = {"routines": {"claude": BOTH["claude"]}}
+            env["GENERAL_TOKEN"] = TOKEN
+            options["claude-routine"] = {"transport": httpx.MockTransport(routine.handler)}
+        path.write_text(yaml.safe_dump(base_config(version=2, blocks=blocks)))
+        core = Switchboard(path, tmp_path / "data", env=env,
                            access_verifier=access_verifier,
-                           block_options={"wechat": {"transport": httpx.MockTransport(claw.request)}})
+                           block_options=options)
         with TestClient(create_app(core), base_url=PUBLIC, follow_redirects=False) as client:
             yield core, client, core.blocks["wechat"], claw
 

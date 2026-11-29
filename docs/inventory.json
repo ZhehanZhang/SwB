@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "icon": "src/switchboard/slack/avatars/amp.png",
+      "id": "avatar:amp.png",
+      "kind": "avatar",
+      "label": "amp",
+      "sha256": "3e504d5122966924f0cede746a3fae7aed77677508c06717b10c5b0ff6646d00"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/capy.png",
       "id": "avatar:capy.png",
       "kind": "avatar",
@@ -85,6 +92,27 @@
       "sha256": "5a2b7475b52095e790bd796b33fee31a81d2283f60f277ecdee89e1b4c8c27fe"
     },
     {
+      "icon": "src/switchboard/slack/avatars/openclaw.png",
+      "id": "avatar:openclaw.png",
+      "kind": "avatar",
+      "label": "OpenClaw",
+      "sha256": "c7fa1bb289b683ad0b9158c5892efef2f89c59b7133fea9dcdba060f4f5c96df"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/orca.png",
+      "id": "avatar:orca.png",
+      "kind": "avatar",
+      "label": "orca",
+      "sha256": "14fca8693268d1f1a3637eef40b81bbb78be6bd270b48bc43a3e3ba0aeb62fd0"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/paseo.png",
+      "id": "avatar:paseo.png",
+      "kind": "avatar",
+      "label": "paseo",
+      "sha256": "b49d10dfe542ff953d22ed29b1aaa4495bbf137211cbd0e817e916d86fd10701"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/swb.png",
       "id": "avatar:swb.png",
       "kind": "avatar",
@@ -128,6 +156,21 @@
       "kind": "block",
       "label": "Claude routines",
       "use": "claude-routine"
+    },
+    {
+      "block_kind": "sink",
+      "connect_target": "conductor",
+      "credentials": [
+        {
+          "claim_label": "Token",
+          "env": "CONDUCTOR_API_KEY"
+        }
+      ],
+      "icon": null,
+      "id": "block:conductor",
+      "kind": "block",
+      "label": "Conductor Cloud",
+      "use": "conductor"
     },
     {
       "block_kind": "both",
@@ -371,6 +414,20 @@
         }
       ],
       "command": "swb companion",
+      "flag_choices": {
+        "--cap": [
+          "notify",
+          "drop",
+          "mcp",
+          "hooks",
+          "herdr",
+          "codex",
+          "opencode",
+          "dsh",
+          "ade",
+          "webhook"
+        ]
+      },
       "flags": [
         "--cap",
         "--code",
@@ -452,17 +509,15 @@
     {
       "arguments": [
         {
-          "choices": [
-            "claude-code",
-            "gemini",
-            "codex"
-          ],
+          "choices": [],
           "name": "harness"
         }
       ],
       "command": "swb hook",
       "flags": [
         "--help",
+        "--install-plugin",
+        "--wakes",
         "-h"
       ],
       "icon": null,
@@ -556,6 +611,30 @@
       "label": "swb restore"
     },
     {
+      "arguments": [
+        {
+          "choices": [
+            "wake"
+          ],
+          "name": "action"
+        },
+        {
+          "choices": [],
+          "name": "handle"
+        }
+      ],
+      "command": "swb routine",
+      "flags": [
+        "--dir",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:routine",
+      "kind": "command",
+      "label": "swb routine"
+    },
+    {
       "arguments": [],
       "command": "swb serve",
       "flags": [
@@ -584,6 +663,12 @@
         }
       ],
       "command": "swb service",
+      "flag_choices": {
+        "--tunnel": [
+          "cloudflare",
+          "tailscale"
+        ]
+      },
       "flags": [
         "--dir",
         "--help",
@@ -657,6 +742,12 @@
     {
       "arguments": [],
       "command": "swb up",
+      "flag_choices": {
+        "--tunnel": [
+          "cloudflare",
+          "tailscale"
+        ]
+      },
       "flags": [
         "--dir",
         "--help",
@@ -928,6 +1019,41 @@
       "key": "blocks.claude-routine.use",
       "kind": "config_key",
       "label": "blocks.claude-routine.use"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor",
+      "key": "blocks.conductor",
+      "kind": "config_key",
+      "label": "blocks.conductor"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.agent",
+      "key": "blocks.conductor.agent",
+      "kind": "config_key",
+      "label": "blocks.conductor.agent"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.enabled",
+      "key": "blocks.conductor.enabled",
+      "kind": "config_key",
+      "label": "blocks.conductor.enabled"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.model",
+      "key": "blocks.conductor.model",
+      "kind": "config_key",
+      "label": "blocks.conductor.model"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.use",
+      "key": "blocks.conductor.use",
+      "kind": "config_key",
+      "label": "blocks.conductor.use"
     },
     {
       "icon": null,
@@ -2651,6 +2777,20 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-agent-tool",
+      "kind": "prompt",
+      "label": "Set up Agent Tool",
+      "name": "setup-agent-tool"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-amp",
+      "kind": "prompt",
+      "label": "Set up Amp",
+      "name": "setup-amp"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-capy-captain",
       "kind": "prompt",
       "label": "Set up Capy Captain",
@@ -2690,6 +2830,13 @@
       "kind": "prompt",
       "label": "Set up Companion",
       "name": "setup-companion"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-conductor",
+      "kind": "prompt",
+      "label": "Set up Conductor",
+      "name": "setup-conductor"
     },
     {
       "icon": null,
@@ -2756,6 +2903,27 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-openclaw",
+      "kind": "prompt",
+      "label": "Set up OpenClaw",
+      "name": "setup-openclaw"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-orca",
+      "kind": "prompt",
+      "label": "Set up Orca",
+      "name": "setup-orca"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-paseo",
+      "kind": "prompt",
+      "label": "Set up Paseo",
+      "name": "setup-paseo"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-slack",
       "kind": "prompt",
       "label": "Set up Slack",
@@ -2813,6 +2981,12 @@
       "label": "Codex"
     },
     {
+      "icon": null,
+      "id": "provider:conductor",
+      "kind": "provider",
+      "label": "Conductor"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
@@ -2861,7 +3035,7 @@
       "name": "agent_rename"
     },
     {
-      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in.",
+      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox and wake its routine when configured. You are named as the sender from your sign-in.",
       "icon": null,
       "id": "tool:agent_send",
       "input_properties": [
@@ -3017,6 +3191,33 @@
       "name": "capy_wait"
     },
     {
+      "description": "Read who answers in the blocks, spaces and chats you can see. Omit chat for every chat or pass an empty chat for the whole space.",
+      "icon": null,
+      "id": "tool:chat_main",
+      "input_properties": [
+        "block",
+        "chat",
+        "space"
+      ],
+      "kind": "tool",
+      "label": "Read chat main agents",
+      "name": "chat_main"
+    },
+    {
+      "description": "Owner only. Choose a target from targets. Pass an empty chat for the whole space. Pass an empty target to restore the inherited main agent.",
+      "icon": null,
+      "id": "tool:chat_main_set",
+      "input_properties": [
+        "block",
+        "chat",
+        "space",
+        "target"
+      ],
+      "kind": "tool",
+      "label": "Set a chat main agent",
+      "name": "chat_main_set"
+    },
+    {
       "description": "Create a one-time pairing code valid for ten minutes. Enter it at the hidden prompt for swb companion connect <url>.",
       "icon": null,
       "id": "tool:companion_code",
@@ -3073,7 +3274,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, discord, dots, github, grok, grok-bot, mcp-client, muse, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
@@ -4108,7 +4309,7 @@
       "name": "status"
     },
     {
-      "description": "Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.",
+      "description": "Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.",
       "icon": null,
       "id": "tool:swb_guide",
       "input_properties": [

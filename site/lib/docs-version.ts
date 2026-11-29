@@ -1,4 +1,4 @@
-export const latestDocsVersion = '1.0';
+export const latestDocsVersion = '1.1';
 
 export function isDocsVersion(value: string) {
   return /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5}))?$/.test(value);

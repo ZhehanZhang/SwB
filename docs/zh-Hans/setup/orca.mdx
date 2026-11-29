@@ -1,0 +1,25 @@
+---
+title: Orca
+description: 把 Orca 的终端和机器人连接到 SwB。
+---
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="orca" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。
+
+收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
+
+<Tabs items={['终端', '机器人']}>
+<Tab value="终端">
+按[Orca 本地会话](/zh-Hans/docs/blocks/local-sessions#orca)中的说明操作。
+
+按[编程智能体](/zh-Hans/docs/setup/coding-agent)中的说明操作。
+</Tab>
+<Tab value="机器人">
+打开 Orca 的机器人聊天。用返回的 MCP 设置把 SwB 添加为该机器人的服务器。如果要给机器人单独命名，按[智能体工具](/zh-Hans/docs/setup/agent-tool)中的说明配对。让机器人用 `inbox` 读取消息，再用 `reply` 回复。
+
+如果机器人有 Webhook 地址，可以添加[出站 Webhook](/zh-Hans/docs/blocks/webhooks#发送消息)。让机器人用 `data.conversation` 中的值调用 `reply`。
+</Tab>
+</Tabs>

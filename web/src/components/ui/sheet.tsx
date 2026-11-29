@@ -1,10 +1,10 @@
-import { useRef, type ComponentProps, type ReactElement } from "react"
+import { useRef, type ComponentProps, type ReactElement, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
 
 type SheetProps = Pick<ComponentProps<typeof Dialog.Root>, "open" | "onOpenChange" | "children"> & {
-  title: string
+  title: ReactNode
   description?: string
   trigger?: ReactElement
 }
@@ -32,7 +32,7 @@ export function Sheet({ open, onOpenChange, title, description, trigger, childre
         >
           <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0 self-center">
-              <Dialog.Title className="font-display text-heading-md break-words">{title}</Dialog.Title>
+            <Dialog.Title className="flex items-center gap-2 font-display text-heading-md break-words">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1 text-body-sm text-muted-foreground">{description}</Dialog.Description>}
             </div>
             <Dialog.Close asChild>

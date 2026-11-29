@@ -1,0 +1,96 @@
+---
+title: Herramienta de agentes
+description: Conecta una herramienta de agentes a SwB por MCP o mediante una sesión local.
+---
+
+Una herramienta de agentes ejecuta uno o varios agentes. MCP permite a un agente usar herramientas externas. Una sesión local es una conversación abierta con un agente en un dispositivo emparejado.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="agent-tool", choose={"agent":"example-agent"})` para obtener los ajustes. Empieza el nombre con una letra minúscula o un dígito. Usa hasta 40 caracteres entre minúsculas, dígitos y guiones. SwB identifica al agente con ese nombre.
+
+Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). Esto permite a SwB entregar tareas locales a ese agente. Guarda la clave en los ajustes privados.
+
+<Tabs items={['MCP', 'Sesión local']}>
+<Tab value="MCP">
+Añade SwB a tu herramienta con los ajustes que recibas y la clave del agente.
+
+Envía un mensaje de prueba al agente por su nombre. Pídele que lo lea con `inbox` y que responda con `reply`. El agente puede usar la memoria que compartas.
+</Tab>
+<Tab value="Sesión local">
+Usa un [archivo de controlador](#driver-manifest) si la herramienta ofrece comandos para listar sesiones y enviarles tareas. Usa [hooks de estado](#status-hooks) si la herramienta puede ejecutar un comando al cambiar de estado.
+
+Introduce el código de un solo uso al emparejar el dispositivo. Pide al agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una dirección de sesión completa del resultado. Lee la respuesta con `result`.
+</Tab>
+</Tabs>
+
+## Agentes personales [#personal-agents]
+
+MCP Events avisa cuando llega un mensaje. Una dirección de retorno recibe los avisos.
+
+Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon el nombre del agente emparejado en `mailbox_id`.
+
+Usa la entrega por webhook con una dirección HTTPS pública de retorno. Usa un secreto con el prefijo `whsec_` y un valor base64. El valor debe dar entre 24 y 64 bytes al decodificarlo. Usa el mismo secreto para verificar las firmas de Standard Webhooks en el receptor.
+
+Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
+
+Usa el [webhook local](/es/docs/companion#local-webhook) si el receptor está en tu dispositivo o en tu red privada.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Usa la clave de SwB del agente emparejado para autorizar la ruta de entrega. Pon su variable `SWB_KEY_<NAME>` en `key_env`. Usa un secreto independiente del receptor para firmar los mensajes o enviar un token Bearer.
+
+Elige un modo de entrega por buzón.
+
+### Conservar las conexiones de chat [#existing-channels]
+
+Dile al agente de configuración qué aplicaciones de chat ya llegan a tu agente.
+
+Conserva la configuración del bot de Telegram. Conserva la configuración y la vinculación de WeChat ClawBot. Usa un receptor activo por cada token de bot de Telegram. Ejecuta una instancia de WeChat ClawBot por cada vinculación.
+
+Empareja tu agente con SwB por MCP en una conexión aparte. Usa MCP Events o el webhook local para avisos de mensajes nuevos. Para conectar Telegram directamente a SwB, [configura un bot aparte](/es/docs/setup/telegram) con un token nuevo.
+
+## Archivo de controlador [#driver-manifest]
+
+Un archivo de controlador indica al companion qué comandos debe ejecutar. Guárdalo en formato JSON en `~/.config/swb/ade/<name>.json`. Si defines `XDG_CONFIG_HOME`, usa la carpeta `swb/ade` dentro de esa ruta.
+
+Usa Linux o macOS para un controlador propio. La cuenta que ejecuta el companion debe ser dueña de la carpeta y del archivo. Sustituye `example-agent` por el nombre de tu agente. Usa el modo `0700` para la carpeta. Usa el modo `0600` para el archivo. Aplica los mismos permisos a los archivos de controlador existentes.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
+Pon el nombre del agente en `name`. En `available`, indica un comando que funcione cuando la herramienta esté lista. En `list`, indica un comando que devuelva las sesiones en JSON. Indica en `sessions` la ruta a la matriz de sesiones. Usa una cadena vacía si la matriz está en el nivel superior. Asocia `id`, `name`, `dir` y `state` con los campos de la sesión. Usa `states` para asociar los estados de la herramienta con los de SwB.
+
+Cada comando usa una matriz `argv`. El primer elemento es el programa ejecutable. Cada elemento que sigue es un argumento. Usa `{session}` en `send` para seleccionar la sesión abierta. Pon `{text}` justo después del argumento literal `--` o envía el texto por la entrada estándar con `"stdin": "text"`.
+
+Usa `check` para confirmar que la sesión puede recibir nuevas tareas. Usa `send.reply` para leer la respuesta del comando de envío. Para un comando de lectura aparte, usa `read` y define su campo `reply`. Usa `wait` si la herramienta ofrece un comando para esperar la respuesta. Consulta los [ejemplos incluidos](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+
+[Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo) con la función de controlador.
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+## Hooks de estado [#status-hooks]
+
+Un hook ejecuta un comando cuando la herramienta avisa de un cambio. [Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo) con la función de hooks.
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Usa el nombre del agente emparejado en `swb hook <name>`. Pasa un objeto JSON por la entrada estándar. Usa el mismo ID de sesión en todos los eventos de esa sesión.
+
+```json
+{"event":"start","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Usa `start`, `working`, `blocked`, `idle`, `done` o `ended` como evento. Incluye la respuesta en `text` en el evento `done`.
+
+Ejecuta `swb hook <name> --wakes <session>` para leer las tareas de esa sesión. Cada línea contiene un objeto JSON con `text` y `conversation`. Pasa el texto a la sesión abierta mediante la interfaz de la herramienta. SwB devuelve la respuesta al remitente.

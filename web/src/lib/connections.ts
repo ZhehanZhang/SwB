@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import type { ConnectionPlatform } from "@/app/navigation"
 import { isObject, requestJson } from "@/lib/api"
 
-export type ConnectionState = "connected" | "disconnected" | "not_configured"
+export type ConnectionState = "connected" | "disconnected" | "not_configured" | "in_use_elsewhere"
 export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "wechat">
 
 export type BotAvatar = {
@@ -28,7 +28,7 @@ type TelegramChat = {
   space: string | null
   listen: "direct" | "listening" | "unlisted"
 }
-export type TelegramDetails = Bot & { chats: TelegramChat[] }
+export type TelegramDetails = Bot & { chats: TelegramChat[]; receiver_issue?: string }
 type SlackDetails = { workspaces: { name: string; intake: "socket" | "poll" | "none"; connected: boolean }[] }
 type GitHubDetails = { repositories: string[]; credential: "app" | "pat" | null; dropped: number; refused: number }
 const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "refresh_failed", "reconnect", "error"] as const
@@ -95,7 +95,10 @@ function isConnection(value: unknown): value is Connection {
   }
   if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook") return false
   if (state === "not_configured") return details === null && block === null
-  if (typeof block !== "string" || !isObject(details) || (state !== "connected" && state !== "disconnected")) return false
+  if (typeof block !== "string" || !isObject(details)) return false
+  if (state === "in_use_elsewhere") {
+    if (platform !== "telegram" || typeof details.receiver_issue !== "string") return false
+  } else if (state !== "connected" && state !== "disconnected") return false
   if (platform === "webhook") {
     return Array.isArray(details.webhooks) && details.webhooks.every(isWebhook)
   }
@@ -117,7 +120,8 @@ function isConnection(value: unknown): value is Connection {
         && Array.isArray(guild.channels) && guild.channels.every((channel: unknown) => isObject(channel)
           && typeof channel.id === "string" && nullableString(channel.name) && nullableString(channel.project) && typeof channel.listening === "boolean"))
   }
-  return Array.isArray(details.chats) && details.chats.every((chat: unknown) => isObject(chat)
+  return (details.receiver_issue === undefined || typeof details.receiver_issue === "string")
+    && Array.isArray(details.chats) && details.chats.every((chat: unknown) => isObject(chat)
     && typeof chat.id === "string" && nullableString(chat.title) && nullableString(chat.type) && nullableString(chat.space)
     && (chat.listen === "direct" || chat.listen === "listening" || chat.listen === "unlisted"))
 }

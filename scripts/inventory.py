@@ -16,7 +16,8 @@ from switchboard.agents import Agents
 from switchboard.app import create_app
 from switchboard.blocks import BLOCKS, load
 from switchboard.blocks.github.api import INSTALLATION_ID_ENV, github_app
-from switchboard.blocks.mcp.setup import CLIENTS
+from switchboard.blocks.mcp.coding import AGENT_TOOLS
+from switchboard.blocks.mcp.setup import CLIENTS, GUIDE_TITLE_WORDS
 from switchboard.blocks.slack.credentials import slack_workspace
 from switchboard.cli import build_parser as client_parser
 from switchboard.core import Switchboard
@@ -83,6 +84,7 @@ def provider_and_avatar_items(block_types):
     }
     brand = product_name()
     labels.update({"swb.png": brand, "switchboard.png": brand})
+    labels.update({f"{name}.png": label for name in AGENT_TOOLS if (label := GUIDE_TITLE_WORDS.get(name))})
     for provider in providers.values():
         path = avatar_path(provider.id)
         if path is not None:
@@ -146,9 +148,11 @@ def command_items():
             for child in action.choices.values() for option in child._actions
         )]
         flags = sorted({flag for action in actions for flag in action.option_strings})
+        choices = {flag: list(action.choices) for action in actions if action.choices for flag in action.option_strings}
         positions = {action.dest: list(action.choices or ()) for action in actions if not action.option_strings}
         arguments = [{"name": dest, "choices": choices} for dest, choices in positions.items()]
-        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments)
+        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments,
+                   **({"flag_choices": choices} if choices else {}))
 
 
 async def generate():

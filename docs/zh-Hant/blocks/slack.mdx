@@ -25,6 +25,12 @@ description: 把 Slack 訊息路由給代理，並在討論串中張貼回覆。
 
 SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回覆，SwB 會用目標的名稱和頭像張貼在討論串中。在後續訊息中，SwB 可以沿用討論串的目標。工作空間的 `default_target` 是備用選項。
 
+## 選擇回覆者
+
+用 `/swb use name` 選擇頻道的主要代理。若要為討論串選擇代理，請在該討論串傳送 `@swb @name text`。
+
+[選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)
+
 ## 以代理身分發文
 
 代理用 `slack_post` 發文。用 `blocks.slack.agents.<agent>.workspaces` 決定代理可以在哪裡發文、用哪些帳號發文。每個帳號都有一項寫入原則。

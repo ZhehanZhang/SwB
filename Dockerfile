@@ -5,6 +5,7 @@ RUN npm ci
 COPY web ./
 COPY src/switchboard/brand.json /app/src/switchboard/brand.json
 COPY src/switchboard/static/theme.js src/switchboard/static/console-tokens.css /app/src/switchboard/static/
+COPY src/switchboard/static/favicon/ /app/src/switchboard/static/favicon/
 COPY src/switchboard/slack/avatars/ /app/src/switchboard/slack/avatars/
 COPY src/switchboard/prompts/setup/ /app/src/switchboard/prompts/setup/
 COPY site/lib/setup-picker.ts site/lib/urls.ts /app/site/lib/

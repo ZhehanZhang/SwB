@@ -34,7 +34,10 @@ export type ModesStatus = {
     installations?: { block?: string; permissions: Record<string, string>; repositories: string[]; permissions_url?: string }[]
   } | null
 }
-export type ModeTarget = { address: string; kind: string; id: string; name: string; slugs: string[]; console_avatar_url?: string | null }
+export type ModeTarget = {
+  address: string; kind: string; id: string; name: string; slugs: string[]; console_avatar_url?: string | null
+  block?: string; agent?: string | null; harness?: string | null; detail?: string | null; persona?: { id?: string | null } | null
+}
 export type ModeChanges = { mode: Mode | "inherit"; target?: string; actions?: TriageAction[] }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[]): value is T {
@@ -95,7 +98,9 @@ function isTargets(value: unknown): value is { targets: ModeTarget[] } {
   return isObject(value) && Array.isArray(value.targets) && value.targets.every(target => isObject(target)
     && typeof target.address === "string" && typeof target.kind === "string" && typeof target.id === "string"
     && typeof target.name === "string" && Array.isArray(target.slugs) && target.slugs.every(slug => typeof slug === "string")
-    && (target.console_avatar_url === undefined || stringOrNull(target.console_avatar_url)))
+    && (target.block === undefined || typeof target.block === "string")
+    && [target.console_avatar_url, target.agent, target.harness, target.detail].every(field => field === undefined || stringOrNull(field))
+    && (target.persona == null || isObject(target.persona) && (target.persona.id === undefined || stringOrNull(target.persona.id))))
 }
 
 export const modeTargetsQuery = queryOptions({

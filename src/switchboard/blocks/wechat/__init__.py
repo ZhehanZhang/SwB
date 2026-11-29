@@ -17,6 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
+from ...chat_routing import ChannelCaps
 from .. import Action, BlockError, Call, Manifest
 from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
@@ -60,6 +61,9 @@ def _qr_png(payload: str) -> bytes:
 
 class WeChatBlock(ChatBlock):
     platform = "wechat"
+    caps = ChannelCaps(dm=True, groups=False, threads=False, mentions=False, native_commands=None, edit=False,
+                       reactions=False, attachments_in=False, attachments_out=False, typing=False, persona=False,
+                       owner_only=True, max_text=4096)
     connect_kinds = ("wechat",)
     manifest = Manifest(
         id="wechat", title="WeChat ClawBot", kind="both", level_out="L3", level_in="events",
@@ -132,8 +136,12 @@ class WeChatBlock(ChatBlock):
         return [f"{self.name}: {problem}" for problem in self.missing()]
 
     async def connect_steps(self, kind: str, principal: Principal, project: str | None, choose: dict[str, Any] | None) -> dict[str, Any]:
+        from ...chat_setup import main_setup_step, wechat_binding_step
+
         if self.connected():
-            return {"done": ["WeChat ClawBot is connected."], "next": []}
+            return {"done": ["WeChat ClawBot is connected."], "next": await main_setup_step(self.core, principal, self)}
+        if step := wechat_binding_step(choose, project):
+            return {"done": [], "next": [step]}
         return {"done": [], "next": [{"by": "person", "do": "Open WeChat ClawBot in the owner console and scan the QR code.",
                                       "link": f"{self.core.base_url}/connections/wechat"}]}
 
@@ -362,16 +370,21 @@ class WeChatBlock(ChatBlock):
         await self.ingest(Incoming(space=SPACE, channel=bound.owner_id, message=root, user=bound.owner_id,
                                    text=text, dm=True, channel_name="Direct message"))
 
+    def can_reply_to(self, space: str, channel: str, message: str) -> bool:
+        return message in self._contexts
+
     async def post(self, space: str, channel: str, text: str, *, root: str | None = None, reply_to: str | None = None,
-                   persona: Persona | None = None) -> str:
+                   persona: Persona | None = None) -> str | list[str]:
         bound = self._bound
         if not self.connected() or bound is None or space != SPACE or channel != bound.owner_id:
             raise BlockError("WeChat ClawBot replies go to the connected owner")
-        context = self._contexts.get(root or "")
+        context = self._contexts.get(reply_to or root or "")
         if not context:
             raise BlockError("Reply to a recent message from the WeChat owner")
         try:
-            return await self._api.send(bound, context, text)
+            size = self.caps.max_text
+            ids = [await self._api.send(bound, context, text[i:i + size]) for i in range(0, len(text), size)]
+            return ids[0] if len(ids) == 1 else ids
         except WeChatError as exc:
             if exc.code == -14 or exc.status_code == 401:
                 self._reconnect(bound)
@@ -380,13 +393,13 @@ class WeChatBlock(ChatBlock):
     def routes(self) -> list[Any]:
         return []
 
-    async def _reply(self, call: Call, ref: str, text: str) -> dict[str, Any]:
+    async def _reply(self, call: Call, ref: str, text: str, final: bool = True) -> dict[str, Any]:
         ref = ref.strip()
         handle = self.core.inbox.handle(ref)
         if (not handle or handle["destination"] != self.name or handle["owner"] != call.principal.source
                 or not call.principal.allows_routing_scope(f"project:{handle['project']}" if handle["project"] else "general")):
             raise BlockError("Reply to a WeChat conversation from your own inbox")
-        return await super()._reply(call, ref, text)
+        return await super()._reply(call, ref, text, final=final)
 
     def actions(self) -> list[Action]:
         return [

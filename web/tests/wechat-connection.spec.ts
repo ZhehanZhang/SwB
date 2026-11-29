@@ -32,6 +32,7 @@ async function fixture(page: Page, initial: typeof setupPending | ReturnType<typ
     const request = route.request()
     const { pathname, searchParams } = new URL(request.url())
     if (pathname === endpoint) return route.fulfill({ json: snapshot })
+    if (pathname === "/api/chat-routing" && request.method() === "GET") return route.fulfill({ json: { blocks: [], targets: [] } })
     if (pathname === `${endpoint}/qr`) {
       const generation = searchParams.get("generation")
       requests.generations.push(generation ?? "")

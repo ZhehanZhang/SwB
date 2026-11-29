@@ -15,6 +15,7 @@ import secrets
 import sqlite3
 import time
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -30,6 +31,7 @@ from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
 from .blocks import load as load_block
 from .claims import ClaimError, Claims
+from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
@@ -51,7 +53,7 @@ from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
 from .trust import FramedText, frame_sender, memory_label, unframe_memory
 from .updates import Updates
-from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError
+from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
 
 DestinationError = BlockError
 
@@ -110,6 +112,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.inbox = Inbox(self.store)
+        self._chat_presence_since = self.clock()
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
@@ -410,39 +413,64 @@ class Switchboard:
     health = status
 
     def block_setup(self) -> dict[str, dict[str, Any]]:
+        from .chat import ChatBlock
+
         blocks = self.visible_blocks()
+
+        def has_credential(name: str, key: str) -> bool:
+            block = blocks.get(name)
+            if isinstance(block, ChatBlock) and key == block.token_env:
+                return bool(block.token())
+            return bool(self.secret(key))
+
         return {name: {"enabled": name in self.blocks,
-                       "missing_env": [key for key in dict.fromkeys(keys) if not self.secret(key)]}
+                       "missing_env": [key for key in dict.fromkeys(keys) if not has_credential(name, key)]}
                 for name, keys in self.cfg.block_env.items()
                 if name in blocks or (name not in self.blocks and name not in ON_DEMAND_BLOCKS)}
 
     # Routing an action to a destination -----------------------------------------------------
 
-    def known_agents(self) -> list[str]:
-        """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
-        names = set(self.agents.ids()) | {k.name for k in self.cfg.static_keys if k.name not in self.cfg.inbox_keys} | set(self.cfg.source_names.values())
-        names |= set(self.cfg.inbox_keys.values())
-        names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
-        names |= set(self.connections.agents())
+    def mailbox_credentials(self) -> set[str]:
+        names = {self.cfg.inbox_keys.get(k.name, k.name) for k in self.cfg.static_keys}
+        names.update(self.connections.agents())
         if resources := self.auth.token_resources:
             names |= {r["source"] for r in self.store.q(
                 "SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
                 "AND resource IN (SELECT value FROM json_each(?))", (self.clock(), json.dumps(resources))
             )}
+        return names
+
+    def known_agents(self) -> list[str]:
+        """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
+        names = set(self.agents.ids()) | set(self.cfg.source_names.values()) | set(self.cfg.inbox_keys.values()) | self.mailbox_credentials()
+        names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         return sorted(names)
+
+    def mailbox_offline(self, agent: str) -> bool:
+        since = self.clock() - 300
+        if self._chat_presence_since > since or self.inbox.recently_read(agent, since):
+            return False
+        if self.store.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_event_subscriptions'"):
+            if self.store.one("SELECT 1 FROM mcp_event_subscriptions WHERE mailbox=? AND active=1 AND refresh_before>? "
+                              "AND MAX(verified_at, COALESCE(last_delivery_at,0))>=?", (agent, self.clock(), since)):
+                return False
+        for block in self.blocks.values():
+            if block.manifest.id == "local" and block.agent_active(agent, since):
+                return False
+        return True
 
     async def agent_send(self, principal: Principal, *, to: str, text: str, project: str | None = None, in_reply_to: str | None = None,
                          final: bool = True, allow_self: bool = False, handle: str | None = None,
                          handle_meta: dict[str, Any] | None = None, title: str | None = None,
                          _reply: bool = False, dry_run: bool = False, _allow_unregistered: bool = False,
-                         _session_target: str | None = None) -> dict[str, Any]:
+                         _session_target: str | None = None, _wake: bool = True) -> dict[str, Any]:
         """Put a message in another agent's mailbox. The sender is the authenticated caller, never anything in the text.
         A reply (in_reply_to) goes back to whoever sent the original, which may be a block's own agent such as slack.
         allow_self opens a conversation with another session of the same agent (a Claude Project testing its own routine).
         A session target opens a reply handle without publishing a mailbox item."""
         to = (to or "").strip().lower().removeprefix("agent:")
-        for_owner = to == "owner" and _session_target is None
         original = self.inbox.handle(in_reply_to) if in_reply_to else None
+        for_owner = to == "owner" and _session_target is None and not (_reply and original is not None and original["ref"] == "owner")
         if original is not None and original["meta"].get("channel_mode") and not _reply:
             raise CoreRefused(MODE_REQUIRED, "channel-mode conversations can only be answered with reply")
         root = (original["meta"].get("root") or original["handle"]) if original is not None else None
@@ -470,8 +498,6 @@ class Switchboard:
                 return {"to": f"agent:{resolution[0]}" if resolution else "agent:owner", "mailbox": True, "project": project_slug,
                         **({"status": PENDING_OWNER_ROUTE} if resolution is None else {"resolved_by": resolution[1]})}
             return {"to": f"agent:{to}", "mailbox": _session_target is None, "project": project_slug}
-        if root is not None:
-            self.turn(root, principal)
         label = self.agents.label(principal.source)
         trust, display = frame_sender(text if framed else text[:20_000], label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label,
@@ -482,6 +508,17 @@ class Switchboard:
         title = (meta.pop("display_subject") if "display_subject" in meta else display_subject(title, text, "")) or None
         data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust,
                 **({"in_reply_to": in_reply_to, "final": final} if in_reply_to else {})}
+        if trust == "owner" and "chat_raw_text" in meta:
+            data["raw_text"] = meta["chat_raw_text"]
+        if handle and not for_owner and _session_target is None and (existing := self.inbox.handle(handle)):
+            if (existing["destination"], existing["owner"], existing["ref"], existing["project"], existing["target"]) != (
+                "mailbox", to, principal.source, project_slug, f"agent:{to}"
+            ) or existing["meta"].get("for_owner") or self._mailbox_message(handle) != data:
+                raise CoreError("that handle belongs to another delivery")
+            return {"to": to, "handle": handle, "conversation": handle, "delivered": True, "mailbox": True, "project": project_slug,
+                    **(await self._wake_mailbox(principal, existing) if _wake else {})}
+        if root is not None:
+            self.turn(root, principal)
         if for_owner:
             handle, recipient = self.inbox.store_owner_item(handle=handle, source=principal.source, project=project_slug, title=title,
                                                             meta=meta, kind="message", data=data)
@@ -497,9 +534,112 @@ class Switchboard:
             await self.inbox.add(handle, "message", data)
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="mailbox", action="send",
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
-                          excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
+                          excerpt="" if to == "owner" or principal.kind == "companion" else text, conversation=in_reply_to)
+        wake = await self._wake_mailbox(principal, self.inbox.handle(handle)) if _wake and not for_owner else {}
         return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
-                "project": project_slug, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+                "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+
+    def _mailbox_message(self, handle: str) -> dict[str, Any] | None:
+        row = self.store.one("SELECT data FROM inbox WHERE handle = ? AND destination = 'mailbox' AND kind = 'message' ORDER BY id LIMIT 1", (handle,))
+        return json.loads(row["data"]) if row else None
+
+    def wake_target(self, agent: str, project: str | None) -> Address | None:
+        return next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(agent, project))), None)
+
+    async def _wake_mailbox(self, principal: Principal, record: dict[str, Any] | None, *,
+                            chat_item: dict[str, Any] | None = None) -> dict[str, Any]:
+        if not record or record["owner"] == "owner" or record["meta"].get("for_owner"):
+            return {}
+        if chat_item is None:
+            if (record["destination"] != "mailbox" or record["status"] != "delivered" or record["owner"] == record["ref"]
+                    or record["target"] != f"agent:{record['owner']}" or not record["ref"]):
+                return {}
+        elif record["destination"] == "mailbox":
+            if record["status"] not in ("delivered", "answered") or record["state"].get("routine_wake") == "pending":
+                return {}
+            if record["status"] != "answered" and (record["state"].get("routine_wake") or record["state"].get("routine")):
+                return {}
+        project = record["project"]
+        if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+            return {}
+        address = self.wake_target(record["owner"], project)
+        if address is None or (action := self.destination(address.block).verb("send")) is None:
+            return {}
+        handle = record["handle"]
+        try:
+            handler = self.fire_mailbox if chat_item is None else self._fire_chat_item
+            return await self.invoke(principal, address.block, replace(action, handler=handler),
+                                     {"target": address.id, **({"item": chat_item} if chat_item is not None else {})}, handle=handle)
+        except DestinationError:
+            return {"fired": False, "note": "Routine wake failed. The message is in the mailbox."}
+
+    async def wake_chat_item(self, principal: Principal, handle: str, cursor: int) -> dict[str, Any]:
+        """Wake a routine for an addressed item without creating a second mailbox conversation."""
+        item = self.inbox.item(cursor)
+        if (not item or item["handle"] != handle or item["kind"] not in ("message", f"{principal.kind}_event")
+                or not item.get("event_id") or not item.get("addressed_to_us") or item.get("targeted_elsewhere")):
+            return {}
+        return await self._wake_mailbox(principal, self.inbox.handle(handle), chat_item=item)
+
+    async def finish_wake(self, principal: Principal, handle: str, through: int | None = None) -> None:
+        cursor = RoutingStore(self.store).finish_wake(handle, through)
+        if cursor is not None and (item := self.inbox.item(cursor)) is not None:
+            sender, trust = item["from"], item["trust"]
+            user = sender["user"] if principal.kind == "slack" else f"{principal.kind}:{sender['user']}"
+            who = Who(owner=trust == "owner", id=user, workspace=sender.get("workspace") or sender.get("space"))
+            await self.wake_chat_item(replace(principal, trust=trust, visibility_who=who), handle, cursor)
+
+    async def _fire_chat_item(self, call: Call, *, target: str, item: dict[str, Any]) -> dict[str, Any]:
+        record = self.inbox.handle(item["handle"])
+        routing = RoutingStore(self.store)
+        if not record or not routing.claim_wake(item["handle"], item["cursor"]):
+            call.note(skip_audit=True)
+            return {}
+        principal = call.principal
+        sender = {**item["from"], "label": self.agents.label(principal.source), "origin": principal.origin, "trust": principal.trust}
+        item = {**item, "from": sender}
+        record = {**record, "meta": {**record["meta"], "from": sender}}
+        fired = False
+        try:
+            out = await self.destination(call.destination).wake_mailbox(call, target, record, item)
+            fired = out.get("fired") is True
+            return out
+        finally:
+            if not fired:
+                await self.finish_wake(principal, item["handle"], item["cursor"])
+
+    async def wake_mailbox(self, handle: str) -> dict[str, Any]:
+        """Wake one existing delivery from the local operator CLI."""
+        result = await self._wake_mailbox(Principal("owner", "local", "local", origin="cli"), self.inbox.handle(handle))
+        if not result:
+            return {"fired": False, "note": "Choose a delivered agent mailbox message with a routine."}
+        return result
+
+    async def fire_mailbox(self, call: Call, *, target: str, task: str | None = None) -> dict[str, Any]:
+        """Claim the handle before waking it, across calls and CLI processes."""
+        handle = call.handle
+        record = self.inbox.handle(handle)
+        item = self._mailbox_message(handle)
+        if record is None or item is None:
+            return {"fired": False, "note": "Choose a delivered agent mailbox message."}
+        if task is not None and item["trust"] == "owner":
+            item["text"] = task
+        if not self.store.n("""UPDATE handles SET state = json_set(state, '$.routine_wake', 'pending')
+                                WHERE handle = ? AND status = 'delivered'
+                                AND json_type(state, '$.routine') IS NULL AND json_type(state, '$.routine_wake') IS NULL""", (handle,)):
+            call.note(skip_audit=True)
+            state = (self.inbox.handle(handle) or record)["state"]
+            if state.get("routine") or state.get("routine_wake") == "fired":
+                return {"fired": False, "already_fired": True, "note": "Routine already fired for this handle."}
+            return {"fired": False, "note": "Routine wake already in progress or delivery is closed."}
+        try:
+            out = await self.destination(call.destination).wake_mailbox(call, target, record, item)
+        except Exception:
+            self.store.x("UPDATE handles SET state = json_remove(state, '$.routine_wake') WHERE handle = ?", (handle,))
+            raise
+        self.store.x("UPDATE handles SET state = json_set(state, '$.routine_wake', 'fired') WHERE handle = ?" if out["fired"]
+                     else "UPDATE handles SET state = json_remove(state, '$.routine_wake') WHERE handle = ?", (handle,))
+        return out
 
     def turn(self, root: str, principal: Principal) -> None:
         """Count one more turn on a mailbox conversation: a send's handle plus every forward and reply (a new send starts
@@ -586,7 +726,7 @@ class Switchboard:
         A block that fails keeps its last good list, and the error shows in target_errors."""
         out: list[dict[str, Any]] = []
         now = self.clock()
-        for name, b in self.blocks.items():
+        for name, b in (self._on_demand | self.blocks).items():
             if type(b).targets is Block.targets or (block and block != name):
                 continue
             if kind == tgt.CAPTAIN_SLUG and all(t.kind != kind for t in b.manifest.targets):
@@ -603,7 +743,7 @@ class Switchboard:
             if principal is not None:
                 got = b.filter_targets(principal, got)
             for t in got:
-                out.append({**t, "address": str(Address(name, t["kind"], t["id"])), "block": name, "level": b.manifest.level_out,
+                out.append({**t, "address": b.target_address(t["kind"], t["id"]), "block": name, "level": b.manifest.level_out,
                             "slugs": [s for s in t.get("slugs") or [] if s]})
         if not block or block == "agent":
             for a in self.known_agents():
@@ -736,7 +876,7 @@ class Switchboard:
         head, sep, rest = text.partition(":")
         if sep and head.lower() in self.known_agents():
             if self._is_project(rest.strip().lower()):
-                addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(head.lower(), rest.strip().lower()))), None)
+                addr = self.wake_target(head.lower(), rest.strip().lower())
                 if addr is not None:
                     return addr
             for name, b in self.blocks.items():
@@ -845,7 +985,7 @@ class Switchboard:
         if not addr.id:
             raise CoreRefused(TARGET_REQUIRED, f"the {principal.source} key must name one target, not a whole block; it may send to {', '.join(principal.targets or ())}")
         if addr.block == "agent" and addr.id != "owner" and project and not to.strip().lower().startswith("agent:"):
-            addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(addr.id, project))), addr)
+            addr = self.wake_target(addr.id, project) or addr
         block = self.blocks.get(addr.block)
         if block is not None:
             addr = block.grant_target(block.effective_target(addr, project))
@@ -859,12 +999,12 @@ class Switchboard:
                     handle: str | None, handle_meta: dict[str, Any] | None, dry_run: bool) -> dict[str, Any]:
         addr = await self.resolve_to(to, reveal_captains=principal.is_memory_owner) if to else None
         if addr is not None and addr.block == "agent" and addr.id != "owner" and project and not to.strip().lower().startswith("agent:"):
-            addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(addr.id, project))), addr)
+            addr = self.wake_target(addr.id, project) or addr
         if addr is not None and addr.block == "project":
             project, addr = addr.id, None
         if addr is None:
             destinations = self.route_destinations()
-            route, checked = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
+            route, checked = self.routes.resolve(destination=destinations, agent=principal.routing_identity, project=project)
             destination = route.destination if route else destinations[0]
             if route is not None:
                 handle_meta = {**(handle_meta or {}), "trace_route": {"id": route.id, "level": route.level,
@@ -961,6 +1101,9 @@ class Switchboard:
                 return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
                         "delivered": False, "status": "cancelled",
                         **({"to_owner": True} if to_owner else {"to": f"agent:{h['ref']}", "mailbox": True})}
+            if h["meta"].get("single_final_reply") and self.inbox.has_final_reply(h):
+                return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
+                        "delivered": False, "status": "answered"}
         channel_mode = None
         if verb in ("reply", "cancel"):
             try:
@@ -1027,8 +1170,14 @@ class Switchboard:
         action = block.verb(verb)
         if action is None:
             raise CoreError(f"{block.name} conversations take no {verb}")
+        if verb == "reply" and final is not None:
+            from .chat import ChatBlock
+            if isinstance(block, ChatBlock):
+                kw["final"] = final
         out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
                                 conversation=h["handle"] if h is not None else None)
+        if verb == "reply" and final is not False and h is not None and block.manifest.id == "slack" and out.get("status") == "sent":
+            await self.finish_wake(block.principal, h["handle"])
         if channel_mode:
             self.modes.audit_action(principal, channel_mode, "reply")
         return out
@@ -1080,7 +1229,7 @@ class Switchboard:
         conversation = conversation or handle
 
         def record(outcome: str, detail: str | None = None) -> None:
-            if not dry_run and (action.is_audited or outcome != "ok"):
+            if not dry_run and not call.notes.get("skip_audit") and (action.is_audited or outcome != "ok"):
                 self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=destination,
                                   action=action.name, outcome=call.notes.get("outcome", outcome) if outcome == "ok" else outcome,
                                   detail=detail or call.notes.get("detail"), target=call.notes.get("target"), ref=call.notes.get("ref"),

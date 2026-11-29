@@ -6,6 +6,7 @@ import asyncio
 import base64
 import contextlib
 import re
+from dataclasses import replace
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, AsyncIterator, NamedTuple
 from urllib.parse import quote, urlencode, urlsplit
@@ -15,6 +16,7 @@ from PIL import Image
 
 from .. import BlockError, Manifest
 from ...chat import ChatBlock, Incoming, Persona
+from ...chat_routing import ChannelCaps
 from ...env import env_value
 from . import rest
 from .gateway import Gateway
@@ -36,6 +38,7 @@ FATAL_STEPS = {
     4014: "Turn on Message Content Intent under Bot in the Discord Developer Portal, or set message_content: false and lose follow-ups without a mention.",
 }
 WEBHOOK_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
+COMMANDS = {"use": "Choose which agent answers", "who": "Show which agent answers", "agents": "Show the available agents"}
 PERSONA_NAME_RE = re.compile(r"discord|clyde", re.IGNORECASE)
 
 
@@ -50,6 +53,10 @@ class Channel(NamedTuple):
 
 class DiscordBlock(ChatBlock):
     platform = "discord"
+    caps = ChannelCaps(dm=True, groups=True, threads=True, mentions=True, native_commands="discord", edit=True,
+                       reactions=True, attachments_in=False, attachments_out=False, typing=True, persona=True,
+                       owner_only=False, max_text=2000)
+    typing_interval = 8.0
     connect_kinds = ("discord",)
     manifest = Manifest(id="discord", title="Discord", kind="both", level_out="L3", level_in="events", verbs={"reply": "reply"},
                         tools=("post", "status", "provision"), secrets=(DEFAULT_TOKEN_ENV,), network=("discord.com", "gateway.discord.gg"))
@@ -111,6 +118,7 @@ class DiscordBlock(ChatBlock):
         self._gateway = self._new_gateway()
         self._gateway_task: asyncio.Task[None] | None = None
         self._owner_task: asyncio.Future[None] | None = None
+        self._commands_registered = False
         self._rejected = False
         self._running = False
 
@@ -289,6 +297,7 @@ class DiscordBlock(ChatBlock):
             self.webhooks.clear()
             self.webhook_ids.clear()
             self._webhook_denied.clear()
+            self._commands_registered = False
             if self._running:
                 self._start_gateway()
 
@@ -375,6 +384,76 @@ class DiscordBlock(ChatBlock):
             return self.channels[channel]
         return self._cache_channel(await self.request("GET", f"/channels/{channel}"))
 
+    def caps_for(self, chat: str) -> ChannelCaps:
+        place = self.channels.get(chat)
+        return replace(self.caps, reactions=self.ack_reaction is not None,
+                       persona=self.personas and chat not in self._webhook_denied and (place is None or place.type not in DM_TYPES))
+
+    async def typing(self, space: str, chat: str) -> None:
+        await self.request("POST", f"/channels/{self._snowflake(chat, 'Discord channel')}/typing", retry=False)
+
+    async def register_commands(self) -> None:
+        if self._commands_registered or not self.application_id:
+            return
+        application = self._snowflake(self.application_id, "Discord application")
+        path = f"/applications/{application}/commands"
+        for name, description in COMMANDS.items():
+            payload: dict[str, Any] = {"type": 1, "name": name, "description": description, "integration_types": [0], "contexts": [0, 1]}
+            if name == "use":
+                payload["options"] = [{"type": 3, "name": "agent", "description": "Agent name or default",
+                                       "required": True, "autocomplete": True}]
+            await self.request("POST", path, json=payload, retry=False)
+        self._commands_registered = True
+
+    async def _interaction(self, interaction: dict[str, Any]) -> None:
+        command = interaction.get("data") or {}
+        name, kind = command.get("name"), interaction.get("type")
+        if name not in COMMANDS or kind not in (2, 4):
+            return
+        guild = interaction.get("guild_id")
+        member = interaction.get("member") or {}
+        user = member.get("user") or interaction.get("user") or {}
+        space = self.space_for(guild) if guild else self.dm_space
+        channel, ident, token = interaction.get("channel_id"), interaction.get("id"), interaction.get("token")
+        if (space not in self.spaces or not all(isinstance(i, str) and self.id_re.fullmatch(i) for i in (ident, channel, user.get("id")))
+                or not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,512}", token)):
+            return
+        path = f"/interactions/{ident}/{token}/callback"
+        if kind == 4:
+            if name != "use" or not self.may_command(self.spaces[space], user["id"]):
+                return
+            option = next((o for o in command.get("options", []) if o.get("name") == "agent"), {})
+            query = str(option.get("value") or "").casefold()
+            choices = [{"name": "Default", "value": "default"}] if "default".startswith(query) else []
+            seen = set()
+            for slug, row in self.command_candidates(self.spaces[space], user["id"]).items():
+                label = str(row.get("name") or slug)
+                if row["address"] not in seen and (query in slug.casefold() or query in label.casefold()):
+                    choices.append({"name": label[:100], "value": slug[:100]})
+                    seen.add(row["address"])
+            await self.request("POST", path, json={"type": 8, "data": {"choices": choices[:25]}}, webhook=True, retry=False)
+            return
+        options = command.get("options") or []
+        agent = next((o.get("value") for o in options if o.get("name") == "agent"), None)
+        text = f"/use {agent}" if name == "use" and isinstance(agent, str) else f"/{name}"
+        if guild:
+            place = await self._channel(channel)
+        else:
+            place = self.channels.setdefault(channel, Channel(None, None, 1))
+        thread = channel if place.type in THREAD_TYPES else None
+        parent = place.parent_id if thread else channel
+        if not parent:
+            return
+        channel_name = (await self._channel(parent)).name if thread else place.name
+
+        async def respond(answer: str) -> None:
+            await self.request("POST", path, json={"type": 4, "data": {"content": answer[:self.caps.max_text], "flags": 64,
+                                                                      "allowed_mentions": {"parse": []}}}, webhook=True, retry=False)
+
+        await self.ingest(Incoming(space, parent, ident, user["id"], text, user_name=member.get("nick") or user.get("username"),
+                                   channel_name=channel_name, is_bot=bool(user.get("bot")), mention=True, dm=not guild, thread=thread),
+                          respond=respond)
+
     async def dispatch(self, event: str, data: dict[str, Any]) -> dict[str, Any] | None:
         """Update the Gateway's channel and bot state or ingest a normalized message."""
         if event == "READY":
@@ -391,6 +470,8 @@ class DiscordBlock(ChatBlock):
             identity = self.core.bot_identities.get(self.name)
             if not identity or not identity.icon:
                 await self.apply_avatar(user["id"], lambda image: self.update_bot_identity(None, image))
+            with contextlib.suppress(Exception):
+                await self.register_commands()
         elif event == "GUILD_CREATE":
             self.guilds.add(data["id"])
             self.guild_info[data["id"]] = {"name": data.get("name"), "owner_id": data.get("owner_id")}
@@ -410,6 +491,8 @@ class DiscordBlock(ChatBlock):
                 self._cache_channel(thread, data.get("guild_id"))
         elif event == "MESSAGE_CREATE":
             return await self._message(data)
+        elif event == "INTERACTION_CREATE":
+            await self._interaction(data)
         return None
 
     async def _message(self, data: dict[str, Any]) -> dict[str, Any] | None:

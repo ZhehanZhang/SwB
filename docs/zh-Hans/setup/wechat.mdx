@@ -7,7 +7,7 @@ description: 将微信 ClawBot 连接到你自己托管的 SwB 服务器。
 
 <SetupPrompt name="wechat" lang="zh-Hans" />
 
-智能体调用 `connect(what="wechat")` 获取连接指引。它会设置接收微信消息的智能体。
+智能体调用 `connect(what="wechat")` 获取连接指引。如果智能体工具已在使用 ClawBot，请告诉智能体。这种情况需要保留原有连接。若由 SwB 管理 ClawBot，请选择回复消息的智能体。
 
 在 SwB 控制台打开 `/connections/wechat`。选择 **Connect**。用微信扫描二维码。在微信中确认连接。如果微信要求输入 PIN 码，请在 SwB 控制台输入该码。
 

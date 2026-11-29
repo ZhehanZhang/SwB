@@ -1,0 +1,23 @@
+---
+title: Paseo
+description: 通过 SwB 把任务发送到已打开的 Paseo 会话。
+---
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="paseo" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。
+
+收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
+
+<Tabs items={['向会话发送任务', '连接 MCP']}>
+<Tab value="向会话发送任务">
+按[Paseo 本地会话](/zh-Hans/docs/blocks/local-sessions#paseo)中的说明操作。
+</Tab>
+<Tab value="连接 MCP">
+把 SwB 添加到 Paseo 中使用的智能体。通过 MCP，智能体可以读写消息和共享记忆。
+
+按[编程智能体](/zh-Hans/docs/setup/coding-agent)中的说明操作。
+</Tab>
+</Tabs>

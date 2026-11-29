@@ -482,7 +482,7 @@ class CapyBlock(Block):
 
     def plan(self, principal: "Principal", project: "Project | None", target: str | None) -> tuple[dict[str, Any], dict[str, Any], str]:
         """Which target this caller's delegation goes to: (target, defaults, how it was chosen). Explicit targets need a route that allows it."""
-        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.source, project=project.slug if project else None)
+        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.routing_identity, project=project.slug if project else None)
         if target:
             if route is not None and not route.allow_override:
                 raise BlockRefused(TARGET_REQUIRED, f"the {route.level} route sends this to {describe(route.target)} and does not allow overriding; "
@@ -1028,20 +1028,6 @@ class CapyBlock(Block):
             return []
         out = []
         captains = [c for c in await self.api.list_captains() if not c.get("archived")]
-        authors = {c["authorId"] for c in captains if isinstance(c.get("authorId"), str)}
-        registrants = {}
-        if authors:
-            try:
-                async with asyncio.timeout(4):
-                    registrants = {
-                        user["id"]: " ".join(
-                            user[key].strip() for key in ("firstName", "lastName")
-                            if isinstance(user.get(key), str) and user[key].strip()
-                        )
-                        for user in await self.api.list_users() if user.get("id") in authors
-                    }
-            except (CapyError, TimeoutError, httpx.HTTPError):
-                pass
         persona_ids = set(self.core.known_agents())
         for c in captains:
             name = c.get("name") or c.get("title") or c["id"]
@@ -1052,7 +1038,7 @@ class CapyBlock(Block):
                 pid = f"{pid[:29]}-{hashlib.sha256(c['id'].encode()).hexdigest()[:10]}"
             persona_ids.add(pid)
             out.append({"kind": "captain", "id": c["id"], "name": name, "slugs": [slug, code],
-                        "created_by": registrants.get(c["authorId"]) or None if isinstance(c.get("authorId"), str) else None,
+                        "has_author": isinstance(c.get("authorId"), str) and bool(c["authorId"]),
                         "created_at": _api_timestamp(c.get("createdAt")),
                         "last_seen_at": _api_timestamp(c.get("lastActivityAt")) or _api_timestamp(c.get("updatedAt")),
                         "persona": {"id": pid, "name": name, "avatar": c.get("avatar")}})

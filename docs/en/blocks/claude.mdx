@@ -22,7 +22,7 @@ A **routine** is a Claude Code task that SwB can start. SwB also leaves the mess
 | `claude` with `project=<slug>` | The main routine of the project |
 | `claude:<slug>` | The main routine of the project |
 | `<routine name>` | That routine |
-| `agent:claude` | The mailbox only |
+| `agent:claude` | The mailbox and its main routine for the selected project. With an empty project, SwB uses the general routine. |
 
 A project can have many routines. By default, SwB selects the first routine for that agent and project. Set `primary=true` when you register a routine to select it first.
 

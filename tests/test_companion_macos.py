@@ -21,6 +21,7 @@ import pytest
 
 from switchboard.companion import client, commands, macos_app
 from switchboard.companion.state import CompanionError, CompanionState
+from switchboard.doc_links import server_version
 
 
 @pytest.fixture
@@ -36,6 +37,7 @@ def test_native_bundle_metadata():
     info = plistlib.loads(source.read_bytes())
     assert info["CFBundleIdentifier"] == macos_app.BUNDLE_ID
     assert info["CFBundleExecutable"] == "SwBCompanion"
+    assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == server_version()
     assert info["SwBCompanionServiceVersion"] == "1"
     assert not any(key.startswith("NSBluetooth") for key in info)
 
@@ -43,6 +45,7 @@ def test_native_bundle_metadata():
 @pytest.mark.skipif(sys.platform != "darwin", reason="needs macOS linkage tools")
 def test_native_launcher_links_only_libsystem(native_app):
     info = plistlib.loads((native_app / "Contents" / "Info.plist").read_bytes())
+    assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == server_version()
     assert not any(key.startswith("NSBluetooth") for key in info)
     executable = native_app / "Contents" / "MacOS" / info["CFBundleExecutable"]
     output = subprocess.check_output(["/usr/bin/otool", "-arch", "all", "-L", executable], text=True, timeout=10)

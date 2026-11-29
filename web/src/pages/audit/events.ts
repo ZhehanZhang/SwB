@@ -1,4 +1,5 @@
 import { connectorKind } from "../../lib/connector-kind.js"
+import { consoleIdentity } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 type AuditMetadata = {
@@ -83,14 +84,8 @@ export function auditProject({ action, target, project }: AuditEvent): string | 
   return target.match(/^project:([a-z0-9-]+)$/)?.[1] ?? null
 }
 
-export function auditActor({ source }: AuditEvent) {
-  if (source === "owner" || source.startsWith("admin:")) return "you"
-  if (source === "auto") return "SwB"
-  return !source || source === "-" ? null : displayReference(source)
-}
-
-export function auditActorKind({ origin, source }: AuditEvent) {
-  return connectorKind(origin) ?? source
+export function auditActor({ origin, source }: AuditEvent) {
+  return consoleIdentity({ source, mark: connectorKind(origin) })
 }
 
 const titles: Record<string, readonly [past: string, present: string]> = {

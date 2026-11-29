@@ -39,6 +39,10 @@ def docs_version() -> str:
     return match[0]
 
 
+def server_version() -> str:
+    return _project_version() if switchboard.__version__ == "unknown" else switchboard.__version__
+
+
 def _docs_root(version: str, lang: str) -> str:
     return f"{_SITE}{'' if lang == 'en' else f'/{lang}'}/docs/v{version}"
 

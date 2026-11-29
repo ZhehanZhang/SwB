@@ -18,22 +18,22 @@ Verwenden Sie einen leeren Ordner für Ihre SwB-Dateien. Mit dem Inhaberschlüss
     [Installieren Sie uv](https://docs.astral.sh/uv/getting-started/installation/). SwB benötigt Python 3.12 oder neuer.
 
     ```bash
-    uvx swb.one up
+    uvx swb-one==1.1.0 up
     ```
 
-    uvx lädt SwB herunter und startet es. Öffnen Sie innerhalb von fünf Minuten den Einmal-Anmeldelink aus Ihrem Terminal. Ersetzen Sie in den anderen Beispielen das führende `swb` durch `uvx swb.one`.
+    uvx lädt SwB herunter und startet es. Öffnen Sie innerhalb von fünf Minuten den Einmal-Anmeldelink aus Ihrem Terminal. Ersetzen Sie in den anderen Beispielen das führende `swb` durch `uvx swb-one==1.1.0`.
   </Tab>
   <Tab value="pipx">
     [Installieren Sie pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html). SwB benötigt Python 3.12 oder neuer.
 
     ```bash
-    pipx install swb.one
+    pipx install swb-one==1.1.0
     swb up
     ```
 
     pipx installiert den Befehl `swb` für Ihr Benutzerkonto. Öffnen Sie innerhalb von fünf Minuten den Einmal-Anmeldelink aus Ihrem Terminal.
 
-    Wenn pipx eine ältere Python-Version verwendet, nutzen Sie `pipx install --python 3.12 swb.one`.
+    Wenn pipx eine ältere Python-Version verwendet, nutzen Sie `pipx install --python 3.12 swb-one==1.1.0`.
   </Tab>
   <Tab value="Docker">
     [Installieren Sie Docker](https://docs.docker.com/get-started/get-docker/).
@@ -42,7 +42,7 @@ Verwenden Sie einen leeren Ordner für Ihre SwB-Dateien. Mit dem Inhaberschlüss
     (umask 077; set -C; printf 'SWB_KEY_OWNER=%s\nSWB_PUBLIC_URL=http://localhost:8870\n' "$(openssl rand -hex 32)" > .env)
     docker run -d --name swb --env-file .env \
       -p 127.0.0.1:8870:8000 -v swb-data:/data \
-      ghcr.io/zhehanzhang/swb:latest
+      ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
     Diese Befehle erstellen eine private Datei `.env` und starten den Container. Das Image speichert seine Daten in `/data`. Führen Sie `docker exec swb swb login-link` aus, um einen Anmeldelink zu erhalten. Einen anderen SwB-Befehl im Container starten Sie mit `docker exec -it swb swb`.
@@ -98,4 +98,4 @@ Führen Sie `swb --help` aus, um die Befehlsgruppen zu sehen. Hängen Sie `--hel
 
 {/* prepublication */}
 
-PyPI stellt das Paket `swb.one` bereit. Die GitHub Container Registry stellt das Image `ghcr.io/zhehanzhang/swb` bereit. Für ein bestimmtes Release verwenden Sie eine Version wie `1.0.0`. Das Image-Tag `latest` verweist immer auf das neueste stabile Release.
+PyPI stellt das Paket `swb-one` bereit. Die GitHub Container Registry stellt das Image `ghcr.io/zhehanzhang/swb` bereit. Für ein bestimmtes Release verwenden Sie eine Version wie `1.1.0`. Das Image-Tag `latest` verweist immer auf das neueste stabile Release.

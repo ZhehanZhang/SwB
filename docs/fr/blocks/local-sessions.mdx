@@ -118,3 +118,38 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 Vérifiez la présence d'une cible `local:session:<companion>:dsh:<session>`. Envoyez un court message de test à cette cible. Vérifiez la réponse avec `result`.
+
+## Outils pour agents [#agent-tools]
+
+Orca et Paseo utilisent un pilote. Un pilote indique au compagnon comment trouver les sessions ouvertes et leur envoyer des messages. Amp utilise un plugin qui ajoute des fonctions à Amp. Les sessions ouvertes apparaissent dans `targets(block="local")`. Utilisez l'adresse complète dans le résultat.
+
+### Orca [#orca]
+
+Installez la [commande Orca](https://orca.dev/docs/cli/overview). Lancez le compagnon dans un terminal Orca. Lancez l'agent dans un deuxième terminal Orca.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB utilise la messagerie d'Orca pour envoyer des tâches et lire les réponses. Demandez à l'agent de répondre dans le même fil Orca. Consultez [Configurer Orca](/fr/docs/setup/orca) pour connecter les outils de l'agent.
+
+### Paseo [#paseo]
+
+Lancez le service Paseo en arrière-plan sur l'appareil. Ouvrez une session d'agent. Lancez le compagnon avec les mêmes paramètres Paseo.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB envoie les tâches à une session prête à les recevoir. SwB lit la réponse dans Paseo. Consultez [Configurer Paseo](/fr/docs/setup/paseo) pour connecter les outils de l'agent.
+
+### Amp [#amp]
+
+Installez Amp. Placez `swb` dans le chemin de recherche des commandes d'Amp. Installez le plugin SwB sur l’appareil qui exécute Amp.
+
+```sh
+swb hook amp --install-plugin
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Ouvrez un nouveau fil local dans Amp. Le plugin signale l'état du fil et lui transmet les tâches de SwB. Consultez [Configurer Amp](/fr/docs/setup/amp) pour connecter les outils de l'agent.

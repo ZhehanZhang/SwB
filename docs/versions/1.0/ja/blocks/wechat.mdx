@@ -1,0 +1,23 @@
+---
+title: WeChat ClawBot
+description: WeChat の個別チャットでエージェントとテキストメッセージをやり取りできます。
+---
+
+自分で運用する SwB サーバーで WeChat ClawBot を使います。ClawBot との個別チャットでテキストメッセージを送ると、やり取りが始まります。SwB はエージェントのテキスト返信を同じチャットに届けます。
+
+SwB は、QR コードで接続を確認した WeChat アカウントを、この接続のオーナーとして扱います。
+
+[WeChat をセットアップする](/ja/docs/setup/wechat)
+
+SwB は Tencent の iLink サービスを使って ClawBot に接続します。 詳しくは、[Tencent の iLink v2.4.10 の資料](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md)、[Tencent の PIN に関する案内](https://github.com/Tencent/openclaw-weixin/discussions/381)をご覧ください。
+
+## ブロックの設定
+
+| キー | 用途 |
+| - | - |
+| `blocks.wechat` | WeChat ClawBot の設定 |
+| `blocks.wechat.use` | `wechat` を指定します |
+| `blocks.wechat.enabled` | `true` を指定するとブロックを読み込みます |
+| `blocks.wechat.project` | 個別チャットで使う SwB プロジェクト |
+| `blocks.wechat.default_target` | 個別チャットのメッセージの既定の宛先 |
+| `blocks.wechat.agents` | メッセージを受け取って返信できるエージェントです。各エージェントに `owner` チャットへのアクセスを許可します。 |

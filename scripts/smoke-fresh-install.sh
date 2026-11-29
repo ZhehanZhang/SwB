@@ -27,6 +27,8 @@ clean() {
 clean "$venv/bin/python" -I -B -c 'from pathlib import Path; import sys, switchboard; assert Path(switchboard.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())'
 clean "$venv/bin/swb" --help >/dev/null
 echo "Installed swb CLI: ok"
+clean "$venv/bin/swb" hook amp --install-plugin
+cmp "$root/src/switchboard/companion/amp/swb.ts" "$work/home/.config/amp/plugins/swb.ts"
 clean "$venv/bin/python" -I -B "$root/scripts/smoke-wheel-web.py" "${wheels[0]}"
 : > empty.yaml
 blocks="$(clean SWB_CONFIG="$PWD/empty.yaml" SWB_DATA_DIR="$PWD/data" "$venv/bin/swb" blocks list)"

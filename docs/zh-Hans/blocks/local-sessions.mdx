@@ -118,3 +118,45 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 确认有 `local:session:<companion>:dsh:<session>` 目标。向这个目标发送一条简短的测试消息，再用 `result` 查看回复。
+
+## 智能体工具 [#agent-tools]
+
+用 `--cap ade` 启动 Companion，它会加载驱动。驱动是列出已打开的会话和发送消息的配置。SwB 内置 Orca 和 Paseo 驱动。Amp 使用 `--cap hooks` 和 SwB 的 Amp 插件。
+
+让以所有者身份登录的智能体调用 `targets(block="local")`。向返回的完整地址 `local:session:<companion>:<harness>:<session>` 发送测试消息。用 `result` 查看回复。
+
+### Orca [#orca]
+
+在 Orca 中打开一个接收任务的智能体。在另一个能运行 `orca` 命令的 Orca 终端中启动 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB 通过 Orca 的消息功能把任务交给已打开的智能体。回复会回到原对话。按[Orca 设置](/zh-Hans/docs/setup/orca)中的说明操作。
+
+### Paseo [#paseo]
+
+启动 Paseo 的后台服务。打开一个接收任务的智能体。在同一台设备上启动 Companion。确认设备能运行 `paseo` 命令。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB 把消息发送到空闲会话。如果在 Paseo 智能体内启动 Companion，Paseo 会用该智能体作为发送方。按[Paseo 设置](/zh-Hans/docs/setup/paseo)中的说明操作。
+
+### Amp [#amp]
+
+在运行 Amp 的设备上安装 SwB 插件。
+
+```sh
+swb hook amp --install-plugin
+```
+
+确认 Amp 能运行 `swb` 命令。在运行 Amp 的设备上启动 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+启动 Companion 后，在 Amp 中打开一个线程。插件会把消息交给 Amp，并把回答送回原对话。按[Amp 设置](/zh-Hans/docs/setup/amp)中的说明操作。

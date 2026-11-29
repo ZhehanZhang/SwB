@@ -451,7 +451,7 @@ class WorkspaceRuntime:
                         args.update({k: v for k, v in self.default_identity(saved=saved).items() if k != "username"})
             resp = await client.chat_postMessage(**args)
             channel, ts = resp["channel"], resp["ts"]
-            self.core.store.mark_sent(self.team_id, channel, ts)
+            self.core.store.mark_sent(self.team_id, channel, ts, params.get("_target"))
             return {"channel": channel, "ts": ts, "permalink": permalink(self.team_url, channel, ts, params.get("thread_ts"))}
         if action == "add_reaction":
             await client.reactions_add(channel=params["channel"], timestamp=params["ts"], name=params["name"])

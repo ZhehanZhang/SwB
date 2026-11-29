@@ -1,0 +1,29 @@
+---
+title: Orca
+description: Conecta los agentes de Orca a SwB.
+---
+
+Orca ejecuta agentes de código en espacios de trabajo separados. SwB puede enviar tareas a una terminal abierta de Orca. La respuesta llega a la misma conversación.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="orca" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="orca")` para obtener los ajustes.
+
+Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). Esto permite a SwB entregar tareas locales a ese agente. Guarda la clave en los ajustes privados.
+
+<Tabs items={['Terminal local', 'Herramientas del agente']}>
+<Tab value="Terminal local">
+Sigue la guía de [sesiones locales de Orca](/es/docs/blocks/local-sessions#orca). Introduce el código de un solo uso para emparejar el dispositivo donde se ejecuta Orca.
+
+Pide al agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una terminal de Orca que figure en el resultado. Lee la respuesta con `result`.
+</Tab>
+<Tab value="Herramientas del agente">
+MCP permite a un agente usar herramientas externas. En el chat del bot de Orca, pídele que añada SwB como servidor MCP propio. Usa los ajustes de `connect`. Completa la conexión en la tarjeta **Connect**. Para un agente en una terminal, sigue la guía de [agentes de código](/es/docs/setup/coding-agent).
+
+El agente puede usar su bandeja de entrada de SwB y la memoria que compartas.
+
+Para iniciar el bot desde SwB, pídele que cree un webhook. Un webhook inicia el bot al recibir una solicitud web de SwB. Configura un [webhook saliente](/es/docs/blocks/webhooks#enviar-mensajes) con la URL del bot. Pide al bot que use el identificador de `data.conversation` para responder con `reply`.
+</Tab>
+</Tabs>

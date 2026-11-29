@@ -118,3 +118,45 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 `local:session:<companion>:dsh:<session>` 대상이 있는지 확인하세요. 그 대상에 짧은 테스트 메시지를 보내세요. `result`로 답장을 확인하세요.
+
+## 에이전트 도구 [#agent-tools]
+
+`--cap ade`를 쓰면 컴패니언이 드라이버를 불러옵니다. 드라이버는 앱이 연 세션을 나열하고 메시지를 보내는 데 쓰는 설정입니다. SwB에는 Orca와 Paseo용 드라이버가 들어 있습니다. Amp는 `--cap hooks`와 SwB Amp 플러그인을 사용합니다.
+
+소유자 권한이 있는 에이전트에서 `targets(block="local")`을 호출하세요. 결과에 나온 전체 주소 `local:session:<companion>:<harness>:<session>`로 테스트 메시지를 보내세요. `result`로 답장을 확인하세요.
+
+### Orca [#orca]
+
+Orca에서 작업을 받을 에이전트를 여세요. `orca` 명령을 쓸 수 있는 별도의 Orca 터미널에서 컴패니언을 시작하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB은 Orca의 메시지 기능으로 열린 에이전트에 작업을 전달합니다. 에이전트의 답장은 원래 대화로 돌아갑니다. [Orca 설정](/ko/docs/setup/orca)의 안내를 따르세요.
+
+### Paseo [#paseo]
+
+Paseo의 백그라운드 서비스를 시작하세요. 작업을 받을 에이전트를 여세요. 같은 기기에서 `paseo` 명령을 쓸 수 있는 상태로 컴패니언을 시작하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB은 대기 중인 세션에 메시지를 전달합니다. Paseo 에이전트 안에서 컴패니언을 시작하면 그 에이전트가 발신자가 됩니다. [Paseo 설정](/ko/docs/setup/paseo)의 안내를 따르세요.
+
+### Amp [#amp]
+
+Amp를 실행하는 기기에 SwB 플러그인을 설치하세요.
+
+```sh
+swb hook amp --install-plugin
+```
+
+Amp가 `swb` 명령을 실행할 수 있게 설정하세요. Amp와 같은 기기에서 컴패니언을 시작하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+컴패니언을 시작한 뒤 Amp에서 스레드를 여세요. 플러그인이 메시지를 전달하고 원래 대화에 답장을 보냅니다. [Amp 설정](/ko/docs/setup/amp)의 안내를 따르세요.

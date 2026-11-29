@@ -3,7 +3,7 @@ title: Companion
 description: Verbinden Sie ein Gerät, damit Ihre Agenten seine lokalen Funktionen nutzen können.
 ---
 
-Ein **Companion** ist ein Gerät, das sich mit Ihrem SwB-Server verbindet. Agenten können danach Funktionen auf diesem Gerät nutzen.
+Ein **Companion** ist ein SwB-Programm auf Ihrem Gerät. Es verbindet sich mit Ihrem SwB-Server. Agenten können danach Funktionen auf diesem Gerät nutzen.
 
 Lesen Sie, wie Sie [den Companion unter macOS aktualisieren](/de/docs/updating#macos-companion).
 
@@ -41,6 +41,7 @@ Fügen Sie für jede Funktion, die Sie aktivieren möchten, eine Option `--cap` 
 | `--cap opencode` | [OpenCode-Server](/de/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/de/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Status-Hooks](/de/docs/blocks/local-sessions#status-hooks) |
+| `--cap webhook` | [Lokaler Webhook](#local-webhook) |
 
 Unter Linux nutzen Benachrichtigungen `notify-send`. Unter Debian und Ubuntu installieren Sie es mit dem Paket `libnotify-bin`.
 
@@ -53,6 +54,26 @@ SwB behält die Freigaben für Funktionen, die der Companion weiterhin anbietet.
 Rufen Sie `companion_list` oder `switchboard_status` auf, um ausstehende Funktionen zu sehen. Geben Sie die ausgewählten IDs mit `companion_grant` in der Inhabersitzung frei.
 
 Textergebnisse eines Companions sind auf 1 MiB begrenzt. Lesen Sie die Dateidaten von Drop aus `structuredContent.result.content_b64`.
+
+## Lokalen Webhook einrichten [#local-webhook]
+
+Ein Webhook empfängt Nachrichten an einer Webadresse.
+
+[Koppeln Sie Ihr Werkzeug als SwB-Agenten](/de/docs/setup/agent-tool#setup-prompt). Verwenden Sie den gewählten Agentennamen im Dateinamen und im Feld `name`. Speichern Sie die Konfiguration auf dem Gerät in `~/.config/swb/webhook/assistant.json`. Wenn Sie `XDG_CONFIG_HOME` setzen, speichern Sie die Datei in `$XDG_CONFIG_HOME/swb/webhook/`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Verwenden Sie eine Loopback-Adresse oder eine Adresse im privaten oder gemeinsam genutzten Netz. Eine Loopback-Adresse führt zum selben Gerät. Eine gemeinsam genutzte Adresse liegt im Bereich `100.64.0.0/10`.
+
+Geben Sie im Pflichtfeld `key_env` eine Variable mit dem Namen `SWB_KEY_<NAME>` an. Speichern Sie den gekoppelten SwB-Schlüssel in dieser Variable auf dem Gerät. Der Companion registriert damit den Zustellweg bei SwB.
+
+Verwenden Sie einen eigenen Empfängerschlüssel für die Signatur oder das Bearer-Token. Hinterlegen Sie beim Empfänger und beim Companion denselben Empfängerschlüssel. Speichern Sie ihn auf dem Gerät in der Umgebungsvariable aus `secret_env`. Für `standard-webhooks` verwenden Sie `whsec_` gefolgt von einem Base64-Wert. Nach dem Dekodieren muss der Wert 24 bis 64 Byte ergeben. Setzen Sie `auth` auf `bearer`, wenn der Empfänger ein Bearer-Token erwartet. Verwenden Sie für Bearer-Token eine HTTP-Loopback-Adresse oder eine HTTPS-Adresse.
+
+[Koppeln Sie das Gerät](#gerät-koppeln) mit `--cap webhook`.
+
+Lesen Sie das Postfach beim Start des Agenten mit `inbox`. Schlägt die Webhook-Zustellung fehl, bleibt die Nachricht im Postfach. Senden Sie eine Testnachricht an `agent:assistant`. Antworten Sie mit `reply` und dem `handle` aus der Nachricht.
 
 ## Lokale Sitzungen
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { Download } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import {
   computerCommand, getStartedAgentIds, getStartedAgents, getStartedStyleId, guideSetup,
   pipxCommand, readGetStartedSelection, runLocations, serverCommand,
@@ -66,6 +66,7 @@ export function GetStarted({ lang, prompts, wakePrompt, cloud }: {
   const outcomes = getStartedOutcomes[lang];
   const runLabels = { local: labels.runLocal, server: labels.runServer, cloud: labels.runCloud };
   const deployGuide = localize(lang, '/docs/deploy');
+  const connectGuide = localize(lang, '/docs/connect');
 
   useLayoutEffect(() => {
     function restore() {
@@ -179,9 +180,9 @@ export function GetStarted({ lang, prompts, wakePrompt, cloud }: {
             const text = personalizeSwb(prompts[prompt], address);
             const hasCompanion = id === 'claude-code' || id === 'codex';
             const guide = guideSetup[id];
-            const skill = guide?.skill && (
-              <a className={action} href={guide.skill} download>
-                <Download aria-hidden="true" />{labels.downloadSkill}
+            const skillGuide = guide?.skillGuide && (
+              <a className={action} href={connectGuide}>
+                <BookOpen aria-hidden="true" />{labels[guide.skillGuide]}
               </a>
             );
             return (
@@ -204,21 +205,24 @@ export function GetStarted({ lang, prompts, wakePrompt, cloud }: {
                     <pre tabIndex={0} lang="en"><code>{text}</code></pre>
                   </div>
                   {outcomes[id] && <p className={styles.procedure} data-agent-after>{outcomes[id]}</p>}
-                  {guide && (
-                    <>
-                      <p className={styles.procedure}>{labels.guideSetup[guide.kind]}</p>
-                      {guide.kind === 'claude' ? skill : (
-                        <div className={styles.prompt} data-wake-prompt>
-                          <div className="swb-action-row px-2 py-1.5">
-                            <CopyTextButton text={wakePrompt} labels={{ copy: labels.copyWake, copied: labels.copied }}
-                              className={action} />
-                            {skill}
-                          </div>
-                          <pre tabIndex={0} lang="en"><code>{wakePrompt}</code></pre>
-                        </div>
-                      )}
-                    </>
+                  {guide?.installCommands && (
+                    <div className="mt-3 grid gap-2" data-skill-install>
+                      {guide.installCommands.map((command) => <Command key={command} text={command} labels={labels} />)}
+                    </div>
                   )}
+                  {guide?.wake ? (
+                    <>
+                      <p className={styles.procedure}>{labels.guideSetup[guide.wake]}</p>
+                      <div className={styles.prompt} data-wake-prompt>
+                        <div className="swb-action-row px-2 py-1.5">
+                          <CopyTextButton text={wakePrompt} labels={{ copy: labels.copyWake, copied: labels.copied }}
+                            className={action} />
+                          {skillGuide}
+                        </div>
+                        <pre tabIndex={0} lang="en"><code>{wakePrompt}</code></pre>
+                      </div>
+                    </>
+                  ) : skillGuide && <div className="mt-2">{skillGuide}</div>}
                 </section>
               </div>
             );

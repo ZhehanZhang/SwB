@@ -49,6 +49,30 @@ Linux と macOS では、SwB はデータフォルダーの権限を `0700` に�
 
 一部のブロックは、環境にある認証情報から起動できます。セットアップについては[ブロック](/ja/docs/blocks)をご覧ください。名前付きのワークスペースとルーティンで使う認証情報の名前は、[リリースの環境変数の例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)にあります。
 
+### Conductor Cloud [#conductor]
+
+[Conductor Cloud](/ja/docs/setup/conductor) に仕事を送るには、このブロックを追加してください。
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| 項目 | 用途 |
+| - | - |
+| `blocks.conductor` | Conductor Cloud ブロックの設定 |
+| `blocks.conductor.use` | ブロックの種類。`conductor` を指定 |
+| `blocks.conductor.enabled` | `true` で有効 |
+| `blocks.conductor.agent` | 新しいワークスペースで使うエージェント。`codex`、`claude`、`cursor` から選択 |
+| `blocks.conductor.model` | 選んだエージェントで使うモデルの ID |
+| `CONDUCTOR_API_KEY` | Conductor API キー |
+
+`connect(what="conductor")` が返すリンク先の非公開フォームにキーを保存してください。サーバーの環境変数 `CONDUCTOR_API_KEY` でも設定できます。
+
 ## オーナー宛てのメッセージ [#owner-messages]
 
 SwB はまず、直近 30 分以内にオーナーのサインインで最も新しく動いたエージェントを試します。次に、プロジェクトのメインのエージェントを試します。メインのエージェントは、プロジェクトのルートか `default_target` で決まります。最後の候補は、全体のオーナー用ルートです。

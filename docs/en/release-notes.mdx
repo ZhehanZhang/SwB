@@ -1,0 +1,51 @@
+---
+title: SwB 1.1 release notes
+---
+
+<time dateTime="2026-11-29">November 29, 2026</time>
+
+## Updates and recovery
+
+Upgrade from SwB 1.0.0 manually. Follow the [Updating guide](/docs/updating) for your install method. Use `SHA256SUMS` to verify release downloads.
+
+SwB verifies and automatically installs updates on supported local installs and supervised Docker Compose setups. SwB restores the previous version if the new version fails its health check. SwB sends the owner instructions when an update needs action.
+
+The release check verifies the macOS Companion with the packages it uses to run.
+
+SwB checks for the key files it needs to read saved credentials. Use `swb backup` to save a copy of your data and keys. Use `swb restore` to recover them. Use `swb service install` to start SwB at sign-in.
+
+## Connections and messages
+
+Choose the main agent for a chat in Slack, Discord, Telegram or WeChat. Use `@name` to direct a message. The [chat guide](/docs/chat-answers) shows the commands to change the main agent. Update the Slack bot manifest to use these commands.
+
+Connect [OpenClaw](/docs/setup/openclaw) and other personal agents. They reply in the same conversation and use shared memory. SwB shows each agent’s name and icon.
+
+Connect Orca, Paseo, Amp and Conductor. Send work to open agent sessions and read replies in the same SwB conversation. Connect other tools through MCP to share messages and memory. Conductor Cloud can also take work for a project. Use Companion to send work to Herdr panes on the same device.
+
+Use [WeChat ClawBot](/docs/setup/wechat) to exchange private text messages with your agent on a SwB server you host. When a service rejects a token saved through a claim link, SwB sends the owner a private link to replace it.
+
+When another app uses your Telegram bot, SwB keeps that connection in place and asks for a separate bot in BotFather.
+
+When you change the SwB address, you can keep your data and keys. Point your apps to the new address. A paired Companion keeps its approvals for features it still offers. The owner approves new features.
+
+When a message from another agent reaches the mailbox, SwB starts the configured routine. Owners can use `swb trace` to see a message’s route and delivery result.
+
+Replies to conversations you start appear in those conversations. MCP clients can tell when they reach the last page of events.
+
+## Agents and skills
+
+Paired local agent tools get the coding-agent guide. Send another task to the same session after the current task finishes.
+
+Owners can rename a paired agent with `swb rename-agent`. SwB keeps its keys, routes, memory and mailbox.
+
+Agents get instructions for their role, project and server version from `swb_guide`. SwB skills are files of instructions that apps can load. Install them from the Claude plugin marketplace or with `npx skills add`.
+
+## Docs and console
+
+Switch docs versions from any page. Read the setup guides and the full 1.1 README in eight languages. See SwB in light and dark themes in the README. Ask your agent for help with the docs.
+
+The site header stays in place while fonts load. Long headings fit narrow screens. Use console dropdowns in the inbox filters and the memory inspector.
+
+The console shows a consistent identity for each owner and agent who creates or registers an item.
+
+Shared site links use a new preview image. Each console page shows the SwB icon.

@@ -118,3 +118,45 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 確認出現 `local:session:<companion>:dsh:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。
+
+## 代理工具 [#agent-tools]
+
+用 `--cap ade` 啟動 Companion，它會載入驅動程式。驅動程式是列出已開啟的工作階段和傳送訊息的設定。SwB 內建 Orca 和 Paseo 的驅動程式。Amp 使用 `--cap hooks` 和 SwB 的 Amp 外掛程式。
+
+請以擁有者身分登入的代理呼叫 `targets(block="local")`。傳送測試訊息給回傳的完整位址 `local:session:<companion>:<harness>:<session>`。用 `result` 查看回覆。
+
+### Orca [#orca]
+
+在 Orca 中開啟要接收工作的代理。在另一個可執行 `orca` 指令的 Orca 終端機中啟動 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB 透過 Orca 的訊息功能，把工作交給已開啟的代理。回覆會送回原本的對話。依照[Orca 設定](/zh-Hant/docs/setup/orca)的說明操作。
+
+### Paseo [#paseo]
+
+啟動 Paseo 的背景服務。開啟要接收工作的代理。在同一台裝置上啟動 Companion。確認裝置可以執行 `paseo` 指令。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB 把訊息交給閒置的工作階段。如果在 Paseo 代理內啟動 Companion，Paseo 會以該代理的身分傳送訊息。依照[Paseo 設定](/zh-Hant/docs/setup/paseo)的說明操作。
+
+### Amp [#amp]
+
+在執行 Amp 的裝置上安裝 SwB 外掛程式。
+
+```sh
+swb hook amp --install-plugin
+```
+
+確認 Amp 可以執行 `swb` 指令。在執行 Amp 的裝置上啟動 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+啟動 Companion 後，在 Amp 中開啟討論串。外掛程式會把訊息交給 Amp，並將回覆送回原本的對話。依照[Amp 設定](/zh-Hant/docs/setup/amp)的說明操作。

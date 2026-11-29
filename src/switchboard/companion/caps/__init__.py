@@ -9,10 +9,10 @@ from .base import Capability
 from .drop import DropCapability
 from .notify import NotifyCapability
 
-CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh")
-HARNESSES = {
+CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh", "ade", "webhook")
+LOCAL_CAPABILITIES = {
     "hooks": "HooksCapability", "herdr": "HerdrCapability", "codex": "CodexCapability", "opencode": "OpenCodeCapability",
-    "dsh": "DshCapability",
+    "dsh": "DshCapability", "ade": "AdeCapability", "webhook": "WebhookCapability",
 }
 
 
@@ -29,9 +29,10 @@ def registry(enabled: tuple[str, ...], drop_dir: Path, servers: dict[str, LocalS
             from .mcp import MCPCapability
 
             cap = MCPCapability(servers or {})
-        elif cap_id in HARNESSES:
+        elif cap_id in LOCAL_CAPABILITIES:
             module = import_module(f".{cap_id}", __name__)
-            cap = module.HooksCapability(memory_sync=memory_sync) if cap_id == "hooks" else getattr(module, HARNESSES[cap_id])()
+            cap = (module.HooksCapability(memory_sync=memory_sync) if cap_id == "hooks"
+                   else getattr(module, LOCAL_CAPABILITIES[cap_id])())
         else:
             raise CompanionError(f"Choose a capability from {', '.join(CAPABILITIES)}.")
         if reason := cap.available():

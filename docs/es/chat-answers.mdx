@@ -1,0 +1,37 @@
+---
+title: Elige quién responde en un chat
+description: Elige qué agente responde a tus mensajes a SwB.
+---
+
+El **agente principal** suele responder a tus mensajes a SwB. El propietario y las personas que autorice pueden elegir el agente.
+
+## Elige el agente principal
+
+Abre la conexión de chat en **Settings**. Elige un agente para un espacio o un chat en **Answers here**. Un espacio es una conexión en SwB, como un espacio de trabajo de Slack.
+
+Un chat puede usar su propio agente o el agente predeterminado del espacio. Un hilo reúne las respuestas a un mensaje. En las aplicaciones con hilos, cada hilo puede tener su propio agente.
+
+Usa estos comandos para elegir el agente desde el chat. Envía `/use name` dentro de un hilo para elegir su agente. En Slack, `/swb use` cambia el agente del canal. Envía `@swb @name text` en un hilo de Slack para elegir el agente de ese hilo.
+
+| Acción | Discord, Telegram y WeChat | Slack |
+| - | - | - |
+| Elegir el agente principal | `/use name` | `/swb use name` |
+| Volver al agente predeterminado del espacio | `/use default` | `/swb use default` |
+| Ver quién responde | `/who` | `/swb who` |
+| Ver los agentes disponibles | `/agents` | `/swb agents` |
+
+## Envía un mensaje a un agente
+
+Empieza el mensaje con `@name text`. Sustituye `name` por el nombre del agente. En Slack, usa `@swb @name text`. En un chat compartido de Discord o Telegram, menciona primero al bot de SwB.
+
+Responde a un mensaje de SwB para escribir al agente que lo envió.
+
+## Conserva tu bot
+
+Una **herramienta de agentes** es una aplicación que ejecuta tu agente. Si ya hablas con el agente a través del bot de la herramienta, conserva esa conexión. Conecta la herramienta a SwB por separado. Los mensajes que envías por SwB usan su propia conversación. El agente responde por SwB.
+
+## Deja que SwB gestione el bot
+
+Conecta un bot para que SwB lo gestione. Elige tu herramienta de agentes como agente principal. Los mensajes de ese chat continúan una misma conversación con la herramienta. SwB devuelve las respuestas al mismo chat. Las rutinas de Claude y Grok empiezan una ejecución nueva con cada mensaje.
+
+SwB gestiona sus propios comandos. Envía los demás comandos y el formato a la herramienta tal como los escribiste. Envía `//text` para que el agente reciba `/text`. En Slack, usa `/swb send /text`.

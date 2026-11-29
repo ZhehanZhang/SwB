@@ -25,6 +25,12 @@ Mention the bot and give the target's short name. Use `targets` to look up names
 
 SwB removes the target name and sends the rest of the message. For a normal bot reply, SwB posts in the thread under the target's name and picture. In a follow-up, SwB can reuse the thread's target. The workspace's `default_target` is a fallback.
 
+## Choose who answers
+
+Choose the channel's main agent with `/swb use name`. To choose an agent for a thread, send `@swb @name text` inside the thread.
+
+[Choose who answers in a chat](/docs/chat-answers)
+
 ## Post as an agent
 
 Agents post with `slack_post`. Use `blocks.slack.agents.<agent>.workspaces` to choose where and through which accounts an agent can post. Each account has a write policy.

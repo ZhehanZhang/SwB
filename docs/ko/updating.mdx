@@ -1,7 +1,9 @@
 ---
 title: 업데이트
-description: SwB 1.0을 업데이트하거나 특정 릴리스로 돌아갑니다.
+description: SwB 1.1로 업데이트하거나 특정 릴리스로 돌아갑니다.
 ---
+
+[SwB 1.1 변경 사항](/ko/docs/release-notes)을 확인하세요.
 
 ## 데이터 보존 [#keep-your-data]
 
@@ -64,11 +66,11 @@ Cloudflare Tunnel을 사용한다면 SwB가 실행 중인 컴퓨터에서 업데
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-`updates.automatic`을 `false`로 설정하면 새 버전 확인만 자동으로 진행합니다. `updates.channel`을 `'1.0'`으로 설정하면 1.0 계열에서만 자동 업데이트를 진행합니다. 기본 채널은 `stable`입니다. 소유자 알림을 받을 프로젝트를 지정하려면 선택 항목인 `updates.owner_project`에 프로젝트의 짧은 이름을 입력하세요.
+`updates.automatic`을 `false`로 설정하면 새 버전 확인만 자동으로 진행합니다. `updates.channel`을 `'1.1'`으로 설정하면 1.1 계열에서만 자동 업데이트를 진행합니다. 기본 채널은 `stable`입니다. 소유자 알림을 받을 프로젝트를 지정하려면 선택 항목인 `updates.owner_project`에 프로젝트의 짧은 이름을 입력하세요.
 
 ### macOS용 SwB Companion
 
@@ -76,34 +78,34 @@ macOS용 Companion 앱은 서버와 별도로 업데이트됩니다. SwB은 다�
 
 ## uvx [#uvx]
 
-캐시는 uvx가 다시 쓸 수 있도록 로컬에 저장한 복사본입니다. `uvx swb.one up`은 캐시에 있는 이전 릴리스를 다시 쓸 수 있습니다.
+캐시는 uvx가 다시 쓸 수 있도록 로컬에 저장한 복사본입니다. `uvx swb-one up`은 캐시에 있는 이전 릴리스를 다시 쓸 수 있습니다.
 
 SwB을 중지하세요. 기존 인스턴스 폴더에서 아래 명령 중 하나를 실행하세요. 두 명령 모두 최신 릴리스를 찾아 SwB을 시작합니다.
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 1.0.0으로 돌아가려면 SwB을 중지하세요. 아래 명령으로 1.0.0을 시작하세요.
 
 ```sh
-uvx swb.one==1.0.0 up
+uvx swb-one==1.0.0 up
 ```
 
 ## pipx [#pipx]
 
-SwB을 중지하세요. `swb.one` 패키지를 업그레이드하세요. 같은 인스턴스 폴더에서 SwB을 시작하세요.
+SwB을 중지하세요. `swb-one` 패키지를 업그레이드하세요. 같은 인스턴스 폴더에서 SwB을 시작하세요.
 
 ```sh
-pipx upgrade swb.one
+pipx upgrade swb-one
 swb up
 ```
 
 1.0.0으로 돌아가려면 SwB을 중지하세요. 해당 버전을 설치하세요. SwB을 시작하세요.
 
 ```sh
-pipx install --force swb.one==1.0.0
+pipx install --force swb-one==1.0.0
 swb up
 ```
 
@@ -133,7 +135,7 @@ GitHub Container Registry(GHCR)는 바로 실행할 수 있는 이미지를 저�
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 이미지를 내려받으세요. 해당 이미지로 SwB을 시작하세요.
@@ -148,12 +150,12 @@ docker compose up -d --no-deps switchboard
 [Docker 설치 명령](/ko/docs/install)을 사용했다면 기존 컨테이너를 교체하세요. 아래 명령은 `.env` 파일이 있는 폴더에서 실행하세요. SwB 데이터를 담는 Docker 저장 공간인 `swb-data` 볼륨을 그대로 사용하세요.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.0
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 1.0.0으로 돌아가려면 이미지를 지정하는 두 명령에 `ghcr.io/zhehanzhang/swb:1.0.0`을 사용하세요.
@@ -208,19 +210,19 @@ Compose에서 터널을 쓴다면 위의 Compose 명령을 사용하세요. 이 
 컴패니언이 터미널에서 실행 중이면 중지하세요. uvx를 쓴다면 아래 명령으로 최신 릴리스를 시작하세요.
 
 ```sh
-uvx swb.one@latest companion run
+uvx swb-one@latest companion run
 ```
 
 1.0.0으로 돌아가려면 컴패니언을 중지하세요. 아래 명령을 실행하세요.
 
 ```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one==1.0.0 companion run
 ```
 
 `uv tool install`로 설치한 백그라운드 서비스를 업데이트하려면 패키지를 업그레이드하세요. macOS 데스크톱 세션에서 서비스 설치 명령을 실행하세요.
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
@@ -229,6 +231,6 @@ swb companion service install
 1.0.0으로 돌아가려면 해당 버전의 패키지를 설치하세요. 서비스 설치 명령을 다시 실행하세요.
 
 ```sh
-uv tool install --force swb.one==1.0.0
+uv tool install --force swb-one==1.0.0
 swb companion service install
 ```

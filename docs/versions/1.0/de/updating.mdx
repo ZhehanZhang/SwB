@@ -1,0 +1,234 @@
+---
+title: SwB aktualisieren
+description: Aktualisieren Sie SwB 1.0 oder kehren Sie zu einer bestimmten Version zurück.
+---
+
+## Daten erhalten [#keep-your-data]
+
+Erstellen Sie vor der Aktualisierung eine [Sicherung](/de/docs/operate#backups-and-upgrades). Behalten Sie den Datenordner bei. Verwenden Sie dieselbe Konfiguration. Behalten Sie die Datei `.env` bei. SwB nutzt diese Dateien und den Ordner, um Ihre Daten und Verbindungen zu erhalten.
+
+Eine lokale SwB-Instanz speichert ihre Daten meist in `./data` im Startordner. Wenn Sie beim Start `--dir` angeben, verwenden Sie denselben Pfad. Wenn Ihre Instanz `~/.local/share/switchboard` nutzt, behalten Sie diesen Ordner bei. Behalten Sie vorhandene Einstellungen für `data_dir` oder `SWB_DATA_DIR` bei.
+
+Container und Cloud-Dienste speichern Daten unter `/data`. Compose bindet dort den Ordner `./data` des Hostsystems ein. Lassen Sie denselben Datenträger oder Ordner unter `/data` eingebunden.
+
+## Version prüfen [#check-the-version]
+
+Lesen Sie den Wert von `version` unter `/healthz` ab. Verwenden Sie die Adresse Ihres Servers.
+
+```sh
+curl -fsS http://127.0.0.1:8870/healthz
+curl -fsS https://swb.example.com/healthz
+```
+
+Prüfen Sie mit `swb --version` die Version des installierten Befehls.
+
+## Automatische Updates [#automatic-updates]
+
+Folgen Sie für das erste Upgrade von SwB 1.0.0 der Anleitung zur manuellen Aktualisierung auf dieser Seite.
+
+SwB sucht alle sechs Stunden nach neuen Versionen. Standardmäßig installiert es stabile Versionen mit derselben ersten Versionszahl. Ändert sich diese Zahl, bittet SwB den Eigentümer um Zustimmung.
+
+Sobald der Server 60 Sekunden inaktiv ist, startet SwB das Update. Scheitert die lokale Funktionsprüfung, stellt SwB die vorige Version wieder her.
+
+Melden Sie sich als Eigentümer an, um sofort nach Updates zu suchen. Öffnen Sie **Settings** und dann **About**. Unter **Version** finden Sie die Zeile **Update**. Wählen Sie dort **Check and update** oder **Update**.
+
+### Lokale Pakete
+
+Starten Sie das Paket von `uvx`, `uv tool install` oder `pipx` unter Linux oder macOS mit `swb up` oder `swb serve`. Für automatische Updates muss SwB auf localhost oder allen Adressen lauschen. Ein mit `swb up` gestarteter Tunnel bleibt während des Updates offen. Aktualisieren Sie andere Paketinstallationen, Windows-Installationen und Server mit einer bestimmten Netzwerkschnittstelle über das ursprüngliche Installationsverfahren.
+
+Bei einem normalen Neustart verwendet SwB das zuletzt geprüfte Paket. Stellen Sie für eine ältere Version die passende Sicherung wieder her. Setzen Sie für diesen Start `SWB_UPDATE_SUPERVISOR=0`.
+
+### Docker Compose
+
+Installieren Sie [uv](https://docs.astral.sh/uv/) auf dem Docker-Host. Setzen Sie `SWB_UPDATE_IMAGE_SUPERVISED=1` in der Compose-Datei `.env`. Erstellen Sie den SwB-Dienst mit dieser Einstellung neu.
+
+Starten Sie das Update-Programm auf dem Host im Stammverzeichnis des Repositorys. Lassen Sie es durch Ihre Dienstverwaltung laufen.
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+Verwenden Sie `--layout caddy` für die offizielle Caddy-Variante statt der Variante aus dem Quellcode. Lassen Sie den Docker-Socket auf dem Host. Verwenden Sie dieses Update-Programm anstelle von Watchtower. Hinweise zu manuellen Updates und späteren Änderungen am Dienst finden Sie unter [Compose-Wartung](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose).
+
+### Hinweise an den Eigentümer
+
+Bei eigenständigem Docker, Fly.io, Render, Railway, Koyeb und eigenen Cloudflare-Umgebungen übernimmt die jeweilige Plattform die Bereitstellung. Wenn ein Update einen Eingriff erfordert, sendet SwB dem Eigentümer eine Anleitung über den aktiven Agenten oder die Hauptroute des Projekts.
+
+Aktualisieren Sie SwB bei Cloudflare Tunnel auf dem Rechner, auf dem SwB läuft. Der Tunnel bleibt bestehen.
+
+### Einstellungen
+
+Verwenden Sie den Abschnitt `updates` in Ihrer [Konfigurationsdatei](/de/docs/config).
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+Setzen Sie `updates.automatic` auf `false`, damit SwB weiter sucht und Sie Updates selbst starten. Setzen Sie `updates.channel` auf `'1.0'`, um automatische Updates auf Versionen aus der Reihe 1.0 zu beschränken. Der Standardkanal ist `stable`. Mit `updates.owner_project` können Sie den Kurznamen des Projekts für Hinweise an den Eigentümer angeben.
+
+### SwB Companion unter macOS
+
+Die Companion-App für macOS aktualisiert sich getrennt vom Server. SwB prüft die Signatur des Downloads und die Beglaubigung durch Apple. Die Beglaubigung bestätigt Apples Sicherheitsprüfung. Scheitert ein App-Update, meldet SwB das dem Eigentümer.
+
+## uvx [#uvx]
+
+Ein Cache speichert lokale Kopien zur Wiederverwendung. Der Befehl `uvx swb.one up` kann eine ältere Version aus dem Cache starten.
+
+Beenden Sie SwB. Führen Sie einen der folgenden Befehle im selben Instanzordner aus. Beide prüfen, welche Version aktuell ist, und starten sie.
+
+```sh
+uvx swb.one@latest up
+uvx --refresh swb.one up
+```
+
+Um zu Version 1.0.0 zurückzukehren, beenden Sie SwB. Starten Sie diese Version mit dem folgenden Befehl.
+
+```sh
+uvx swb.one==1.0.0 up
+```
+
+## pipx [#pipx]
+
+Beenden Sie SwB. Aktualisieren Sie das Paket `swb.one`. Starten Sie SwB im selben Instanzordner.
+
+```sh
+pipx upgrade swb.one
+swb up
+```
+
+Um zu Version 1.0.0 zurückzukehren, beenden Sie SwB. Installieren Sie diese Version. Starten Sie SwB.
+
+```sh
+pipx install --force swb.one==1.0.0
+swb up
+```
+
+## Docker Compose und GHCR [#docker-compose]
+
+Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `switchboard:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Rufen Sie für Version 1.0.0 den passenden Git-Tag ab. Ein Git-Tag markiert den Quellcode einer Version. Wechseln Sie zu diesem Tag. Bauen Sie SwB neu.
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Die GitHub Container Registry (GHCR) speichert startfertige Images. Ein Image-Tag bezeichnet eine Version des Images.
+
+Wenn Sie das veröffentlichte Image mit der Compose-Datei des Repositorys verwenden, ergänzen Sie `compose.override.yaml` wie unten gezeigt. Geben Sie dem Benutzer mit der ID `10001` Zugriff auf die eingebundenen Daten und die Konfiguration.
+
+```yaml
+services:
+  switchboard:
+    build: !reset null
+    image: ghcr.io/zhehanzhang/swb:1.0
+```
+
+Laden Sie das Image herunter. Starten Sie SwB mit diesem Image.
+
+```sh
+docker compose pull switchboard
+docker compose up -d --no-deps switchboard
+```
+
+Setzen Sie für Version 1.0.0 `image` auf `ghcr.io/zhehanzhang/swb:1.0.0`. Führen Sie dieselben Befehle erneut aus.
+
+Wenn Sie SwB mit dem [Docker-Befehl aus der Installationsanleitung](/de/docs/install) eingerichtet haben, ersetzen Sie den Container. Führen Sie die folgenden Befehle im Ordner mit der zugehörigen Datei `.env` aus. Verwenden Sie dasselbe Volume `swb-data`. Ein Volume ist Speicherplatz, den Docker für SwB verwaltet.
+
+```sh
+docker pull ghcr.io/zhehanzhang/swb:1.0
+docker stop swb
+docker rm swb
+docker run -d --name swb --env-file .env \
+  -p 127.0.0.1:8870:8000 -v swb-data:/data \
+  ghcr.io/zhehanzhang/swb:1.0
+```
+
+Um zu Version 1.0.0 zurückzukehren, verwenden Sie `ghcr.io/zhehanzhang/swb:1.0.0` in beiden Befehlen mit Image-Angabe.
+
+## Fly.io [#fly]
+
+Aktualisieren Sie Ihre lokale Kopie des Quellcodes. Ersetzen Sie `my-swb` durch den Namen Ihrer bestehenden App. Führen Sie das Bereitstellungsskript für diese App aus.
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+sh deploy/fly.sh my-swb --existing
+```
+
+Wechseln Sie für Version 1.0.0 zum passenden Git-Tag. Führen Sie dasselbe Skript erneut aus.
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+sh deploy/fly.sh my-swb --existing
+```
+
+## Render [#render]
+
+Mit der SwB-Vorlage stellt Render SwB auf Anforderung bereit. Öffnen Sie im SwB-Dienst **Deploys**. Öffnen Sie **Manual Deploy**. Wählen Sie **Deploy latest commit**.
+
+Verwenden Sie für Version 1.0.0 den Git-Commit des Git-Tags. Ein Git-Commit bezeichnet einen bestimmten Stand des Quellcodes.
+
+```sh
+git fetch origin tag v1.0.0
+git rev-parse v1.0.0^{commit}
+```
+
+Wählen Sie unter **Manual Deploy** die Option **Deploy a specific commit**. Fügen Sie die Commit-ID ein. Wählen Sie **Deploy Commit**.
+
+## Railway [#railway]
+
+Die SwB-Vorlage verwendet den Quellcode aus dem verbundenen Zweig `release/1.0`. Wenn die automatische Bereitstellung aktiv ist, baut und startet Railway SwB bei Änderungen an diesem Zweig.
+
+Öffnen Sie für eine manuelle Aktualisierung die Befehlspalette mit `Cmd+K` oder `Ctrl+K`. Wählen Sie für den SwB-Dienst **Deploy Latest Commit**.
+
+Öffnen Sie im SwB-Dienst **Deployments**, um zu einer bestimmten Version zurückzukehren. Suchen Sie die Bereitstellung für den gewünschten Commit. Wählen Sie in ihrem Menü **Rollback**. Bestätigen Sie die Rückkehr zu dieser Version.
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+Ein Tunnel macht Ihren SwB-Server über Cloudflare unter seiner öffentlichen Adresse erreichbar. Behalten Sie den Tunnel bei. Verwenden Sie dieselbe öffentliche Adresse. Behalten Sie den SwB-Port bei. Aktualisieren Sie SwB mit derselben Methode wie bei der Installation. Verwenden Sie diese Methode auch für die Rückkehr zu einer bestimmten Version.
+
+Wenn Sie den Tunnel mit Compose betreiben, verwenden Sie die Befehle aus dem Abschnitt Docker Compose und GHCR. Die Befehle ersetzen nur den Dienst `switchboard`. Rufen Sie `/healthz` über Ihre öffentliche Adresse auf.
+
+## Companion für macOS [#macos-companion]
+
+Wenn der Companion im Terminal läuft, beenden Sie ihn. Starten Sie mit dem folgenden uvx-Befehl die aktuelle Version.
+
+```sh
+uvx swb.one@latest companion run
+```
+
+Um zu Version 1.0.0 zurückzukehren, beenden Sie den Companion. Starten Sie dann diese Version.
+
+```sh
+uvx swb.one==1.0.0 companion run
+```
+
+Wenn Sie den Hintergrunddienst mit `uv tool install` eingerichtet haben, aktualisieren Sie das Paket. Führen Sie den Befehl zur Dienstinstallation in Ihrer macOS-Desktop-Sitzung aus.
+
+```sh
+uv tool upgrade swb.one
+swb companion service install
+```
+
+Wenn sich die Version ändert, prüft und ersetzt der Installationsbefehl die App in `~/Applications`. Der Befehl startet den Dienst neu. Die Kopplung in `~/.config/swb/companion.json` bleibt erhalten.
+
+Installieren Sie für die Rückkehr zu Version 1.0.0 die entsprechende Paketversion. Führen Sie den Befehl zur Dienstinstallation erneut aus.
+
+```sh
+uv tool install --force swb.one==1.0.0
+swb companion service install
+```

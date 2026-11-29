@@ -49,7 +49,32 @@ Sous Linux et macOS, SwB met le dossier de données en mode privé `0700`. Il me
 
 Certains blocs peuvent démarrer avec les identifiants présents dans l'environnement. Pour la configuration, consultez [Blocs](/fr/docs/blocks). L'[exemple d'environnement de la version publiée](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) montre les noms des identifiants pour les espaces de travail nommés et les routines.
 
-## Messages au propriétaire
+### Conductor Cloud [#conductor]
+
+Ajoutez ce bloc pour envoyer des tâches à [Conductor Cloud](/fr/docs/setup/conductor).
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| Clé | Usage |
+| - | - |
+| `blocks.conductor` | Paramètres de Conductor Cloud |
+| `blocks.conductor.use` | Type de bloc. Utilisez `conductor` |
+| `blocks.conductor.enabled` | Utilisez `true` pour charger le bloc |
+| `blocks.conductor.agent` | Agent des nouveaux espaces de travail. Utilisez `codex`, `claude` ou `cursor` |
+| `blocks.conductor.model` | Identifiant du modèle de cet agent |
+
+Enregistrez la clé d'API via le lien privé renvoyé par `connect(what="conductor")`. Pour une configuration par l'environnement, définissez `CONDUCTOR_API_KEY` sur le serveur SwB.
+
+<span id="messages-au-propriétaire" />
+
+## Messages au propriétaire [#owner-messages]
 
 SwB essaie d'abord l'agent le plus récemment actif sous une connexion propriétaire au cours des 30 dernières minutes. Il essaie ensuite l'agent principal du projet, défini par la route du projet ou par `default_target`. La route globale du propriétaire est le dernier choix.
 

@@ -118,3 +118,38 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 Prüfen Sie, ob ein Ziel `local:session:<companion>:dsh:<session>` erscheint. Senden Sie eine kurze Testnachricht an das Ziel. Prüfen Sie die Antwort mit `result`.
+
+## Agentenwerkzeuge [#agent-tools]
+
+Orca und Paseo nutzen einen Treiber. Ein Treiber zeigt dem Companion, wie er offene Sitzungen findet und ihnen Nachrichten sendet. Amp nutzt ein Plugin. Ein Plugin fügt Amp Funktionen hinzu. Offene Sitzungen erscheinen in `targets(block="local")`. Verwenden Sie die vollständige Adresse aus dem Ergebnis.
+
+### Orca [#orca]
+
+Installieren Sie den [Orca-Befehl](https://orca.dev/docs/cli/overview). Führen Sie den Companion in einem Orca-Terminal aus. Starten Sie den Agenten in einem zweiten Orca-Terminal.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB nutzt das Nachrichtensystem von Orca, um Aufgaben zu senden und Antworten zu lesen. Bitten Sie den Agenten, in derselben Orca-Unterhaltung zu antworten. Die Anleitung [Orca einrichten](/de/docs/setup/orca) zeigt, wie Sie die Werkzeuge des Agenten verbinden.
+
+### Paseo [#paseo]
+
+Starten Sie den Paseo-Hintergrunddienst auf dem Gerät. Öffnen Sie eine Agentensitzung. Führen Sie den Companion mit denselben Paseo-Einstellungen aus.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB sendet Aufgaben an eine Sitzung, die bereit ist. SwB liest die Antwort aus Paseo. Die Anleitung [Paseo einrichten](/de/docs/setup/paseo) zeigt, wie Sie die Werkzeuge des Agenten verbinden.
+
+### Amp [#amp]
+
+Installieren Sie Amp. Legen Sie `swb` in den Suchpfad für Befehle von Amp. Installieren Sie das SwB-Plugin auf dem Gerät, auf dem Amp läuft.
+
+```sh
+swb hook amp --install-plugin
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Öffnen Sie einen neuen lokalen Thread in Amp. Das Plugin meldet den Zustand des Threads und leitet Aufgaben von SwB an den Thread weiter. Die Anleitung [Amp einrichten](/de/docs/setup/amp) zeigt, wie Sie die Werkzeuge des Agenten verbinden.

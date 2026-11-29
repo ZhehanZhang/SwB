@@ -127,7 +127,7 @@ Das Tool liefert die aktuelle Anleitung für den aufrufenden Agenten. SwB bestim
 
 Der optionale Parameter `trigger` erlaubt `wake`, `message`, `handoff` und `setup`. Vorgabe ist `wake`. Der optionale Parameter `include_docs` ist standardmäßig `false`. Mit `true` enthält `docs` die verlinkten Seiten dieser SwB-Version.
 
-Das Ergebnis enthält `role`, `trigger`, `version`, `project`, `text` und `docs_version`. `version` bezeichnet die Version der Anleitung. `docs_version` bezeichnet die Version der Dokumentation. `project` enthält den Kurznamen des Projekts, das die Anmeldung eindeutig bestimmt. Sonst steht dort `null`.
+Das Ergebnis enthält `role`, `trigger`, `version`, `project`, `text`, `docs_version` und `skill_install`. `version` bezeichnet die Version der Anleitung. `docs_version` bezeichnet die Version der Dokumentation. `project` enthält den Kurznamen des Projekts, das die Anmeldung eindeutig bestimmt. Sonst steht dort `null`. `skill_install` enthält Anweisungen zur Installation oder Aktualisierung des Skills für diese Serverversion. Für ältere Versionen oder Testversionen verwendet SwB den Release-Branch.
 
 ### Muse-Hook-Tools
 

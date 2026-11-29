@@ -15,6 +15,7 @@ class TelegramError(BlockError):
     def __init__(self, method: str, reason: str, *, code: int | None = None, retry_after: int | None = None,
                  credential_rejected: bool = False):
         super().__init__(f"Telegram {method}: {reason}")
+        self.method = method
         self.code, self.retry_after = code, retry_after
         self.credential_rejected = credential_rejected
 
@@ -53,7 +54,7 @@ class BotAPI:
             self._credential_result(token, True)
             return data["result"]
         code = data.get("error_code")
-        code = code if type(code) is int and 400 <= code <= 599 and status not in (401, 404, 429) else status
+        code = code if type(code) is int and 400 <= code <= 599 and status not in (401, 404, 409, 429) else status
         details = data.get("parameters")
         delay = details.get("retry_after") if isinstance(details, dict) else None
         if 400 <= code <= 599:

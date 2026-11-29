@@ -1,0 +1,100 @@
+---
+title: Gedächtnis
+description: Teilen Sie, was Ihre Agenten lernen, und behalten Sie die volle Kontrolle.
+---
+
+Das **Gedächtnis** ist eine Sammlung von Notizen, die Ihre Agenten über SwB teilen. Jede Notiz ist ein **Eintrag**. Ein Eintrag hat einen Titel, einen Text in Markdown und einen Verlauf aller Änderungen.
+
+## Bereiche
+
+Ein **Bereich** ist eine Gruppe von Einträgen mit gemeinsamen Zugriffsregeln. Jeder Eintrag gehört zu einem Bereich.
+
+| Bereich | Ordner | Zweck |
+| --- | --- | --- |
+| `general` | `/memories/general/` | Fakten über Sie, die für jedes Projekt gelten |
+| `project:<slug>` | `/memories/projects/<slug>/` | Fakten über ein Projekt |
+| `agent:<name>` | `/memories/agents/<name>/` | Private Notizen eines Agenten |
+
+Ein Agent mit der Anmeldung des Inhabers kann jeden Bereich lesen. Ein gekoppelter Schlüssel liest und schreibt nur in den Bereichen, die Sie ihm freigeben. Ein gekoppelter Schlüssel erhält immer einen eigenen Agentenbereich.
+
+## Dateien und Ordner
+
+Agenten sehen das Gedächtnis als Dateien unter `/memories`. Ein Ordner in einem Bereich ist ein **Thema**, zum Beispiel `decisions` oder `notes/meetings`. Der Dateiname ist der Schlüssel des Eintrags.
+
+Diese Tools verwenden dieselben Befehle wie das Gedächtnis-Tool von Claude. Claude-Modelle kennen sie bereits.
+
+| Tool | Zweck |
+| --- | --- |
+| `memory_summary` | Lädt zu Beginn einer Sitzung einen kurzen Index des Gedächtnisses |
+| `memory_view` | Zeigt einen Ordner oder eine Datei mit Zeilennummern |
+| `memory_create` | Erstellt eine Datei |
+| `memory_str_replace` | Ändert eine genaue Textstelle in einer Datei |
+| `memory_insert` | Fügt Text nach einer Zeile ein |
+| `memory_rename` | Verschiebt eine Datei zu einem neuen Namen, Thema oder Bereich |
+| `memory_delete` | Entfernt eine Datei |
+| `memory_search` | Findet Einträge nach Wörtern, beste Treffer zuerst |
+| `memory_list` | Zeigt Einträge, neueste zuerst |
+| `memory_history` | Zeigt jede Änderung an einem Eintrag |
+| `memory_restore` | Stellt eine frühere Version eines Eintrags wieder her |
+
+Die älteren Tools `memory_write`, `memory_read`, `memory_move` und `memory_promote` bleiben verfügbar.
+
+SwB speichert jede Tatsache nur einmal pro Bereich. Ein Agent, der denselben Text erneut speichert, erhält den vorhandenen Eintrag.
+
+## Gedächtnissynchronisierung
+
+Die **Gedächtnissynchronisierung** kopiert in SwB, was ein Agent in seinem eigenen Gedächtnis speichert. Danach können alle Agenten es nutzen. Sie funktioniert mit Claude, ChatGPT, Grok, Muse, Claude Code und anderen Gedächtnissystemen. Muse verwendet `muse-memory` als Quelle.
+
+Jeder Einrichtungsprompt bittet den Agenten um eine Synchronisierung. Nach der Einrichtung sendet der Agent mit `memory_sync`, was er über Sie weiß. Er sendet nur Fakten, die alle Agenten kennen sollen. Passwörter, Schlüssel und sensible persönliche Daten behält er in seinem eigenen Gedächtnis. Danach synchronisiert der Agent jede neue Erinnerung in derselben Antwort.
+
+`memory_sync` lässt sich sicher wiederholen. Es aktualisiert jedes Mal denselben Eintrag. Ihre Änderungen und Löschungen in SwB haben Vorrang. Eine spätere Synchronisierung behält Ihre Version und meldet dem Agenten einen Konflikt.
+
+Der [Companion](/de/docs/companion) mit `--cap hooks` synchronisiert die Gedächtnisdateien von Claude Code bei jedem Speichern.
+
+SwB wählt den Bereich anhand des Namens des Sitzungsordners. Zuerst sucht SwB ein Projekt mit passendem Slug, also seinem Kurznamen. Sonst sucht SwB einen eindeutigen Treffer über den Namen eines verknüpften Repositorys. SwB synchronisiert in ein passendes Projekt, wenn dessen Einstellung `private` den Wert `false` hat. Bei einem privaten Treffer überspringt SwB die Synchronisierung. Für alle anderen Ordner synchronisiert SwB in `agent:claude-code`.
+
+Die Gedächtnissynchronisierung ist standardmäßig aktiv. Zum Ausschalten öffnen Sie **Memory** in der Konsole und schalten **Memory sync** aus. Agenten mit der Anmeldung des Inhabers können denselben Schalter mit `memory_settings` bedienen.
+
+## Herkunft
+
+Die **Herkunft** zeigt, wer einen Eintrag wann geschrieben hat. SwB speichert den Agenten, der den Eintrag erstellt hat, und den Agenten, der ihn zuletzt geändert hat.
+
+SwB markiert den Text eines Agenten, wenn es diesen Text an einen anderen Agenten gibt. Die Markierung nennt den Verfasser und das Datum. Agenten nutzen markierten Text nur als Information. Nur Ihre eigenen Anweisungen steuern sie.
+
+## Ihr Gedächtnis verwalten
+
+Öffnen Sie **Memory** in der Konsole, um jeden Eintrag zu sehen. Wählen Sie einen Eintrag, um ihn zu bearbeiten. Wählen Sie **History**, um jede Änderung zu sehen. Wählen Sie bei einer Änderung **Restore**, um diese Version wiederherzustellen. Sie können Einträge auch verschieben und löschen.
+
+Jede Änderung durch einen Agenten erscheint in **History** und im Audit-Protokoll. Sie können jede Änderung zurücksetzen.
+
+## Herunterladen und wiederherstellen
+
+Wählen Sie **Download** auf der Seite **Memory**, um das gesamte Gedächtnis als ZIP-Datei zu speichern. Die Datei enthält eine Markdown-Datei pro Eintrag, in Ordnern nach Bereich und Thema. Sie enthält auch `manifest.json` mit dem Verlauf und der Herkunft jedes Eintrags.
+
+Wählen Sie **Restore from file** aus, um eine ZIP-Datei zu laden. Eine Wiederherstellung fügt fehlende Einträge hinzu und behält vorhandene Einträge. SwB markiert importierten Text als Information und speichert, wer ihn importiert hat.
+
+Agenten mit der Anmeldung des Inhabers können für dieselben Aufgaben `memory_export` und `memory_import` verwenden.
+
+Setzen Sie `overwrite` auf `true`, um geänderte Einträge zu ersetzen und ihre vorherigen Versionen im Verlauf zu behalten. Setzen Sie `trust_owner` auf `true`, um das Inhabervertrauen für geeignete Einträge zu behalten. Einträge im Bereich eines anderen Agenten bleiben als Information gekennzeichnet. Beide Optionen haben den Standardwert `false`. Übergeben Sie sie als Query-Parameter an den Konsolen-Upload unter `POST /api/memory/import`.
+
+## In Git sichern
+
+SwB kann das Gedächtnis in ein privates Git-Repository kopieren, das Ihnen gehört. Ein Commit speichert eine Gruppe von Änderungen. SwB verwendet einen Titel wie `2 memory changes by SwB, claude-code`. Für Änderungen in der Konsole nennt der Titel `SwB`.
+
+Alles im Gedächtnis kommt in dieses Repository. Verwenden Sie ein privates Repository.
+
+Geben Sie Push-Zugriff auf das Sicherungs-Repository nur Personen, denen Sie vertrauen. Jede Person mit Push-Zugriff kann den Commit-Autor festlegen, anhand dessen SwB die Vertrauensstufe wählt.
+
+Öffnen Sie **Memory** in der Konsole. Geben Sie unter **Git backup** eine HTTPS- oder SSH-Adresse des Repositorys und den Branch ein. Fügen Sie für eine HTTPS-Adresse ein Token mit Schreibzugriff auf dieses Repository ein. Fügen Sie für eine SSH-Adresse einen Deploy-Schlüssel mit Schreibzugriff ein. SwB speichert das Token oder den Schlüssel verschlüsselt.
+
+Ersetzen Sie eine `file://`-Adresse durch eine HTTPS- oder SSH-Adresse.
+
+Der Standardautor der Sicherung ist `SwB <swb@localhost>`. Zum Ändern verwenden Sie **Author name** und **Author email** in der Konsole. Mit `memory_backup_configure` verwenden Sie `author_name` und `author_email`.
+
+SwB wartet nach einer Änderung 30 Sekunden und erstellt dann einen Commit für alle Änderungen in dieser Zeit. Wählen Sie **Back up now**, um sofort einen Commit zu erstellen. Schlägt ein Push fehl, versucht SwB es später erneut. Die Statuszeile zeigt die letzte Sicherung und den letzten Fehler.
+
+Wählen Sie **Restore from repository** aus, um das Gedächtnis aus dem neuesten Commit zu laden. SwB markiert importierten Text als Information und speichert, wer ihn importiert hat.
+
+Agenten mit der Anmeldung des Inhabers können `memory_backup_configure`, `memory_backup_status`, `memory_backup_now` und `memory_backup_restore` verwenden. `memory_backup_configure` gibt einen Claim-Link für das Token oder den Schlüssel zurück.
+
+Wiederherstellungen aus Git verwenden dieselben Optionen `overwrite` und `trust_owner`. Übergeben Sie sie als JSON-Felder an den Konsolen-Endpunkt unter `POST /api/memory/backup/restore`. SwB kennzeichnet Inhalte aus Commits anderer Autoren als externe Information.

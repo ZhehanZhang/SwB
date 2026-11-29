@@ -49,6 +49,13 @@ def split_slug(text: str, bot_user_id: str | None) -> tuple[str, str]:
     return m.group(1).lower(), body[m.end():].strip()
 
 
+def addressed_body(text: str, bot_user_id: str | None) -> str:
+    if not bot_user_id:
+        return text
+    lead = re.match(rf"^\s*<@{re.escape(bot_user_id)}(?:\|[^>]*)?>[ ,:\t]*", text)
+    return text[lead.end():] if lead else text
+
+
 def build_targets(captains: Iterable[Mapping[str, Any]], agents: Iterable[str], projects: Iterable[Mapping[str, Any]],
                   aliases: Mapping[str, str] | None = None) -> dict[str, Target]:
     rows = [

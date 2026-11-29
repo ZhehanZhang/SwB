@@ -118,3 +118,45 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 `local:session:<companion>:dsh:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。
+
+## エージェントツール [#agent-tools]
+
+`--cap ade` を使うと、コンパニオンがドライバーを読み込みます。ドライバーは、アプリが開いたセッションの一覧取得とメッセージの送信に使う設定です。SwB には Orca と Paseo のドライバーが入っています。Amp は `--cap hooks` と Amp 用の SwB プラグインを使います。
+
+オーナー権限のあるエージェントで `targets(block="local")` を呼び出してください。表示された完全なアドレス `local:session:<companion>:<harness>:<session>` にテストメッセージを送ってください。`result` で返信を確認してください。
+
+### Orca [#orca]
+
+Orca で作業を受け取るエージェントを開いてください。`orca` コマンドを使える別の Orca ターミナルでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB は Orca のメッセージ機能を使って、開いているエージェントに仕事を渡します。エージェントの返信は元の会話に戻ります。[Orca セットアップ](/ja/docs/setup/orca)の手順に従ってください。
+
+### Paseo [#paseo]
+
+Paseo のバックグラウンドサービスを起動してください。作業を受け取るエージェントを開いてください。同じデバイスで `paseo` コマンドを使える状態でコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB は待機中のセッションにメッセージを届けます。Paseo のエージェント内でコンパニオンを起動すると、そのエージェントが送信元になります。[Paseo セットアップ](/ja/docs/setup/paseo)の手順に従ってください。
+
+### Amp [#amp]
+
+Amp を実行するデバイスに SwB のプラグインを入れてください。
+
+```sh
+swb hook amp --install-plugin
+```
+
+Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+コンパニオンの起動後に Amp でスレッドを開いてください。プラグインがメッセージを届け、回答を元の会話に返します。[Amp セットアップ](/ja/docs/setup/amp)の手順に従ってください。

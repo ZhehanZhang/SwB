@@ -9,7 +9,7 @@
       "name": "swb",
       "displayName": "SwB",
       "source": "./channel",
-      "description": "SwB brings Capy's replies into the open Claude Code session"
+      "description": "Use SwB skills and receive Capy's replies in Claude Code"
     }
   ]
 }

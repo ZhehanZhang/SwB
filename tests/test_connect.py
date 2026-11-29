@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -10,7 +11,9 @@ import yaml
 
 from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload, rpc, sign_in
 from switchboard.auth import Principal
+from switchboard.block_env import CONDUCTOR_API_KEY
 from switchboard.blocks.capy.api import CapyAPI
+from switchboard.blocks.conductor import CONFIG_EXAMPLE
 from switchboard.core import Switchboard
 from switchboard.doc_links import docs_version
 
@@ -32,8 +35,46 @@ def test_connect_schema_and_unknown_kinds(make):
     out = connect(client, "unknown")
     assert out["what"] == "unknown"
     assert out["complete"] is False
-    assert out["kinds"] == ["capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent", "discord",
-                             "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
+    assert out["kinds"] == ["agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
+                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "openclaw", "orca", "paseo",
+                            "slack", "telegram", "webhook", "wechat"]
+
+
+def test_conductor_connect_offers_config_and_private_cloud_claim(make):
+    cfg = base_config(version=2, blocks={"mcp": {}, "conductor": {"enabled": False}})
+    core, client = make(config=cfg)
+    assert "conductor" not in core.blocks
+    out = connect(client, "conductor")
+    [configure] = [step for step in out["next"] if CONDUCTOR_API_KEY in step["do"]]
+    parsed = yaml.safe_load(configure["snippet"])
+    assert parsed == {"conductor": {"use": "conductor", "enabled": True, **CONFIG_EXAMPLE}}
+    assert configure["optional"]
+    assert any(step.get("call", {}).get("arguments") == {"what": "conductor"} for step in out["next"])
+
+    cfg["blocks"].update(parsed)
+    core, client = make(config=cfg)
+    assert not core.blocks["conductor"].online
+    out = connect(client, "conductor")
+    [claim] = [step for step in out["next"] if "link" in step]
+    assert claim["by"] == "person" and claim["optional"]
+    assert "Conductor API key" in claim["do"]
+    [check] = [step for step in out["next"]
+               if step.get("call") == {"tool": "targets", "arguments": {"block": "conductor"}}]
+    assert out["next"].index(check) > out["next"].index(claim) and "result" in check["do"]
+    path = urlsplit(claim["link"]).path
+    assert client.get(path).status_code == 303
+    page = client.get(path, headers=OWNER)
+    csrf = re.search(r'name="csrf" value="([^"]+)"', page.text)[1]
+    key = "fixture-conductor-key"
+    response = client.post(path, data={"csrf": csrf, "token": key}, headers=OWNER)
+    assert response.status_code == 200 and key not in response.text
+    assert core.blocks["conductor"].online
+    out = connect(client, "conductor")
+    assert "Conductor API key is configured." in out["done"]
+    assert any(step.get("call") == {"tool": "targets", "arguments": {"block": "conductor"}}
+               and "result" in step["do"] for step in out["next"])
+    assert not any("link" in step for step in out["next"])
+    assert key not in json.dumps(out)
 
 
 @pytest.mark.parametrize(("kind", "block", "env_names"), [

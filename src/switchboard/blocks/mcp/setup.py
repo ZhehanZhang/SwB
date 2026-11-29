@@ -12,15 +12,19 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...block_env import GITHUB_SECRET, configured_env
+from ...chat_setup import main_setup_step, wechat_binding_step
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
+from ...projects import ProjectError
 from ...targets import slugify
-from .coding import coding_steps
+from .. import load
+from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
 from .kit import Kit
 
-CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", "coding-agent")
+CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
+CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
           "wechat": "wechat"}
@@ -48,16 +52,25 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "grok": "Open grok.com > Connectors > New Connector > Custom. Add {url} as a custom connector. Sign in with OAuth.",
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
-GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "wechat": "WeChat ClawBot"}
+GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "openclaw": "OpenClaw", "wechat": "WeChat ClawBot"}
+CHAT_BLOCKS = {"slack", "discord", "telegram", "wechat"}
 
 
-def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[str, str]]:
+def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, str]]:
     restart = {"by": "you", "do": "Restart SwB."}
     routine_env = ROUTINE_ENV_ONLY.get(name)
     if routine_env and not cfg.blocks_from_file:
         return [{"by": "person", "do": f"Set {' and '.join(routine_env)} in .env."}, restart]
 
     config = {"use": name, "enabled": True, **BLOCK_EXAMPLES.get(name, {})}
+    if project and name in CHAT_BLOCKS:
+        group = "workspaces" if name == "slack" else "spaces"
+        if name == "wechat":
+            config["project"] = project
+        else:
+            config[group] = {label: {**space, "project": project} for label, space in config[group].items()}
+    if name == "conductor":
+        config.update({key: field["default"] for key, field in load(name).manifest.config_schema["properties"].items()})
     if name == "dots" and (dot := choose.get("dot")) is not None:
         if not isinstance(dot, str) or not (slug := slugify(dot)):
             raise ToolError("Choose a dot name with letters or digits.")
@@ -79,7 +92,9 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[st
     elif name == "wechat":
         instruction += " Replace claude with the connected agent that should receive your WeChat messages."
     names = configured_env(name, config)
-    if names:
+    if name == "conductor":
+        instruction += " Use the private claim link to save CONDUCTOR_API_KEY after restart."
+    elif names:
         instruction += f" Use {', '.join(names)} in .env or get private claim links after restart."
     elif routine_env:
         instruction += (
@@ -198,13 +213,42 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
-        choose = (choose or {}) if p.is_unrestricted_owner or what == "coding-agent" else {}
+        choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
         if what in BLOCKS and block is None:
-            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose)}
+            if what == "wechat" and (step := wechat_binding_step(choose, project)):
+                return {**result, "done": [], "next": [step]}
+            chat_project = None
+            if project and what in CHAT_BLOCKS:
+                try:
+                    chat_project = core.projects.get(project.strip().lower().removeprefix("project:")).slug
+                except ProjectError as e:
+                    raise ToolError(str(e)) from e
+            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, chat_project)}
         outcome = "ok"
         try:
-            if what == "coding-agent":
-                out = coding_steps(kit, p, project, choose)
+            if what in CODING_CLIENTS:
+                out = coding_steps(kit, what, p, project, choose)
+                if what in AGENT_TOOLS:
+                    steps = agent_tool_steps(what, core.base_url)
+                    if not p.is_unrestricted_owner:
+                        for step in steps:
+                            step["by"] = "person"
+                            step.pop("call", None)
+                    out["next"].extend(steps)
+                if what == "conductor" and p.is_unrestricted_owner:
+                    if block is None:
+                        steps = enable_steps(core.cfg, what, choose)
+                        args = {"what": what, **({"project": project} if project else {})}
+                        steps.append({"by": "you", "do": "Call connect again after restart for the Conductor Cloud claim link.",
+                                      "call": {"tool": "connect", "arguments": args}})
+                    else:
+                        cloud = await kit.run(block.connect_steps(what, p, project, choose))
+                        out["done"].extend(cloud["done"])
+                        steps = [*cloud["next"], {"by": "you",
+                                 "do": f'When the API key is saved, call targets(block="{block.name}") for Conductor Cloud. '
+                                       "Send a test message and read the reply with result.",
+                                 "call": {"tool": "targets", "arguments": {"block": block.name}}}]
+                    out["next"].extend({**step, "optional": True} for step in steps)
             elif what in CLIENTS:
                 out = client_steps(kit, what, p, project, choose)
             else:
@@ -212,6 +256,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 if out is None:
                     step = block.next_step()
                     out = {"done": [], "next": [{"by": "person", "do": step}] if step else []}
+                if what == "telegram" and all(step.get("optional") for step in out["next"]):
+                    out["next"] = await main_setup_step(core, p, block) or out["next"]
         except Exception:
             outcome = "failed"
             raise

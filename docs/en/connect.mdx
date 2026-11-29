@@ -15,6 +15,7 @@ For an app on the SwB computer, choose [owner access or pairing](/docs/setup/mcp
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
+| [OpenClaw](/docs/setup/openclaw) | `swb connect openclaw` |
 | Codex, Gemini CLI and other coding agents | `swb connect coding-agent --choose agent=codex` |
 
 For a coding agent, run `swb connect coding-agent` to list the supported names. Replace `codex` with the name from that list.
@@ -45,15 +46,34 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-A skill is a file of instructions that an app can load. Choose a ZIP for the agent's role.
+A skill is a file of instructions that an app can load. Choose the skill for your agent’s role.
 
 | Agent | Skill |
 | - | - |
-| Capy Captain or coordinator | [`swb-captain`](/downloads/swb-captain.zip) |
-| Coding agent | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
-| Routine or other agent | [`swb-routine`](/downloads/swb-routine.zip) |
+| Capy Captain or coordinator | `swb-captain` |
+| Coding agent | `swb-coding-agent` |
+| Routine or other agent | `swb-routine` |
 
-The SwB Claude Code plugin includes the skills. For Claude.ai chats, see [Add the SwB skill](/docs/setup/claude#add-the-swb-skill).
+Ask your agent to call `swb_guide(trigger="setup")` for the install instructions for your SwB version.
+
+In Claude Code, add the SwB plugin for the skills.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+For Codex, Gemini CLI or Cursor, run the command for your app in a terminal.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+For another role, replace `swb-coding-agent` with the skill from the table. To use the command for Claude Code, set `-a claude-code`.
+
+For Claude.ai chats, see [Add the SwB skill](/docs/setup/claude#add-the-swb-skill).
 
 ## Connect from the terminal
 
@@ -98,6 +118,12 @@ Agents can read setup text as an MCP prompt or resource. A prompt is text to giv
 | `setup-claude` | `swb://setup/claude` | [/docs/setup/claude](/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/docs/setup/claude-project](/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/docs/setup/coding-agent](/docs/setup/coding-agent) |
+| `setup-openclaw` | `swb://setup/openclaw` | [/docs/setup/openclaw](/docs/setup/openclaw) |
+| `setup-orca` | `swb://setup/orca` | [/docs/setup/orca](/docs/setup/orca) |
+| `setup-paseo` | `swb://setup/paseo` | [/docs/setup/paseo](/docs/setup/paseo) |
+| `setup-amp` | `swb://setup/amp` | [/docs/setup/amp](/docs/setup/amp) |
+| `setup-conductor` | `swb://setup/conductor` | [/docs/setup/conductor](/docs/setup/conductor) |
+| `setup-agent-tool` | `swb://setup/agent-tool` | [/docs/setup/agent-tool](/docs/setup/agent-tool) |
 | `setup-companion` | `swb://setup/companion` | [/docs/companion](/docs/companion) |
 | `setup-coordinator` | `swb://setup/coordinator` | [/docs/connect](/docs/connect) |
 | `setup-deploy` | `swb://setup/deploy` | [/docs/deploy](/docs/deploy) |

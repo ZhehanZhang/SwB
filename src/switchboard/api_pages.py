@@ -36,7 +36,7 @@ async def agent_detail(request: Request) -> JSONResponse:
     if not matches and kind in (None, "mailbox") and not block and (
         ident in inventory["static_keys"] or any(row["agent"] == ident for row in inventory["keys"])
     ):
-        matches = [("mailbox", {"id": ident, "name": ident, "agent": ident})]
+        matches = [("mailbox", {"id": ident, "name": ident, "agent": ident, "registrant": None})]
     if not matches:
         return _error("agent_not_found", 404)
     if len(matches) > 1:

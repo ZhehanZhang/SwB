@@ -18,6 +18,7 @@ from uuid import uuid4
 
 import httpx
 
+from ... import USER_AGENT
 from .. import BlockError
 
 DEFAULT_BASE_URL = "https://ilinkai.weixin.qq.com"
@@ -142,7 +143,7 @@ class WeChatAPI:
             raise WeChatError("WeChat session token is missing")
         return await self._request(
             "POST", session.base_url, path, timeout=timeout, token=token,
-            body={**body, "base_info": {"channel_version": _CHANNEL_VERSION, "bot_agent": "SwB/1.0.1"}},
+            body={**body, "base_info": {"channel_version": _CHANNEL_VERSION, "bot_agent": USER_AGENT}},
         )
 
     async def _request(

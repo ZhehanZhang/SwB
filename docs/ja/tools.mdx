@@ -143,7 +143,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 
 任意の `trigger` には `wake`、`message`、`handoff`、`setup` を指定できます。初期値は `wake` です。任意の `include_docs` の初期値は `false` です。`true` にすると、この SwB の版に対応するリンク先のページが `docs` に入ります。
 
-結果には `role`、`trigger`、`version`、`project`、`text`、`docs_version` が含まれます。`version` は指示の版です。`docs_version` はドキュメントの版です。サインイン情報でプロジェクトが一つに決まると、`project` にその短い名前が入ります。それ以外の値は `null` です。
+結果には `role`、`trigger`、`version`、`project`、`text`、`docs_version`、`skill_install` が含まれます。`version` は指示の版です。`docs_version` はドキュメントの版です。サインイン情報でプロジェクトが一つに決まると、`project` にその短い名前が入ります。それ以外の値は `null` です。`skill_install` は、サーバーのバージョンに合ったスキルのインストールや更新の方法を示します。以前のバージョンや試験版にはリリースブランチを使います。
 
 ### Muse のフックのツール
 

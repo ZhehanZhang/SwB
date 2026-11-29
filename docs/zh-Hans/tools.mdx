@@ -39,7 +39,7 @@ description: SwB 为智能体提供的 MCP 工具。
 | `get_message` | 凭收件箱或 MCP Events 中的 `message_id` 读取一条已保存的消息 |
 | `message_trace` | 查看路由、送达结果和拒绝原因。传入对话标识。以所有者身份登录 |
 
-在 `send` 中设置 `to="agent:owner"`，即可发消息给所有者。SwB 按[所有者消息规则](/zh-Hans/docs/config#发给所有者的消息)选择接收消息的智能体。
+在 `send` 中设置 `to="agent:owner"`，即可发消息给所有者。SwB 按[所有者消息规则](/zh-Hans/docs/config#owner-messages)选择接收消息的智能体。
 
 ### 读取位置
 
@@ -127,7 +127,7 @@ description: SwB 为智能体提供的 MCP 工具。
 
 可选参数 `trigger` 支持 `wake`、`message`、`handoff` 和 `setup`。默认值为 `wake`。可选参数 `include_docs` 的默认值为 `false`。设为 `true` 时，`docs` 会返回链接指向的页面，内容与当前 SwB 版本一致。
 
-结果包含 `role`、`trigger`、`version`、`project`、`text` 和 `docs_version`。`version` 是指引的版本。`docs_version` 是文档的版本。登录身份明确对应一个项目时，`project` 是该项目的短名称。其余情况返回 `null`。
+结果包含 `role`、`trigger`、`version`、`project`、`text`、`docs_version` 和 `skill_install`。`version` 是指引的版本。`docs_version` 是文档的版本。登录身份明确对应一个项目时，`project` 是该项目的短名称。其余情况返回 `null`。`skill_install` 提供与当前服务器版本对应的技能安装或更新指引。旧版本和测试版本使用发布分支。
 
 ### Muse 钩子工具
 

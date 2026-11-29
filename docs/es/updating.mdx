@@ -1,7 +1,9 @@
 ---
 title: Actualización
-description: Actualiza SwB 1.0 o vuelve a una versión concreta.
+description: Actualiza a SwB 1.1 o vuelve a una versión concreta.
 ---
+
+Consulta las [novedades de SwB 1.1](/es/docs/release-notes).
 
 ## Conservar tus datos [#keep-your-data]
 
@@ -64,11 +66,11 @@ Usa la sección `updates` de tu [archivo de configuración](/es/docs/config).
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-Pon `updates.automatic` en `false` para que SwB siga buscando versiones y tú decidas cuándo instalarlas. Pon `updates.channel` en `'1.0'` para limitar las actualizaciones automáticas a esa serie. El canal predeterminado es `stable`. Usa el ajuste opcional `updates.owner_project` para indicar el nombre corto del proyecto que recibirá los avisos para el propietario.
+Pon `updates.automatic` en `false` para que SwB siga buscando versiones y tú decidas cuándo instalarlas. Pon `updates.channel` en `'1.1'` para limitar las actualizaciones automáticas a esa serie. El canal predeterminado es `stable`. Usa el ajuste opcional `updates.owner_project` para indicar el nombre corto del proyecto que recibirá los avisos para el propietario.
 
 ### SwB Companion en macOS
 
@@ -76,34 +78,34 @@ La aplicación Companion para macOS se actualiza por separado del servidor. SwB 
 
 ## uvx [#uvx]
 
-Una caché guarda una copia local que uvx puede volver a usar. El comando `uvx swb.one up` puede usar una versión anterior de la caché.
+Una caché guarda una copia local que uvx puede volver a usar. El comando `uvx swb-one up` puede usar una versión anterior de la caché.
 
 Detén SwB. Ejecuta uno de estos comandos desde la misma carpeta de la instancia para buscar e iniciar la versión más reciente.
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 Para volver a la versión 1.0.0, detén SwB. Inicia esa versión con este comando.
 
 ```sh
-uvx swb.one==1.0.0 up
+uvx swb-one==1.0.0 up
 ```
 
 ## pipx [#pipx]
 
-Detén SwB. Actualiza el paquete `swb.one`. Inicia SwB desde la misma carpeta de la instancia.
+Detén SwB. Actualiza el paquete `swb-one`. Inicia SwB desde la misma carpeta de la instancia.
 
 ```sh
-pipx upgrade swb.one
+pipx upgrade swb-one
 swb up
 ```
 
 Para volver a la versión 1.0.0, detén SwB. Instala esa versión. Inicia SwB.
 
 ```sh
-pipx install --force swb.one==1.0.0
+pipx install --force swb-one==1.0.0
 swb up
 ```
 
@@ -133,7 +135,7 @@ Para usar la imagen publicada con el archivo de Compose del repositorio, añade 
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 Descarga la imagen. Inicia SwB con esa imagen.
@@ -148,12 +150,12 @@ Para volver a la versión 1.0.0, cambia el valor de `image` a `ghcr.io/zhehanzha
 Si usaste el [comando de instalación con Docker](/es/docs/install), reemplaza el contenedor. Ejecuta estos comandos desde la carpeta que contiene su archivo `.env`. Reutiliza el volumen `swb-data`. Es el disco que Docker reserva para SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.0
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 Para volver a la versión 1.0.0, usa `ghcr.io/zhehanzhang/swb:1.0.0` en los dos comandos que indican una imagen.
@@ -208,19 +210,19 @@ Si usas el túnel de Compose, ejecuta los comandos de Compose de esta página. R
 Si el companion se ejecuta en una terminal, detenlo. Si usas uvx, ejecuta este comando para iniciar la versión más reciente.
 
 ```sh
-uvx swb.one@latest companion run
+uvx swb-one@latest companion run
 ```
 
 Para volver a la versión 1.0.0, detén el companion. Ejecuta este comando.
 
 ```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one==1.0.0 companion run
 ```
 
 Si instalaste el servicio en segundo plano con `uv tool install`, actualiza el paquete. Ejecuta el comando de instalación del servicio desde tu sesión de escritorio de macOS.
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
@@ -229,6 +231,6 @@ Cuando cambia la versión, el comando de instalación verifica la aplicación y 
 Para volver a la versión 1.0.0, instala esa versión del paquete. Ejecuta de nuevo el comando de instalación del servicio.
 
 ```sh
-uv tool install --force swb.one==1.0.0
+uv tool install --force swb-one==1.0.0
 swb companion service install
 ```

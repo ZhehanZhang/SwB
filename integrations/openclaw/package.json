@@ -1,0 +1,52 @@
+{
+  "name": "@swb-one/openclaw",
+  "version": "0.1.0",
+  "description": "Connect OpenClaw to SwB.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist",
+    "index.ts",
+    "src",
+    "secret-contract-api.ts",
+    "openclaw.plugin.json"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build && node -e \"for (const file of ['LICENSE', 'NOTICE']) require('node:fs').copyFileSync('../../' + file, 'dist/' + file)\"",
+    "test": "node --test test/*.test.ts",
+    "test:pack": "node test/pack.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "openclaw": "2026.11.11",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.11.11"
+  },
+  "peerDependenciesMeta": {
+    "openclaw": {
+      "optional": true
+    }
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "compat": {
+      "minGatewayVersion": "2026.11.11"
+    },
+    "channel": {
+      "id": "swb",
+      "label": "SwB",
+      "blurb": "Connect OpenClaw to SwB."
+    }
+  }
+}

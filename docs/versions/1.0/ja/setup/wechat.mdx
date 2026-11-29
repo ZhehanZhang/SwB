@@ -1,0 +1,18 @@
+---
+title: WeChat ClawBot
+description: WeChat ClawBot を自分で運用する SwB サーバーに接続します。
+---
+
+SwB にオーナーとしてサインインしてください。次のプロンプトを、オーナー権限を持つエージェントに渡してください。
+
+<SetupPrompt name="wechat" lang="ja" />
+
+エージェントは `connect(what="wechat")` を呼び出して、接続の案内を取得します。WeChat のメッセージを受け取るエージェントを設定します。
+
+SwB コンソールで `/connections/wechat` を開いてください。**Connect** を選択してください。WeChat で QR コードを読み取ってください。WeChat で接続を確認してください。WeChat に PIN の入力を求められた場合は、SwB コンソールに入力してください。
+
+ClawBot との個別チャットでテキストメッセージを送ってください。同じチャットにテキストで返信が届くことを確認してください。
+
+WeChat がセッションを終了したら、同じ画面を開いてください。**Reconnect** を選択してください。新しい QR コードを読み取ってください。
+
+[WeChat ClawBot ブロック](/ja/docs/blocks/wechat)

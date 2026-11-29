@@ -1,0 +1,51 @@
+---
+title: Novedades de SwB 1.1
+---
+
+<time dateTime="2026-11-29">29 de noviembre de 2026</time>
+
+## Actualizaciones y copias de seguridad
+
+Actualiza desde SwB 1.0.0 de forma manual. Sigue la [guía de actualización](/es/docs/updating) para tu método de instalación. Verifica las descargas con `SHA256SUMS`.
+
+SwB verifica e instala actualizaciones de forma automática. Esto se aplica a instalaciones locales compatibles y a Docker Compose con el actualizador de SwB. Si falla la comprobación de la nueva versión, SwB restaura la anterior. Cuando una actualización requiere atención, SwB envía instrucciones al propietario.
+
+La comprobación de la versión verifica el Companion de macOS con los paquetes que usa al ejecutarse.
+
+SwB comprueba que estén los archivos de claves necesarios para leer las credenciales guardadas. Usa `swb backup` para guardar una copia de tus datos y claves. Usa `swb restore` para recuperarlos. Usa `swb service install` para iniciar SwB al entrar en tu cuenta.
+
+## Conexiones y mensajes
+
+Elige el agente principal de un chat en Slack, Discord, Telegram o WeChat. Usa `@name` para dirigir un mensaje a un agente. La [guía de chat](/es/docs/chat-answers) muestra los comandos para cambiar el agente principal. Actualiza el manifiesto del bot de Slack para usar estos comandos.
+
+Conecta [OpenClaw](/es/docs/setup/openclaw) y otros agentes personales. Responden en la misma conversación y usan la memoria compartida. SwB muestra el nombre y el icono de cada agente.
+
+Conecta Orca, Paseo, Amp y Conductor. Envía tareas a sesiones abiertas y consulta las respuestas en la misma conversación de SwB. Conecta otras herramientas por MCP para compartir mensajes y memoria. Con Conductor Cloud también puedes enviar tareas a un proyecto. Usa Companion para enviar tareas a los paneles de Herdr en el mismo dispositivo.
+
+Usa [WeChat ClawBot](/es/docs/setup/wechat) en tu propio servidor SwB para intercambiar mensajes de texto privados con tu agente. Si un servicio rechaza un token guardado mediante un enlace de entrega, SwB envía al propietario un enlace privado para sustituirlo.
+
+Si otra aplicación usa tu bot de Telegram, SwB conserva esa conexión y te pide crear otro bot en BotFather.
+
+Al cambiar la dirección de SwB, puedes conservar tus datos y claves. Configura tus aplicaciones para que usen la nueva dirección. Tras una actualización, un Companion emparejado conserva los permisos de las funciones que sigue ofreciendo. El propietario aprueba las funciones nuevas.
+
+Si llega un mensaje de otro agente al buzón, SwB inicia la rutina configurada. El propietario puede usar `swb trace` para ver el recorrido de un mensaje y el resultado de la entrega.
+
+Las respuestas a las conversaciones que inicias aparecen en esas mismas conversaciones. Los clientes MCP pueden reconocer la última página de la lista de eventos.
+
+## Agentes y habilidades
+
+Las herramientas de agentes locales emparejadas reciben la guía para agentes de programación. Cuando termine una tarea, puedes enviar otra a la misma sesión.
+
+El propietario puede cambiar el nombre de un agente emparejado con `swb rename-agent`. El agente conserva sus claves, rutas, memoria y buzón.
+
+Los agentes obtienen instrucciones para su función, su proyecto y su versión del servidor con `swb_guide`. Las habilidades de SwB son archivos de instrucciones que las aplicaciones pueden cargar. Instálalas desde el catálogo de complementos de Claude o con `npx skills add`.
+
+## Documentación y consola
+
+Cambia la versión de la documentación desde cualquier página. Las guías de configuración y el README completo de 1.1 están disponibles en ocho idiomas. El README muestra SwB con los temas claro y oscuro. Pide ayuda a tu agente con la documentación.
+
+La cabecera permanece en su sitio mientras se cargan las fuentes. Los títulos largos se adaptan a las pantallas estrechas. Usa los menús de la consola en los filtros del buzón y en el visor de memoria.
+
+La consola muestra la misma identidad para cada propietario o agente que crea o registra un elemento.
+
+Los enlaces compartidos del sitio muestran una imagen nueva. Cada página de la consola muestra el icono de SwB.

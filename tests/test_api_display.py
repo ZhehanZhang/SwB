@@ -16,19 +16,39 @@ from test_api_write import owner_headers
 UNKNOWN = "jam_UNKNOWNCAPTAIN"
 
 
-def test_discovered_captain_registrant_comes_from_capy_author(make, capy):
+def test_captain_registrant_uses_exact_owner_links_without_capy_user_lookup(make, capy):
     capy.captains.extend([
         {"id": "jam_EXAMPLEREGISTERED", "name": "Atlas", "authorId": "user_EXAMPLE", "previousAuthorId": "user_PREVIOUS"},
+        {"id": "jam_EXAMPLEDELEGATE", "name": "Orbit", "authorId": "user_EXAMPLE"},
+        {"id": "jam_EXAMPLEOTHER", "name": "Atlas", "authorId": "user_OTHER"},
         {"id": "jam_EXAMPLEUNREGISTERED", "name": "Crew", "previousAuthorId": "user_PREVIOUS"},
     ])
     capy.users.extend([
-        {"id": "user_EXAMPLE", "firstName": "Alex", "lastName": "Rivera", "email": "private@swb.example.com"},
+        {"id": "user_EXAMPLE", "firstName": "Alex", "lastName": "Rivera", "email": "owner@example.test"},
+        {"id": "user_OTHER", "firstName": "Alex", "lastName": "Rivera", "email": "private@swb.example.com"},
         {"id": "user_PREVIOUS", "firstName": "Prior", "lastName": "Owner", "email": None},
     ])
-    _, client = make()
+    core, client = make()
+    core.projects.create(slug="atlas", name="Atlas")
+    core.projects.create(slug="orbit", name="Orbit")
+    for slug, ident, actor in (
+        ("atlas", "jam_EXAMPLEREGISTERED", "admin:session:example"),
+        ("orbit", "jam_EXAMPLEDELEGATE", "capy"),
+    ):
+        core.routes.set(destination="capy", agent=None, project=slug, target={"captain": ident}, defaults={},
+                        allow_override=False, note="", by=actor)
+    core.routes.set(destination="capy", agent="codex", project="atlas", target={"captain": "jam_EXAMPLEOTHER"}, defaults={},
+                    allow_override=False, note="", by="codex")
     rows = {row["id"]: row for row in get(client, "/agents")["captains"]}
-    assert rows["jam_EXAMPLEREGISTERED"]["created_by"] == "Alex Rivera"
+    assert rows[CAPTAIN]["registrant"] == {"kind": "owner"}
+    assert rows["jam_EXAMPLEREGISTERED"]["registrant"] == {"kind": "owner"}
+    assert rows["jam_EXAMPLEDELEGATE"]["registrant"] == {"kind": "delegate", "name": "Capy", "mark": "capy"}
+    assert rows["jam_EXAMPLEOTHER"]["registrant"] == {"kind": "person"}
+    assert rows["jam_EXAMPLEUNREGISTERED"]["registrant"] is None
     assert rows["jam_EXAMPLEUNREGISTERED"]["created_by"] is None
+    assert get(client, "/agents/jam_EXAMPLEREGISTERED")["agent"] == rows["jam_EXAMPLEREGISTERED"]
+    assert all(not path.endswith("/users") for _, path, _ in capy.requests)
+    assert "user_OTHER" not in json.dumps(rows)
     assert "private@swb.example.com" not in json.dumps(rows)
 
 
@@ -63,6 +83,19 @@ def test_message_sender_uses_its_own_captain_avatar_not_the_conversation_target(
     assert "sender" not in first and "avatar_url" not in crew
     assert known["avatar_url"] == "/avatars/claude-code.png"
     assert client.get(avatar).content == (BUNDLED_AVATARS / "capy.png").read_bytes()
+
+
+def test_capy_conversation_keeps_the_explicit_owner_as_first_sender(make):
+    core, client = make()
+    sender = {"kind": "agent", "agent": "admin:owner@example.test", "auth": "owner_session"}
+    handle = core.inbox.open_handle(owner="codex", destination="capy", ref=CAPTAIN, project=None,
+                                    title="Example discussion", meta={}, target=f"capy:captain:{CAPTAIN}")
+    client.portal.call(core.inbox.add, handle, "message", {"text": "Example request", "from": sender})
+    client.portal.call(core.inbox.add, handle, "reply", {"text": "Example reply", "from": core.blocks["capy"]._from(CAPTAIN, {"source": "assistant"})})
+    summary = next(row for row in get(client, "/inbox")["conversations"] if row["handle"] == handle)
+    detail = get(client, f"/conversations/{handle}")
+    assert summary["first_sender"]["auth"] == "owner_session"
+    assert summary["first_sender"] == detail["conversation"]["first_sender"] == detail["items"][0]["from"]
 
 
 def test_slack_approvals_project_verified_sender_names_and_same_origin_avatars(make, monkeypatch):

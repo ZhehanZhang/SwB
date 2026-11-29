@@ -33,6 +33,7 @@ from mcp_types import RequestParams
 
 from ...auth import Principal
 from ...sealed import key_material, open_aes
+from ...webhook_signing import signing_key
 from .policy import can_read_conversation
 
 if TYPE_CHECKING:
@@ -143,18 +144,6 @@ def _event_filter(name: Any, arguments: Any, delivery: Any) -> tuple[str, str]:
 
 def _subscription_id(p: Principal, url: str, name: str, arguments: dict[str, str]) -> str:
     return "sub_" + hashlib.sha256(_json([p.source, p.client_id, url, name, arguments])).hexdigest()[:32]
-
-
-def _signing_key(secret: Any) -> bytes:
-    if isinstance(secret, str) and secret.startswith("whsec_") and len(secret) <= 94:
-        try:
-            key = base64.b64decode(secret[6:], validate=True)
-        except ValueError:
-            pass
-        else:
-            if 24 <= len(key) <= 64:
-                return key
-    raise MCPError(code=-32602, message="Invalid webhook signing secret")
 
 
 def _callback_url(value: str) -> httpx.URL:
@@ -270,8 +259,7 @@ class EventsExtension(Extension):
     def methods(self) -> list[MethodBinding]:
         async def list_events(ctx: Any, params: ListParams) -> dict[str, Any]:
             p = _principal(ctx)
-            return {"events": [DESCRIPTOR] if p is not None and self._can_access(p, p.source) and params.cursor is None else [],
-                    "nextCursor": None}
+            return {"events": [DESCRIPTOR] if p is not None and self._can_access(p, p.source) and params.cursor is None else []}
 
         return [
             MethodBinding("events/list", ListParams, list_events),
@@ -320,7 +308,10 @@ class EventsExtension(Extension):
         except PermissionError as e:
             raise MCPError(code=-32024, message=str(e)) from e
         arguments, url = _event_filter(params.name, params.arguments, params.delivery)
-        key = _signing_key(params.delivery.get("secret"))
+        try:
+            key = signing_key(params.delivery.get("secret"))
+        except ValueError as exc:
+            raise MCPError(code=-32602, message=str(exc)) from None
         if params.cursor is not None and not isinstance(params.cursor, str):
             raise MCPError(code=-32602, message="Invalid cursor")
         ttl = params.ttlMs

@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: 将 Conductor 本地智能体或 Conductor Cloud 连接到 SwB。
+---
+
+Conductor 在独立的工作区中运行编程智能体。用本地应用连接编程智能体。用 Conductor Cloud 向项目或已打开的会话发送任务。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="conductor")` 获取连接设置。选择你要使用的连接方式。
+
+<Tabs items={['本地应用', 'Conductor Cloud']}>
+<Tab value="本地应用">
+按[编程智能体](/zh-Hans/docs/setup/coding-agent)中的说明连接你在 Conductor 中使用的智能体。智能体通过 MCP 使用自己的 SwB 邮箱和你共享的记忆。
+
+按连接设置中的方式登录或配对。SwB 请求访问权限时，批准请求。按[状态钩子](/zh-Hans/docs/blocks/local-sessions#状态钩子)中的说明显示受支持智能体的会话状态。
+</Tab>
+<Tab value="Conductor Cloud">
+使用支持 API 访问的 Conductor 套餐。添加 [Conductor Cloud 模块](/zh-Hans/docs/config#conductor)。重启 SwB。请所有者智能体再次调用 `connect(what="conductor")`。打开智能体提供的私密认领链接。在链接页面保存你的 Conductor API 密钥。
+
+请所有者智能体调用 `targets(block="conductor")`。向项目发送任务会打开新的工作区。向会话发送任务会把任务加入该会话。
+
+为云端智能体授予 SwB 工具的访问权限。智能体就能在原对话中回复。对于 SwB 发起的任务，SwB 也能从会话中读取最终回复。
+
+向返回结果中的一个目标发送测试消息。用 `result` 读取回复。
+</Tab>
+</Tabs>

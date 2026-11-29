@@ -8,6 +8,7 @@ import httpcore
 import httpx
 import pytest
 
+from switchboard import __version__
 from switchboard.blocks.wechat.api import Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
 SESSION = Session("synthetic-bot-token", "bot@example", "owner@example", "https://region.weixin.qq.com/")
@@ -104,7 +105,7 @@ async def test_authenticated_calls(make_api):
         path = request.url.path.removeprefix("/ilink/bot/")
         paths.append(path)
         body = json.loads(request.content)
-        assert body.pop("base_info") == {"channel_version": "2.4.10", "bot_agent": "SwB/1.0.1"}
+        assert body.pop("base_info") == {"channel_version": "2.4.10", "bot_agent": f"SwB/{__version__}"}
 
         if path == "getupdates":
             assert request.extensions["timeout"]["read"] == 42

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
+import { headerInkGaps } from './header-ink';
 
 const pages = ['/', '/docs/install', '/docs/get-started', '/about', '/zh-Hans', '/zh-Hans/docs/install', '/de/about'];
 
@@ -42,6 +43,41 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('a slow Inter request keeps the same header boxes at 1024px', async ({ browser, viewport, baseURL }) => {
+  test.skip(viewport?.width !== 1440, 'Slow-font coverage runs in the 1440 project');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await test.step(colorScheme, async () => {
+      const measure = async (path: string, slow: boolean) => {
+        const page = await browser.newPage({ baseURL, colorScheme, viewport: { width: 1024, height: 900 } });
+        try {
+          let delayed = false;
+          if (slow) {
+            await page.route(/\/inter_latin_wght_normal[^/]*\.woff2$/, async (route) => {
+              delayed = true;
+              await new Promise((resolve) => setTimeout(resolve, 350));
+              await route.continue();
+            });
+          }
+          await page.goto(path);
+          await page.evaluate(() => document.fonts.ready);
+          if (slow) expect(delayed, path).toBe(true);
+          return await headerBoxes(page);
+        } finally {
+          await page.close();
+        }
+      };
+
+      const home = await measure('/', false);
+      const docs = await measure('/docs/install', false);
+      const slowHome = await measure('/', true);
+      const slowDocs = await measure('/docs/install', true);
+      expect.soft(slowHome, `${colorScheme} slow home vs normal docs`).toEqual(docs);
+      expect.soft(slowDocs, `${colorScheme} slow docs vs normal home`).toEqual(home);
+      expect.soft(slowHome, `${colorScheme} both pages slow`).toEqual(slowDocs);
+    });
+  }
+});
 
 test('the header causes zero layout shift on load', async ({ page }) => {
   await page.addInitScript(() => {
@@ -108,7 +144,7 @@ test.describe('desktop header spacing', () => {
                   }
                 }
               }
-              return { left, right };
+              return { left, right: name === 'search' ? item.getBoundingClientRect().right : right };
             });
             return {
               items: items.map((item) => item.getAttribute('data-header-item')),
@@ -126,5 +162,31 @@ test.describe('desktop header spacing', () => {
         }
       }
     });
+  }
+});
+
+test.describe('desktop header ink spacing', () => {
+  test.skip(({ viewport }) => viewport?.width !== 1440, 'Desktop spacing runs in the 1440 project');
+  test.use({ deviceScaleFactor: 2 });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const width of [1440, 1024, 768]) {
+      test(`spaces the visible controls evenly at ${width}px in ${colorScheme}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.setViewportSize({ width, height: 900 });
+        for (const lang of locales) {
+          for (const route of ['/', '/docs/install']) {
+            const path = localize(lang, route);
+            expect((await page.goto(path))?.ok(), path).toBe(true);
+            await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`));
+            await page.evaluate(() => document.fonts.ready);
+            const header = await page.locator('#nd-nav').screenshot();
+            const gaps = await headerInkGaps(page, header);
+            expect(Math.min(...gaps), `${path} ink gaps ${gaps}`).toBeGreaterThan(0);
+            expect(Math.max(...gaps) - Math.min(...gaps), `${path} ink gaps ${gaps}`).toBeLessThanOrEqual(2);
+          }
+        }
+      });
+    }
   }
 });

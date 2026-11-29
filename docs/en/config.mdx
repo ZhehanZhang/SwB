@@ -49,7 +49,30 @@ On Linux and macOS, SwB sets the data folder to private mode `0700`. It sets dat
 
 Some blocks can start from credentials in the environment. See [Blocks](/docs/blocks) for setup. The [release environment example](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) shows the credential names for named workspaces and routines.
 
-## Owner messages
+### Conductor Cloud [#conductor]
+
+Add this block to send work to [Conductor Cloud](/docs/setup/conductor).
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| Key | Use |
+| - | - |
+| `blocks.conductor` | Settings for Conductor Cloud |
+| `blocks.conductor.use` | Block type. Use `conductor` |
+| `blocks.conductor.enabled` | Set `true` to load the block |
+| `blocks.conductor.agent` | Agent for new workspaces. Use `codex`, `claude` or `cursor` |
+| `blocks.conductor.model` | Model ID for that agent |
+
+Save the API key through the private claim link from `connect(what="conductor")`. For environment setup, set `CONDUCTOR_API_KEY` on the SwB server.
+
+## Owner messages [#owner-messages]
 
 SwB first tries the agent with the most recent activity under an owner sign-in in the last 30 minutes. It then tries the project's main agent, set by the project route or `default_target`. The global owner route is the last choice.
 

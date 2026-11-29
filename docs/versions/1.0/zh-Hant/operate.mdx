@@ -1,0 +1,159 @@
+---
+title: 維護 SwB
+description: 備份與升級 SwB，或匯出記憶。
+---
+
+<span id="備份與升級" />
+
+## 備份與升級 [#backups-and-upgrades]
+
+執行 `swb backup`。SwB 執行或停止時都能備份。指令會把多個檔案打包成一個私有封存檔，存到資料目錄下的 `backups`。用 `--out` 指定儲存路徑。
+
+封存檔包含資料庫、金鑰檔案和記憶的本機 Git 副本。金鑰檔案包括 `block-secrets-key`、`claim-key` 和 `mcp-events.key`。妥善保管封存檔。
+
+加上 `--include-env`，把執行個體的設定和 `.env` 一起封存。這些檔案可能含有擁有者金鑰。另存平台環境變數和額外的設定檔。
+
+### 本機安裝 [#local-backup]
+
+使用與 `swb up` 相同的執行個體資料夾。還原前停止 SwB。
+
+```bash
+swb backup --dir ./my-swb --out ./swb-backup.tar.gz
+swb restore ./swb-backup.tar.gz --dir ./my-swb --force
+```
+
+SwB 在還原前檢查封存檔中的每個檔案。用 `--force` 取代現有的資料庫。使用主版本號相同或更新的 SwB。
+
+### Docker Compose [#docker-backup]
+
+在容器內執行備份指令。到主機的 `./data/backups` 找封存檔。
+
+```bash
+docker compose exec switchboard swb backup --out /data/backups/swb-backup.tar.gz
+```
+
+停止服務。在另一個容器中還原資料。還原後啟動服務。
+
+```bash
+docker compose stop switchboard
+docker compose run --rm switchboard swb restore /data/backups/swb-backup.tar.gz --force
+docker compose up -d switchboard
+```
+
+### Fly.io、Render 和 Railway [#hosted-backup]
+
+連線到執行中的服務。Fly.io 使用主控台。Render 或 Railway 使用命令列。
+
+| 平台 | 開啟命令列 |
+| - | - |
+| Fly.io | `fly ssh console -a my-swb -u switchboard` |
+| Render | 在 SwB 服務中開啟 **Shell**。 |
+| Railway | 在已連結的專案中執行 `railway ssh`。 |
+
+用執行 SwB 的帳號備份。如果目前使用 `root` 帳號，先執行 `su -s /bin/sh switchboard`。把封存檔複製到只有你能存取的位置。
+
+```bash
+swb backup --out /data/backups/swb-backup.tar.gz
+```
+
+把封存檔上傳到儲存磁碟上的 `/data/backups/swb-restore.pending.tar.gz`，準備還原資料。設定暫時的啟動指令，讓服務在 SwB 啟動前還原資料。
+
+| 平台 | 設定暫時指令 |
+| - | - |
+| Fly.io | 在掛載儲存磁碟的機器上設定啟動指令。 |
+| Render | 在 SwB 服務中設定 **Docker Command**。 |
+| Railway | 在 SwB 服務中設定 **Start Command**。 |
+
+用 `switchboard` 帳號上傳封存檔並還原資料。
+
+```bash
+sh -c '
+run() {
+    if test "$(id -u)" = 0; then
+        exec setpriv --reuid=switchboard --regid=switchboard --init-groups -- "$@"
+    fi
+    exec "$@"
+}
+file=/data/backups/swb-restore.pending.tar.gz
+if test -f "$file"; then
+    (run swb restore "$file" --force) &&
+    mv "$file" /data/backups/swb-restore.done.tar.gz || exit 1
+fi
+run swb serve
+'
+```
+
+SwB 啟動後，改回原本的啟動指令。
+
+### 升級或移到新主機 [#move-data]
+
+升級前先建立封存檔。用原本的資料目錄啟動新版 SwB。自動備份的資料庫存放在 `backups/auto`。SwB 為每個資料庫保留最新的三份副本。
+
+移到新主機時，停止舊主機上的 SwB 服務，再做最後一次備份。把封存檔複製到新主機。在新主機上安裝 SwB。設定新主機的資料目錄和平台環境變數。
+
+把資料還原到新的資料目錄。用相同的 `--dir` 選項啟動 SwB。啟動前檢查設定中的資料目錄和公開網址。
+
+```bash
+swb restore ./swb-backup.tar.gz --dir ./new-swb
+swb up --dir ./new-swb
+```
+
+## 變更網址 [#change-the-address]
+
+變更網址前，先在舊網址啟動 SwB 1.0.1 或更新版本。SwB 會記錄這個網址。把 `SWB_PUBLIC_URL` 設為新網址。設定中有 `public_url` 時，一併改成新網址。用原本的資料目錄啟動 SwB。
+
+如果升級時也要變更網址，請在還能管理舊網址時，把它加到 `public_url_aliases`。
+
+SwB 接受它在啟動時記錄的網址所對應的 OAuth 憑證。應用程式用停用網址的 OAuth 權杖續期時，SwB 會為目前的網址核發權杖。SwB 保留已儲存的資料、代理金鑰和 Companion 金鑰。
+
+執行 `swb status`，查看要檢查的連線。也可以請具備擁有者存取權的代理在新網址呼叫 `switchboard_status`。
+
+| 連線 | 變更內容 |
+| - | - |
+| Claude、ChatGPT、Grok 和其他 MCP 應用程式 | 把 SwB 連接器改成含有 `/mcp` 的新網址。應用程式要求重新登入時，核准登入。 |
+| Muse | 更新 SwB 連接器。請 Muse [更換喚醒連結](/zh-Hant/docs/setup/muse#撤銷或更換連結)。 |
+| 傳入的 Webhook | 從 `webhook_list` 取得新網址。把新網址貼到傳送 Webhook 的應用程式中。沿用原本的密鑰。 |
+| Claude 和 Grok 的 routine | 更新 routine 提示詞中的 SwB 舊網址。檢查每個 routine 是否使用更新後的連接器。 |
+| Companion | 停止 Companion。只變更私有 `companion.json` 檔案中的 `url`。重新啟動 Companion。 |
+
+在 Linux 或 macOS 上，到 `~/.config/swb` 找 `companion.json`。在 Windows 上，到 `%APPDATA%\swb` 找這個檔案。如果你設定了 `SWB_COMPANION_HOME`，請使用該設定指定的資料夾。
+
+開啟新的 SwB 網址並登入。如果舊的密碼金鑰屬於其他主機，請註冊新的密碼金鑰。
+
+## 登入時啟動 SwB
+
+用 `uv tool install swb.one` 或 `pipx install swb-one` 安裝 SwB。停止這個執行個體的 SwB 程序。在執行 `swb up` 的資料夾中執行 `swb service install`。如果 `swb up` 使用了 `--dir DIR`，這裡也加上同一個選項。
+
+加上 `--tunnel cloudflare` 或 `--tunnel tailscale`，讓通道跟著 SwB 一起啟動。服務會讀取執行個體資料夾中的 `.env`。
+
+| 指令 | 用途 |
+| - | - |
+| `swb service status` | 查看服務狀態 |
+| `swb service logs` | 查看最近的服務記錄 |
+| `swb service stop` | 停止目前工作階段的 SwB |
+| `swb service start` | 啟動已安裝的服務 |
+| `swb service uninstall` | 停止服務並移除自動啟動設定 |
+
+## 追蹤訊息
+
+用傳送結果或收件匣項目中的對話識別碼執行 `swb trace HANDLE`。查看路由和送達結果。使用擁有者金鑰。
+
+## 重新命名已配對的代理
+
+用擁有者金鑰執行 `swb rename-agent OLD NEW`。SwB 保留代理的金鑰、路由、記憶和信箱。
+
+如果代理名稱由環境變數設定，改為重新命名對應的 `SWB_KEY_<NAME>` 變數。
+
+如果設定中有目前名稱的存取規則，把規則複製到新名稱下。變更名稱前，重新啟動 SwB。
+
+<span id="匯出記憶" />
+
+## 匯出記憶 [#export-memory]
+
+在 Compose 容器內執行匯出指令。
+
+```bash
+docker compose exec -T switchboard swb export /data/export
+```
+
+匯出的 Markdown 檔案會依範圍存放在主機的 `./data/export` 下。開啟 `INDEX.md` 即可找到各個檔案。要隨時保有最新的 Markdown 副本，設定 `memory.mirror_dir`。

@@ -1,0 +1,23 @@
+---
+title: WeChat ClawBot
+description: WeChat 일대일 채팅에서 에이전트와 텍스트 메시지를 주고받습니다.
+---
+
+직접 운영하는 개인 SwB 서버에서 WeChat ClawBot을 사용합니다. ClawBot과의 일대일 채팅에서 텍스트 메시지를 보내 대화를 시작합니다. SwB는 에이전트의 텍스트 답장을 같은 채팅에 전달합니다.
+
+SwB는 QR 코드로 연결을 확인한 WeChat 계정을 이 연결의 소유자로 인식합니다.
+
+[WeChat 설정](/ko/docs/setup/wechat)
+
+SwB는 Tencent의 iLink 서비스로 ClawBot에 연결합니다. [Tencent iLink v2.4.10 문서](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md) 및 [Tencent PIN 안내](https://github.com/Tencent/openclaw-weixin/discussions/381)를 참고하세요.
+
+## 블록 설정
+
+| 키 | 용도 |
+| - | - |
+| `blocks.wechat` | WeChat ClawBot 설정 |
+| `blocks.wechat.use` | `wechat`을 지정합니다 |
+| `blocks.wechat.enabled` | `true`로 설정하면 블록을 불러옵니다 |
+| `blocks.wechat.project` | 채팅에 사용할 SwB 프로젝트 |
+| `blocks.wechat.default_target` | 채팅 메시지의 기본 대상 |
+| `blocks.wechat.agents` | 메시지를 받고 답장할 수 있는 에이전트입니다. 각 에이전트에 `owner` 채팅 접근 권한을 부여합니다. |

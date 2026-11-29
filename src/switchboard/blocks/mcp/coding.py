@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
+from ...connect import AGENT_RE, RESERVED
 from .kit import Kit
 
 
@@ -40,8 +41,12 @@ GUIDES = {
                   "Sign in when Kiro opens the browser on first connect.", JSON_BEARER),
     "qwen-code": Guide("~/.qwen/settings.json", MCP_JSON % '"httpUrl": @url',
                        "Sign in when Qwen Code prompts, or use /mcp to authenticate.", JSON_BEARER),
+    "amp": Guide("~/.config/amp/settings.json", '{"amp.mcpServers": {"swb": {"url": @url@auth}}}',
+                 "Sign in to SwB when Amp opens the browser.", JSON_BEARER, "amp mcp add swb @url"),
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
+AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "orca", "paseo")
+LOCAL_TOOLS = frozenset({"agent-tool", "amp", "orca", "paseo"})
 
 
 def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
@@ -62,27 +67,50 @@ def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
     return {"id": agent, "where": guide.where, "snippet": snippet, "instruction": instruction, "auth": "oauth" if use_oauth else "bearer"}
 
 
-def coding_steps(kit: Kit, principal: Principal, project: str | None, choose: dict[str, Any]) -> dict[str, Any]:
+def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None, choose: dict[str, Any]) -> dict[str, Any]:
     core = kit.core
     url = f"{core.base_url}/mcp"
     oauth = bool(core.cfg.issuer and core.cfg.owner_sign_in)
     done = [f"MCP URL: {url}.", f"OAuth sign-in: {'available' if oauth else 'unavailable'}."]
-    names = ", ".join(GUIDES)
-    agent = choose.get("agent")
+    coding = kind == "coding-agent"
+    local_tool = kind in LOCAL_TOOLS
+    selected = choose.get("agent")
+    agent = selected if coding or kind == "agent-tool" else kind
     if agent is None:
-        step: dict[str, Any] = {"by": "person", "do": f"Choose a coding agent: {names}."}
+        instruction = f"Choose a coding agent: {', '.join(GUIDES)}." if coding else "Choose an agent name."
+        step: dict[str, Any] = {"by": "person", "do": instruction}
         if principal.is_unrestricted_owner:
-            args = {"what": "coding-agent", "choose": {"agent": "<coding agent>"}}
+            args = {"what": kind, "choose": {"agent": "<coding agent>" if coding else "<agent name>"}}
             if project:
                 args["project"] = project
             step.update(by="you", call={"tool": "connect", "arguments": args})
         return {"done": done, "next": [step]}
-    agent = agent.strip().lower() if isinstance(agent, str) else None
-    if agent not in GUIDES:
-        raise ToolError(f"Choose one of these coding agents: {names}.")
-    guide = GUIDES[agent]
-    config = coding_snippet(agent, url, oauth)
+    agent = agent.strip().lower() if isinstance(agent, str) else ""
+    if coding:
+        if agent not in GUIDES:
+            raise ToolError(f"Choose one of these coding agents: {', '.join(GUIDES)}.")
+        guide_id = agent
+    else:
+        if not AGENT_RE.fullmatch(agent) or agent in RESERVED:
+            raise ToolError("Choose an available agent name of up to 40 lowercase letters, digits and dashes. Start with a letter or digit.")
+        if kind != "agent-tool" and selected is not None and (not isinstance(selected, str) or selected.strip().lower() != kind):
+            raise ToolError(f'Use connect(what="agent-tool") to pair under a custom name. This setup pairs as {kind}.')
+        guide_id = "amp" if kind == "amp" else "other"
+        done[-1] = f"Pair the client as {agent} with a bearer key."
+    if kind == "openclaw":
+        settings = {"transport": "streamable-http", "url": url, "headers": {"Authorization": "Bearer ${SWB_KEY}"}}
+        config = {
+            "auth": "bearer",
+            "instruction": "Save the paired key as SWB_KEY in the OpenClaw gateway environment. Run this command to add SwB tools.",
+            "snippet": f"openclaw mcp set swb {shlex.quote(json.dumps(settings))}",
+        }
+    else:
+        config = coding_snippet(guide_id, url, oauth and coding)
     use_oauth = config["auth"] == "oauth"
+    instruction = config["instruction"]
+    if not coding and guide_id == "other" and kind != "openclaw":
+        instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
+    setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
     steps: list[dict[str, str]] = []
     if not use_oauth:
         if not principal.is_unrestricted_owner:
@@ -90,16 +118,103 @@ def coding_steps(kit: Kit, principal: Principal, project: str | None, choose: di
         else:
             if project:
                 project = core.project(project).slug
-            if key := next((k for k in core.connections.list() if k["agent"] == agent and k["project"] == project), None):
-                return {"done": [*done, "This agent already has a pairing key"], "next": [{"by": "person",
+            if key := next((k for k in core.connections.list(local_tool=local_tool)
+                            if k["agent"] == agent and k["project"] == project), None):
+                done.append("This agent already has a pairing key")
+                if not coding:
+                    return {"done": done, "next": [{**setup, "optional": True,
+                            "do": "Keep the existing key. For another client, ask the owner to mint a separate key with connect_code."}]}
+                return {"done": done, "next": [{"by": "person",
                         "do": f'To set up another machine or replace it, revoke it with connect_revoke(key_id="{key["id"]}"), then call connect again.'}]}
-            code = kit.mint_pairing(principal, agent, project, None)["code"]
+            code = kit.mint_pairing(principal, agent, project, None, local_tool=local_tool)["code"]
             steps.append({"by": "person", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
-    steps.append({"by": "person", "do": config["instruction"], "snippet": config["snippet"]})
+    steps.append(setup)
+    if kind == "openclaw":
+        return {"done": done, "next": steps}
     if use_oauth:
-        steps.append({"by": "person", "do": guide.oauth})
+        steps.append({"by": "person", "do": GUIDES[guide_id].oauth})
     wake = "Use the SwB wait or inbox tool to pick up messages."
     if agent == "claude-code":
         wake += " The Claude Code channel can also deliver messages to an open session."
     steps.append({"by": "person", "do": wake})
     return {"done": done, "next": steps}
+
+
+def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
+    if kind == "openclaw":
+        channel = {"channels": {"swb": {"enabled": True, "url": base,
+                   "key": {"source": "env", "provider": "default", "id": "SWB_KEY"}}}}
+        return [
+            {"by": "person", "do": "Run these commands from the SwB checkout to install the channel plugin.",
+             "snippet": 'cd integrations/openclaw\nnpm ci --omit=dev\nopenclaw plugins install --link --force --accept-capabilities "$PWD"',
+             "optional": True},
+            {"by": "person", "do": "Add these channel settings to OpenClaw. Restart the OpenClaw gateway.",
+             "snippet": json.dumps(channel, indent=2), "optional": True},
+            {"by": "person", "do": "For MCP Events delivery, use a compatible mcp-events plugin. Select one way to deliver messages to the mailbox.",
+             "optional": True},
+            {"by": "you", "do": "Send a test message to agent:openclaw. Ask OpenClaw to read it with inbox and answer with reply.",
+             "optional": True},
+        ]
+    companion = f"swb companion connect {shlex.quote(base)}"
+    code = {"by": "you", "do": "Get a private companion pairing code from the owner client when the device is ready.",
+            "call": {"tool": "companion_code", "arguments": {}}, "optional": True}
+    check = {"by": "you", "do": 'When the companion is ready, call targets(block="local"). Send a test message to the session.',
+             "call": {"tool": "targets", "arguments": {"block": "local"}}, "optional": True}
+    setup = {
+        "orca": ("Run the companion in an Orca terminal. Open a second Orca terminal with the agent you want to reach.",
+                 f"{companion} --cap ade --cap hooks"),
+        "paseo": ("Run the companion on the device that runs the Paseo daemon. Open a Paseo session.",
+                  f"{companion} --cap ade --cap hooks"),
+        "amp": ("Make swb available to Amp. Start the companion. Open an Amp thread.",
+                f"{companion} --cap hooks"),
+        "conductor": ("For the Conductor Mac app, use connect for coding-agent with claude-code or codex. "
+                      "Use that agent's MCP settings and status hooks in the workspace.",
+                      f"{companion} --cap hooks"),
+    }
+    if kind == "agent-tool":
+        return [
+            {"by": "person", "do": "Use MCP for the agent's inbox, replies and shared memory.", "optional": True},
+            {"by": "person", "do": "For MCP Events, subscribe to switchboard.message.created for the agent mailbox. Use a public HTTPS callback.",
+             "optional": True},
+            code,
+            {"by": "person", "do": "For a local webhook, save a manifest in ~/.config/swb/webhook/ with the agent name.",
+             "optional": True, "snippet": f"{companion} --cap webhook"},
+            {"by": "person", "do": "Send status events to swb hook <name>. Read queued wakes with swb hook <name> --wakes <session>.",
+             "optional": True,
+             "snippet": f"{companion} --cap hooks"},
+            {"by": "person", "do": "For CLI session delivery, save a driver JSON file in ~/.config/swb/ade/ "
+             "or $XDG_CONFIG_HOME/swb/ade/ with the same agent name. Set directory permissions to 0700. "
+             "Set file permissions to 0600. To pass the message as an argument, put {text} after --. "
+             "To use standard input, set the stdin field to text.",
+             "optional": True,
+             "snippet": f"{companion} --cap ade"},
+            {**check, "do": check["do"] + " Read the reply with result."},
+        ]
+    steps = []
+    if kind == "orca":
+        steps.extend([
+            {"by": "person", "do": "For an Orca bot, add SwB as the bot's own MCP server from its bot chat. "
+             "Pair a separate bot with agent-tool and its own name.", "optional": True},
+            {"by": "you", "do": 'For an Orca bot with a webhook URL, use webhook_create(direction="out", name="orca-bot"). '
+             "Ask the owner to save the bot URL and signing secret through the private claim link.",
+             "call": {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}, "optional": True},
+        ])
+    instruction, command = setup[kind]
+    if kind == "amp":
+        steps.append({"by": "person", "do": "Install the SwB plugin before you open an Amp thread.",
+                      "snippet": "swb hook amp --install-plugin", "optional": True})
+    if kind in {"orca", "paseo"}:
+        steps.append({"by": "person", "do": f"Apply the MCP settings in the coding agent that runs in {kind.capitalize()}.", "optional": True})
+        instruction += " Set up the wrapped agent's status hooks."
+    steps.extend([code, {"by": "person", "do": instruction + " Enter the companion pairing code at its hidden prompt.",
+                         "snippet": command, "optional": True}])
+    if kind == "amp":
+        steps.append({"by": "person", "do": "For an Amp orb, add the remote MCP definition and enter the bearer key privately.",
+                      "snippet": f"amp mcp remote --personal add swb {shlex.quote(base + '/mcp')} --auth bearer", "optional": True})
+    if kind in {"orca", "paseo"}:
+        check["do"] = f'When the companion is ready, call targets(block="local"). Send a test message to a {kind.capitalize()} driver session.'
+    elif kind == "conductor":
+        check["do"] += " Ask the workspace agent to check its SwB inbox and reply with the message handle."
+    check["do"] += " Read the reply with result."
+    steps.append(check)
+    return steps

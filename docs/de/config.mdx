@@ -49,6 +49,29 @@ Unter Linux und macOS setzt SwB den Datenordner auf den privaten Modus `0700`. D
 
 Einige Blöcke können mit Zugangsdaten aus der Umgebung starten. Die Einrichtung beschreibt [Blöcke](/de/docs/blocks). Das [Umgebungsbeispiel des Releases](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) zeigt die Namen der Zugangsdaten für benannte Workspaces und Routinen.
 
+### Conductor Cloud [#conductor]
+
+Fügen Sie diesen Block hinzu, um Aufgaben an [Conductor Cloud](/de/docs/setup/conductor) zu senden.
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| Schlüssel | Verwendung |
+| - | - |
+| `blocks.conductor` | Einstellungen für Conductor Cloud |
+| `blocks.conductor.use` | Blocktyp. Verwenden Sie `conductor` |
+| `blocks.conductor.enabled` | Verwenden Sie `true`, um den Block zu laden |
+| `blocks.conductor.agent` | Agent für neue Arbeitsbereiche. Verwenden Sie `codex`, `claude` oder `cursor` |
+| `blocks.conductor.model` | Modell-ID für diesen Agenten |
+
+Speichern Sie den API-Schlüssel über den privaten Link aus `connect(what="conductor")`. Für die Einrichtung über die Umgebung setzen Sie `CONDUCTOR_API_KEY` auf dem SwB-Server.
+
 ## Inhabernachrichten [#owner-messages]
 
 SwB versucht es zuerst bei dem Agenten, der in den letzten 30 Minuten zuletzt unter einer Inhaberanmeldung aktiv war. Danach versucht SwB es beim Hauptagenten des Projekts, den die Projektroute oder `default_target` festlegt. Die globale Inhaberroute ist die letzte Wahl.

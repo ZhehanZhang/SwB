@@ -34,7 +34,7 @@ const space = (id: string, name: string, identity: BotIdentity) => ({
   id, name, identity: { post_every_agent: false, ...identity },
 })
 
-async function fixture(page: Page, platform: IdentityPlatform) {
+async function fixture(page: Page, platform: IdentityPlatform, receiverIssue?: string) {
   const connection = connections[platform]
   const blocked = { can_edit: false, permissions_url: permission }
   const snapshot = {
@@ -56,7 +56,11 @@ async function fixture(page: Page, platform: IdentityPlatform) {
   }))
   await page.route("**/api/**", async route => {
     const pathname = new URL(route.request().url()).pathname
-    if (pathname === `/api/connections/${platform}`) return route.fulfill({ json: { ...connection, platform, state: "connected" } })
+    if (pathname === `/api/connections/${platform}`) return route.fulfill({
+      json: receiverIssue
+        ? { ...connection, details: { ...connection.details, receiver_issue: receiverIssue }, platform, state: "in_use_elsewhere" }
+        : { ...connection, platform, state: "connected" },
+    })
     if (pathname === "/api/modes") return route.fulfill({
       json: { schema: { modes: ["off"], dm_modes: ["off"], actions: [], default: "off" }, spaces: [], dm: [] },
     })
@@ -95,6 +99,13 @@ async function fixture(page: Page, platform: IdentityPlatform) {
   await page.goto(`/connections/${platform}`)
   return posts
 }
+
+test("Telegram shows the receiver conflict and its next step", async ({ page }, testInfo) => {
+  const message = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
+  await fixture(page, "telegram", message)
+  await expect(page.getByText(message, { exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath("telegram-receiver-conflict.png"), animations: "disabled" })
+})
 
 test("bot identity changes stage locally and save or reset the selected scope", async ({ page }) => {
   const posts = await fixture(page, "discord")

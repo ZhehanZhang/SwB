@@ -18,22 +18,22 @@ SwB 可在 Linux、macOS 和 Windows 上執行。要從原始碼建置 SwB，參
     [安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。SwB 需要 Python 3.12 或更新版本。
 
     ```bash
-    uvx swb.one up
+    uvx swb-one==1.1.0 up
     ```
 
-    uvx 會下載並啟動 SwB。在 5 分鐘內開啟終端機顯示的一次性登入連結。在其他範例中，把開頭的 `swb` 換成 `uvx swb.one`。
+    uvx 會下載並啟動 SwB。在 5 分鐘內開啟終端機顯示的一次性登入連結。在其他範例中，把開頭的 `swb` 換成 `uvx swb-one==1.1.0`。
   </Tab>
   <Tab value="pipx">
     [安裝 pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html)。SwB 需要 Python 3.12 或更新版本。
 
     ```bash
-    pipx install swb.one
+    pipx install swb-one==1.1.0
     swb up
     ```
 
     pipx 會為你的使用者帳號安裝 `swb` 指令。在 5 分鐘內開啟終端機顯示的一次性登入連結。
 
-    如果 pipx 使用較舊的 Python，改用 `pipx install --python 3.12 swb.one`。
+    如果 pipx 使用較舊的 Python，改用 `pipx install --python 3.12 swb-one==1.1.0`。
   </Tab>
   <Tab value="Docker">
     [安裝 Docker](https://docs.docker.com/get-started/get-docker/)。
@@ -42,7 +42,7 @@ SwB 可在 Linux、macOS 和 Windows 上執行。要從原始碼建置 SwB，參
     (umask 077; set -C; printf 'SWB_KEY_OWNER=%s\nSWB_PUBLIC_URL=http://localhost:8870\n' "$(openssl rand -hex 32)" > .env)
     docker run -d --name swb --env-file .env \
       -p 127.0.0.1:8870:8000 -v swb-data:/data \
-      ghcr.io/zhehanzhang/swb:latest
+      ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
     這些指令會建立私有的 `.env` 檔案並啟動容器。映像檔把資料存放在 `/data`。執行 `docker exec swb swb login-link` 取得登入連結。要在容器內執行其他 SwB 指令，以 `docker exec -it swb swb` 開頭。
@@ -98,4 +98,4 @@ curl -fsS https://swb.example.com/healthz
 
 {/* prepublication */}
 
-`swb.one` 套件由 PyPI 提供，`ghcr.io/zhehanzhang/swb` 映像檔由 GitHub Container Registry 提供。要指定某個發行版本，使用 `1.0.0` 這樣的版本號。映像檔標籤 `latest` 會跟著最新的穩定版更新。
+`swb-one` 套件由 PyPI 提供，`ghcr.io/zhehanzhang/swb` 映像檔由 GitHub Container Registry 提供。要指定某個發行版本，使用 `1.1.0` 這樣的版本號。映像檔標籤 `latest` 會跟著最新的穩定版更新。

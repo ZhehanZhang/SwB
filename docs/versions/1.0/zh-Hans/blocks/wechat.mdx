@@ -1,0 +1,23 @@
+---
+title: 微信 ClawBot
+description: 在微信单聊中与智能体收发文字消息。
+---
+
+用自己托管的个人 SwB 服务器连接微信 ClawBot。在与 ClawBot 的单聊中发送文字消息，即可开始交流。SwB 将智能体的文字回复送回同一个聊天。
+
+SwB 将扫码并确认连接的微信账号视为此连接的所有者。
+
+[接入微信](/zh-Hans/docs/setup/wechat)
+
+SwB 通过腾讯的 iLink 服务连接 ClawBot。 请参阅[腾讯 iLink v2.4.10 文档](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol_zh_CN.md)、[腾讯 PIN 码说明](https://github.com/Tencent/openclaw-weixin/discussions/381)。
+
+## 模块设置
+
+| 键 | 用途 |
+| - | - |
+| `blocks.wechat` | 微信 ClawBot 的设置 |
+| `blocks.wechat.use` | 设为 `wechat` |
+| `blocks.wechat.enabled` | 设为 `true` 以加载模块 |
+| `blocks.wechat.project` | 单聊使用的 SwB 项目 |
+| `blocks.wechat.default_target` | 单聊消息的默认目标 |
+| `blocks.wechat.agents` | 可以接收消息和回复的智能体。为每个智能体授予 `owner` 单聊的访问权限。 |

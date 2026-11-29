@@ -49,7 +49,33 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 有些模組只要環境中有憑證就能啟動，設定方式見[模組](/zh-Hant/docs/blocks)。[發行版本的環境範例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作空間和 routine 的憑證名稱。
 
-## 傳給擁有者的訊息
+### Conductor Cloud [#conductor]
+
+加入這個模組即可將工作傳送給 [Conductor Cloud](/zh-Hant/docs/setup/conductor)。
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| 欄位 | 用途 |
+| - | - |
+| `blocks.conductor` | Conductor Cloud 模組的設定 |
+| `blocks.conductor.use` | 模組類型，填入 `conductor` |
+| `blocks.conductor.enabled` | 設為 `true` 即可啟用 |
+| `blocks.conductor.agent` | 新工作區使用的代理，可選 `codex`、`claude` 或 `cursor` |
+| `blocks.conductor.model` | 所選代理使用的模型 ID |
+| `CONDUCTOR_API_KEY` | Conductor API 金鑰 |
+
+開啟 `connect(what="conductor")` 回傳的認領連結。將金鑰儲存在連結中的私密表單。也可以用伺服器環境變數 `CONDUCTOR_API_KEY` 設定金鑰。
+
+<span id="傳給擁有者的訊息" />
+
+## 傳給擁有者的訊息 [#owner-messages]
 
 SwB 先嘗試過去 30 分鐘內以擁有者身分登入、且最近有活動的代理。接著嘗試專案路由或 `default_target` 指定的主要代理。最後使用擁有者的全域路由。
 

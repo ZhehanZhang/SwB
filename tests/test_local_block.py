@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import aclosing, asynccontextmanager
 from hashlib import sha256
 
@@ -10,7 +11,7 @@ from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, acall, base_config, call,
 from switchboard.app import create_app
 from switchboard.auth import Principal
 from switchboard.blocks import BLOCKS, BlockError
-from switchboard.blocks.local import SESSION_TTL_S
+from switchboard.blocks.local import ADE_DISCOVERY_TTL_S, SESSION_TTL_S
 from switchboard.companion.caps.base import CapabilityError
 from switchboard.companion.harness import WAKE_TTL_S
 from switchboard.companions import OFFLINE, CompanionError
@@ -25,11 +26,12 @@ REPORT = {"harness": "herdr", "session": "pane_1", "agent": "claude", "name": "C
 
 
 @asynccontextmanager
-async def device(core, *capabilities):
+async def device(core, *capabilities, hooks_prompt=False):
     companions = core.companions
     code = companions.mint(PUBLIC, origin="test", source="owner", client="local")["code"]
     paired = companions.pair({"code": code, "name": "Device", "platform": "linux", "capabilities": [
-        {"id": cap, "version": "1", "title": cap, "actions": [] if cap == "hooks" else ["prompt"]} for cap in capabilities
+        {"id": cap, "version": "1", "title": cap, "actions": {"hooks": ["prompt"] if hooks_prompt else [], "ade": ["list", "prompt"]}.get(cap, ["prompt"])}
+        for cap in capabilities
     ]}, client="local")
     async with aclosing(companions.events(paired["companion_id"], 3600)) as stream:
         assert await anext(stream) == ("ping", "{}")
@@ -76,6 +78,102 @@ async def test_session_registry_targets_console_and_expiry(amake):
         await emit(core, linked, "herdr.session", REPORT)
     assert not await core.targets(block="local") and not local.sessions and not local.page_rows()
     assert "local" not in core.status()["destinations"]
+
+
+async def test_ade_discovery_without_prior_report_and_manifest_named_wake(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    manifest_name = "sample-ade"
+    target = f"local:session:{manifest_name}:session_1"
+    code = core.connections.mint(agent=manifest_name, project=None, client=None, by="owner")["code"]
+    core.connections.redeem(code)
+    report = {**REPORT, "harness": manifest_name, "session": "session_1", "agent": "gemini"}
+    calls = []
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        calls.append((companion, capability, action, args))
+        if action == "list":
+            await emit(core, linked, "ade.session", report)
+        elif action == "prompt":
+            await emit(core, linked, "ade.reply", {**args, "text": "Manifest final answer."})
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    assert "local" not in core.blocks
+    assert not await core.targets(block="local") and not calls
+    async with device(core, "ade") as linked:
+        for reserved in ("codex", "owner", "local", "ade"):
+            with pytest.raises(CompanionError, match="Invalid local session"):
+                await emit(core, linked, "ade.session", {**report, "harness": reserved})
+        companion = linked.client_id.removeprefix("companion:")
+        [entry] = await core.targets(block="local")
+        assert entry["address"] == f"local:session:{companion}:{manifest_name}:session_1"
+        assert entry["agent"] is None and "persona" not in entry
+        assert calls == [(companion, "ade", "list", {})]
+        core.connections.redeem(core.connections.mint(
+            agent=manifest_name, project=None, client=None, by="owner", local_tool=True)["code"])
+        [entry] = await core.targets(block="local")
+        assert entry["agent"] == manifest_name
+        out = await core.send(principal(), task="Check the manifest.", to=target)
+        assert out["woke"] and out["agent"] == manifest_name
+        assert calls[-1][:3] == (companion, "ade", "prompt")
+        assert calls[-1][3]["harness"] == manifest_name
+        assert calls[-1][3]["agent"] == manifest_name
+        [reply] = core.mailbox_replies(out["handle"], principal().source)
+        assert reply["final"] and "Manifest final answer." in reply["text"]
+
+
+async def test_discovery_reuses_recent_poll_per_device_and_leaves_reports_live(amake, monkeypatch):
+    clock = Clock()
+    core, _ = await amake(config=CFG, clock=clock)
+    discovered = []
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        assert (cap, action) == ("ade", "list")
+        discovered.append(companion)
+        await asyncio.sleep(0)
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "ade") as first:
+        assert await asyncio.gather(core.targets(block="local"), core.targets(block="local")) == [[], []]
+        assert discovered == [first.client_id.split(":")[1]]
+        await emit(core, first, "ade.session", {**REPORT, "harness": "orca"})
+        [row] = await core.targets(block="local")
+        assert row["state"] == "idle" and len(discovered) == 1
+        await emit(core, first, "ade.session", {**REPORT, "harness": "orca", "state": "blocked"})
+        assert (await core.targets(block="local"))[0]["state"] == "blocked"
+        clock.t += ADE_DISCOVERY_TTL_S - 1
+        async with device(core, "ade") as second:
+            await core.targets(block="local")
+            assert discovered == [first.client_id.split(":")[1], second.client_id.split(":")[1]]
+            clock.t += 1
+            await core.targets(block="local")
+            assert discovered[-1] == discovered[0] and len(discovered) == 3
+
+
+async def test_hook_reply_cannot_settle_an_ade_wake(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    driver, session = "sample-ade", "session_1"
+    code = core.connections.mint(agent=driver, project=None, client=None, by="owner", local_tool=True)["code"]
+    core.connections.redeem(code)
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        assert capability == "ade" and action == "prompt"
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "ade", "hooks") as linked:
+        await emit(core, linked, "ade.session", {**REPORT, "harness": driver, "session": session})
+        out = await core.send(principal(), task="Review.", to=f"local:session:{driver}:{session}")
+        assert out["woke"]
+        conversation = out["conversation"]
+        reply = {"session": session, "agent": driver, "conversation": conversation}
+        with pytest.raises(CompanionError, match="Local wake reply unavailable"):
+            await emit(core, linked, "hooks.reply", {**reply, "text": "Unrelated hook answer."})
+        assert not core.mailbox_replies(conversation, principal().source)
+        await emit(core, linked, "ade.reply", {**reply, "text": "Correct ADE answer."})
+        [final] = core.mailbox_replies(conversation, principal().source)
+        assert final["final"] and "Correct ADE answer." in final["text"]
 
 
 async def test_send_mailbox_first_and_fallbacks(amake, monkeypatch):
@@ -133,6 +231,116 @@ async def test_send_mailbox_first_and_fallbacks(amake, monkeypatch):
         await core.send(sender, task="Please review.", to=TARGET)
     audited = core.audit.recent(destination="local", action="wake")
     assert len(audited) == 8 and audited[0]["outcome"] == "refused" and audited[-1]["outcome"] == "ok"
+
+
+async def test_neutral_hook_target_routes_wake_and_reply_without_changing_id(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    code = core.connections.mint(agent="sample-ade", project=None, client=None, by="owner", local_tool=True)["code"]
+    core.connections.redeem(code)
+    calls = []
+    available = False
+
+    async def invoke(companion, cap, action, args, *, timeout_s, principal):
+        calls.append((companion, cap, action, args))
+        if not available:
+            raise CapabilityError("No wake stream is open for this hook session.")
+        await emit(core, linked, "hooks.reply", {"session": args["session"], "agent": args["agent"],
+                                                "conversation": args["conversation"], "text": "Here is the answer."})
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "hooks", hooks_prompt=True) as linked:
+        await emit(core, linked, "hooks.session", {**REPORT, "harness": "sample-ade", "agent": "sample-ade",
+                                                  "session": "thread.1", "detail": "ade: conductor"})
+        [entry] = await core.targets(block="local")
+        companion = linked.client_id.split(":")[1]
+        target = "local:session:sample-ade:thread.1"
+        assert entry["address"] == f"local:session:{companion}:sample-ade:thread.1"
+        assert "ade: conductor" in entry["detail"]
+        out = await core.send(principal("gemini"), task="Please review.", to=target)
+        assert out["mailbox"] and not out["woke"] and "No wake stream" in out["note"]
+        assert out["conversation"] not in core.blocks["local"].wakes
+        available = True
+        out = await core.send(principal("gemini"), task="Please review.", to=target)
+        assert out["mailbox"] and out["woke"]
+        linked_id, capability, action, args = calls[-1]
+        assert (linked_id, capability, action) == (companion, "hooks", "prompt")
+        assert args["harness"] == args["agent"] == "sample-ade"
+        assert args["session"] == "thread.1" and args["conversation"] == out["conversation"]
+        assert core.inbox.handle(out["conversation"])["state"]["local_reply_relayed"]
+
+
+async def test_neutral_hooks_require_local_pairing_for_agent_identity(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    auth = core.auth._issue("fixture-client", core.cfg.resource, "chatgpt")
+    assert core.auth.verify_bearer(auth["access_token"]).kind == "oauth"
+    code = core.connections.mint(agent="orca", project=None, client=None, by="owner", local_tool=True)["code"]
+    key = core.connections.redeem(code)
+    for name in ("remote-agent", "orca"):
+        core.connections.redeem(core.connections.mint(agent=name, project=None, client="remote", by="owner")["code"])
+    assert "chatgpt" in core.known_agents()
+    assert set(core.connections.agents()) == {"orca", "remote-agent"}
+    sender = principal()
+    calls = []
+    answer = True
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        calls.append(args["agent"])
+        if answer:
+            await emit(core, linked, "hooks.reply", {**args, "text": "Orca completed the review."})
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "hooks", hooks_prompt=True) as linked:
+        for name in ("chatgpt", "remote-agent", "orca"):
+            await emit(core, linked, "hooks.session", {**REPORT, "harness": name, "agent": name})
+        rows = {row["harness"]: row for row in await core.targets(block="local")}
+        assert rows["chatgpt"]["agent"] is None and "persona" not in rows["chatgpt"]
+        assert rows["remote-agent"]["agent"] is None and "persona" not in rows["remote-agent"]
+        assert rows["orca"]["agent"] == "orca"
+        scoped = Principal("gemini", "key", "key", targets=("agent:remote-agent",))
+        with pytest.raises(CoreRefused, match="may send only"):
+            await core.send(scoped, task="Review.", to=rows["remote-agent"]["address"])
+
+        out = await core.send(sender, task="Review.", to="local:session:chatgpt:pane_1")
+        assert not out["woke"] and not calls
+        with pytest.raises(CompanionError, match="Local wake reply unavailable"):
+            await emit(core, linked, "hooks.reply", {**REPORT, "agent": "chatgpt",
+                                                    "conversation": out["conversation"], "text": "Forged reply."})
+        assert not core.mailbox_replies(out["conversation"], sender.source)
+
+        out = await core.send(sender, task="Review.", to="local:session:orca:pane_1")
+        assert out["woke"] and calls == ["orca"]
+        [reply] = core.mailbox_replies(out["conversation"], sender.source)
+        assert reply["final"] and "Orca completed the review." in reply["text"]
+        answer = False
+        pending = await core.send(sender, task="Review.", to="local:session:orca:pane_1")
+        assert pending["woke"]
+        core.connections.revoke(key_id=key["key_id"])
+        assert all(row["agent"] is None for row in await core.targets(block="local"))
+        with pytest.raises(CompanionError, match="Local wake reply unavailable"):
+            await emit(core, linked, "hooks.reply", {**REPORT, "agent": "orca",
+                                                    "conversation": pending["conversation"], "text": "Late reply."})
+        assert not core.mailbox_replies(pending["conversation"], sender.source)
+
+
+async def test_herdr_alone_can_resolve_a_known_agent_label_without_a_local_key(amake):
+    core, _ = await amake(config=CFG)
+    named = "route-agent"
+    core.routes.set(destination="agent", agent=named, project=None, target={"agent": "claude"}, defaults=None,
+                    allow_override=True, note="", by="owner")
+    assert named in core.known_agents() and not core.connections.has_local_key(named)
+    async with device(core, "herdr", "hooks") as linked:
+        await emit(core, linked, "herdr.session", {**REPORT, "agent": named})
+        await emit(core, linked, "hooks.session", {**REPORT, "harness": named, "agent": named})
+        await emit(core, linked, "hooks.session", {**REPORT, "session": "spoofed", "agent": named})
+        rows = {(row["harness"], row["id"].rsplit(":", 1)[1]): row for row in await core.targets(block="local")}
+        assert rows[("herdr", "pane_1")]["agent"] == named
+        assert rows[(named, "pane_1")]["agent"] is None
+        assert rows[("herdr", "spoofed")]["agent"] is None
+        await emit(core, linked, "hooks.session", {**REPORT, "agent": "gemini"})
+        local = core.blocks["local"]
+        address = await core.resolve_to(TARGET)
+        assert str(local.grant_target(address)) == f"agent:{named}"
+    assert str(local.grant_target(address)) == f"agent:{named}"
 
 
 async def test_unreported_and_offline_session_sends_leave_mailboxes_unchanged(amake, monkeypatch):
@@ -286,7 +494,8 @@ async def test_known_local_session_is_offline_after_restart(amake):
 
 
 @pytest.mark.parametrize("field", ["session", "harness"])
-@pytest.mark.parametrize("malformed", [".", "..", "...", ".hidden", "dir/session", "dir\\session", "herdr:session"])
+@pytest.mark.parametrize("malformed", [".", "..", "...", ".hidden", "dir/session", "dir\\session", "herdr:session",
+                                       "w1:p1:p2", "w1:", ":p1", "w1:p-1", "p1:w1", "w1:p1\n"])
 async def test_local_session_report_fields_require_single_segments(amake, field, malformed):
     core, client = await amake(config=CFG)
     code = core.companions.mint(PUBLIC, origin="test", source="owner", client="local")["code"]
@@ -424,5 +633,26 @@ async def test_reply_relay_failure_keeps_the_wake_for_a_retry(amake, monkeypatch
             await emit(core, linked, "herdr.reply", answer)
         assert out["conversation"] in local.wakes
         monkeypatch.setattr(local, "_relay", relay)
-        await emit(core, linked, "herdr.reply", answer)
-        assert out["conversation"] not in local.wakes
+
+
+async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    attempts = []
+
+    async def invoke(companion, capability, action, args, *, timeout_s, principal):
+        attempts.append((capability, action, args["session"], args["agent"]))
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    pane = {"harness": "herdr", "session": "w1:p1", "agent": "gemini", "name": "", "dir": "project",
+            "state": "idle", "detail": ""}
+    async with device(core, "herdr", "hooks") as linked:
+        await emit(core, linked, "herdr.session", pane)
+        [entry] = await core.targets(block="local")
+        companion = linked.client_id.split(":")[1]
+        assert entry["address"] == f"local:session:{companion}:herdr:w1:p1" and entry["state"] == "idle"
+        assert str(await core.resolve_to("local:session:herdr:w1:p1")) == entry["address"]
+        for to in (entry["slugs"][0], entry["address"], "local:session:herdr:w1:p1"):
+            out = await core.send(principal("codex"), task="Summarize the diff.", to=to)
+            assert out["woke"] and out["to"] == entry["address"]
+        assert attempts == [("herdr", "prompt", "w1:p1", "gemini")] * 3

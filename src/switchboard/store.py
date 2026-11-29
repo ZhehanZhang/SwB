@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS connect_codes (
   agent TEXT NOT NULL,
   project TEXT,
   client TEXT,
+  local_tool INTEGER NOT NULL DEFAULT 0,
   created_by TEXT NOT NULL,
   created_at REAL NOT NULL,
   expires_at REAL NOT NULL,

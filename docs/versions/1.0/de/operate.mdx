@@ -1,0 +1,159 @@
+---
+title: SwB betreiben
+description: Sichern und aktualisieren Sie SwB oder exportieren Sie das Gedächtnis.
+---
+
+<span id="sicherungen-und-upgrades" />
+
+## Sicherungen und Upgrades [#backups-and-upgrades]
+
+Führen Sie `swb backup` aus, während SwB läuft oder nachdem Sie es beendet haben. Der Befehl speichert ein privates Archiv im Unterordner `backups` des Datenordners. Ein Archiv fasst mehrere Dateien in einer Datei zusammen. Geben Sie den Pfad mit `--out` an.
+
+Das Archiv enthält eine Kopie der Datenbank, ihrer Schlüsseldateien und der lokalen Git-Kopie Ihres Gedächtnisses. Zu den Schlüsseldateien gehören `block-secrets-key`, `claim-key` und `mcp-events.key`. Bewahren Sie das Archiv vertraulich auf.
+
+Fügen Sie `--include-env` hinzu, um auch die Konfiguration der Instanz und `.env` im Archiv zu speichern. Diese Dateien können Ihren Inhaberschlüssel enthalten. Sichern Sie die Variablen der Plattform und weitere Konfigurationsdateien separat.
+
+### Lokale Installation [#local-backup]
+
+Verwenden Sie denselben Instanzordner wie für `swb up`. Beenden Sie SwB vor der Wiederherstellung.
+
+```bash
+swb backup --dir ./my-swb --out ./swb-backup.tar.gz
+swb restore ./swb-backup.tar.gz --dir ./my-swb --force
+```
+
+SwB prüft jede Datei vor der Wiederherstellung. Verwenden Sie `--force`, um eine vorhandene Datenbank zu ersetzen. Verwenden Sie dieselbe SwB-Hauptversion oder eine neuere Version.
+
+### Docker Compose [#docker-backup]
+
+Führen Sie die Sicherung im Container aus. Das Archiv liegt auf dem Host in `./data/backups`.
+
+```bash
+docker compose exec switchboard swb backup --out /data/backups/swb-backup.tar.gz
+```
+
+Stoppen Sie den Dienst. Führen Sie die Wiederherstellung in einem separaten Container aus. Starten Sie den Dienst.
+
+```bash
+docker compose stop switchboard
+docker compose run --rm switchboard swb restore /data/backups/swb-backup.tar.gz --force
+docker compose up -d switchboard
+```
+
+### Fly.io, Render und Railway [#hosted-backup]
+
+Verbinden Sie sich mit dem laufenden Dienst. Nutzen Sie die Fly.io-Konsole oder die Shell von Render oder Railway.
+
+| Plattform | Shell öffnen |
+| - | - |
+| Fly.io | `fly ssh console -a my-swb -u switchboard` |
+| Render | Öffnen Sie **Shell** für den SwB-Dienst. |
+| Railway | Führen Sie `railway ssh` aus dem verknüpften Projekt aus. |
+
+Führen Sie die Sicherung mit dem Konto aus, unter dem SwB läuft. Führen Sie in einer Root-Shell zuerst `su -s /bin/sh switchboard` aus. Kopieren Sie das Archiv an einen privaten Speicherort.
+
+```bash
+swb backup --out /data/backups/swb-backup.tar.gz
+```
+
+Laden Sie das Archiv zur Wiederherstellung als `/data/backups/swb-restore.pending.tar.gz` auf das Volume. Verwenden Sie einen vorübergehenden Startbefehl, damit die Wiederherstellung vor dem Start von SwB läuft.
+
+| Plattform | Vorübergehenden Befehl festlegen |
+| - | - |
+| Fly.io | Legen Sie den Befehl für die Maschine mit dem Volume fest. |
+| Render | Legen Sie **Docker Command** für den SwB-Dienst fest. |
+| Railway | Legen Sie **Start Command** für den SwB-Dienst fest. |
+
+Verwenden Sie das Konto `switchboard` zum Hochladen des Archivs und zur Wiederherstellung.
+
+```bash
+sh -c '
+run() {
+    if test "$(id -u)" = 0; then
+        exec setpriv --reuid=switchboard --regid=switchboard --init-groups -- "$@"
+    fi
+    exec "$@"
+}
+file=/data/backups/swb-restore.pending.tar.gz
+if test -f "$file"; then
+    (run swb restore "$file" --force) &&
+    mv "$file" /data/backups/swb-restore.done.tar.gz || exit 1
+fi
+run swb serve
+'
+```
+
+Setzen Sie den Startbefehl zurück, sobald SwB läuft.
+
+### Aktualisieren oder auf einen neuen Host umziehen [#move-data]
+
+Erstellen Sie vor der Aktualisierung ein Archiv. Starten Sie die neue SwB-Version mit demselben Datenordner. Die automatischen Datenbankkopien liegen in `backups/auto`. SwB behält die drei neuesten Kopien jeder Datenbank.
+
+Stoppen Sie vor einem Hostwechsel den alten SwB-Dienst. Erstellen Sie ein letztes Archiv. Kopieren Sie das Archiv auf den neuen Host. Installieren Sie SwB. Legen Sie den Datenordner und die Plattformvariablen für diesen Host fest.
+
+Stellen Sie das Archiv im neuen Datenordner wieder her. Verwenden Sie beim Start von SwB dieselbe Option `--dir`. Prüfen Sie vor dem Start von SwB den Datenordner und die öffentliche Adresse in der Konfiguration.
+
+```bash
+swb restore ./swb-backup.tar.gz --dir ./new-swb
+swb up --dir ./new-swb
+```
+
+## Adresse ändern [#change-the-address]
+
+Starten Sie SwB 1.0.1 oder neuer vor dem Wechsel unter der alten Adresse. SwB erfasst diese Adresse beim Start. Setzen Sie `SWB_PUBLIC_URL` auf die neue Adresse. Wenn Ihre Konfiguration `public_url` enthält, tragen Sie dort dieselbe Adresse ein. Starten Sie SwB mit demselben Datenordner.
+
+Wenn Sie die Adresse beim Upgrade ändern, tragen Sie die alte Adresse in `public_url_aliases` ein. Tun Sie das, solange Sie die Adresse kontrollieren.
+
+SwB akzeptiert OAuth-Zugangsdaten für Adressen, die es beim Start erfasst hat. Erneuert eine App ein OAuth-Token für eine frühere Adresse, stellt SwB ein Token für die aktuelle Adresse aus. SwB behält seine gespeicherten Daten sowie die Schlüssel der Agenten und Companions.
+
+Führen Sie `swb status` aus, um die Verbindungen zu sehen, die Sie prüfen müssen. Sie können auch einen Agenten mit Inhaberzugriff bitten, `switchboard_status` unter der neuen Adresse aufzurufen.
+
+| Verbindung | Änderung |
+| - | - |
+| Claude, ChatGPT, Grok und andere MCP-Apps | Tragen Sie im SwB-Connector die neue Adresse mit `/mcp` ein. Genehmigen Sie eine neue Anmeldung, wenn die App danach fragt. |
+| Muse | Aktualisieren Sie den SwB-Connector. Bitten Sie Muse, den [Weck-Link zu ersetzen](/de/docs/setup/muse#link-widerrufen-oder-ersetzen). |
+| Eingehende Webhooks | Rufen Sie die neue URL mit `webhook_list` ab. Fügen Sie sie in die App ein, die den Webhook sendet. Behalten Sie das vorhandene Secret. |
+| Claude- und Grok-Routinen | Ersetzen Sie die alte SwB-Adresse im Prompt der Routine. Prüfen Sie, ob jede Routine den aktualisierten Connector nutzt. |
+| Companions | Stoppen Sie den Companion. Ändern Sie in seiner privaten Datei `companion.json` nur `url`. Starten Sie den Companion erneut. |
+
+Unter Linux oder macOS liegt `companion.json` in `~/.config/swb`. Unter Windows liegt die Datei in `%APPDATA%\swb`. Wenn Sie `SWB_COMPANION_HOME` gesetzt haben, verwenden Sie diesen Ordner.
+
+Öffnen Sie die neue SwB-Adresse, um sich anzumelden. Registrieren Sie einen neuen Passkey, wenn der alte zu einem anderen Host gehört.
+
+## SwB bei der Anmeldung starten
+
+Installieren Sie SwB mit `uv tool install swb.one` oder `pipx install swb-one`. Beenden Sie den SwB-Prozess dieser Instanz. Führen Sie `swb service install` in dem Ordner aus, den Sie für `swb up` verwenden. Geben Sie `--dir DIR` an, wenn Sie diese Option mit `swb up` verwenden.
+
+Fügen Sie `--tunnel cloudflare` oder `--tunnel tailscale` hinzu, um den Tunnel mit SwB zu starten. Der Dienst liest `.env` aus dem Instanzordner.
+
+| Befehl | Zweck |
+| - | - |
+| `swb service status` | Zustand des Dienstes prüfen |
+| `swb service logs` | Neueste Dienstprotokolle lesen |
+| `swb service stop` | SwB für diese Sitzung beenden |
+| `swb service start` | Installierten Dienst starten |
+| `swb service uninstall` | Dienst beenden und automatischen Start entfernen |
+
+## Nachricht verfolgen
+
+Führen Sie `swb trace HANDLE` mit dem `handle` des Sendevorgangs oder des Posteingangseintrags aus. Prüfen Sie die Route und die Ergebnisse der Zustellung. Verwenden Sie den Schlüssel des Inhabers.
+
+## Gekoppelten Agenten umbenennen
+
+Führen Sie `swb rename-agent OLD NEW` mit dem Schlüssel des Inhabers aus. SwB behält die Schlüssel, die Routen, das Gedächtnis und das Postfach des Agenten.
+
+Wenn eine Umgebungsvariable den Agentennamen vorgibt, benennen Sie stattdessen die Variable `SWB_KEY_<NAME>` um.
+
+Wenn die Konfiguration Zugriffsregeln für den aktuellen Namen vorgibt, kopieren Sie diese Regeln für den neuen Namen. Starten Sie SwB vor dem Umbenennen neu.
+
+<span id="gedächtnis-exportieren" />
+
+## Gedächtnis exportieren [#export-memory]
+
+Führen Sie den Export im Compose-Container aus.
+
+```bash
+docker compose exec -T switchboard swb export /data/export
+```
+
+Der Export speichert Markdown-Dateien nach Bereich unter `./data/export` auf dem Host. Öffnen Sie `INDEX.md`, um die Dateien zu finden. Setzen Sie `memory.mirror_dir`, um eine aktuelle Markdown-Kopie zu behalten.

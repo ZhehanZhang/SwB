@@ -12,6 +12,7 @@ from starlette.routing import Route
 from .auth import Principal
 from .blocks import BlockError
 from .blocks.mcp import RouteDefaults
+from .chat_admin import ChatRoutingAdmin
 from .config import SLUG_RE
 from .connect import AGENT_RE
 from .core import CoreError
@@ -57,6 +58,13 @@ class _ModeBody(_Body):
     actions: list[str] | None = None
     project: str | None = None
     target: str | None = None
+
+
+class _ChatMainBody(_Body):
+    block: str
+    space: str
+    chat: str
+    target: str
 
 
 class _SendBody(_Body):
@@ -238,6 +246,22 @@ async def modes(request: Request) -> JSONResponse:
     return JSONResponse({"space": row})
 
 
+async def chat_routing(request: Request) -> JSONResponse:
+    core, owner = request.app.state.core, _owner(request)
+    if request.method in ("GET", "HEAD"):
+        admin = await ChatRoutingAdmin.load(core, owner)
+        return JSONResponse(admin.status())
+    body = await _body(request, _ChatMainBody)
+    if body is None:
+        return _error("invalid_request")
+    admin = await ChatRoutingAdmin.load(core, owner)
+    try:
+        entry = admin.set(**body.model_dump())
+    except ValueError:
+        return _error("chat_main_not_saved")
+    return JSONResponse(entry)
+
+
 async def inbox_action(request: Request) -> JSONResponse:
     body = await _body(request, _InboxActionBody)
     if body is None or any(not handle or len(handle) > 256 for handle in body.handles):
@@ -270,4 +294,5 @@ WRITE_ROUTES = [
     Route("/send", send, methods=["POST"]),
     Route("/inbox/actions", inbox_action, methods=["POST"]),
     Route("/modes", modes, methods=["GET", "POST"]),
+    Route("/chat-routing", chat_routing, methods=["GET", "PUT"]),
 ]

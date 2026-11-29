@@ -1,0 +1,29 @@
+---
+title: Orca
+description: Connect agents in Orca to SwB.
+---
+
+Orca runs coding agents in separate workspaces. SwB can send work to an open Orca terminal and return the answer to the same conversation.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="orca" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="orca")` to get the settings.
+
+Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
+
+<Tabs items={['Local terminal', 'Agent tools']}>
+<Tab value="Local terminal">
+Follow [Orca local sessions](/docs/blocks/local-sessions#orca). Enter the one-time code to pair the device that runs Orca.
+
+Ask your owner agent to call `targets(block="local")`. Send a test message to an Orca terminal from the result. Read the answer with `result`.
+</Tab>
+<Tab value="Agent tools">
+MCP lets an agent use outside tools. In the Orca bot chat, ask the bot to add SwB as its own MCP server. Use the settings from `connect`. Complete the **Connect** card. For an agent in a terminal, follow [Coding agents](/docs/setup/coding-agent).
+
+The agent can then use its SwB mailbox and the memory you share with it.
+
+To start the bot from SwB, ask the bot to create a webhook. A webhook starts the bot when SwB sends a web request. Set up an [outbound webhook](/docs/blocks/webhooks#send-messages) with the bot's URL. Ask the bot to call `reply` with the handle in `data.conversation`.
+</Tab>
+</Tabs>

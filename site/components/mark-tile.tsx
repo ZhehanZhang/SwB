@@ -4,9 +4,9 @@ import wechat from '../../web/src/assets/wechat.svg';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
-  | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook';
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook';
 
-type TileKind = MarkKind | 'claude-project' | 'amp' | 'orca' | 'paseo' | 'conductor' | 'openclaw';
+type TileKind = MarkKind | 'claude-project' | 'amp' | 'orca' | 'paseo' | 'conductor';
 
 const avatar: Partial<Record<TileKind, string>> = {
   claude: '/avatars/claude.png',
@@ -19,13 +19,13 @@ const avatar: Partial<Record<TileKind, string>> = {
   grok: '/avatars/grok.png',
   'grok-bot': '/avatars/grok-bot.png',
   muse: '/avatars/muse.png',
+  openclaw: '/avatars/openclaw.png',
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
   amp: '/avatars/amp.png',
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   conductor: '/avatars/conductor.png',
-  openclaw: '/avatars/openclaw.png',
 };
 const platform: Partial<Record<TileKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],

@@ -218,6 +218,8 @@ class SlackActions(Block):
         g = self.grant(call)
         _, rt, ident = self.scope(g, workspace, identity or None)
         params["channel"] = await self.slack(rt.resolve_channel(params["channel"]))
+        if action == "post_message" and ident == "bot" and g.id in self.core.known_agents():
+            params.setdefault("_target", f"agent:{g.id}")
         call.note(target=f"{workspace}/{params['channel']}" + (f"/{params['thread_ts']}" if params.get("thread_ts") else ""), excerpt=params.get("text") or params.get("name") or "")
         from .intake import slack_requester
 
@@ -245,16 +247,45 @@ class SlackActions(Block):
         target = None
         for row in self.core.store.q("SELECT data FROM inbox WHERE handle = ? AND kind = 'slack_event' ORDER BY id DESC LIMIT 50", (ref,)):
             d = json.loads(row["data"])
-            if d.get("addressed_to_us"):
+            if d.get("addressed_to_us") and not d.get("targeted_elsewhere"):
                 src, target = d["from"], d.get("target")
                 break
         if src is None:
             raise DestinationError("nothing on this conversation was addressed to you; use slack_post with a channel and thread_ts")
-        place = await self.need().reply_place(src["workspace"], src["channel"], src.get("thread_ts") or src["ts"], target, trust=src.get("trust"))
+        engine = self.need()
+        place = await engine.reply_place(src["workspace"], src["channel"], src.get("thread_ts") or src["ts"] or None,
+                                         target, trust=src.get("trust"))
         if place is None:
             raise DestinationError("this is a private target in a shared channel and the owner's DM can't be opened")
         channel, thread_ts, _dm = place
-        out = await self.post(call, workspace=src["workspace"], channel=channel, text=text, thread_ts=thread_ts or "")
+        workspace = src["workspace"]
+        addr = f"agent:{call.principal.source}"
+        scoped = bool(h["meta"].get("slack_chat")) and h["target"] == addr
+        if scoped:
+            scope = f"project:{h['project']}" if h["project"] else "general"
+            if not call.principal.allows_routing_scope(scope):
+                raise BlockRefused(CONVERSATION_REQUIRED, f"no conversation {ref!r}")
+            if not text.strip():
+                raise DestinationError("text is empty")
+            rt = engine.runtime(workspace)
+            if "bot" not in rt.clients:
+                raise DestinationError("Connect the Slack bot to reply here.")
+            key = engine.config.grant(call.principal.source)
+            if key is None or "bot" not in key.identities_for(workspace):
+                routed = engine.targets.get(target or "")
+                key = Grant(id=call.principal.source, persona=routed.persona if routed else None, allow_persona_override=False,
+                            allowed_personas=None, scopes={workspace: ("bot",)})
+            try:
+                out = await engine.gate.submit(key, workspace, "bot", "post_message", {
+                    "channel": channel, "text": text[:engine.config.max_text_chars], "thread_ts": thread_ts, "_target": addr,
+                })
+            except WriteError as exc:
+                raise DestinationError(str(exc)) from exc
+            call.note(target=f"{workspace}/{channel}", ref=out.get("request_id") or out.get("ts"),
+                      outcome="queued" if out["status"] == "pending_approval" else None)
+            self.routing.clear_notice(self.name, workspace, src["channel"], f"away:{addr}")
+        else:
+            out = await self.post(call, workspace=workspace, channel=channel, text=text, thread_ts=thread_ts or "")
         return {**out, "conversation": ref, "posted_in": channel, "thread_ts": thread_ts}
 
     async def react(self, call: Call, *, workspace: str, channel: str, ts: str, name: str, identity: str = "") -> dict[str, Any]:

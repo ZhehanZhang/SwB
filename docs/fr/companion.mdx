@@ -41,6 +41,7 @@ Ajoutez une option `--cap` pour chaque fonction à activer.
 | `--cap opencode` | [Serveur OpenCode](/fr/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/fr/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Hooks d'état](/fr/docs/blocks/local-sessions#hooks-détat) |
+| `--cap webhook` | [Webhook local](#local-webhook) |
 
 Sous Linux, les notifications utilisent `notify-send`. Sous Debian et Ubuntu, installez-le avec le paquet `libnotify-bin`.
 
@@ -53,6 +54,26 @@ SwB conserve les autorisations des fonctions que le compagnon propose encore. To
 Utilisez `companion_list` ou `switchboard_status` pour voir les fonctions en attente. Autorisez les ID sélectionnés avec `companion_grant` depuis la session du propriétaire.
 
 Les résultats texte du compagnon sont limités à 1 Mio. Lisez les données des fichiers Drop dans `structuredContent.result.content_b64`.
+
+## Configurer un webhook local [#local-webhook]
+
+Un webhook reçoit des messages à une adresse web.
+
+[Appairez votre outil comme agent SwB](/fr/docs/setup/agent-tool#setup-prompt). Utilisez le nom de l'agent dans le nom du fichier et dans le champ `name`. Sur l'appareil du compagnon, enregistrez la configuration dans `~/.config/swb/webhook/assistant.json`. Si vous définissez `XDG_CONFIG_HOME`, enregistrez le fichier dans `$XDG_CONFIG_HOME/swb/webhook/`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Utilisez une adresse de bouclage ou une adresse sur un réseau privé ou partagé. Une adresse de bouclage pointe vers le même appareil. Une adresse partagée appartient à la plage `100.64.0.0/10`.
+
+Indiquez une variable `SWB_KEY_<NAME>` dans le champ obligatoire `key_env`. Sur l’appareil du compagnon, enregistrez la clé SwB de l’agent appairé dans cette variable. Le compagnon utilise cette clé pour enregistrer le trajet de livraison auprès de SwB.
+
+Utilisez un secret distinct pour signer les messages ou envoyer un jeton Bearer. Configurez le même secret chez le destinataire et dans le compagnon. Sur l’appareil, enregistrez ce secret dans la variable indiquée dans `secret_env`. Pour `standard-webhooks`, utilisez `whsec_` suivi d'une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Si le destinataire attend un jeton de type Bearer, donnez à `auth` la valeur `bearer`. Pour un jeton Bearer, utilisez une adresse HTTP de bouclage ou une adresse HTTPS.
+
+[Appairez l'appareil](#appairer-un-appareil) avec `--cap webhook`.
+
+Lisez la boîte aux lettres avec `inbox` au démarrage de l'agent. Si la livraison par webhook échoue, le message reste dans la boîte aux lettres. Envoyez un message de test à `agent:assistant`. Répondez avec `reply` et le `handle` du message.
 
 ## Sessions locales
 

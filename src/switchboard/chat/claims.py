@@ -11,6 +11,7 @@ import base64
 import hashlib
 import os
 import secrets
+from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Any, Callable
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -135,7 +136,8 @@ class Claims:
 
         return self.core.store.tx(write)
 
-    def routes(self, title: str, hint: Callable[[str], str], valid: Callable[[str], bool], saved: Callable[[str], Any]) -> list[Route]:
+    def routes(self, title: str, hint: Callable[[str], str], valid: Callable[[str], bool],
+               check_online: Callable[[str], Awaitable[str | None]], saved: Callable[[str], Any]) -> list[Route]:
         from .. import pages
         from ..sessions import login_redirect
 
@@ -158,8 +160,11 @@ class Claims:
                                         self.core.auth.csrf(owner.csrf_key), requester=title.removesuffix(" bot token"),
                                         host=request.url.hostname or "", expires_at=row["expires_at"], now=self.core.clock())
             form_data = await request.form()
+            token = str(form_data.get("token") or "").strip()
+            if valid(token) and (error := await check_online(token)):
+                return pages.claim_message_page(error, 400)
             try:
-                name = self.complete(code, str(form_data.get("token") or ""), f"admin:{owner.label}", valid)
+                name = self.complete(code, token, f"admin:{owner.label}", valid)
             except ClaimError as e:
                 return pages.claim_message_page(str(e), 400)
             self.core.audit.record(origin="http", source=f"admin:{owner.label}", client="claim", destination=self.block, action="secret_claim", outcome="ok", target=name)

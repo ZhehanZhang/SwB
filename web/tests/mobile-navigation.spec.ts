@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { PRODUCT_NAME, TAGLINE } from "../src/app/brand.ts"
 
@@ -60,6 +61,79 @@ test("About and page metadata use the shared tagline", async ({ page }) => {
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", TAGLINE.en)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", PRODUCT_NAME)
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", TAGLINE.en)
+})
+
+test("the console shows the name and mark of each local agent tool", async ({ page }, testInfo) => {
+  const tools = [
+    ["orca", "Orca", "Terminal"],
+    ["paseo", "Paseo", "Workspace"],
+    ["amp", "Amp", "Thread"],
+    ["conductor", "Conductor", "Review"],
+  ] as const
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await page.route("**/api/board", route => route.fulfill({ json: {
+    ...board,
+    unassigned: tools.map(([kind, , title]) => ({
+      id: `local:session:${kind}:fixture`,
+      label: title,
+      kind: kind === "conductor" ? "claude-code" : kind,
+      short_label: null,
+      detail: "idle",
+      session: { harness: kind === "conductor" ? "claude-code" : kind,
+        detail: kind === "conductor" ? "ade: conductor" : null },
+    })),
+  } }))
+  for (const [kind] of tools.filter(([kind]) => kind !== "conductor")) {
+    const path = fileURLToPath(new URL(`../../src/switchboard/slack/avatars/${kind}.png`, import.meta.url))
+    await page.route(`**/avatars/${kind}.png`, route => route.fulfill({ path }))
+  }
+  await page.goto("/")
+  const region = page.getByRole("region", { name: "Unrouted" })
+  for (const [kind, name, title] of tools) {
+    const row = region.getByRole("listitem").filter({ hasText: `${name} / ${title}` })
+    await expect(row).toBeVisible()
+    if (kind === "conductor") {
+      await expect(row.locator("svg.lucide-bot")).toBeVisible()
+    } else {
+      const image = row.locator("img")
+      await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
+    }
+  }
+  await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
+})
+
+test("Agents shows setup tools before registration", async ({ page }) => {
+  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
+  let keys: { id: string; agent: string }[] = []
+  await page.route("**/api/agents", route => route.fulfill({
+    json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
+  }))
+  await page.route("**/api/agents/setup", route => route.fulfill({
+    json: { public_origin: null, docs_version: "1.0",
+      prompts: Object.fromEntries(tools.map(name => [name.toLowerCase(), `Set up ${name}.`])) },
+  }))
+  await page.goto("/agents")
+  const setup = page.getByRole("region", { name: "Connect an agent" })
+  const registered = page.getByRole("region", { name: "Registered" })
+  const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
+  await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
+  for (const name of tools) {
+    await expect(card(name)).toHaveCount(1)
+    await expect(card(name).getByText(name, { exact: true })).toBeVisible()
+    await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
+    await expect(card(name).getByRole("link", { name: `${name} setup guide` }))
+      .toHaveAttribute("href", new RegExp(`/docs/v1\\.0/setup/${name.toLowerCase()}#swb=`))
+    await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
+  }
+
+  keys = [{ id: "orca-key", agent: "orca" }]
+  await page.reload()
+  await expect(card("Orca").getByRole("img", { name: "Registered" })).toBeVisible()
+  for (const name of tools.slice(1)) {
+    await expect(card(name).getByText(name, { exact: true })).toBeVisible()
+    await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
+  }
 })
 
 test("desktop rail uses smaller one-line labels within unchanged hit targets", async ({ page }) => {
@@ -183,6 +257,27 @@ test("Audit shows a webhook refusal reason as plain text", async ({ page }, test
   await row.screenshot({ path: testInfo.outputPath("audit-refusal.png") })
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(row.getByRole("cell", { name: "invalid signature", exact: true })).toBeVisible()
+})
+
+test("Audit wraps the complete actor identifier on desktop and mobile", async ({ page }, testInfo) => {
+  const source = "northwind-procurement-assistant-staging-release-review"
+  await page.route("**/api/audit?**", route => route.fulfill({ json: { next_cursor: null, items: [{
+    id: 1, at: "2026-01-01T12:00:00Z", origin: "github", source, destination: "github", action: "webhook",
+    outcome: "ok", target: null, ref: null,
+  }] } }))
+  await page.goto("/audit")
+  const label = page.getByRole("cell", { name: source, exact: true }).getByText(source, { exact: true })
+  for (const width of [1024, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(label).toBeVisible()
+    expect(await label.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    })).toBeGreaterThan(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await label.screenshot({ path: testInfo.outputPath(`audit-actor-${width}.png`) })
+  }
 })
 
 test("Connections shows companion devices and supports pairing and disconnecting", async ({ page }, testInfo) => {

@@ -1,0 +1,96 @@
+---
+title: Outil pour agents
+description: Connectez un outil pour agents à SwB par MCP ou par une session locale.
+---
+
+Un outil pour agents exécute un ou plusieurs agents. MCP permet à un agent d'utiliser des outils externes. Une session locale est une conversation ouverte avec un agent sur un appareil appairé.
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="fr" />
+
+Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="agent-tool", choose={"agent":"example-agent"})` pour obtenir les paramètres. Commencez le nom par une lettre minuscule ou un chiffre. Utilisez jusqu'à 40 caractères parmi les lettres minuscules, les chiffres et les traits d'union. SwB affiche ce nom pour désigner l'agent.
+
+Utilisez le code d'appairage pour [obtenir la clé de l'agent](/fr/docs/setup/mcp-client#obtenir-la-clé). SwB peut alors transmettre des tâches locales à cet agent. Gardez la clé dans les paramètres privés.
+
+<Tabs items={['MCP', 'Session locale']}>
+<Tab value="MCP">
+Ajoutez SwB à votre outil avec les paramètres reçus et la clé de l'agent.
+
+Envoyez un message de test à l'agent en utilisant son nom. Demandez-lui de le lire avec `inbox` et de répondre avec `reply`. L'agent peut utiliser la mémoire que vous partagez.
+</Tab>
+<Tab value="Session locale">
+Utilisez un [fichier de pilote](#driver-manifest) si l'outil dispose de commandes pour lister les sessions et leur envoyer des tâches. Utilisez des [hooks d'état](#status-hooks) si l'outil peut exécuter une commande à chaque changement d'état.
+
+Saisissez le code à usage unique lors de l'appairage de l'appareil. Demandez à votre agent propriétaire d'appeler `targets(block="local")`. Envoyez un message de test à une adresse de session complète du résultat. Lisez la réponse avec `result`.
+</Tab>
+</Tabs>
+
+## Agents personnels [#personal-agents]
+
+MCP Events envoie un avis à chaque nouveau message. Une adresse de rappel reçoit les avis.
+
+Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Indiquez le nom de l'agent appairé dans `mailbox_id`.
+
+Utilisez la livraison par webhook avec une adresse HTTPS publique de rappel. Utilisez un secret avec le préfixe `whsec_` et une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Utilisez le même secret pour vérifier les signatures Standard Webhooks chez le destinataire.
+
+Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
+
+Utilisez le [webhook local](/fr/docs/companion#local-webhook) pour un destinataire sur votre appareil ou votre réseau privé.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Utilisez la clé SwB de l’agent appairé pour autoriser le trajet de livraison. Indiquez sa variable `SWB_KEY_<NAME>` dans `key_env`. Utilisez un secret distinct pour signer les messages ou envoyer un jeton Bearer.
+
+Choisissez un mode de livraison par boîte aux lettres.
+
+### Conserver vos connexions de chat [#existing-channels]
+
+Indiquez à l’agent de configuration quelles applications de chat communiquent déjà avec votre agent.
+
+Conservez les réglages du bot Telegram. Conservez les réglages et l’association de WeChat ClawBot. Utilisez un seul récepteur actif par jeton de bot Telegram. Exécutez une seule instance de WeChat ClawBot par association.
+
+Appairez votre agent à SwB par MCP dans une connexion distincte. Utilisez MCP Events ou le webhook local pour les avis de nouveaux messages. Pour relier Telegram directement à SwB, [configurez un bot distinct](/fr/docs/setup/telegram) avec un nouveau jeton.
+
+## Fichier de pilote [#driver-manifest]
+
+Un fichier de pilote indique au compagnon les commandes à exécuter. Enregistrez-le au format JSON sous `~/.config/swb/ade/<name>.json`. Si vous définissez `XDG_CONFIG_HOME`, utilisez son dossier `swb/ade`.
+
+Utilisez Linux ou macOS pour un pilote personnalisé. Le compte qui exécute le compagnon doit être propriétaire du dossier et du fichier. Remplacez `example-agent` par le nom de votre agent. Utilisez le mode `0700` pour le dossier. Utilisez le mode `0600` pour le fichier. Appliquez aussi ces droits aux fichiers de pilote existants.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
+Indiquez le nom de l'agent dans `name`. Dans `available`, indiquez une commande qui réussit quand l'outil est prêt. Dans `list`, indiquez une commande qui renvoie les sessions en JSON. Indiquez dans `sessions` le chemin du tableau des sessions. Utilisez une chaîne vide pour un tableau au premier niveau. Associez `id`, `name`, `dir` et `state` aux champs de la session. Faites correspondre les états de l'outil à ceux de SwB dans `states`.
+
+Chaque commande utilise un tableau `argv`. Le premier élément est le programme à exécuter. Chaque élément suivant est un argument. Dans `send`, utilisez `{session}` pour choisir la session ouverte. Placez `{text}` juste après l'argument littéral `--` ou envoyez le texte sur l'entrée standard avec `"stdin": "text"`.
+
+Utilisez `check` pour confirmer que la session peut recevoir une tâche. Utilisez `send.reply` pour lire la réponse de la commande d'envoi. Pour une commande de lecture séparée, utilisez `read` et définissez son champ `reply`. Utilisez `wait` si l'outil dispose d'une commande pour attendre la réponse. Consultez les [exemples fournis](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+
+[Appairez l'appareil](/fr/docs/companion#appairer-un-appareil) avec la fonction de pilote.
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+## Hooks d'état [#status-hooks]
+
+Un hook lance une commande lorsque l'outil signale un changement. [Appairez l'appareil](/fr/docs/companion#appairer-un-appareil) avec la fonction de hooks.
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Utilisez le nom de l'agent appairé dans `swb hook <name>`. Passez un objet JSON sur l'entrée standard. Gardez le même identifiant de session pour chaque événement de cette session.
+
+```json
+{"event":"start","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Utilisez `start`, `working`, `blocked`, `idle`, `done` ou `ended` comme événement. Mettez la réponse dans `text` pour l'événement `done`.
+
+Lancez `swb hook <name> --wakes <session>` pour lire les tâches destinées à cette session. Chaque ligne contient un objet JSON avec `text` et `conversation`. Transmettez le texte à la session ouverte par l'interface de l'outil. SwB renvoie la réponse à l'expéditeur.

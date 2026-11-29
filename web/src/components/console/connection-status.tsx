@@ -5,6 +5,7 @@ const labels = {
   connected: "Connected",
   disconnected: "Disconnected",
   not_configured: "Setup pending",
+  in_use_elsewhere: "Bot in use elsewhere",
   loading: "Loading…",
   unavailable: "Unavailable",
 }

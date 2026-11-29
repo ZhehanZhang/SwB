@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ...projects import Project
 
 Role = Literal["owner", "self", "grant", "owner_or_writer", "route", "setup", "companion"]
-ReadRole = Literal["message", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "owner"]
+ReadRole = Literal["message", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner"]
 ReadPolicy = tuple[ReadRole, str | None]
 
 COMPANION_ROUTES: dict[str, Role] = {
@@ -53,11 +53,13 @@ READ_ROLES: dict[str, ReadPolicy] = {
     "visibility_list": ("owner", None),
     "connect_list": ("owner", None),
     "companion_list": ("owner", None),
+    "chat_main": ("chat_routing", None),
 }
 REFERENCE_ARGS = frozenset({"id", "message_id", "conversation", "handle", "thread_id", "ref"})
 
 MUTATION_ROLES: dict[str, Role] = {
     "space_mode": "owner",
+    "chat_main_set": "owner",
     "project_create": "owner",
     "project_update": "owner",
     "project_sync": "owner",

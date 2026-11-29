@@ -49,6 +49,30 @@ Linux와 macOS에서 SwB은 데이터 폴더를 비공개 모드 `0700`으로 �
 
 일부 블록은 환경 변수의 자격 증명으로 시작할 수 있습니다. 설정 방법은 [블록](/ko/docs/blocks)을 참고하세요. 이름을 붙인 워크스페이스와 루틴의 자격 증명 이름은 [릴리스 환경 변수 예제](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)에 나와 있습니다.
 
+### Conductor Cloud [#conductor]
+
+[Conductor Cloud](/ko/docs/setup/conductor)에 작업을 보내려면 이 블록을 추가하세요.
+
+```yaml
+blocks:
+  conductor:
+    use: conductor
+    enabled: true
+    agent: codex
+    model: gpt-6.2-sol
+```
+
+| 항목 | 용도 |
+| - | - |
+| `blocks.conductor` | Conductor Cloud 블록 설정 |
+| `blocks.conductor.use` | 블록 종류. `conductor` 사용 |
+| `blocks.conductor.enabled` | `true`로 블록 켜기 |
+| `blocks.conductor.agent` | 새 워크스페이스에 쓸 에이전트. `codex`, `claude`, `cursor` 중 하나 |
+| `blocks.conductor.model` | 선택한 에이전트의 모델 ID |
+| `CONDUCTOR_API_KEY` | Conductor API 키 |
+
+`connect(what="conductor")`가 돌려준 링크의 비공개 양식에 키를 저장하세요. 서버 환경 변수 `CONDUCTOR_API_KEY`로 키를 설정할 수도 있습니다.
+
 ## 소유자 메시지 [#owner-messages]
 
 SwB은 먼저 지난 30분 동안 소유자 로그인으로 가장 최근에 활동한 에이전트를 시도합니다. 그다음 프로젝트 라우트나 `default_target`으로 정한 프로젝트의 기본 에이전트를 시도합니다. 전역 소유자 라우트는 마지막 선택지입니다.

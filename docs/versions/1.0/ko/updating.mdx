@@ -1,0 +1,234 @@
+---
+title: 업데이트
+description: SwB 1.0을 업데이트하거나 특정 릴리스로 돌아갑니다.
+---
+
+## 데이터 보존 [#keep-your-data]
+
+업데이트 전에 [백업](/ko/docs/operate#backups-and-upgrades)하세요. 기존 데이터 폴더와 설정을 그대로 사용하세요. 기존 `.env` 파일을 그대로 사용하세요. SwB은 이 폴더와 파일을 사용해 데이터와 연결을 유지합니다.
+
+보통 로컬 SwB은 실행한 폴더 안의 `./data`에 데이터를 저장합니다. `--dir`을 지정했다면 같은 값을 사용하세요. `~/.local/share/switchboard`를 쓰는 인스턴스라면 그 폴더를 유지하세요. `data_dir` 또는 `SWB_DATA_DIR`을 따로 설정했다면 그 값을 유지하세요.
+
+컨테이너와 클라우드 서비스는 `/data`를 사용합니다. Compose는 호스트의 `./data` 폴더를 이 경로에 마운트합니다. `/data`에 연결한 디스크나 폴더를 그대로 사용하세요.
+
+## 버전 확인 [#check-the-version]
+
+실행 중인 서버의 버전은 `/healthz` 응답에 있는 `version` 값으로 확인하세요. 명령에 서버 주소를 사용하세요.
+
+```sh
+curl -fsS http://127.0.0.1:8870/healthz
+curl -fsS https://swb.example.com/healthz
+```
+
+설치된 명령의 버전을 확인하려면 `swb --version`을 실행하세요.
+
+## 자동 업데이트 [#automatic-updates]
+
+SwB 1.0.0에서 처음 업데이트하려면 이 페이지의 수동 업데이트 방법을 따르세요.
+
+SwB은 6시간마다 새 버전을 확인합니다. 기본 설정에서는 버전 번호의 첫 숫자가 같은 안정 버전을 설치합니다. 첫 숫자가 바뀌는 버전은 소유자에게 승인을 요청합니다.
+
+SwB은 서버가 60초 동안 유휴 상태일 때 업데이트합니다. 새 버전의 로컬 상태 점검이 실패하면 이전 버전으로 복구합니다.
+
+지금 확인하려면 소유자로 로그인하세요. **Settings**를 열고 **About**으로 이동하세요. **Version**에서 **Update** 행을 찾으세요. 해당 행에서 **Check and update** 또는 **Update**를 선택하세요.
+
+### 로컬 패키지
+
+Linux 또는 macOS에서 `uvx`, `uv tool install` 또는 `pipx` 패키지를 `swb up` 또는 `swb serve`로 실행하세요. 자동 업데이트를 사용하려면 localhost 또는 모든 주소에서 연결을 받도록 설정하세요. `swb up`이 연 터널은 업데이트 중에도 유지됩니다. 다른 패키지, Windows, 특정 네트워크 인터페이스로 연결을 받는 서버는 원래 설치 방식으로 업데이트하세요.
+
+일반 재시작 시 마지막으로 검증한 패키지를 사용합니다. 이전 패키지를 시작하려면 해당 버전의 백업을 복원하세요. 그때 `SWB_UPDATE_SUPERVISOR=0`을 설정하세요.
+
+### Docker Compose
+
+Docker를 실행하는 호스트에 [uv](https://docs.astral.sh/uv/)를 설치하세요. Compose의 `.env` 파일에 `SWB_UPDATE_IMAGE_SUPERVISED=1`을 설정하세요. 이 설정으로 SwB 서비스를 다시 만드세요.
+
+호스트의 저장소 최상위 폴더에서 업데이트 프로그램을 실행하세요. 서비스 관리 도구로 계속 실행하세요.
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+Caddy를 사용하는 공식 구성에서는 소스 구성 대신 `--layout caddy`를 사용하세요. Docker 소켓은 호스트에 두세요. Watchtower 대신 이 업데이트 프로그램을 사용하세요. 수동 업데이트와 서비스 변경은 [Compose 유지 관리 안내](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose)를 참고하세요.
+
+### 소유자 알림
+
+독립 실행형 Docker, Fly.io, Render, Railway, Koyeb, 맞춤형 Cloudflare 환경에서는 각 플랫폼의 도구로 배포합니다. 업데이트에 조치가 필요하면 SwB은 활성 에이전트나 프로젝트의 기본 경로를 통해 소유자에게 안내를 보냅니다.
+
+Cloudflare Tunnel을 사용한다면 SwB가 실행 중인 컴퓨터에서 업데이트하세요. 터널은 그대로 유지하세요.
+
+### 설정
+
+[설정 파일](/ko/docs/config)의 `updates` 섹션을 사용하세요.
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+`updates.automatic`을 `false`로 설정하면 새 버전 확인만 자동으로 진행합니다. `updates.channel`을 `'1.0'`으로 설정하면 1.0 계열에서만 자동 업데이트를 진행합니다. 기본 채널은 `stable`입니다. 소유자 알림을 받을 프로젝트를 지정하려면 선택 항목인 `updates.owner_project`에 프로젝트의 짧은 이름을 입력하세요.
+
+### macOS용 SwB Companion
+
+macOS용 Companion 앱은 서버와 별도로 업데이트됩니다. SwB은 다운로드 파일의 서명과 Apple 공증을 확인합니다. 공증은 Apple의 앱 보안 검사입니다. 앱 업데이트가 실패하면 SwB가 소유자에게 알립니다.
+
+## uvx [#uvx]
+
+캐시는 uvx가 다시 쓸 수 있도록 로컬에 저장한 복사본입니다. `uvx swb.one up`은 캐시에 있는 이전 릴리스를 다시 쓸 수 있습니다.
+
+SwB을 중지하세요. 기존 인스턴스 폴더에서 아래 명령 중 하나를 실행하세요. 두 명령 모두 최신 릴리스를 찾아 SwB을 시작합니다.
+
+```sh
+uvx swb.one@latest up
+uvx --refresh swb.one up
+```
+
+1.0.0으로 돌아가려면 SwB을 중지하세요. 아래 명령으로 1.0.0을 시작하세요.
+
+```sh
+uvx swb.one==1.0.0 up
+```
+
+## pipx [#pipx]
+
+SwB을 중지하세요. `swb.one` 패키지를 업그레이드하세요. 같은 인스턴스 폴더에서 SwB을 시작하세요.
+
+```sh
+pipx upgrade swb.one
+swb up
+```
+
+1.0.0으로 돌아가려면 SwB을 중지하세요. 해당 버전을 설치하세요. SwB을 시작하세요.
+
+```sh
+pipx install --force swb.one==1.0.0
+swb up
+```
+
+## Docker Compose와 GHCR [#docker-compose]
+
+[Compose 설정](/ko/docs/deploy#docker-compose)은 저장소의 소스로 `switchboard:local`을 빌드합니다. 저장소를 내려받은 폴더에서 소스를 업데이트하세요. 같은 폴더에서 SwB 서비스를 다시 빌드하세요.
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Git 태그는 릴리스 소스를 가리킵니다. 1.0.0으로 돌아가려면 해당 태그를 가져오세요. 그 태그로 전환하세요. SwB을 다시 빌드하세요.
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+docker compose up -d --build --no-deps switchboard
+```
+
+GitHub Container Registry(GHCR)는 바로 실행할 수 있는 이미지를 저장합니다. 이미지에는 SwB과 실행에 필요한 파일이 들어 있습니다. 태그는 이미지의 버전을 지정합니다.
+
+저장소의 Compose 파일에서 공개 이미지를 쓰려면 아래 설정을 `compose.override.yaml`에 추가하세요. 마운트된 데이터와 설정에 접근할 수 있도록 사용자 ID `10001`에 권한을 부여하세요.
+
+```yaml
+services:
+  switchboard:
+    build: !reset null
+    image: ghcr.io/zhehanzhang/swb:1.0
+```
+
+이미지를 내려받으세요. 해당 이미지로 SwB을 시작하세요.
+
+```sh
+docker compose pull switchboard
+docker compose up -d --no-deps switchboard
+```
+
+1.0.0으로 돌아가려면 `image` 값을 `ghcr.io/zhehanzhang/swb:1.0.0`으로 설정하세요. 같은 명령을 다시 실행하세요.
+
+[Docker 설치 명령](/ko/docs/install)을 사용했다면 기존 컨테이너를 교체하세요. 아래 명령은 `.env` 파일이 있는 폴더에서 실행하세요. SwB 데이터를 담는 Docker 저장 공간인 `swb-data` 볼륨을 그대로 사용하세요.
+
+```sh
+docker pull ghcr.io/zhehanzhang/swb:1.0
+docker stop swb
+docker rm swb
+docker run -d --name swb --env-file .env \
+  -p 127.0.0.1:8870:8000 -v swb-data:/data \
+  ghcr.io/zhehanzhang/swb:1.0
+```
+
+1.0.0으로 돌아가려면 이미지를 지정하는 두 명령에 `ghcr.io/zhehanzhang/swb:1.0.0`을 사용하세요.
+
+## Fly.io [#fly]
+
+내려받은 소스를 업데이트하세요. `my-swb`를 기존 앱 이름으로 바꾸세요. 아래 명령으로 앱에 배포하세요.
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+sh deploy/fly.sh my-swb --existing
+```
+
+1.0.0으로 돌아가려면 릴리스 태그로 전환하세요. 같은 배포 스크립트를 실행하세요.
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+sh deploy/fly.sh my-swb --existing
+```
+
+## Render [#render]
+
+SwB Blueprint는 Render에서 수동 배포를 사용하도록 설정합니다. SwB 서비스에서 **Deploys**를 여세요. **Manual Deploy**를 여세요. **Deploy latest commit**을 선택하세요.
+
+1.0.0으로 돌아가려면 릴리스 태그가 가리키는 Git 커밋을 사용하세요. Git 커밋은 소스의 특정 시점을 나타냅니다.
+
+```sh
+git fetch origin tag v1.0.0
+git rev-parse v1.0.0^{commit}
+```
+
+**Manual Deploy**에서 **Deploy a specific commit**을 선택하세요. 커밋 ID를 붙여 넣으세요. **Deploy Commit**을 선택하세요.
+
+## Railway [#railway]
+
+SwB 템플릿은 연결된 `release/1.0` 브랜치를 빌드에 사용합니다. 자동 배포를 켜면 이 브랜치가 바뀔 때 Railway가 SwB을 빌드하고 시작합니다.
+
+수동으로 업데이트하려면 `Cmd+K` 또는 `Ctrl+K`로 명령 팔레트를 여세요. SwB 서비스에서 **Deploy Latest Commit**을 선택하세요.
+
+특정 릴리스로 돌아가려면 SwB 서비스에서 **Deployments**를 여세요. 원하는 커밋의 배포를 찾으세요. 배포 메뉴에서 **Rollback**을 선택하세요. 확인 화면에서 롤백을 확정하세요.
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+터널은 Cloudflare를 통해 SwB 서버를 공개 주소에 연결합니다. 기존 터널과 공개 주소를 유지하세요. SwB 포트를 그대로 사용하세요. 업데이트하거나 특정 릴리스로 돌아갈 때는 SwB을 설치한 방식에 맞는 위의 안내를 따르세요.
+
+Compose에서 터널을 쓴다면 위의 Compose 명령을 사용하세요. 이 명령은 `switchboard` 서비스만 교체합니다. 공개 주소에서 `/healthz`를 확인하세요.
+
+## macOS 컴패니언 [#macos-companion]
+
+컴패니언이 터미널에서 실행 중이면 중지하세요. uvx를 쓴다면 아래 명령으로 최신 릴리스를 시작하세요.
+
+```sh
+uvx swb.one@latest companion run
+```
+
+1.0.0으로 돌아가려면 컴패니언을 중지하세요. 아래 명령을 실행하세요.
+
+```sh
+uvx swb.one==1.0.0 companion run
+```
+
+`uv tool install`로 설치한 백그라운드 서비스를 업데이트하려면 패키지를 업그레이드하세요. macOS 데스크톱 세션에서 서비스 설치 명령을 실행하세요.
+
+```sh
+uv tool upgrade swb.one
+swb companion service install
+```
+
+버전이 바뀌면 설치 명령이 앱을 검증한 뒤 `~/Applications`에 있는 앱을 교체합니다. 이 명령은 서비스를 다시 시작합니다. 페어링 정보는 `~/.config/swb/companion.json`에 그대로 남습니다.
+
+1.0.0으로 돌아가려면 해당 버전의 패키지를 설치하세요. 서비스 설치 명령을 다시 실행하세요.
+
+```sh
+uv tool install --force swb.one==1.0.0
+swb companion service install
+```

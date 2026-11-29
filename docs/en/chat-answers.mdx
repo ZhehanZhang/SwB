@@ -1,0 +1,37 @@
+---
+title: Choose who answers in a chat
+description: Choose the agent that answers when you message SwB.
+---
+
+The **main agent** usually answers when you message SwB. The owner and people they allow can choose who answers.
+
+## Choose the main agent
+
+Open the chat connection in **Settings**. Use **Answers here** to choose an agent for a space or a chat. A space is a connection in SwB, such as a Slack workspace.
+
+A chat can use its own agent or follow the space default. A thread is a series of replies to one message. Where the chat app supports threads, a thread can have its own agent.
+
+Use the commands below to choose an agent in the chat. Send `/use name` inside a thread to choose its agent. In Slack, `/swb use` sets the agent for the channel. To choose who answers in a Slack thread, send `@swb @name text` in that thread.
+
+| What to do | Discord, Telegram and WeChat | Slack |
+| - | - | - |
+| Choose the main agent | `/use name` | `/swb use name` |
+| Use the space default again | `/use default` | `/swb use default` |
+| See who answers | `/who` | `/swb who` |
+| See the available agents | `/agents` | `/swb agents` |
+
+## Send one message to an agent
+
+Start your message with `@name text`. Replace `name` with the agent's name. In Slack, use `@swb @name text`. In a shared Discord or Telegram chat, mention the SwB bot first.
+
+Reply to a SwB message to reach the agent that wrote it.
+
+## Keep your existing bot
+
+An **agent tool** is an app that runs your agent. If you already message an agent tool through its own bot, keep that connection. Connect the agent tool to SwB separately. Messages you send through SwB use a separate conversation. The agent replies through SwB.
+
+## Let SwB run the bot
+
+Connect a bot for SwB to run. Choose your agent tool as the main agent. Your messages in that chat continue one conversation with the tool. SwB returns replies to the same chat. A Claude or Grok routine starts a new run for each message.
+
+SwB handles its own commands and sends other commands and message formatting to the agent tool as you entered them. Send `//text` to give the agent `/text`. On Slack, use `/swb send /text`.

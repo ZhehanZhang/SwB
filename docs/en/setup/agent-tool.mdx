@@ -1,0 +1,96 @@
+---
+title: Agent tool
+description: Connect an agent tool to SwB through MCP or a local session.
+---
+
+An agent tool runs one or more agents. MCP lets an agent use outside tools. A local session is an open agent conversation on a paired device.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="agent-tool", choose={"agent":"example-agent"})` to get the settings. Start the name with a lowercase letter or digit. Use up to 40 lowercase letters, digits or hyphens. SwB uses the name to label the agent.
+
+Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
+
+<Tabs items={['MCP', 'Local session']}>
+<Tab value="MCP">
+Add SwB to your tool with the returned settings and the agent key.
+
+Send a test message to the agent name. Ask the agent to read it with `inbox`. Ask the agent to answer with `reply`. The agent can use the memory you share with it.
+</Tab>
+<Tab value="Local session">
+Use a [driver manifest](#driver-manifest) if the tool has commands to list sessions and send work. Use [status hooks](#status-hooks) if the tool can run a command when its state changes.
+
+Enter the one-time code when you pair your device. Ask your owner agent to call `targets(block="local")`. Use the full session address from the result to send a test message. Read the answer with `result`.
+</Tab>
+</Tabs>
+
+## Personal agents [#personal-agents]
+
+MCP Events sends a notice when a message arrives. A callback is the address that receives these notices.
+
+Call `events/list` to see the available events. Use `events/subscribe` for `switchboard.message.created`. Set `mailbox_id` to the paired agent name.
+
+Use webhook delivery with a public HTTPS callback address. Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes. Use the same secret to verify Standard Webhooks signatures at the callback.
+
+Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
+
+Use a [local webhook](/docs/companion#local-webhook) for a receiver on your device or private network.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Use the paired SwB key to authorize the route. Set `key_env` to its `SWB_KEY_<NAME>` variable. Use a separate receiver secret for signing or bearer authentication.
+
+Use one delivery method per mailbox.
+
+### Keep your chat connections [#existing-channels]
+
+Tell the setup agent which chat apps already reach your agent.
+
+Keep the existing Telegram bot settings. Keep the existing WeChat ClawBot settings and binding. Use one active receiver per Telegram bot token. Run one WeChat ClawBot instance per binding.
+
+Pair your agent with SwB over MCP as a separate connection. Use MCP Events or a local webhook for notices about new messages. To connect Telegram directly to SwB, [set up a separate bot](/docs/setup/telegram) with a new token.
+
+## Driver manifest [#driver-manifest]
+
+A driver manifest is a JSON file that tells the companion which commands to run. Save it as `~/.config/swb/ade/<name>.json`. If you set `XDG_CONFIG_HOME`, use its `swb/ade` folder.
+
+Use Linux or macOS for a custom driver. The account that runs the companion must own the folder and file. Replace `example-agent` with your agent name. Use mode `0700` for the folder. Use mode `0600` for the file. Apply these permissions to existing manifests too.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
+Set `name` to your agent name. Set `available` to a command that succeeds when your tool is ready. Set `list` to a command that returns sessions as JSON. Use `sessions` for the path to the session array. Use an empty string for a top-level array. Map `id`, `name`, `dir` and `state` to the session fields. Use `states` to map tool states to SwB states.
+
+Each command uses an `argv` array. The first entry is the executable. Each later entry is one argument. Use `{session}` in `send` to select the open session. To pass the text as an argument, put `{text}` immediately after the literal `--` argument. To pass the text on standard input, set `"stdin": "text"`.
+
+Use `check` to confirm that the session can receive new work. Set `send.reply` to read an answer from the send command. For a separate command, set `read` to that command. Set `read.reply` to the answer field. Use `wait` if the tool has a command to wait for the answer. See the [bundled examples](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+
+[Pair the device](/docs/companion#pair-a-device) with the driver feature.
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+## Status hooks [#status-hooks]
+
+A hook runs a command when the tool reports a change. [Pair the device](/docs/companion#pair-a-device) with the hooks feature.
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Use your paired agent name in `swb hook <name>`. Pass one JSON object on standard input. Keep the same session ID for each event in that session.
+
+```json
+{"event":"start","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Use `start`, `working`, `blocked`, `idle`, `done` or `ended` as the event. Put the answer in `text` on the `done` event.
+
+Run `swb hook <name> --wakes <session>` to read work for that session. Each line contains a JSON object with `text` and `conversation`. Pass the text to the open session through the tool's own interface. SwB returns the answer to the sender's conversation.

@@ -10,11 +10,12 @@ import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
 import { requestJson, sessionQuery } from "@/lib/api"
+import { consoleIdentity, type ConsoleIdentity } from "@/lib/console-identity"
 import { displayReference } from "@/lib/display-reference"
 import { cn } from "@/lib/utils"
 import { BulkActions, markInboxCacheRead, markInboxRead, RowActions, useInboxActions, type InboxActions } from "./inbox/actions"
 import {
-  approvalTitle, channelLabel, isConversationPage, isInbox, isResumed, isWriteDecision, participants, principalLabel, senderLabel, senderLogoKind,
+  approvalTitle, channelLabel, isConversationPage, isInbox, isResumed, isWriteDecision, participants, senderIdentity,
   type Conversation, type ConversationItem, type Pause, type PendingWrite,
 } from "./inbox/data"
 import { InboxFilters, inboxQuery } from "./inbox/filters"
@@ -50,13 +51,13 @@ function RelativeTime({ value }: { value: string | null }) {
   return <time dateTime={time.at.toISOString()} title={time.at.toLocaleString()}>{time.short}</time>
 }
 
-function Person({ label, kind, className, avatarUrl }: { label: string; kind?: string | null; className?: string; avatarUrl?: string | null }) {
-  const isCaptain = kind === "captain" || kind === "capy" || kind === "capy_thread"
+function Person({ identity, className, avatarUrl }: { identity: ConsoleIdentity; className?: string; avatarUrl?: string | null }) {
+  const { label, mark, kind } = identity
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      {isCaptain
+      {mark === "capy"
         ? <img alt="" src={captainMark} className="size-5 shrink-0 rounded-md border border-border object-contain" />
-        : <Logo kind={kind || label} avatarUrl={avatarUrl} className="size-5" fallbackLetter={label[0]} />}
+        : <Logo kind={mark ?? ""} avatarUrl={kind === "owner" ? undefined : avatarUrl} className="size-5" fallbackLetter={label[0]} />}
       <span className="min-w-0 wrap-anywhere">{label}</span>
     </span>
   )
@@ -66,20 +67,20 @@ function ProjectName({ project }: { project: string | null }) {
   return project || <span role="img" aria-label="Unassigned" className="before:content-unassigned" />
 }
 
-function NeedsRow({ name, kind, title, at, preview, actions, avatarUrl }: {
-  name: string
-  kind?: string
+function NeedsRow({ identity, title, at, preview, actions, avatarUrl }: {
+  identity: ConsoleIdentity
   avatarUrl?: string | null
   title: ReactNode
   at: string | null
   preview?: ReactNode
   actions: ReactNode
 }) {
+  const { label, mark, kind } = identity
   return (
     <li className="grid grid-cols-1 gap-3 border-b py-3.5 md:grid-cols-fill-auto md:items-center md:py-3.75">
       <div className="grid min-w-0 grid-cols-auto-fill-auto items-center gap-x-2 gap-y-2.5 text-body-sm md:grid-cols-auto-auto-main md:gap-y-0.5">
-        <Logo kind={kind || name} avatarUrl={avatarUrl} className="col-start-1 row-start-1 size-5 md:row-span-2 md:size-7" />
-        <span className="col-start-2 row-start-1 max-w-56 min-w-0 font-semibold wrap-anywhere">{name}</span>
+        <Logo kind={mark ?? ""} avatarUrl={kind === "owner" ? undefined : avatarUrl} className="col-start-1 row-start-1 size-5 md:row-span-2 md:size-7" fallbackLetter={label[0]} />
+        <span className="col-start-2 row-start-1 max-w-56 min-w-0 font-semibold wrap-anywhere">{label}</span>
         <span className="col-start-3 row-start-1 font-mono text-mono-sm text-muted-foreground md:hidden"><RelativeTime value={at} /></span>
         <div className="col-span-3 row-start-2 min-w-0 wrap-anywhere md:col-span-1 md:col-start-3 md:row-start-1">
           {title}
@@ -114,8 +115,7 @@ function SlackApproval({ item }: { item: PendingWrite }) {
   const disabled = !session?.csrf || decide.isPending || decide.isSuccess
   return (
     <NeedsRow
-      name={senderLabel(item.sender) || "Slack"}
-      kind={senderLogoKind(item.sender) || "slack"}
+      identity={senderIdentity(item.sender) ?? (item.sender ? { label: "Sender", kind: "person" } : { label: "Slack", mark: "slack", kind: "service" })}
       avatarUrl={item.sender?.avatar_url}
       title={approvalTitle(item)}
       at={item.created_at}
@@ -155,10 +155,10 @@ function TurnPause({ pause, search, fromList, onOpen }: { pause: Pause; search: 
     ]),
   })
   const { conversation } = pause
+  const label = displayReference(conversation?.title || "Conversation")
   return (
     <NeedsRow
-      name={displayReference(conversation?.title || "Conversation")}
-      kind={conversation?.destination_kind || conversation?.destination}
+      identity={consoleIdentity({ name: label, mark: conversation?.destination_kind || conversation?.destination, kind: "service" }) ?? { label, kind: "service" }}
       avatarUrl={conversation?.target_avatar_url ?? null}
       title={<Link className="hover:underline" to={conversationLink(pause.root, search)} state={{ fromList }} onClick={onOpen}>Paused at turn cap</Link>}
       at={pause.paused_at}
@@ -196,7 +196,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
       </thead>
       <tbody role="rowgroup" className="@max-inbox-table/list:block">
         {items.map((row) => {
-          const { from, to, fromKind, toKind } = participants(row)
+          const { from, to } = participants(row)
           return (
             <tr key={row.handle} role="row" data-selected={active === row.handle || selected?.has(row.handle) || undefined} className="relative border-b text-body-sm focus-within:bg-muted/40 hover:bg-muted/40 data-selected:bg-muted @max-inbox-table/list:grid @max-inbox-table/list:grid-cols-fill-fill-auto @max-inbox-table/list:gap-x-2 @max-inbox-table/list:gap-y-1 @max-inbox-table/list:py-3.5 @min-inbox-table/list:h-row">
               {selected && (
@@ -208,8 +208,8 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
                 </td>
               )}
               <td role="cell" className="font-mono text-mono-sm wrap-anywhere @max-inbox-table/list:col-start-1 @max-inbox-table/list:row-start-3 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2"><ProjectName project={row.project} /></td>
-              <td role="cell" className="@max-inbox-table/list:col-start-1 @max-inbox-table/list:row-start-2 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2"><Person label={from} kind={fromKind} avatarUrl={row.first_sender?.avatar_url} /></td>
-              <td role="cell" className="@max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-2 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2"><Person label={to} kind={toKind} avatarUrl={row.target_avatar_url ?? undefined} /></td>
+              <td role="cell" className="@max-inbox-table/list:col-start-1 @max-inbox-table/list:row-start-2 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2"><Person identity={from} avatarUrl={row.first_sender?.avatar_url} /></td>
+              <td role="cell" className="@max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-2 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2"><Person identity={to} avatarUrl={row.target_avatar_url ?? undefined} /></td>
               <td role="cell" className="wrap-anywhere @max-inbox-table/list:col-span-2 @max-inbox-table/list:row-start-1 @max-inbox-table/list:font-semibold @min-inbox-table/list:py-2 @min-inbox-table/list:pr-3">
                 <Link to={conversationLink(row.handle, search)} state={{ fromList: !active }} onClick={onOpen} title={row.handle}
                   aria-current={active === row.handle ? "page" : undefined}
@@ -331,12 +331,12 @@ function ConversationsSkeleton() {
   )
 }
 
-function ThreadMessage({ item, replyCursor }: { item: ConversationItem; replyCursor?: number }) {
+function ThreadMessage({ item, replyCursor, sourceKind }: { item: ConversationItem; replyCursor?: number; sourceKind?: string | null }) {
   const from = item.from
-  const author = senderLabel(from)
+  const author = senderIdentity(from, sourceKind)
   const channel = from?.channel_name || from?.channel
   const provenance = [
-    from?.kind ? from.kind.replace(/_/g, " ") : null,
+    from?.kind && author?.kind !== "owner" ? from.kind.replace(/_/g, " ") : null,
     from?.workspace,
     channel ? channelLabel(channel) : null,
     item.trust || from?.trust ? `Trust ${item.trust || from?.trust}` : null,
@@ -348,7 +348,7 @@ function ThreadMessage({ item, replyCursor }: { item: ConversationItem; replyCur
     <li id={`message-${item.cursor}`} className="scroll-mt-4">
       <ListRow className="block space-y-1.5 px-0 py-3.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Person label={author ? principalLabel(author) : kind} kind={senderLogoKind(from)} avatarUrl={from?.avatar_url} className="font-semibold" />
+          <Person identity={author ?? { label: kind === "message" ? "Sender" : kind, kind: "person" }} avatarUrl={from?.avatar_url} className="font-semibold" />
           <span className="font-mono text-mono-sm text-muted-foreground"><RelativeTime value={item.at} /></span>
         </div>
         {(provenance.length > 0 || item.in_reply_to || (author && kind !== "message") || item.status) && (
@@ -440,9 +440,9 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
             <RowActions row={conversation} actions={actions} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">
-            <Person label={people.from} kind={people.fromKind} avatarUrl={conversation.first_sender?.avatar_url} />
+            <Person identity={people.from} avatarUrl={conversation.first_sender?.avatar_url} />
             <ArrowRight aria-label="to" className="size-4 text-muted-foreground" strokeWidth={1.5} />
-            <Person label={people.to} kind={people.toKind} avatarUrl={conversation.target_avatar_url ?? undefined} />
+            <Person identity={people.to} avatarUrl={conversation.target_avatar_url ?? undefined} />
           </div>
           <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b pb-4 text-label-sm text-muted-foreground">
             <div className="flex flex-wrap gap-1"><dt>Project</dt><dd className="font-mono wrap-anywhere"><ProjectName project={conversation.project} /></dd></div>
@@ -455,7 +455,7 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
           {messages.length ? (
             <ol aria-label="Messages">
               {messages.map((item) => (
-                <ThreadMessage key={item.cursor} item={item} replyCursor={firstMessage.get(item.in_reply_to ?? "")} />
+                <ThreadMessage key={item.cursor} item={item} replyCursor={firstMessage.get(item.in_reply_to ?? "")} sourceKind={conversation.source_kind} />
               ))}
             </ol>
           ) : <DataState kind="empty" message="0 messages" />}

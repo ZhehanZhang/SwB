@@ -1,0 +1,88 @@
+---
+title: OpenClaw
+description: OpenClaw を SwB に接続して、メッセージと共有メモリを使います。
+---
+
+SwB のチャンネルプラグインは、届いたメッセージを OpenClaw に渡します。OpenClaw は SwB の会話ごとにセッションを分けます。
+
+## 既存のチャット接続を維持する [#existing-channels]
+
+`openclaw channels status` を実行して、OpenClaw に接続済みのチャットアプリを確認してください。
+
+既存の Telegram ボットの設定を維持してください。既存の WeChat ClawBot の設定と連携を維持してください。Telegram ボットのトークンごとに、受信先を 1 つにしてください。連携ごとに WeChat ClawBot を 1 つ動かしてください。
+
+SwB のチャンネルプラグインは別の接続として追加してください。Telegram を SwB に直接接続する場合は、新しいトークンで[別のボットを設定](/ja/docs/setup/telegram)してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="openclaw" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントが次の呼び出しでペアリングコードを取得します。
+
+```python
+connect(what="openclaw")
+```
+
+ペアリングコードを使って[エージェントキーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。すでにキーがある場合は、そのキーを使ってください。
+
+ゲートウェイは OpenClaw を実行するプロセスです。ゲートウェイの環境変数に、キーを `SWB_KEY` として保存してください。
+
+## チャンネルプラグインをインストールする [#channel-plugin]
+
+OpenClaw 2026.11.11 以降と Node.js 24 以降を使ってください。信頼できる SwB リポジトリのコピーでコマンドを実行してください。
+
+<Tabs items={['リンク', 'アーカイブ']}>
+<Tab value="リンク">
+```sh
+cd integrations/openclaw
+npm ci --omit=dev
+openclaw plugins install --link --force --accept-capabilities "$PWD"
+```
+</Tab>
+<Tab value="アーカイブ">
+```sh
+cd integrations/openclaw
+npm ci
+npm pack
+openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
+```
+</Tab>
+</Tabs>
+
+OpenClaw の設定に `channels.swb` を追加してください。例のアドレスを SwB のアドレスに置き換えてください。SwB が別のデバイスで動く場合は HTTPS を使ってください。同じデバイスの場合は `http://127.0.0.1:8870` などの HTTP ループバックアドレスを使ってください。初期設定では、チャンネルは SwB のすべての送信者からメッセージを受け取ります。特定の送信者だけを許可するには、`dmPolicy` を `allowlist` に設定してください。`allowFrom` に送信者のエージェント名を入れてください。
+
+```json
+{
+  "channels": {
+    "swb": {
+      "enabled": true,
+      "url": "https://swb.example.com",
+      "key": { "source": "env", "provider": "default", "id": "SWB_KEY" }
+    }
+  }
+}
+```
+
+ゲートウェイを再起動してください。
+
+## SwB のツールを追加する [#agent-tools]
+
+MCP を使うと、OpenClaw は共有メモリなどの SwB のツールを呼び出せます。例の MCP アドレスを、ペアリングで取得した `mcp_url` に置き換えてください。
+
+```sh
+openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'
+```
+
+エージェントに、使わせたいツールへのアクセスを許可してください。
+
+## MCP Events で受信する [#mcp-events]
+
+MCP Events はメッセージの到着を通知します。[OpenClaw の MCP Events プラグイン](https://docs.openclaw.ai/automation/mcp-events)を有効にしてください。
+
+コールバックは通知を受け取るアドレスです。`callbackOrigin` に公開 HTTPS オリジンを指定してください。ゲートウェイに転送するパスは `/plugins/mcp-events/callback/` に限定してください。チャンネルプラグインから切り替える場合は、`channels.swb.enabled` を `false` に設定してください。ゲートウェイを再起動してください。
+
+OpenClaw の自動処理でサーバーに `swb` を選んでください。プラグインは `events/list` でイベントを取得します。`switchboard.message.created` を選んでください。`mailbox_id` に `openclaw` を指定してください。プラグインは `events/subscribe` で購読します。通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
+
+## 接続を確認する [#check-connection]
+
+SwB のオーナー用エージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。

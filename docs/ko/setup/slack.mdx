@@ -76,9 +76,15 @@ features:
   bot_user:
     display_name: swb
     always_online: true
+  slash_commands:
+    - command: /swb
+      description: Choose who answers here
+      usage_hint: use, who, agents, send
+      should_escape: false
 oauth_config:
   scopes:
     bot:
+      - commands
       - app_mentions:read      # @mentions -> push kind "mention"
       - channels:history       # watched public channels the bot is in
       - channels:read

@@ -1,0 +1,46 @@
+{
+  "name": "orca",
+  "linux_executable": "orca-ide",
+  "caller_env": "ORCA_TERMINAL_HANDLE",
+  "caller_error": "Run the companion in an Orca terminal.",
+  "available": {
+    "argv": ["orca", "status", "--json"]
+  },
+  "list": {
+    "argv": ["orca", "terminal", "list", "--json"],
+    "expect": {"ok": true, "result.truncated": false},
+    "sessions": "result.terminals",
+    "id": "handle",
+    "name": "title",
+    "dir": "worktreePath",
+    "state": "connected",
+    "states": {"true": "idle", "false": "ended"},
+    "where": {"connected": true, "writable": true, "executionHostId": "local"},
+    "present": ["agentIdentity"]
+  },
+  "check": {
+    "argv": ["orca", "terminal", "show", "--terminal", "{session}", "--json"],
+    "expect": {
+      "result.terminal.handle": "{session}",
+      "result.terminal.agentWait": null,
+      "result.terminal.connected": true,
+      "result.terminal.writable": true,
+      "result.terminal.executionHostId": "local"
+    }
+  },
+  "send": {
+    "argv": ["orca", "orchestration", "send", "--from", "{caller}", "--to", "{session}", "--subject", "SwB",
+             "--body-file", "-", "--json"],
+    "stdin": "text",
+    "expect": {"ok": true},
+    "receipt": "result.messageId"
+  },
+  "read": {
+    "argv": ["orca", "orchestration", "inbox", "--terminal", "{caller}", "--limit", "6", "--full", "--json"],
+    "reply": {
+      "items": "result.messages",
+      "match": {"from_handle": "{session}", "to_handle": "{caller}", "thread_id": "{receipt}"},
+      "text": "body"
+    }
+  }
+}

@@ -57,6 +57,13 @@ auth: {}
 #   codex: {label: Codex}
 
 blocks:
+  conductor:
+    use: conductor
+    enabled: false
+    # Save CONDUCTOR_API_KEY through a claim link or set it in the environment.
+    # agent: codex                             # claude, codex, or cursor
+    # model: gpt-6.2-sol                       # defaults: codex gpt-6.2-sol, claude opus-5-5-1m, cursor composer-2.5
+
   github:
     use: github
     enabled: false

@@ -1,0 +1,37 @@
+---
+title: Amp
+description: 把 Amp 連接到 SwB，以接收及回覆訊息。
+---
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="amp" lang="zh-Hant" />
+
+把提示詞貼給以 SwB 擁有者身分登入的代理。
+
+收到配對碼後，換取[代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。這樣 SwB 就能向同名的本機工作階段傳送訊息。
+
+<Tabs items={['本機討論串', '雲端討論串']}>
+<Tab value="本機討論串">
+在執行 Amp 的裝置上安裝 SwB 外掛程式。
+
+```sh
+swb hook amp --install-plugin
+```
+
+將回傳的 MCP 設定加入 `~/.config/amp/settings.json` 的 `amp.mcpServers`。
+
+依照[Amp 本機工作階段](/zh-Hant/docs/blocks/local-sessions#amp)的說明操作。
+</Tab>
+<Tab value="雲端討論串">
+把範例網址換成你的 SwB 公開 HTTPS MCP 網址。
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+
+在 Amp 提示時輸入金鑰。
+
+用 `inbox` 讀取訊息，再用 `reply` 回覆。
+</Tab>
+</Tabs>

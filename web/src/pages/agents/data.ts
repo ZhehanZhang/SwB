@@ -1,19 +1,21 @@
 import { agentLogo, principalLabel } from "../../lib/agent-identity.js"
 import { ApiError, requestJson } from "../../lib/api.js"
+import { isIdentityInput, type IdentityInput } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 import type { AuditEvent } from "../audit/events.js"
 
-export type Key = {
+type Registration = { created_by?: string | null; registrant?: IdentityInput | null }
+
+export type Key = Registration & {
   id: string
   agent: string
   client: string | null
   project: string | null
-  created_by: string | null
   created_at: string | null
   last_used_at: string | null
 }
 
-type Routine = {
+type Routine = Registration & {
   name: string
   agent: string
   block: string
@@ -21,24 +23,22 @@ type Routine = {
   primary: boolean
   status: string
   source?: string
-  created_by: string | null
   created_at: string | null
   last_seen_at: string | null
 }
 
-type Target = {
+type Target = Registration & {
   id: string
   name: string
   block: string
   project?: string | null
   projects?: string[]
   online: boolean
-  created_by?: string | null
   created_at?: string | null
   last_seen_at?: string | null
   avatar_url?: string | null
 }
-type Pending = { name: string; project: string; created_by: string; created_at: string; claim_url?: string | null }
+type Pending = Registration & { name: string; project: string; created_at: string; claim_url?: string | null }
 type Inventory = { keys: Key[]; routines: Routine[]; captains: Target[]; dots: Target[]; pending_claims: Pending[] }
 const KIND_LABEL = {
   routine: "Routine",
@@ -60,7 +60,7 @@ export type Agent = {
   logo: string
   avatar_url?: string | null
   projects: string[]
-  registered_by: string | null
+  registered_by: IdentityInput
   registered_at: string | null
   last_seen: string | null
   state: "on" | "off" | "fault"
@@ -82,6 +82,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function fields(row: Record<string, unknown>, required: string[], optional: string[] = []) {
   return required.every((key) => typeof row[key] === "string")
     && optional.every((key) => row[key] == null || typeof row[key] === "string")
+    && isIdentityInput(row.registrant)
 }
 
 function isKey(row: unknown): row is Key {
@@ -119,10 +120,8 @@ function isAgentDetail(value: unknown): value is AgentDetailResponse {
   }
 }
 
-function principal(value?: string | null): string | null {
-  const actor = value?.trim()
-  if (actor === "owner" || actor === "admin" || actor?.startsWith("admin:") || actor?.startsWith("owner:")) return "you"
-  return actor?.replace(/^(oauth|key|agent):/, "") || null
+function registrant(row: Registration): IdentityInput {
+  return row.registrant === undefined ? { source: row.created_by } : row.registrant ?? {}
 }
 
 export const agentListKey = ["registered-agents"]
@@ -131,7 +130,7 @@ function routineAgent(row: Routine): Agent {
   return {
     id: `routine:${row.block}:${row.name}`, reference: row.name, block: row.block, type: "routine", name: row.name, kind: KIND_LABEL.routine,
     logo: row.agent === "grok" ? "grok-routine" : row.agent, projects: row.project ? [row.project] : [],
-    registered_by: principal(row.created_by), registered_at: row.created_at ?? null,
+    registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.status.startsWith("tested") ? "on" : row.status === "untested" ? "off" : "fault",
   }
 }
@@ -142,7 +141,7 @@ function targetAgent(kind: "captain" | "dot", row: Target): Agent {
     name: kind === "captain" ? displayReference(row.name, "Capy Captain") : row.name, kind: KIND_LABEL[kind],
     logo: kind, projects: row.projects ?? (row.project ? [row.project] : []),
     avatar_url: row.avatar_url,
-    registered_by: principal(row.created_by), registered_at: row.created_at ?? null,
+    registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.online ? "on" : "off",
   }
 }
@@ -152,7 +151,7 @@ function clientAgent(kind: "key" | "mailbox", row: Key): Agent {
     id: `${kind}:${row.id}`, reference: row.id, type: kind, name: principalLabel(row.agent), kind: KIND_LABEL[kind],
     logo: agentLogo(row.agent),
     projects: row.project ? [row.project] : [],
-    registered_by: principal(row.created_by), registered_at: row.created_at ?? null, last_seen: row.last_used_at ?? null,
+    registered_by: registrant(row), registered_at: row.created_at ?? null, last_seen: row.last_used_at ?? null,
     state: row.last_used_at ? "on" : "off",
   }
 }
@@ -190,7 +189,7 @@ export async function listAgents(signal: AbortSignal): Promise<Agent[]> {
     ...keys.map((row) => clientAgent("key", row)),
     ...pending.map((row): Agent => ({
       id: `pending:${row.name}`, reference: row.name, type: "pending", name: row.name, kind: KIND_LABEL.pending, logo: "claude",
-      projects: [row.project], registered_by: principal(row.created_by), registered_at: row.created_at,
+      projects: [row.project], registered_by: registrant(row), registered_at: row.created_at,
       last_seen: null, state: "off", claim_url: row.claim_url,
     })),
   ]

@@ -1,0 +1,39 @@
+---
+title: Amp
+description: Connect Amp to SwB.
+---
+
+Amp is a coding agent. A thread is a conversation in Amp. SwB can send work to an open thread. SwB returns the answer to the same SwB conversation.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="amp" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="amp")` to get the settings.
+
+Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
+
+<Tabs items={['Local thread', 'MCP']}>
+<Tab value="Local thread">
+Install the SwB plugin on the device that runs Amp.
+
+```sh
+swb hook amp --install-plugin
+```
+
+Follow [Amp local sessions](/docs/blocks/local-sessions#amp). Enter the one-time code to pair the device that runs Amp.
+
+Ask your owner agent to call `targets(block="local")`. Send a test message to an Amp thread from the result. Read the answer with `result`.
+</Tab>
+<Tab value="MCP">
+MCP lets Amp use outside tools. Add the returned settings under `amp.mcpServers` in `~/.config/amp/settings.json`.
+
+Amp can then use its SwB mailbox and the memory you share with it.
+
+An Amp orb is a cloud workspace. For an orb, add SwB as a remote MCP server. Use your public SwB HTTPS address. Enter the key at Amp's private prompt.
+
+```sh
+amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
+```
+</Tab>
+</Tabs>

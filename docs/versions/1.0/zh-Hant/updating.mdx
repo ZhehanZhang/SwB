@@ -1,0 +1,234 @@
+---
+title: 更新
+description: 更新 SwB 1.0，或切回指定版本。
+---
+
+## 保留資料 [#keep-your-data]
+
+更新前先[備份](/zh-Hant/docs/operate#backups-and-upgrades)。更新後沿用原有的資料目錄、設定和 `.env` 檔案。SwB 會從這些位置讀取既有的資料和連線。
+
+在本機啟動 SwB 時，資料通常會存到啟動目錄下的 `./data`。若有指定 `--dir`，請沿用相同的值。如果原本使用 `~/.local/share/switchboard`，請保留該目錄。請保留自訂的 `data_dir` 或 `SWB_DATA_DIR` 設定。
+
+容器和雲端服務將資料存放在 `/data`。Compose 會將主機上的 `./data` 掛載到這裡。請維持原有的磁碟或目錄掛載。
+
+## 查看版本 [#check-the-version]
+
+查詢 SwB 伺服器的 `/healthz`。回傳的 `version` 是伺服器執行中的版本。請填入你使用的伺服器位址。
+
+```sh
+curl -fsS http://127.0.0.1:8870/healthz
+curl -fsS https://swb.example.com/healthz
+```
+
+若要查看本機安裝的指令版本，請執行 `swb --version`。
+
+## 自動更新 [#automatic-updates]
+
+首次從 SwB 1.0.0 升級時，請依本頁的手動更新方法操作。
+
+SwB 每 6 小時檢查一次新版本。預設會安裝版本號第一段數字相同的穩定版本。這一段數字變更時，SwB 會請擁有者確認。
+
+伺服器閒置滿 60 秒後，SwB 會安裝更新。如果新版本的本機健康檢查失敗，SwB 會還原到上一個版本。
+
+若要立即檢查更新，請以擁有者身分登入。開啟 **Settings**，再前往 **About**。在 **Version** 裡找到 **Update** 這一列。在這一列選取 **Check and update** 或 **Update**。
+
+### 本機套件
+
+在 Linux 或 macOS 上，用 `swb up` 或 `swb serve` 執行 `uvx`、`uv tool install` 或 `pipx` 的套件。若要使用自動更新，請讓 SwB 在本機位址或所有位址接收連線。`swb up` 啟動的通道在更新期間會保持連線。其他套件、Windows 上的安裝，以及在指定網路介面接收連線的伺服器，請依原安裝方式更新。
+
+正常重新啟動時，SwB 會使用上次驗證通過的套件。若要啟動舊版套件，先還原對應的備份。啟動時設定 `SWB_UPDATE_SUPERVISOR=0`。
+
+### Docker Compose
+
+在執行 Docker 的主機上安裝 [uv](https://docs.astral.sh/uv/)。在 Compose 的 `.env` 檔案中設定 `SWB_UPDATE_IMAGE_SUPERVISED=1`。依此設定重新建立 SwB 服務。
+
+在主機的存放庫根目錄執行更新程式。用服務管理工具讓更新程式持續執行。
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+使用 Caddy 官方設定時，請改用 `--layout caddy`。將 Docker 通訊端留在主機上。以此更新程式取代 Watchtower。手動更新或變更服務時，請參閱 [Compose 維護指南](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose)。
+
+### 擁有者通知
+
+獨立執行的 Docker、Fly.io、Render、Railway、Koyeb 和自訂 Cloudflare 環境均透過各自的平台工具部署。更新需要處理時，SwB 會透過活躍的代理或專案的主要路由，向擁有者傳送操作說明。
+
+若使用 Cloudflare Tunnel，請在執行 SwB 的電腦上更新。保留原有通道。
+
+### 設定
+
+請使用[設定檔](/zh-Hant/docs/config)中的 `updates` 區段。
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+將 `updates.automatic` 設為 `false` 後，SwB 仍會自動檢查更新，由你決定何時安裝。將 `updates.channel` 設為 `'1.0'`，即可將自動更新限定在 1.0 系列。預設更新頻道為 `stable`。若要指定擁有者通知使用的專案，請在選填的 `updates.owner_project` 輸入專案的短名稱（slug）。
+
+### macOS 版 SwB Companion
+
+macOS 版 Companion 應用程式和伺服器分開更新。SwB 會查驗下載檔案的簽章和 Apple 公證。公證是 Apple 對應用程式的安全檢查。應用程式更新失敗時，SwB 會通知擁有者。
+
+## uvx [#uvx]
+
+uvx 會把下載過的版本留在電腦上。這份可重複使用的副本叫做快取。直接執行 `uvx swb.one up` 時，uvx 可能會沿用快取中的舊版本。
+
+先停止 SwB。回到原本的實例目錄，選用下列任一指令。兩個指令都會查詢最新版並啟動 SwB。
+
+```sh
+uvx swb.one@latest up
+uvx --refresh swb.one up
+```
+
+若要切回 1.0.0，請先停止 SwB。執行下列指令啟動該版本。
+
+```sh
+uvx swb.one==1.0.0 up
+```
+
+## pipx [#pipx]
+
+先停止 SwB。更新 Python 套件 `swb.one`。在原本的實例目錄啟動 SwB。
+
+```sh
+pipx upgrade swb.one
+swb up
+```
+
+若要切回 1.0.0，請先停止 SwB。安裝指定版本。重新啟動 SwB。
+
+```sh
+pipx install --force swb.one==1.0.0
+swb up
+```
+
+## Docker Compose 與 GHCR [#docker-compose]
+
+[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用儲存庫裡的原始碼建置 `switchboard:local`。在儲存庫目錄中更新原始碼。重新建置 SwB 服務。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Git 標籤對應發布版本的原始碼。若要切回 1.0.0，請取得該版本的標籤。切換至該標籤。重新建置 SwB。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+docker compose up -d --build --no-deps switchboard
+```
+
+GHCR 是 GitHub 的容器映像檔登錄服務。映像檔內含 SwB 和執行所需的檔案。使用映像檔標籤來選擇版本。
+
+若要搭配儲存庫的 Compose 檔案使用已發布的映像檔，請將下列設定加入 `compose.override.yaml`。請讓使用者 ID `10001` 可以存取掛載的資料和設定。
+
+```yaml
+services:
+  switchboard:
+    build: !reset null
+    image: ghcr.io/zhehanzhang/swb:1.0
+```
+
+先下載映像檔。使用該映像檔啟動 SwB。
+
+```sh
+docker compose pull switchboard
+docker compose up -d --no-deps switchboard
+```
+
+若要切回 1.0.0，請將 `image` 改為 `ghcr.io/zhehanzhang/swb:1.0.0`。再執行一次上方的指令。
+
+如果你使用[安裝頁面的 Docker 指令](/zh-Hant/docs/install)，請替換原本的容器。在 `.env` 所在的目錄執行下列指令。繼續使用原有的 `swb-data` 儲存卷，也就是 Docker 為 SwB 保留的儲存空間。
+
+```sh
+docker pull ghcr.io/zhehanzhang/swb:1.0
+docker stop swb
+docker rm swb
+docker run -d --name swb --env-file .env \
+  -p 127.0.0.1:8870:8000 -v swb-data:/data \
+  ghcr.io/zhehanzhang/swb:1.0
+```
+
+若要切回 1.0.0，請將兩個指令中的映像檔都改為 `ghcr.io/zhehanzhang/swb:1.0.0`。
+
+## Fly.io [#fly]
+
+在本機的儲存庫目錄更新原始碼。對現有的應用程式執行部署指令碼。將 `my-swb` 換成你的應用程式名稱。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+sh deploy/fly.sh my-swb --existing
+```
+
+若要切回 1.0.0，請切換至該版本的標籤。執行相同的部署指令碼。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+sh deploy/fly.sh my-swb --existing
+```
+
+## Render [#render]
+
+SwB 的 Blueprint 範本採用手動部署。開啟 SwB 服務的 **Deploys** 頁面。開啟 **Manual Deploy**。選擇 **Deploy latest commit**。
+
+若要切回 1.0.0，請找出發布標籤對應的 Git 提交。每筆提交都代表一份特定的原始碼。
+
+```sh
+git fetch origin tag v1.0.0
+git rev-parse v1.0.0^{commit}
+```
+
+在 **Manual Deploy** 裡選擇 **Deploy a specific commit**。貼上提交 ID。選擇 **Deploy Commit**。
+
+## Railway [#railway]
+
+SwB 範本使用已連結的 `release/1.0` 分支建置。開啟自動部署後，分支一有更新，Railway 就會建置並啟動 SwB。
+
+若要手動更新，請按 `Cmd+K` 或 `Ctrl+K` 開啟指令面板。為 SwB 服務選擇 **Deploy Latest Commit**。
+
+若要切回指定版本，請開啟 SwB 服務的 **Deployments** 頁面。找出該筆提交對應的部署。在該部署的選單中選擇 **Rollback**。確認回復。
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+通道會透過 Cloudflare，將公開位址的請求轉送至 SwB 伺服器。請保留現有的通道、公開位址和 SwB 連接埠。依照原本的安裝方式更新 SwB 或切回指定版本。
+
+若通道由 Compose 啟動，請使用上方的 Compose 指令。這些指令只會替換 `switchboard` 服務。使用公開位址查詢 `/healthz`。
+
+## macOS Companion [#macos-companion]
+
+如果 Companion 正在終端機執行，請先停止它。若使用 uvx，請執行下列指令啟動最新版。
+
+```sh
+uvx swb.one@latest companion run
+```
+
+若要切回 1.0.0，請先停止 Companion。接著執行下列指令。
+
+```sh
+uvx swb.one==1.0.0 companion run
+```
+
+若背景服務使用透過 `uv tool install` 安裝的 SwB，請先更新套件。登入 macOS 桌面後，執行服務安裝指令。
+
+```sh
+uv tool upgrade swb.one
+swb companion service install
+```
+
+版本變更時，安裝指令會驗證並替換 `~/Applications` 裡的應用程式。指令會重新啟動服務。既有的配對資料會保存在 `~/.config/swb/companion.json`。
+
+若要切回 1.0.0，請安裝指定版本的套件。再執行一次服務安裝指令。
+
+```sh
+uv tool install --force swb.one==1.0.0
+swb companion service install
+```

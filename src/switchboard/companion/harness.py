@@ -2,22 +2,34 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
+from ..connect import AGENT_RE, RESERVED
 from .caps.base import CapabilityError
 
 if TYPE_CHECKING:
     from .caps.base import CompanionContext
 
 STATES = ("working", "blocked", "idle", "done", "ended", "unknown")
+HERDR_PANE_ID = re.compile(r"w[0-9A-HJKMNP-TV-Z]{1,16}:p[0-9A-HJKMNP-TV-Z]{1,16}")
+LOCAL_SESSION_ID = re.compile(rf"[A-Za-z0-9_-][A-Za-z0-9_.-]{{0,159}}|{HERDR_PANE_ID.pattern}")
 WAKE_TTL_S = 1800
 REPLY_MAX = 12_000
 COALESCE_S = 1.0
 REFRESH_S = 21600
 REPLY_RETRY_MAX_S = 60
+_DRIVER_RESERVED = RESERVED | {
+    "ade", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
+    "notify", "opencode", "owner", "project", "telegram",
+}
+
+
+def driver_name(value: object) -> bool:
+    return isinstance(value, str) and AGENT_RE.fullmatch(value) is not None and value not in _DRIVER_RESERVED
 
 
 def reply_text(text: str) -> str:

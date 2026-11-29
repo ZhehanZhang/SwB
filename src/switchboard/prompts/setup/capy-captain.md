@@ -16,6 +16,6 @@ When `connect` reports `connected`, call `capy_captains`. Check the route with `
 
 For a direct send, use the reserved name `captain` only when SwB finds exactly one Captain. Otherwise, use the chosen Captain's named alias or full address from `targets`.
 
-Call `swb_guide(trigger="setup")` from the Captain. Subscribe to `switchboard.message.created` if this app supports MCP events.
+Call `swb_guide(trigger="setup")` from the Captain. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events.
 
-Offer the `swb-captain` skill at https://swb.one/downloads/swb-captain.zip. Use the short agent instructions at https://swb.one/prompts/coordinator.md.
+Offer the `swb-captain` skill if my app loads skills. Use the short agent instructions at https://swb.one/prompts/coordinator.md.

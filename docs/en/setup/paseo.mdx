@@ -1,0 +1,27 @@
+---
+title: Paseo
+description: Connect agents in Paseo to SwB.
+---
+
+Paseo runs coding agents through a background service on your device. SwB can send work to an open Paseo session and return its answer.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="paseo" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="paseo")` to get the settings.
+
+Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
+
+<Tabs items={['Local session', 'Agent tools']}>
+<Tab value="Local session">
+Follow [Paseo local sessions](/docs/blocks/local-sessions#paseo). Enter the one-time code to pair the device that runs Paseo.
+
+Ask your owner agent to call `targets(block="local")`. Send a test message to a Paseo session from the result. Read the answer with `result`.
+</Tab>
+<Tab value="Agent tools">
+MCP lets an agent use outside tools. Follow [Coding agents](/docs/setup/coding-agent) to add SwB to the agent you run in Paseo.
+
+The agent can then use its SwB mailbox and the memory you share with it.
+</Tab>
+</Tabs>

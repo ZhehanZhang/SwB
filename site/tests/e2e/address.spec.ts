@@ -299,7 +299,7 @@ test('rejects hostile field, fragment and query input without changing the saved
   expect(dialogs).toEqual([]);
 });
 
-test('keeps server HTML, RSC, Markdown, llms text and all 19 prompt files canonical', async ({ request }) => {
+test('keeps server HTML, RSC, Markdown, llms text and all prompt files canonical', async ({ request }) => {
   const html = await request.get(`${claude}?swb=${encodeURIComponent(origin)}`);
   expect(html.ok()).toBe(true);
   expect(await html.text()).toContain(`${example}/mcp`);
@@ -316,12 +316,15 @@ test('keeps server HTML, RSC, Markdown, llms text and all 19 prompt files canoni
   }
   const index = await request.get('/llms.txt');
   const sharedIndex = await request.get(`/llms.txt?swb=${encodeURIComponent(origin)}`);
-  expect(await sharedIndex.text()).toBe(await index.text());
-  expect(await index.text()).toContain('/prompts/claude.md');
-  expect(await index.text()).toContain('/prompts/wechat.md');
+  const indexText = await index.text();
+  expect(await sharedIndex.text()).toBe(indexText);
+  expect(indexText).toContain('/prompts/claude.md');
+  expect(indexText).toContain('/prompts/wechat.md');
   const files = readdirSync(promptDirectory).filter((file) => file.endsWith('.md'));
-  expect(files).toHaveLength(19);
+  expect(files).toHaveLength(25);
+  expect(files).toContain('openclaw.md');
   for (const file of files) {
+    expect(indexText).toContain(`/prompts/${file}`);
     const response = await request.get(`/prompts/${file}?swb=${encodeURIComponent(origin)}`);
     expect(response.ok()).toBe(true);
     expect((await response.body()).equals(readFileSync(resolve(promptDirectory, file))), file).toBe(true);

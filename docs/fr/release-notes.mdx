@@ -1,0 +1,51 @@
+---
+title: Nouveautés de SwB 1.1
+---
+
+<time dateTime="2026-11-29">29 novembre 2026</time>
+
+## Mises à jour et sauvegardes
+
+Effectuez la mise à jour depuis SwB 1.0.0 à la main. Suivez le [guide de mise à jour](/fr/docs/updating) pour votre mode d’installation. Vérifiez les téléchargements avec `SHA256SUMS`.
+
+SwB vérifie et installe automatiquement les mises à jour. Cette fonction couvre les installations locales compatibles et Docker Compose avec le programme de mise à jour SwB. Si la nouvelle version échoue au contrôle de fonctionnement, SwB rétablit la version précédente. Si une mise à jour demande une intervention, SwB envoie les instructions au propriétaire.
+
+Le contrôle de publication vérifie le Companion macOS avec les paquets qu’il utilise pour fonctionner.
+
+SwB vérifie la présence des fichiers de clés qui servent à lire les identifiants enregistrés. Sauvegardez vos données et vos clés avec `swb backup`. Restaurez-les avec `swb restore`. Utilisez `swb service install` pour lancer SwB à l’ouverture de session.
+
+## Connexions et messages
+
+Choisissez l’agent principal d’un chat dans Slack, Discord, Telegram ou WeChat. Utilisez `@name` pour adresser un message à un agent. Le [guide des chats](/fr/docs/chat-answers) indique les commandes pour changer d’agent principal. Mettez à jour le manifeste du bot Slack pour utiliser ces commandes.
+
+Connectez [OpenClaw](/fr/docs/setup/openclaw) et d’autres agents personnels. Ils répondent dans la même conversation et utilisent la mémoire partagée. SwB affiche le nom et l’icône de chaque agent.
+
+Connectez Orca, Paseo, Amp et Conductor. Envoyez des tâches aux sessions ouvertes et lisez les réponses dans la même conversation SwB. Connectez d’autres outils par MCP pour partager les messages et la mémoire. Conductor Cloud permet aussi d’envoyer des tâches à un projet. Utilisez Companion pour envoyer des tâches aux volets Herdr sur le même appareil.
+
+Connectez [WeChat ClawBot](/fr/docs/setup/wechat) à votre propre serveur SwB. Échangez des messages texte avec votre agent dans une conversation privée. Si un service rejette un jeton enregistré avec un lien de saisie, SwB envoie au propriétaire un lien privé pour le remplacer.
+
+Si une autre application utilise votre bot Telegram, SwB laisse la connexion en place et vous invite à créer un autre bot dans BotFather.
+
+Vous pouvez conserver vos données et vos clés quand vous changez l’adresse de SwB. Indiquez la nouvelle adresse à vos applications. Après une mise à jour, un Companion appairé conserve les autorisations des fonctions qu’il propose toujours. Le propriétaire autorise les nouvelles fonctions.
+
+Quand un autre agent envoie un message à la boîte aux lettres, SwB lance la routine configurée. Avec `swb trace`, le propriétaire peut voir le trajet d’un message et le résultat de sa remise.
+
+Les réponses aux conversations que vous lancez apparaissent dans ces mêmes conversations. Les clients MCP peuvent reconnaître la dernière page de la liste des événements.
+
+## Agents et compétences
+
+Les outils locaux appairés reçoivent le guide des agents de programmation. Après la fin d’une tâche, envoyez une nouvelle tâche à la même session.
+
+Le propriétaire peut renommer un agent appairé avec `swb rename-agent`. L’agent conserve ses clés, ses routes, sa mémoire et sa boîte aux lettres.
+
+Avec `swb_guide`, les agents obtiennent des instructions pour leur rôle, leur projet et leur version du serveur. Les compétences SwB sont des fichiers d’instructions que les applications peuvent charger. Installez-les depuis le catalogue de plugins de Claude ou avec `npx skills add`.
+
+## Documentation et console
+
+Changez de version de la documentation depuis chaque page. Les guides de configuration et le README complet de la version 1.1 sont disponibles en huit langues. Le README montre SwB dans ses thèmes clair et sombre. Demandez à votre agent de vous aider avec la documentation.
+
+L’en-tête reste en place pendant le chargement des polices. Les titres longs tiennent sur les écrans étroits. Les filtres de la boîte de réception et la vue de la mémoire utilisent les menus de la console.
+
+La console affiche la même identité pour chaque propriétaire ou agent qui crée ou enregistre un élément.
+
+Les liens du site partagés affichent une nouvelle image d’aperçu. Chaque page de la console affiche l’icône SwB.

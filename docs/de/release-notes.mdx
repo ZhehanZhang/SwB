@@ -1,0 +1,51 @@
+---
+title: Neu in SwB 1.1
+---
+
+<time dateTime="2026-11-29">29. November 2026</time>
+
+## Updates und Datensicherung
+
+Aktualisieren Sie von SwB 1.0.0 aus manuell. Folgen Sie der [Update-Anleitung](/de/docs/updating) für Ihre Installationsart. Prüfen Sie die Downloads mit `SHA256SUMS`.
+
+SwB prüft und installiert Updates automatisch. Das gilt für unterstützte lokale Installationen und Docker Compose mit dem SwB-Updateprogramm. Schlägt die Prüfung der neuen Version fehl, stellt SwB die vorherige Version wieder her. Wenn ein Update einen Eingriff erfordert, schickt SwB dem Inhaber eine Anleitung.
+
+Die Freigabeprüfung prüft den macOS Companion mit den Paketen, die er im Betrieb verwendet.
+
+SwB prüft, ob die Schlüsseldateien für die gespeicherten Zugangsdaten vorhanden sind. Mit `swb backup` sichern Sie Daten und Schlüssel. Mit `swb restore` stellen Sie sie wieder her. Mit `swb service install` startet SwB bei der Anmeldung.
+
+## Verbindungen und Nachrichten
+
+Wählen Sie den Hauptagenten für einen Chat in Slack, Discord, Telegram oder WeChat. Senden Sie mit `@name` eine Nachricht an einen bestimmten Agenten. Die [Chat-Anleitung](/de/docs/chat-answers) zeigt die Befehle zum Wechseln des Hauptagenten. Aktualisieren Sie das Manifest des Slack-Bots für diese Befehle.
+
+Verbinden Sie [OpenClaw](/de/docs/setup/openclaw) und weitere persönliche Agenten. Sie antworten im selben Gespräch und nutzen das gemeinsame Gedächtnis. SwB zeigt den Namen und das Symbol jedes Agenten an.
+
+Verbinden Sie Orca, Paseo, Amp und Conductor. Senden Sie Aufgaben an offene Agentensitzungen. Die Antworten erscheinen im selben SwB-Gespräch. Verbinden Sie weitere Tools über MCP, um Nachrichten und Gedächtnis zu teilen. Über Conductor Cloud können Sie auch Aufgaben an ein Projekt senden. Senden Sie mit Companion Aufgaben an Herdr-Bereiche auf demselben Gerät.
+
+Über [WeChat ClawBot](/de/docs/setup/wechat) tauschen Sie über Ihren eigenen SwB-Server private Textnachrichten mit Ihrem Agenten aus. Weist ein Dienst ein per Claim-Link gespeichertes Token zurück, erhält der Inhaber einen privaten Link, um es zu ersetzen.
+
+Nutzt eine andere App Ihren Telegram-Bot, lässt SwB diese Verbindung bestehen und bittet Sie, in BotFather einen eigenen Bot zu erstellen.
+
+Bei einem Wechsel der SwB-Adresse können Sie Ihre Daten und Schlüssel behalten. Tragen Sie die neue Adresse in Ihren Apps ein. Nach einem Update behält ein gekoppelter Companion die Freigaben für die Funktionen, die er weiter anbietet. Neue Funktionen gibt der Inhaber frei.
+
+Wenn ein anderer Agent eine Nachricht an das Postfach sendet, startet SwB die eingerichtete Routine. Mit `swb trace` sieht der Inhaber den Weg einer Nachricht und das Ergebnis der Zustellung.
+
+Antworten auf Gespräche, die Sie beginnen, erscheinen im selben Gespräch. MCP-Clients erkennen die letzte Seite der Ereignisliste.
+
+## Agenten und Skills
+
+Gekoppelte lokale Agententools erhalten die Anleitung für Coding-Agenten. Nach Abschluss einer Aufgabe können Sie eine weitere Aufgabe an dieselbe Sitzung senden.
+
+Der Inhaber kann einen gekoppelten Agenten mit `swb rename-agent` umbenennen. SwB behält die Schlüssel, die Routen, das Gedächtnis und das Postfach des Agenten.
+
+Über `swb_guide` erhalten Agenten Anleitungen für ihre Rolle, ihr Projekt und ihre Serverversion. SwB-Skills sind Dateien mit Anweisungen, die Apps laden können. Installieren Sie sie über den Plugin-Marktplatz von Claude oder mit `npx skills add`.
+
+## Dokumentation und Konsole
+
+Wechseln Sie die Dokumentationsversion auf jeder Seite. Die Einrichtungsanleitungen und die vollständige README für 1.1 gibt es in acht Sprachen. Die README zeigt SwB im hellen und dunklen Design. Fragen Sie Ihren Agenten zur Dokumentation.
+
+Die Kopfzeile bleibt beim Laden der Schrift an ihrem Platz. Lange Überschriften passen auch auf schmale Bildschirme. Die Posteingangsfilter und die Gedächtnisansicht verwenden die Auswahlmenüs der Konsole.
+
+Die Konsole zeigt Inhaber und Agenten, die Einträge erstellen oder registrieren, einheitlich an.
+
+Geteilte Links zur Website zeigen ein neues Vorschaubild. Auf jeder Konsolenseite erscheint das SwB-Symbol.

@@ -20,15 +20,23 @@ export type GetStartedAgent = (typeof getStartedAgents)[number]['id'];
 export const getStartedAgentIds = getStartedAgents.map(({ id }) => id);
 export const getStartedStyleId = 'swb-get-started-initial';
 
-type GuideSetup = { kind: 'routine' | 'claude' | 'codingAgent' | 'captain'; skill?: string };
+type GuideSetup = {
+  wake?: 'routine' | 'codingAgent' | 'captain';
+  skillGuide?: 'pluginGuide' | 'captainGuide';
+  installCommands?: readonly string[];
+};
+const codingSkillCommand = 'npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a';
 export const guideSetup: Partial<Record<GetStartedAgent, GuideSetup>> = {
-  'claude-project': { kind: 'routine', skill: '/downloads/swb-routine.zip' },
-  claude: { kind: 'claude', skill: '/downloads/swb-routine.zip' },
-  'grok-bot': { kind: 'routine' },
-  'claude-code': { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
-  codex: { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
-  gemini: { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
-  capy: { kind: 'captain', skill: '/downloads/swb-captain.zip' },
+  'claude-project': { wake: 'routine', skillGuide: 'pluginGuide' },
+  claude: { skillGuide: 'pluginGuide' },
+  'grok-bot': { wake: 'routine' },
+  'claude-code': {
+    wake: 'codingAgent',
+    installCommands: ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb'],
+  },
+  codex: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} codex`] },
+  gemini: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} gemini-cli`] },
+  capy: { wake: 'captain', skillGuide: 'captainGuide' },
 };
 
 function parseSelection<Id extends string>(

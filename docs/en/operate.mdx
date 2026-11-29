@@ -3,6 +3,10 @@ title: Operate SwB
 description: Back up and upgrade SwB or export its memory.
 ---
 
+## Retry a routine wake
+
+Run `swb routine wake HANDLE` on the SwB host as the user that runs SwB. Replace `HANDLE` with the ID of a delivered mailbox message. SwB keeps the message and skips a wake that already succeeded.
+
 ## Backups and upgrades [#backups-and-upgrades]
 
 Run `swb backup` while SwB runs or after it stops. The command saves a private archive in the data folder under `backups`. An archive is one file that holds a group of files. Use `--out` to set its path.

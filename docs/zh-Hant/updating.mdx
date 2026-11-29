@@ -1,7 +1,9 @@
 ---
 title: 更新
-description: 更新 SwB 1.0，或切回指定版本。
+description: 升級至 SwB 1.1，或切回指定版本。
 ---
+
+請參閱 [SwB 1.1 更新說明](/zh-Hant/docs/release-notes)。
 
 ## 保留資料 [#keep-your-data]
 
@@ -64,11 +66,11 @@ uv run --no-sync python deploy/compose/update.py --layout root --watch
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-將 `updates.automatic` 設為 `false` 後，SwB 仍會自動檢查更新，由你決定何時安裝。將 `updates.channel` 設為 `'1.0'`，即可將自動更新限定在 1.0 系列。預設更新頻道為 `stable`。若要指定擁有者通知使用的專案，請在選填的 `updates.owner_project` 輸入專案的短名稱（slug）。
+將 `updates.automatic` 設為 `false` 後，SwB 仍會自動檢查更新，由你決定何時安裝。將 `updates.channel` 設為 `'1.1'`，即可將自動更新限定在 1.1 系列。預設更新頻道為 `stable`。若要指定擁有者通知使用的專案，請在選填的 `updates.owner_project` 輸入專案的短名稱（slug）。
 
 ### macOS 版 SwB Companion
 
@@ -76,34 +78,34 @@ macOS 版 Companion 應用程式和伺服器分開更新。SwB 會查驗下載�
 
 ## uvx [#uvx]
 
-uvx 會把下載過的版本留在電腦上。這份可重複使用的副本叫做快取。直接執行 `uvx swb.one up` 時，uvx 可能會沿用快取中的舊版本。
+uvx 會把下載過的版本留在電腦上。這份可重複使用的副本叫做快取。直接執行 `uvx swb-one up` 時，uvx 可能會沿用快取中的舊版本。
 
 先停止 SwB。回到原本的實例目錄，選用下列任一指令。兩個指令都會查詢最新版並啟動 SwB。
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 若要切回 1.0.0，請先停止 SwB。執行下列指令啟動該版本。
 
 ```sh
-uvx swb.one==1.0.0 up
+uvx swb-one==1.0.0 up
 ```
 
 ## pipx [#pipx]
 
-先停止 SwB。更新 Python 套件 `swb.one`。在原本的實例目錄啟動 SwB。
+先停止 SwB。更新 Python 套件 `swb-one`。在原本的實例目錄啟動 SwB。
 
 ```sh
-pipx upgrade swb.one
+pipx upgrade swb-one
 swb up
 ```
 
 若要切回 1.0.0，請先停止 SwB。安裝指定版本。重新啟動 SwB。
 
 ```sh
-pipx install --force swb.one==1.0.0
+pipx install --force swb-one==1.0.0
 swb up
 ```
 
@@ -133,7 +135,7 @@ GHCR 是 GitHub 的容器映像檔登錄服務。映像檔內含 SwB 和執行�
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 先下載映像檔。使用該映像檔啟動 SwB。
@@ -148,12 +150,12 @@ docker compose up -d --no-deps switchboard
 如果你使用[安裝頁面的 Docker 指令](/zh-Hant/docs/install)，請替換原本的容器。在 `.env` 所在的目錄執行下列指令。繼續使用原有的 `swb-data` 儲存卷，也就是 Docker 為 SwB 保留的儲存空間。
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.0
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:1.1.0
 ```
 
 若要切回 1.0.0，請將兩個指令中的映像檔都改為 `ghcr.io/zhehanzhang/swb:1.0.0`。
@@ -208,19 +210,19 @@ SwB 範本使用已連結的 `release/1.0` 分支建置。開啟自動部署後�
 如果 Companion 正在終端機執行，請先停止它。若使用 uvx，請執行下列指令啟動最新版。
 
 ```sh
-uvx swb.one@latest companion run
+uvx swb-one@latest companion run
 ```
 
 若要切回 1.0.0，請先停止 Companion。接著執行下列指令。
 
 ```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one==1.0.0 companion run
 ```
 
 若背景服務使用透過 `uv tool install` 安裝的 SwB，請先更新套件。登入 macOS 桌面後，執行服務安裝指令。
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
@@ -229,6 +231,6 @@ swb companion service install
 若要切回 1.0.0，請安裝指定版本的套件。再執行一次服務安裝指令。
 
 ```sh
-uv tool install --force swb.one==1.0.0
+uv tool install --force swb-one==1.0.0
 swb companion service install
 ```
