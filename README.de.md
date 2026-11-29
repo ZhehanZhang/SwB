@@ -49,7 +49,30 @@ swb up --tunnel cloudflare
 
 SwB gibt die öffentliche MCP-Adresse aus. Die lokale MCP-Adresse lautet `http://localhost:8870/mcp`.
 
-Führen Sie SwB mit [Docker Compose](https://swb.one/de/docs/deploy#docker-compose) auf Ihrem Server aus. [Fly.io](https://swb.one/de/docs/deploy#fly), [Render](https://swb.one/de/docs/deploy#render) und [Railway](https://swb.one/de/docs/deploy#railway) bieten kostenpflichtiges Cloud-Hosting an.
+Führen Sie SwB mit [Docker Compose](https://swb.one/de/docs/deploy#docker-compose) auf Ihrem Server aus.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      Kostenlos mit Karte<br>
+      <a href="https://swb.one/de/docs/deploy#fly">Anleitung zur Bereitstellung</a>
+    </td>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      Ab 7,25 USD im Monat<br>
+      <a href="https://swb.one/de/docs/deploy#render">Anleitung zur Bereitstellung</a>
+    </td>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby ab 5 USD im Monat<br>
+      <a href="https://swb.one/de/docs/deploy#railway">Anleitung zur Bereitstellung</a>
+    </td>
+  </tr>
+</table>
 
 Öffnen Sie [Erste Schritte](https://swb.one/de/docs/get-started), um SwB mit einem Agenten einzurichten. Laden Sie den Companion für macOS aus der [neuesten Veröffentlichung](https://github.com/ZhehanZhang/SwB/releases/latest) herunter.
 

@@ -49,7 +49,30 @@ swb up --tunnel cloudflare
 
 SwB は公開 MCP アドレスを表示します。ローカル MCP アドレスは `http://localhost:8870/mcp` です。
 
-[Docker Compose](https://swb.one/ja/docs/deploy#docker-compose) を使って、自分のサーバーで SwB を動かしてください。[Fly.io](https://swb.one/ja/docs/deploy#fly)、[Render](https://swb.one/ja/docs/deploy#render)、[Railway](https://swb.one/ja/docs/deploy#railway) では有料のクラウドホスティングを利用できます。
+[Docker Compose](https://swb.one/ja/docs/deploy#docker-compose) を使って、自分のサーバーで SwB を動かしてください。
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      カード登録で無料<br>
+      <a href="https://swb.one/ja/docs/deploy#fly">デプロイガイド</a>
+    </td>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      月額 7.25 米ドルから<br>
+      <a href="https://swb.one/ja/docs/deploy#render">デプロイガイド</a>
+    </td>
+    <td align="center" width="33%">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby 月額 5 米ドルから<br>
+      <a href="https://swb.one/ja/docs/deploy#railway">デプロイガイド</a>
+    </td>
+  </tr>
+</table>
 
 [はじめる](https://swb.one/ja/docs/get-started) を開き、エージェントと SwB を設定してください。[最新のリリースページ](https://github.com/ZhehanZhang/SwB/releases/latest)から macOS 用コンパニオンをダウンロードしてください。
 
