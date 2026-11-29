@@ -37,13 +37,13 @@ Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가
 [cloudflared를 설치하세요](https://developers.cloudflare.com/tunnel/downloads/). [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
 
 ~~~bash
-uvx swb-one up --tunnel cloudflare
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 터미널에 표시된 일회용 로그인 링크를 5분 안에 여세요. pipx를 사용하려면 다음 명령을 실행하세요.
 
 ~~~bash
-pipx install swb-one
+pipx install swb.one
 swb up --tunnel cloudflare
 ~~~
 

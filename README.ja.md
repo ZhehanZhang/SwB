@@ -37,13 +37,13 @@ Slack から ChatGPT にメッセージを送るルートを設定してくだ�
 [cloudflared をインストール](https://developers.cloudflare.com/tunnel/downloads/)してください。[uv をインストール](https://docs.astral.sh/uv/getting-started/installation/)してください。空のフォルダーで次のコマンドを実行してください。
 
 ~~~bash
-uvx swb-one up --tunnel cloudflare
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 ターミナルに表示されたワンタイムのサインインリンクを 5 分以内に開いてください。pipx を使う場合は、次のコマンドを実行してください。
 
 ~~~bash
-pipx install swb-one
+pipx install swb.one
 swb up --tunnel cloudflare
 ~~~
 
