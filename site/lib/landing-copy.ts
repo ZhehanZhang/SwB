@@ -34,6 +34,17 @@ type Copy = {
   hero: { stem: string; endingPrefix?: string; endings: string[]; between: [string, string, string] };
 };
 
+const heroLead = {
+  lead: 'The one switchboard where…',
+  talks: 'talks to',
+  realtime: 'in real time',
+  sub: 'First-party agents work together, each in its own app',
+  without: ['without running CLIs', 'without sharing session tokens', 'without scripting websites'],
+};
+
+export const heroCopy: Record<Locale, typeof heroLead> = Object.fromEntries(
+  (['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'de', 'fr', 'es'] as const).map((locale) => [locale, heroLead])) as Record<Locale, typeof heroLead>;
+
 export const landingCopy: Record<Locale, Copy> = {
   en: {
     docs: 'Docs',

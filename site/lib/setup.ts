@@ -1,7 +1,7 @@
 import type { MarkKind } from '@/components/mark-tile';
 import { localize, type Locale } from './i18n';
 
-export type SetupMark = Exclude<MarkKind, 'swb'>;
+export type SetupMark = Exclude<MarkKind, 'swb' | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp'>;
 export type Target = 'claude' | 'chatgpt' | 'grok';
 
 export const openUrl: Record<Target, (prompt: string) => string> = {

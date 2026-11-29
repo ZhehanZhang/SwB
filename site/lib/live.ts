@@ -13,6 +13,15 @@ export const heroApps = [
   { kind: 'telegram', label: 'Telegram' },
   { kind: 'grok-bot', label: 'Grok Bot' },
   { kind: 'muse', label: 'Muse' },
+  { kind: 'openclaw', label: 'OpenClaw' },
+  { kind: 'herdr', label: 'Herdr' },
+  { kind: 'wechat', label: 'WeChat ClawBot' },
+  { kind: 'conductor', label: 'Conductor' },
+  { kind: 'rex', label: 'Rex' },
+  { kind: 'orca', label: 'Orca' },
+  { kind: 'webhook', label: 'Webhooks' },
+  { kind: 'paseo', label: 'Paseo' },
+  { kind: 'amp', label: 'Amp' },
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
@@ -22,10 +31,10 @@ type Pair = [number, number];
 export const PAIR_ACTIVE_MS = 1600;
 export const PAIR_RELEASE_MS = 600;
 export const PAIR_LEG_MS = 650;
-export const PAIRS_PER_ROUND = heroApps.length / 2;
+export const PAIRS_PER_ROUND = Math.floor(heroApps.length / 2);
 
 function arrange(pool: number[], avoid?: Pair): Pair[] | undefined {
-  if (!pool.length) return [];
+  if (pool.length < 2) return [];
   const i = avoid ? pool.findIndex((app) => !avoid.includes(app)) : 0;
   if (i < 0) return;
   const a = pool[i];
