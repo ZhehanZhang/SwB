@@ -226,7 +226,7 @@ export function routingDefects(frame: Frame, moving = new Set<string>(), orderCh
     const start = cord.points[0], end = cord.points.at(-1)!;
     const segments = cord.points.slice(1).map((p, i) => segment(cord.points[i], p));
     const far = segments.flatMap((s) => outside(s, frame.hub, frame.radius + 30));
-    if (!segments.length || Math.max(distance(start, cord.dot), Math.abs(distance(start, self.center) - self.width / 2),
+    if (!segments.length || Math.max(self.side ? distance(start, cord.dot) : 0, Math.abs(distance(start, self.center) - self.width / 2),
       Math.abs(distance(end, frame.hub) - frame.radius)) > 1) issue('detached cord', cord.id);
     if (cord.dash !== 'none' || cord.width <= 0) issue('broken stroke', cord.id);
     if (cord.masked) issue('cord masking', cord.id);

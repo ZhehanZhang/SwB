@@ -246,7 +246,7 @@
 .swb-board-art [data-hub-ring] { fill: var(--hub-fill); }
 .swb-hub-pulse { fill: var(--cord-intake); stroke: var(--background); stroke-width: 2px; }
 .swb-hub-pulse[data-leg="1"] { fill: var(--cord-route); }
-.swb-board:not([data-measured]) :is(.swb-node:not([data-live]), .swb-artifact, .swb-hub) { visibility: hidden; }
+.swb-board:not([data-measured]) :is(.swb-node:not([data-live]), .swb-hub) { visibility: hidden; }
 .swb-board:not([data-measured]) .swb-node[data-live] {
   left: anchor(center);
   top: anchor(center);
@@ -303,45 +303,13 @@
 .swb-hub {
   z-index: 5;
   left: 50%;
-  width: 104px;
-  height: 104px;
+  width: 120px;
+  height: 120px;
   background: var(--hub-fill);
   color: var(--hub-ink);
   font: 800 34px/1 var(--font-inter-tight), sans-serif;
   letter-spacing: -.035em;
 }
-.swb-artifact {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 33px;
-  height: 25px;
-  pointer-events: none;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--background);
-  box-shadow: 0 2px 6px rgb(0 0 0 / .07);
-}
-.swb-artifact::before, .swb-artifact::after {
-  content: "";
-  position: absolute;
-  left: 20%;
-  top: 34%;
-  width: 55%;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--muted-foreground);
-}
-.swb-artifact::after { top: 56%; width: 35%; opacity: .65; }
-.swb-artifact[data-artifact="file"] { width: 23px; height: 32px; }
-.swb-artifact[data-artifact="file"]::before { background: var(--cord-intake); }
-.swb-artifact[data-artifact="bubble"] { width: 47px; }
-.swb-artifact[data-artifact="check"] { border: 0; background: var(--cord-route); border-radius: 50%; width: 22px; height: 22px; }
-.swb-artifact[data-artifact="check"]::before {
-  width: 6px; height: 10px; top: 4px; left: 8px; border: solid white; border-width: 0 2px 2px 0;
-  background: transparent; border-radius: 0; transform: rotate(45deg);
-}
-.swb-artifact[data-artifact="check"]::after { content: none; }
 @media (width < 768px) {
   .swb-hub { width: 80px; height: 80px; font-size: 26px; }
 }
@@ -432,7 +400,7 @@
 .swb-hero-grid { padding-block: 48px 64px; }
 .swb-hero-copy { container-type: inline-size; }
 .swb-hero-content {
-  --board-height: calc(262px + min(294.4px, 23cqw - 18.4px));
+  --board-height: clamp(262px + min(294.4px, 23cqw - 18.4px), 100svh - 258px, 680px);
   --swb-setup-width: 192px;
   --swb-github-width: 110px;
   --swb-command-width: 160px;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { baseSize, clamp, cordControl, cordPath, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
+import { baseSize, clamp, cordPath, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
   spring, terminals, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
 import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS, flightAt, hubPulseAt, springAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
 import { heroNames, PAIR_LEG_MS, PAIR_PULSE_MS, type HeroApp, type HeroPair } from '@/lib/live';
@@ -14,7 +14,6 @@ type Gesture = {
   id: number; index: number; x: number; y: number; moved: boolean; px: number; py: number;
   grabX: number; grabY: number; homeX: number; homeY: number; trail: { t: number; x: number; y: number }[];
 };
-const artifacts = ['check', 'note', 'file', 'bubble'];
 const colors = ['var(--cord-idle)', 'var(--cord-intake)', 'var(--cord-route)'];
 const toneOf = (seat: number): Tone => seat === 20 ? [0, 1, 0] : seat === 21 ? [0, 0, 1] : [1, 0, 0];
 const outOfCubic = (t: number) => 1 - (1 - clamp(t)) ** 3;
@@ -25,6 +24,7 @@ const RETARGET_PLAN_MS = 250;
 const STRICT_PLAN_MS = 600;
 const CARRY_FADE_MS = 60;
 const ENVELOPE_RAMP_MS = 300;
+const PULSE_MS = 240;
 
 function paint([idle, intake, route]: Tone) {
   if (route >= .9999) return colors[2];
@@ -58,9 +58,9 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     const nodes = [...element.querySelectorAll<HTMLButtonElement>('.swb-node')];
     const paths = [...svg.querySelectorAll<SVGPathElement>('[data-cord]')];
     const ports = [...svg.querySelectorAll<SVGCircleElement>('[data-port]')];
-    const decorations = [...element.querySelectorAll<HTMLElement>('[data-artifact]')];
     const headingSlots = [...element.querySelectorAll<HTMLElement>('[data-hero-slot]')];
     const baseline = element.querySelector<HTMLElement>('[data-headline-baseline]')!;
+    const slotCords = [...svg.querySelectorAll<SVGPathElement>('[data-slot-cord]')];
     const packet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     packet.setAttribute('class', 'swb-hub-pulse');
     packet.setAttribute('r', '5.5');
@@ -80,7 +80,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     let pendingGeometry: string | null = null, geometry = '', postedAt = 0;
     let pendingPair: HeroPair | null = null, retargeting = false;
     let deferred: { pair: HeroPair; resolve: (ready: boolean) => void } | null = null;
-    let artifactMarks: number[] | null = null;
     let disposed = false;
     const baseNow: number[] = sockets.map(() => NaN);
     const tones: Tone[] = sockets.map((_, i) => toneOf(initialSeats.indexOf(sockets[i])));
@@ -138,41 +137,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       return { moves: moving, hub: diagram.hub, limits, fixed: homes };
     }
 
-    function assignArtifacts() {
-      const preferred = diagram.compact ? [-1, -1, 3, 10] : [1, 4, 9, 12];
-      const avoid = [...lastPoses];
-      for (const track of tracks?.values() ?? []) {
-        for (let i = 0; i <= 16; i++) {
-          const pose = flightAt(track, i / 16);
-          avoid.push(pose);
-          const { port, hubPoint } = terminals(pose, diagram.hub, pose.angle);
-          const c = cordControl(port, hubPoint, diagram.hub);
-          for (let j = 0; j <= 24; j++) {
-            const t = j / 24, a = (1-t)**2, b = 2*t*(1-t), d = t*t;
-            avoid.push({ ...pose, x: a*port.x + b*c.x + d*hubPoint.x, y: a*port.y + b*c.y + d*hubPoint.y, size: 3 });
-          }
-        }
-      }
-      const occupied = new Set<number>();
-      return preferred.map((seat, i) => {
-        if (seat < 0) return -1;
-        const radius = [11, 17, 16, 24][i];
-        let best = -1, score = -Infinity;
-        for (const [k, target] of cached.entries()) {
-          if (target.seat >= 20 || occupied.has(k) || tracks?.has(k)) continue;
-          const pt = paths[k].getPointAtLength(paths[k].getTotalLength() * .55);
-          let gap = Math.hypot(pt.x-diagram.hub.x, pt.y-diagram.hub.y) - diagram.hub.size / 2;
-          for (const p of avoid) gap = Math.min(gap, Math.hypot(pt.x-p.x, pt.y-p.y) - p.size / 2);
-          const fit = 100 * Math.min(gap-radius-2, 0) - Math.abs(target.seat-seat);
-          if (fit > score) { best = k; score = fit; }
-        }
-        occupied.add(best);
-        const pt = paths[best].getPointAtLength(paths[best].getTotalLength()*.55);
-        avoid.push({ ...lastPoses[best], x: pt.x, y: pt.y, size: radius*2 });
-        return best;
-      });
-    }
-
     function render(now: number) {
       frame = 0;
       const { pair, running, reduced, phase } = latest.current;
@@ -183,8 +147,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       last = live ? now : 0;
       if (prepared && now - prepared.at > 400) prepared = null;
       if (pending && performance.now() - postedAt > PLAN_LIMIT_MS) {
-        worker.terminate();
-        worker = spawn();
         receive(null);
       }
       if (deferred && !pending && !(tracks && elapsed < EXCHANGE_SETTLE_MS)) {
@@ -205,7 +167,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         carried = prepared?.carried ?? new Map();
         for (const index of tracks?.keys() ?? []) launched[index] = clock;
         prepared = null;
-        artifactMarks = null;
         startTones = tones.map(tone => [...tone] as Tone);
       }
       const active = !reduced && (phase === 'draw' || !!tracks && elapsed < EXCHANGE_SETTLE_MS);
@@ -216,7 +177,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       const stage = !active ? 'still' : delivery < 0 ? 'lift' : delivery < PAIR_LEG_MS ? 'packet-a'
         : delivery < PAIR_LEG_MS + PAIR_PULSE_MS ? 'hub'
         : delivery < 2 * PAIR_LEG_MS + PAIR_PULSE_MS ? 'packet-b' : 'still';
-      const scale = active ? 1 + .06 * hubPulseAt(delivery - PAIR_LEG_MS) : 1;
+      const scale = active ? 1 + .06 * hubPulseAt(diagram.compact ? delivery : delivery - PAIR_LEG_MS) : 1;
       const hub = { ...diagram.hub, size: diagram.hub.size * scale };
       hubButton.style.transform = `translate(-50%, -50%) scale(${scale})`;
       ring.setAttribute('r', String(hub.size / 2));
@@ -285,14 +246,8 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
           written.stroke[i] = color;
           path.style.stroke = dot.style.fill = color;
         }
-        const shown = 1 - tones[i][0];
-        const width = String(hover ? 1.75 : diagram.compact ? 2.5 * shown : mix(1, 2.5, headline));
-        if (written.width[i] !== width) {
-          written.width[i] = width;
-          path.style.strokeWidth = width;
-        }
-        path.style.opacity = String(hover ? 1 : diagram.compact ? shown : mix(.55, 1, shown));
-        dot.style.opacity = String(hover ? 1 : shown);
+        path.style.strokeWidth = '0';
+        path.style.opacity = dot.style.opacity = '0';
         const radius = String(mix(2.5, 4, headline));
         if (written.radius[i] !== radius) {
           written.radius[i] = radius;
@@ -300,18 +255,13 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         }
         return pose;
       });
-      artifactMarks ??= diagram.compact ? decorations.map(() => -1) : assignArtifacts();
-      decorations.forEach((art, i) => {
-        const index = artifactMarks![i];
-        if (index < 0) { art.hidden = true; return; }
-        art.hidden = false;
-        const path = paths[index];
-        const p = path.getPointAtLength(path.getTotalLength() * .55);
-        art.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+      slotCords.forEach((cord, side) => {
+        const landing = active && prior[20 + side] !== seats[20 + side] ? clamp((delivery + PULSE_MS) / PULSE_MS) : 0;
+        cord.style.strokeWidth = String(2.5 + Math.sin(Math.PI * landing));
       });
       const leg = stage === 'packet-a' ? 0 : stage === 'packet-b' ? 1 : -1;
-      if (running && leg >= 0) {
-        const path = paths[sockets.indexOf(seats[20 + leg])];
+      if (running && leg >= 0 && !diagram.compact) {
+        const path = slotCords[leg];
         const travel = outOfCubic(leg === 0 ? delivery / PAIR_LEG_MS : (delivery - PAIR_LEG_MS - PAIR_PULSE_MS) / PAIR_LEG_MS);
         const point = path.getPointAtLength(path.getTotalLength() * (leg === 0 ? travel : 1 - travel));
         packet.setAttribute('cx', String(point.x));
@@ -338,6 +288,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         return { x: r.left + r.width / 2 - rect.left, y: r.top + r.height / 2 - rect.top, size: r.width };
       }) as [Slot, Slot];
       const base = baseline.getBoundingClientRect().top - rect.top;
+      const lineTop = element.closest('.swb-hero-content')!.querySelector('.swb-line-slot')!.getBoundingClientRect().top - rect.top;
       const previous = diagram;
       const texts = [...element.querySelectorAll('.swb-between-text, .swb-pair-suffix'),
         element.closest('.swb-hero-content')!.querySelector('.swb-line-slot')!];
@@ -345,10 +296,10 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         const r = node.getBoundingClientRect();
         return { left: r.left - rect.left, right: r.right - rect.left, top: r.top - rect.top, bottom: r.bottom - rect.top };
       }) };
-      const measured = JSON.stringify([base, slots, limits]);
+      const measured = JSON.stringify([base, lineTop, slots, limits]);
       if (measured === geometry) return;
       geometry = measured;
-      diagram = layout(rect.width, { baseline: base, headlineSlots: slots });
+      diagram = layout(rect.width, { baseline: base, headlineSlots: slots, lineTop });
       if (tracks && elapsed < EXCHANGE_SETTLE_MS && previous) {
         const oldSeats = [...previous.marks, ...previous.headlineSlots];
         const newSeats = [...diagram.marks, ...diagram.headlineSlots];
@@ -372,18 +323,17 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       ring.setAttribute('cx', String(diagram.hub.x));
       ring.setAttribute('cy', String(diagram.hub.y));
       cached = targets();
-      artifactMarks = null;
+      slotCords.forEach((cord, side) => {
+        const slot = diagram.headlineSlots[side], angle = diagram.portAngles[20 + side];
+        const port = { x: slot.x, y: slot.y + slot.size / 2 };
+        const hubPoint = { x: diagram.hub.x + diagram.hub.size / 2 * Math.cos(angle), y: diagram.hub.y + diagram.hub.size / 2 * Math.sin(angle) };
+        cord.setAttribute('d', cordPath(port, hubPoint, diagram.hub));
+        cord.style.display = diagram.compact ? 'none' : '';
+      });
       element.dataset.measured = '';
       update();
     }
     const visible = new IntersectionObserver(([entry]) => latest.current.setVisible(entry.isIntersecting));
-    const spawn = () => {
-      const created = new Worker(new URL('../lib/hero-exchange.worker.ts', import.meta.url), { type: 'module' });
-      created.onmessage = (event: MessageEvent<Map<number, Track> | null>) => receive(event.data);
-      created.onerror = () => receive(null);
-      return created;
-    };
-    let worker: Worker;
     const post = (pair: HeroPair, resolve: (ready: boolean) => void) => {
       update();
       const saved = { seats, prior, cycle, cached };
@@ -398,8 +348,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       pendingPair = pair;
       pendingGeometry = geometry;
       postedAt = performance.now();
-      if (diagram.compact) queueMicrotask(() => receive(flyover(job)));
-      else worker.postMessage(job);
+      queueMicrotask(() => receive(flyover(job)));
     };
     const receive = (plan: Map<number, Track> | null) => {
       if (!pending) return;
@@ -421,7 +370,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       prepared = null;
       post(next.pair, next.resolve);
     };
-    worker = spawn();
     const gate = latest.current.prepareExchange;
     gate.current = pair => new Promise(resolve => {
       if (!diagram) return resolve(false);
@@ -433,8 +381,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       queued?.resolve(false);
       queued = { pair, resolve };
       if (performance.now() - postedAt < SUPERSEDE_AFTER_MS) return;
-      worker.terminate();
-      worker = spawn();
       receive(null);
     });
 
@@ -524,7 +470,6 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     resize();
     return () => {
       disposed = true;
-      worker.terminate();
       pending?.(false);
       queued?.resolve(false);
       deferred?.resolve(false);
@@ -562,9 +507,10 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         <svg className="swb-board-art" aria-hidden="true">
           {sockets.map(kind => <path key={kind} data-cord="" data-mark={kind} fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
           {sockets.map(kind => <circle key={kind} data-port={kind} />)}
+          <path data-slot-cord="a" fill="none" strokeLinecap="round" style={{ stroke: colors[1] }} />
+          <path data-slot-cord="b" fill="none" strokeLinecap="round" style={{ stroke: colors[2] }} />
           <circle data-hub-ring="" />
         </svg>
-        {artifacts.map(name => <span key={name} data-artifact={name} className="swb-artifact" aria-hidden="true" />)}
         <button type="button" className="swb-hub" aria-label="SwB" onClick={motion.clear}>SwB</button>
         {rings.map((ring, group) => ring.map((kind, index) => {
           const global = group ? rings[0].length + index : index;

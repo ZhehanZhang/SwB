@@ -26,19 +26,41 @@ for (const [theme, colors] of themes) {
     await expect(board).toHaveAttribute('data-measured', '');
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
     await expect(board.locator(heroArt)).toHaveAttribute('data-layout', mobile ? 'compact' : 'wide');
-    await expect.poll(async () => (await measureBoard(board)).cords.every(({ portError, hubError }) =>
-      portError <= 1 && hubError <= 1)).toBe(true);
+    await expect.poll(async () => (await measureBoard(board)).cords.every(({ live, visible, portError, markError, hubError }) =>
+      mobile ? !visible : (!live || portError <= 1) && (!live && !visible || (markError <= 1 && hubError <= 1)))).toBe(true);
     const frame = await measureBoard(board, true);
     expectAttached(frame, 'rest');
     expectClearance(frame, 'rest');
     expect(frame.packetCount).toBe(0);
     expect(frame.marks.map(({ id }) => id).sort()).toEqual(heroApps.map(({ kind }) => kind).sort());
-    expect(Math.abs(frame.hub.diameter - (mobile ? 80 : 104))).toBeLessThanOrEqual(1);
+    expect(frame.marks.filter(({ side }) => !side)).toHaveLength(20);
+    expect(Math.abs(frame.hub.diameter - (mobile ? 80 : 120))).toBeLessThanOrEqual(1);
     expect(Math.abs(frame.hub.diameter - frame.hub.height)).toBeLessThanOrEqual(1);
     if (!mobile) expect(Math.abs(frame.hub.baselineGap - 96)).toBeLessThanOrEqual(1);
-    await expect(board.locator('[data-artifact]:visible')).toHaveCount(mobile ? 2 : 4);
-    for (const artifact of frame.artifacts) {
-      expect(Math.min(...frame.cords.map(({ artifactPoint }) => distance(artifact, artifactPoint)))).toBeLessThanOrEqual(1);
+    const shown = frame.cords.filter(({ visible }) => visible);
+    if (mobile) {
+      expect(shown.map(({ id }) => id), 'phones draw no lines').toEqual([]);
+      expect(frame.artifactsShown, 'phones show no artifacts').toBe(0);
+    } else {
+      for (const mark of frame.marks.filter(({ side }) => side)) expect(mark.width, 'headline mark ' + mark.id).toBeCloseTo(96, 0);
+      const rx = Math.min(640, (frame.viewportWidth - 80) / 2), scale = .94 * Math.min(1, rx / 640);
+      const fan = frame.marks.filter(({ side }) => !side).sort((a, b) => a.index! - b.index!);
+      for (const mark of fan.slice(0, 14)) {
+        expect(mark.width, 'outer mark ' + mark.id).toBeGreaterThanOrEqual(64 * scale - .1);
+        expect(mark.width, 'outer mark ' + mark.id).toBeLessThanOrEqual(80 * scale + .1);
+      }
+      for (const mark of fan.slice(14)) {
+        expect(mark.width, 'inner mark ' + mark.id).toBeGreaterThanOrEqual(48 * scale - .1);
+        expect(mark.width, 'inner mark ' + mark.id).toBeLessThanOrEqual(60 * scale + .1);
+      }
+      for (const cord of frame.cords.filter(({ live }) => !live)) {
+        expect(cord.width, 'idle spoke ' + cord.id).toBeCloseTo(1, 1);
+        expect(cord.opacity, 'idle spoke ' + cord.id).toBeCloseTo(.55, 2);
+      }
+      await expect(board.locator('[data-artifact]:visible')).toHaveCount(4);
+      for (const artifact of frame.artifacts) {
+        expect(Math.min(...frame.cords.map(({ artifactPoint }) => distance(artifact, artifactPoint)))).toBeLessThanOrEqual(1);
+      }
     }
     const command = page.locator('[data-install-chip] code');
     await expect(command).toHaveText('$ uvx swb.one up');
@@ -66,9 +88,11 @@ for (const [theme, colors] of themes) {
       expect(cord.vectorEffect, cord.id).toBe('non-scaling-stroke');
       expect(cord.fill, cord.id).toBe('none');
       expect(cord.stroke, cord.id).toBe(colors[side ?? 'idle']);
-      expect(cord.width, cord.id).toBeCloseTo(side ? 2.5 : 1.25, 2);
-      expect(cord.portRadius, cord.id).toBeCloseTo(side ? 4 : 2.5, 2);
-      expect(cord.portColor, cord.id).toBe(cord.stroke);
+      expect(cord.width, cord.id).toBeCloseTo(mobile ? 0 : side ? 2.5 : 1, 2);
+      if (side) {
+        expect(cord.portRadius, cord.id).toBeCloseTo(4, 2);
+        expect(cord.portColor, cord.id).toBe(cord.stroke);
+      }
     }
     expect(frame.marks.filter(({ side }) => side).map(({ side }) => side).sort()).toEqual(['a', 'b']);
     for (const { id, side, center, width, height, round, opacity } of frame.marks) {
@@ -76,7 +100,7 @@ for (const [theme, colors] of themes) {
       expect(Math.abs(width - height), id).toBeLessThanOrEqual(.1);
       expect(opacity, id).toBe(1);
       if (side) {
-        expect(Math.abs(width - (mobile ? 44 : 84)), id).toBeLessThanOrEqual(1);
+        expect(Math.abs(width - (mobile ? 44 : 96)), id).toBeLessThanOrEqual(1);
         expect(distance(center, frame.slots[side === 'a' ? 0 : 1].center), id).toBeLessThanOrEqual(1);
       }
     }
@@ -84,14 +108,12 @@ for (const [theme, colors] of themes) {
     const fan = frame.marks.filter(({ side }) => !side).sort((one, two) => one.index! - two.index!);
     expect(fan.map(({ index }) => index)).toEqual(Array.from({ length: 20 }, (_, i) => i));
     expect(new Set(fan.map(({ width }) => Math.round(width * 10))).size).toBeGreaterThanOrEqual(6);
-    const outer = fan.slice(0, 14);
-    const inner = fan.slice(14);
-    for (const [arc, min, max] of [[outer, mobile ? Math.max(...inner.map(({ width }) => width)) + 4 : 44, mobile ? Infinity : 58],
-      [inner, mobile ? 30 : 34, mobile ? 38 : 44]] as const) {
-      for (const [i, mark] of arc.entries()) {
-        expect(mark.width, mark.id).toBeGreaterThanOrEqual(min - .05);
-        expect(mark.width, mark.id).toBeLessThanOrEqual(max + .05);
-        if (i) expect(Math.abs(mark.width - arc[i - 1].width), mark.id).toBeGreaterThanOrEqual(3.95);
+    if (mobile) {
+      for (const [arc, min, max] of [[fan.slice(0, 12), 40, 52], [fan.slice(12), 34, 42]] as const) {
+        for (const mark of arc) {
+          expect(mark.width, mark.id).toBeGreaterThanOrEqual(min - .05);
+          expect(mark.width, mark.id).toBeLessThanOrEqual(max + .05);
+        }
       }
     }
     const restingSizes = frame.marks.map(({ id, width }) => [id, width]);
@@ -142,6 +164,7 @@ for (const [theme, colors] of themes) {
     let lastCenter = orca(before).center;
     const widths: number[] = [];
     const strokes: string[] = [];
+    const fades: { inWidth: number; outWidth: number }[] = [];
     for (const [i, delta] of [40, 40, 40, 40, 40, 80].entries()) {
       await page.clock.runFor(delta);
       const frame = await measureBoard(board);
@@ -165,9 +188,13 @@ for (const [theme, colors] of themes) {
         }
         const inCord = frame.cords.find((cord) => cord.id === id)!;
         const outCord = frame.cords.find((cord) => cord.id === outMark.id)!;
-        expect(inCord.width, label).toBeGreaterThan(1.25);
-        expect(inCord.width, label).toBeLessThan(2.5);
-        expect(inCord.width + outCord.width, label).toBeCloseTo(3.75, 3);
+        if (frame.layout === 'compact') {
+          expect([inCord.width, outCord.width], label + ' draws no lines').toEqual([0, 0]);
+        } else {
+          expect(inCord.width, label).toBeGreaterThan(1.25);
+          expect(inCord.width, label).toBeLessThan(2.5);
+          expect(inCord.width + outCord.width, label).toBeCloseTo(3.75, 3);
+        }
         if (j === 0) {
           widths.push(inCord.width);
           strokes.push(inCord.stroke);

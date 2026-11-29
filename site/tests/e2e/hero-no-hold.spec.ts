@@ -4,9 +4,9 @@ import { PAIR_CYCLE_MS } from '../../lib/live';
 import { heroBoard } from './hero-geometry';
 import { pauseHeroClock, seedHero } from './hero-seed';
 
-for (const width of [320, 360, 390, 430]) {
+for (const width of [320, 360, 390, 430, 1024, 1440]) {
   test(`${width}px plays 60 seeded exchanges with no hold`, async ({ page, viewport }, testInfo) => {
-    test.skip(testInfo.project.name === '1440', 'This test sets its own phone viewport width');
+    test.skip(testInfo.project.name !== (width < 768 ? '390' : '1440'), 'This test sets its own viewport width');
     test.setTimeout(240_000);
     await page.setViewportSize({ width, height: viewport!.height });
     await page.emulateMedia({ reducedMotion: 'no-preference' });

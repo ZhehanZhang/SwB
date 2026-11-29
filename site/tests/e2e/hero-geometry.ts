@@ -115,6 +115,8 @@ export function measureBoard(board: Locator, clearance = false) {
       const bearing = mark.side ? Math.PI / 2 : Math.atan2(hubCenter.y - mark.center.y, hubCenter.x - mark.center.x);
       return {
         id, d, command, length, formulaError, width, stroke: style.stroke, fill: style.fill,
+        live: !!mark.side, opacity: Number(style.opacity), visible: width > 0 && Number(style.opacity) > 0,
+        portOpacity: Number(getComputedStyle(dot).opacity),
         linecap: style.strokeLinecap, vectorEffect: style.vectorEffect, dash: style.strokeDasharray,
         portCount: dots.length, portRadius: dot.r.baseVal.value, portColor: getComputedStyle(dot).fill,
         artifactPoint: at(length * .55), portError: distance(start, port),
@@ -127,6 +129,11 @@ export function measureBoard(board: Locator, clearance = false) {
     });
     return {
       svgCount: root.querySelectorAll('.swb-board-art').length,
+      layout: svg.dataset.layout ?? '',
+      artifactsShown: [...root.querySelectorAll<HTMLElement>('[data-artifact]')].filter((node) => {
+        const style = getComputedStyle(node), box = node.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0;
+      }).length,
       stray: [...svg.querySelectorAll('path, line, polyline, circle, rect, ellipse, polygon')].filter((shape) =>
         !shape.matches('path[data-cord][data-mark], circle[data-port], circle[data-hub-ring], .swb-hub-pulse')).map((shape) => shape.outerHTML),
       hubRings: svg.querySelectorAll('circle[data-hub-ring]').length,
@@ -162,15 +169,18 @@ export function expectAttached(frame: Frame, at: string) {
     expect(cord.length, label).toBeGreaterThan(0);
     expect(cord.dash, label).toBe('none');
     expect(cord.portCount, label).toBe(1);
-    expect(cord.portError, label).toBeLessThanOrEqual(1);
+    if (!cord.live && !(frame.layout === 'compact' && cord.visible)) expect(cord.portOpacity, label + ' has no idle port dot').toBe(0);
+    if (!cord.live && !cord.visible) continue;
+    if (cord.live) expect(cord.portError, label).toBeLessThanOrEqual(1);
     expect(cord.markError, label).toBeLessThanOrEqual(1);
     expect(cord.hubError, label).toBeLessThanOrEqual(1);
   }
 }
 
 export function expectClearance(frame: Frame, at: string) {
-  for (const { id, near, textGap, markGap } of frame.cords) {
+  for (const { id, near, textGap, markGap, live, visible } of frame.cords) {
+    if (!live && !visible) continue;
     expect(textGap ?? -1, `${at}: ${id} clears the text`).toBeGreaterThan(0);
-    if (markGap !== null) expect(markGap, `${at}: ${id} clears ${near}`).toBeGreaterThanOrEqual(6);
+    if (markGap !== null) expect(markGap, `${at}: ${id} clears ${near}`).toBeGreaterThanOrEqual(frame.layout === 'compact' ? 12 : 6);
   }
 }

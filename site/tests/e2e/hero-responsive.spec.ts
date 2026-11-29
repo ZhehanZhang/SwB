@@ -87,51 +87,37 @@ for (const path of ['/', '/zh-Hans', '/de', '/ja']) {
   });
 }
 
-test('the mobile fan stays symmetric, separated and attached through the compact width range', async ({ page }, testInfo) => {
+test('the phone field stays centered, separated and attached through the compact width range', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== '390', 'This test explicitly sets compact viewports');
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   const board = page.locator(heroBoard);
   await expect(board).toHaveAttribute('data-measured', '');
-  const widths = [...Array.from({ length: 23 }, (_, i) => 320 + i * 20), 390, 430, 767].sort((a, b) => a - b);
+  const widths = Array.from({ length: 45 }, (_, i) => 320 + i * 10);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const at = `${width}px`;
-    await expect.poll(async () => (await measureBoard(board)).cords.every(({ markError, hubError }) =>
-      markError <= 1 && hubError <= 1), { message: at }).toBe(true);
+    await expect.poll(async () => (await measureBoard(board)).cords.every(({ visible }) => !visible), { message: at }).toBe(true);
     const frame = await measureBoard(board, true);
     expectAttached(frame, at);
     expectClearance(frame, at);
-    expect(Math.abs(frame.hub.center.x - width / 2), at).toBeLessThanOrEqual(1);
+    expect(frame.layout, at).toBe('compact');
+    expect(frame.cords.filter(({ visible }) => visible).map(({ id }) => id), `${at}: phones draw no lines`).toEqual([]);
+    expect(frame.ports, at).toBe(22);
+    expect(frame.artifactsShown, `${at}: no artifacts`).toBe(0);
+    expect(Math.abs(frame.hub.center.x - width / 2), `${at}: centered`).toBeLessThanOrEqual(1);
     const fan = frame.marks.filter(({ side }) => !side).sort((a, b) => a.index! - b.index!);
-    const [outer, inner] = [fan.slice(0, 14), fan.slice(14)];
-    expect(outer, at).toHaveLength(14);
-    expect(inner, at).toHaveLength(6);
-    for (const arc of [outer, inner]) {
-      for (let i = 0; i < arc.length / 2; i++) {
-        const center = arc[i].center;
-        const mirror = arc[arc.length - i - 1].center;
-        expect(Math.abs(center.x + mirror.x - 2 * frame.hub.center.x), at).toBeLessThanOrEqual(1);
-        expect(Math.abs(center.y - mirror.y), at).toBeLessThanOrEqual(1);
-      }
-    }
-    if (width === 320 || width === 390) {
-      const min = width === 320 ? 28 : 30;
-      for (const mark of inner) {
-        expect(mark.width, `${at}: ${mark.id}`).toBeGreaterThanOrEqual(min - .05);
-        expect(mark.width, `${at}: ${mark.id}`).toBeLessThanOrEqual(min + 8.05);
-      }
-    }
+    expect(fan, at).toHaveLength(20);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${at}: no horizontal overflow`).toBeLessThanOrEqual(width);
     for (const [i, a] of frame.marks.entries()) {
-      const floor = width === 320 ? 28 : width >= 390 ? 30 : null;
-      if (floor) expect(a.width, `${at}: ${a.id}`).toBeGreaterThanOrEqual(floor - .05);
       expect(a.center.x - a.width / 2, `${at}: ${a.id} left edge`).toBeGreaterThanOrEqual(-.1);
       expect(a.center.x + a.width / 2, `${at}: ${a.id} right edge`).toBeLessThanOrEqual(width + .1);
       for (const b of frame.marks.slice(i + 1)) {
+        if (a.side && b.side) continue;
         const gap = Math.hypot(a.center.x - b.center.x, a.center.y - b.center.y) - (a.width + b.width) / 2;
-        expect(gap, `${at}: ${a.id} and ${b.id}`).toBeGreaterThanOrEqual(0);
+        expect(gap, `${at}: ${a.id} and ${b.id} edge gap`).toBeGreaterThanOrEqual(a.side || b.side ? 0 : 12 - .05);
       }
     }
   }
@@ -160,3 +146,53 @@ test('the compact fan stays within its depth cap and keeps the primary action ab
     }
   }
 });
+
+for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768]]) {
+  test(`the primary button is fully visible at ${width} × ${height}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== '1440', 'This test explicitly sets desktop viewports');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator(heroBoard)).toHaveAttribute('data-measured', '');
+    const box = (await page.locator('[data-hero-actions]').getByRole('link', { name: 'Set up with agent' }).boundingBox())!;
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+  });
+}
+
+for (const path of ['/', '/zh-Hans', '/de', '/ja']) {
+  test(`${path} ends no hero line with a hyphen that is not in the source text`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== '390', 'Hyphenation is checked on phone widths');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const broken = await page.evaluate(() => {
+        const root = document.querySelector('[data-hero-lead-in]')!.parentElement!;
+        const found: string[] = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent ?? '';
+          const range = document.createRange();
+          let line = -1, start = 0;
+          for (let i = 0; i <= text.length; i++) {
+            range.setStart(node, Math.min(i, text.length));
+            range.setEnd(node, Math.min(i + 1, text.length));
+            const top = i < text.length ? Math.round(range.getBoundingClientRect().top) : Infinity;
+            if (top !== line) {
+              if (i > start && text[i - 1] === '-' && text[i] !== undefined && text[i] !== ' ') found.push(text.slice(Math.max(0, i - 12), i + 6));
+              line = top;
+              start = i;
+            }
+          }
+          if (/\w-\s*$/.test(text) === false && text.includes('\u00ad')) found.push('soft hyphen in ' + text.slice(0, 20));
+        }
+        return found;
+      });
+      expect(broken, `${path} at ${width}px`).toEqual([]);
+    }
+  });
+}

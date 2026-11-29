@@ -39,7 +39,6 @@ export function floatAt(bearing: number, time: number, headline: boolean) {
 export const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 export const mix = (a: number, b: number, progress: number) => a + (b - a) * progress;
 export const ease = (progress: number) => progress * progress * (3 - 2 * progress);
-const radians = Math.PI / 180;
 export function hash(kind: HeroApp, cycle = 0) {
   let value = 2166136261;
   for (const char of `${kind}/${cycle}`) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
@@ -47,32 +46,7 @@ export function hash(kind: HeroApp, cycle = 0) {
   return ((value ^ (value >>> 13)) >>> 0) / 0x100000000;
 }
 
-type FanSeat = readonly [x: number, y: number, angle: number];
-type FanFrame = readonly [width: number, right: readonly FanSeat[]];
-
-const wideFans: readonly FanFrame[] = [
-  [768, [
-    [338.7323, -37.9949, -7.1702], [329.5542, 84.7813, 14.8414], [308.2924, 141.0275, 24.5819], [240.1101, 234.3218, 44.3015],
-    [193.1848, 271.9349, 54.6096], [104.3411, 318.4726, 74.4257], [36.0733, 328.7142, 84.7727],
-    [293.8813, 38.2301, 7.7414], [204.7288, 139.2495, 34.2218], [106.5379, 180.8059, 62.3963],
-  ]],
-  [900, [
-    [403.1604, -45.2217, -7.2803], [384.9195, 107.2173, 15.5979], [355.9481, 160.0195, 24.2062], [259.6695, 254.1097, 44.3803],
-    [203.5753, 285.7531, 54.5333], [104.7779, 321.8714, 74.5114], [36.073, 329.0979, 84.7788],
-    [293.988, 37.7833, 8.1971], [204.7593, 139.2582, 34.2196], [106.4601, 180.8215, 62.4175],
-  ]],
-  [1100, [
-    [499.6352, -56.0431, -7.4829], [458.6712, 140.6125, 17.0986], [417.4634, 187.2627, 24.1986], [280.1086, 275.0631, 44.4798],
-    [213.2829, 299.3795, 54.5333], [105.0262, 324.7559, 74.6016], [36.0728, 329.419, 84.7839],
-    [293.8635, 38.5939, 8.4146], [205.2042, 139.011, 34.1181], [106.3284, 180.8601, 62.4553],
-  ]],
-  [1440, [
-    [512.063, -57.4371, -7.5198], [467.5015, 144.4951, 17.2063], [424.1159, 190.9399, 24.3063], [282.0732, 277.2294, 44.5076],
-    [214.2222, 300.6958, 54.5335], [105.043, 325.0149, 74.6114], [36.0725, 329.4477, 84.784],
-    [293.8749, 38.5876, 8.4403], [205.3141, 138.9527, 34.0895], [106.314, 180.868, 62.4601],
-  ]],
-];
-
+const radians = Math.PI / 180;
 const PHONE_INNER = .6;
 const PHONE_TOP_CLEAR = 20;
 const phoneScale = (width: number) => (width / 390) ** 1.3;
@@ -104,7 +78,7 @@ function dial(radius: number, count: number, skipFrom: number, skipTo: number, o
   });
 }
 
-type Survey = { baseline: number; headlineSlots: [Slot, Slot] };
+type Survey = { baseline: number; headlineSlots: [Slot, Slot]; lineTop: number };
 
 export function layout(width: number, survey?: Survey) {
   const compact = width < 768;
@@ -116,7 +90,6 @@ export function layout(width: number, survey?: Survey) {
   const headlineSlots = survey?.headlineSlots ?? ([-1, 1] as const).map(side => ({
     x: hub.x + side * (compact ? 125 : 220), y: hub.y - diameter / 2 - (compact ? 80 : 120), size: headlineSize,
   }));
-  const [a, b] = headlineSlots.map(({ x, y, size }) => Math.atan2(y + size / 2 - hub.y, x - hub.x));
   const marks: Point[] = [], portAngles: number[] = [];
   if (compact) {
     for (const point of [...dial(radius, 12, -125, -55, 0), ...dial(radius * PHONE_INNER, 8, -120, -60, .5)]) {
@@ -127,31 +100,32 @@ export function layout(width: number, survey?: Survey) {
     return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: radius,
       ranges: [[Math.max(30, 40 * scale), phoneOuterMax(width)], [Math.max(26, 34 * scale), Math.max(26, 42 * scale)]] };
   }
-  const upper = clamp(wideFans.findLastIndex(([at]) => at <= width) + 1, 1, wideFans.length - 1);
-  const [lowWidth, near] = wideFans[upper - 1], [highWidth, far] = wideFans[upper];
-  const u = clamp((width - lowWidth) / (highWidth - lowWidth));
-  const rx = Math.min(640, (width - 80) / 2), ry = .46 * rx, fit = clamp(rx / 640 * .94);
-  const bearings = near.map(([x, y], i) => Math.atan2(mix(y, far[i][1], u), mix(x, far[i][0], u)));
-  const spread = arcSpread(rx, ry, bearings[0], bearings[6], 7);
-  const right = near.map(([, , angle], i): FanSeat => {
-    const point = i < 7 ? spread[i] : { x: .58 * rx * Math.cos(bearings[i]), y: .58 * ry * Math.sin(bearings[i]) };
-    return [point.x, point.y, radians * mix(angle, far[i][2], u)];
-  });
-  for (const ring of [right.slice(0, 7), right.slice(7)]) {
-    for (const [x, y, angle] of ring) {
-      marks.push({ x: hub.x - x, y: hub.y + y });
-      portAngles.push(Math.PI - angle);
-    }
-    for (const [x, y, angle] of ring.reverse()) {
-      marks.push({ x: hub.x + x, y: hub.y + y });
-      portAngles.push(angle);
-    }
+  const top = Math.max(survey?.baseline ?? 142, ...headlineSlots.map(({ y, size }) => y + size / 2)) + 20;
+  const bottom = (survey?.lineTop ?? top + 360) - 20;
+  const half = Math.min(1280, width - 80) / 2, fit = clamp(half / 640);
+  const full = [[64, 80], [50, 60]].map(([lo, hi]) => [lo * fit, hi * fit]);
+  const rx = half - full[0][1] / 2, ry = (bottom - top) / 2 - full[0][1] / 2;
+  hub.y = (top + bottom) / 2;
+  const outer = arcSpread(rx, ry, -55 * radians, 235 * radians, 12);
+  const inner = arcSpread(rx * PHONE_INNER, ry * PHONE_INNER, -60 * radians, 240 * radians, 17).filter((_, k) => k % 2);
+  const seats = [...outer.map(point => ({ ...point, ring: 0 })), ...inner.map(point => ({ ...point, ring: 1 })), { x: 0, y: 0, ring: 2 }];
+  const shrunk = (share: number) => full.map(([lo, hi]) => [lo, lo + Math.max(6, (hi - lo) * share)]);
+  const gap = (ranges: number[][]) => {
+    const size = (ring: number) => ring === 2 ? diameter : ranges[ring][1];
+    let least = Infinity;
+    seats.forEach((p, i) => seats.slice(i + 1).forEach(q => {
+      least = Math.min(least, Math.hypot(p.x - q.x, p.y - q.y) - (size(p.ring) + size(q.ring)) / 2);
+    }));
+    return least;
+  };
+  const share = [1, .8, .6, .4, .2, 0].find(value => gap(shrunk(value)) >= 16) ?? 0;
+  const ranges = shrunk(share);
+  for (const point of [...outer, ...inner]) {
+    marks.push({ x: hub.x + point.x, y: hub.y + point.y });
+    portAngles.push(Math.atan2(point.y, point.x));
   }
-  const first = Math.min(...right.map(([, , angle]) => angle));
-  const gap = 7.25 * radians;
-  portAngles.push(Math.max(a, -Math.PI - first + gap), Math.min(b, first - gap));
-  return { hub, marks, headlineSlots, portAngles, compact, outer: 14, depth: Math.max(...right.map(([, y]) => y)),
-    ranges: [[64, 80], [48, 60]].map(([lo, hi]) => [lo * fit, hi * fit]) };
+  portAngles.push(-Math.PI / 2 - .25, -Math.PI / 2 + .25);
+  return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: ry, ranges };
 }
 
 export type Diagram = ReturnType<typeof layout>;
