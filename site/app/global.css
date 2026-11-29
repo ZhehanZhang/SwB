@@ -432,7 +432,7 @@
 .swb-hero-grid { padding-block: 48px 64px; }
 .swb-hero-copy { container-type: inline-size; }
 .swb-hero-content {
-  --board-height: 645px;
+  --board-height: calc(372px + min(396.8px, 31cqw - 24.8px));
   --swb-setup-width: 192px;
   --swb-github-width: 110px;
   --swb-command-width: 160px;

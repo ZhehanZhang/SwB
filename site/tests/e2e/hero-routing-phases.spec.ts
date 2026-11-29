@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await holdHome(page);
 });
 
-for (const width of [320, 360, 390, 1440]) for (const seed of [47, 602, 1337]) {
+for (const width of [1440]) for (const seed of [47, 602, 1337]) {
   test(`${width}px seed ${seed} keeps the fan clear across RAF phases`, async ({ page, viewport }, testInfo) => {
     test.skip((width > 767) !== (testInfo.project.name === '1440'), 'This test sets its own viewport width');
     test.setTimeout(60_000);

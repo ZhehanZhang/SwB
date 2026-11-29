@@ -280,8 +280,12 @@ export function planFlight({ moves, fixed, hub, limits, budget = Infinity }: Fli
     if (!blocked.size) for (const t of tracks.values()) t.rim = paths.get(t)!.rim;
     return [...blocked];
   }); } catch (error) { if (error !== expired) throw error; }
-  if (strict) return strict;
-  const flyover = planExchange(oriented, hub, limits);
-  flyover?.forEach((track) => { track.flyover = true; });
-  return flyover;
+  return strict ?? flyover({ moves: oriented, fixed, hub, limits });
+}
+
+export function flyover({ moves, hub, limits }: FlightJob) {
+  const orient = (p: FlightPose) => ({ ...p, exitAngle: p.exitAngle ?? (p.headline ? Math.PI / 2 : bearing(hub, p)) });
+  const plan = planExchange(moves.map((m) => ({ ...m, start: orient(m.start), end: orient(m.end) })), hub, limits);
+  plan?.forEach((track) => { track.flyover = true; });
+  return plan;
 }

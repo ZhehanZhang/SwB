@@ -79,7 +79,7 @@ for (const path of ['/', '/zh-Hans', '/zh-Hant']) {
     expect(before).toHaveLength(2);
     for (const { width, height } of before) {
       expect(width).toBe(height);
-      expect(width).toBe(viewport!.width === 390 ? 44 : 84);
+      expect(width).toBe(viewport!.width === 390 ? 44 : 96);
     }
     await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
     const [a, b] = await heroPairNames(page);

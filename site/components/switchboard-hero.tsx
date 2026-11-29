@@ -5,6 +5,7 @@ import { baseSize, clamp, cordControl, cordPath, ease, exchangeSeats, FLOAT_BREA
   spring, terminals, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
 import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS, flightAt, hubPulseAt, springAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
 import { heroNames, PAIR_LEG_MS, PAIR_PULSE_MS, type HeroApp, type HeroPair } from '@/lib/live';
+import { flyover } from '@/lib/hero-ports';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
@@ -284,11 +285,14 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
           written.stroke[i] = color;
           path.style.stroke = dot.style.fill = color;
         }
-        const width = String(hover ? 1.75 : mix(1.25, 2.5, headline));
+        const shown = 1 - tones[i][0];
+        const width = String(hover ? 1.75 : diagram.compact ? 2.5 * shown : mix(1, 2.5, headline));
         if (written.width[i] !== width) {
           written.width[i] = width;
           path.style.strokeWidth = width;
         }
+        path.style.opacity = String(hover ? 1 : diagram.compact ? shown : mix(.55, 1, shown));
+        dot.style.opacity = String(hover ? 1 : shown);
         const radius = String(mix(2.5, 4, headline));
         if (written.radius[i] !== radius) {
           written.radius[i] = radius;
@@ -296,7 +300,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         }
         return pose;
       });
-      artifactMarks ??= assignArtifacts();
+      artifactMarks ??= diagram.compact ? decorations.map(() => -1) : assignArtifacts();
       decorations.forEach((art, i) => {
         const index = artifactMarks![i];
         if (index < 0) { art.hidden = true; return; }
@@ -394,7 +398,8 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       pendingPair = pair;
       pendingGeometry = geometry;
       postedAt = performance.now();
-      worker.postMessage(job);
+      if (diagram.compact) queueMicrotask(() => receive(flyover(job)));
+      else worker.postMessage(job);
     };
     const receive = (plan: Map<number, Track> | null) => {
       if (!pending) return;

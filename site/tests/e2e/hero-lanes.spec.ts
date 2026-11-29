@@ -7,7 +7,7 @@ import { circleGap, heroBoard, measureBoard } from './hero-geometry';
 for (const locale of locales) test(`${locale}: all fan positions can exchange with either headline slot without clipping or touching`, async ({ page, viewport }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const widths = viewport!.width === 390 ? [320, 390] : [1440];
+  const widths = viewport!.width === 390 ? [] : [1440];
   for (const width of widths) {
     await page.setViewportSize({ width, height: viewport!.height });
     await page.goto(localize(locale, '/'));

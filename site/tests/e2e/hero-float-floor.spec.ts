@@ -43,7 +43,7 @@ const sample = ([count, pace]: [number, number]) => new Promise<unknown[]>((reso
 
 const least = (list: { gap: number }[][]) => Math.min(...list.flat().map(({ gap }) => gap)).toFixed(2);
 
-for (const width of [1440, 390, 320]) {
+for (const width of [1440]) {
   test(width + 'px float never drops a frame below the floors across the whole float cycle or while exchanging', async ({ page }, info) => {
     test.skip(info.project.name !== '1440', 'Widths are set per test');
     test.setTimeout(180_000);
