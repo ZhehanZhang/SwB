@@ -5,7 +5,7 @@ import wechat from '../../web/src/assets/wechat.svg';
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook'
-  | 'herdr' | 'conductor' | 'orca' | 'paseo' | 'amp';
+  | 'herdr' | 'rex' | 'antigravity' | 'conductor' | 'orca' | 'paseo' | 'amp';
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -21,6 +21,8 @@ const avatar: Partial<Record<MarkKind, string>> = {
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
   herdr: '/avatars/herdr.png',
+  rex: '/avatars/rex.png',
+  antigravity: '/avatars/antigravity.png',
   conductor: '/avatars/conductor.png',
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',

@@ -767,19 +767,16 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-spoke[data-tone="a"], .swb-pulse[data-tone="a"] { stroke: var(--swb-a); background: var(--swb-a); }
 .swb-spoke[data-tone="b"] { stroke: var(--swb-b); }
 .swb-pulse { position: absolute; width: 1.7cqw; height: 1.7cqw; border-radius: 9999px; transform: translate(-50%, -50%); }
-.swb-board-wide .swb-hub { width: 16.4cqw; height: 16.4cqw; }
-.swb-board-tall .swb-hub { width: 21cqw; height: 21cqw; }
-.swb-board-wide .swb-node[data-layer="0"] .swb-mark-tile { width: 8.4cqw; height: 8.4cqw; }
-.swb-board-wide .swb-node[data-layer="1"] .swb-mark-tile { width: 7.2cqw; height: 7.2cqw; }
-.swb-board-wide .swb-node[data-layer="2"] .swb-mark-tile { width: 6cqw; height: 6cqw; }
-.swb-board-tall .swb-node[data-layer="0"] .swb-mark-tile { width: 10cqw; height: 10cqw; }
-.swb-board-tall .swb-node[data-layer="1"] .swb-mark-tile { width: 8.8cqw; height: 8.8cqw; }
-.swb-board-tall .swb-node[data-layer="2"] .swb-mark-tile { width: 7.4cqw; height: 7.4cqw; }
-.swb-board-wide .swb-node[data-tone] .swb-mark-tile { width: 9.5cqw; height: 9.5cqw; }
-.swb-board-tall .swb-node[data-tone] .swb-mark-tile { width: 12cqw; height: 12cqw; }
+.swb-board .swb-node { animation: none; }
+.swb-board-wide .swb-hub { width: 13.4cqw; height: 13.4cqw; }
+.swb-board-tall .swb-hub { width: 19cqw; height: 19cqw; }
+.swb-board-wide .swb-mark-tile { width: 7.22cqw; height: 7.22cqw; }
+.swb-board-tall .swb-mark-tile { width: 9.74cqw; height: 9.74cqw; }
+.swb-board-wide .swb-node[data-tone] .swb-mark-tile { width: 9.02cqw; height: 9.02cqw; }
+.swb-board-tall .swb-node[data-tone] .swb-mark-tile { width: 12.18cqw; height: 12.18cqw; }
 .swb-node[data-side="right"] .swb-node-name { right: auto; left: calc(100% + 1.6cqw); }
-.swb-node-name { position: absolute; right: calc(100% + 1.6cqw); top: 50%; transform: translateY(-50%); font-size: max(13px, 2.3cqw); font-weight: 500; color: var(--color-fd-foreground); }
-.swb-board-tall .swb-node-name { font-size: max(12px, 3.6cqw); }
+.swb-node-name { position: absolute; right: calc(100% + 1.6cqw); top: 50%; transform: translateY(-50%); font-size: 2cqw; font-weight: 500; color: var(--color-fd-foreground); }
+.swb-board-tall .swb-node-name { font-size: 3.2cqw; }
 .swb-artifact { position: absolute; transform: translate(-50%, -50%); width: 5.4cqw; height: 3cqw; border: 1px solid var(--color-fd-border); border-radius: .6cqw; background: var(--color-fd-background); }
 .swb-artifact::before, .swb-artifact::after { content: ""; position: absolute; left: 20%; height: max(1.5px, .25cqw); border-radius: 1px; background: var(--color-fd-muted-foreground); opacity: .7; }
 .swb-artifact::before { top: 36%; width: 60%; }
@@ -790,7 +787,6 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-artifact-check { width: 3cqw; height: 3cqw; border: 0; border-radius: 9999px; background: #2f7d4f; }
 .swb-artifact-check::before { left: 36%; top: 24%; width: 24%; height: 40%; border: solid #fff; border-width: 0 max(1.5px, .28cqw) max(1.5px, .28cqw) 0; background: none; border-radius: 0; transform: rotate(45deg); opacity: 1; }
 .swb-artifact-check::after { content: none; }
-.swb-board-tall .swb-artifact { scale: 1.3; }
 
 .swb-hero-grid { justify-items: stretch; }
 .swb-hero-grid > .swb-hero-controls { justify-self: center; }
@@ -800,3 +796,18 @@ html:lang(zh) .prose :is(code, kbd) {
 
 .swb-hero-grid > .swb-hero-controls { --swb-hero-controls-grid: "actions" "command" "license" / minmax(0, 1fr); }
 .swb-hero-sub > span:first-child { text-wrap: balance; }
+.swb-artifact { width: 4.6cqw; height: 2.6cqw; }
+.swb-artifact-doc { width: 2.34cqw; height: 3.25cqw; }
+.swb-artifact-check { width: 2.47cqw; height: 2.47cqw; }
+.swb-board-tall .swb-artifact { width: 7.7cqw; height: 4.4cqw; border-radius: 1cqw; }
+.swb-board-tall .swb-artifact-doc { width: 3.96cqw; height: 5.5cqw; }
+.swb-board-tall .swb-artifact-check { width: 4.18cqw; height: 4.18cqw; }
+.swb-pulse { width: 1.5cqw; height: 1.5cqw; }
+.swb-board-tall .swb-pulse { width: 2.6cqw; height: 2.6cqw; }
+.swb-hero-grid > .swb-hero { width: 100%; grid-template-rows: auto; }
+.swb-board-tall { width: 100vw; margin-inline: calc(50% - 50vw); }
+.swb-hero-grid { padding-block-end: 0; }
+@media (min-width: 1024px) {
+  .swb-hero-grid { grid-template-columns: minmax(0, 24.5rem) minmax(0, 1fr); column-gap: 3rem; min-height: 0; padding-block: 2rem 0; }
+  .swb-hero-grid > .swb-hero { align-self: center; }
+}
