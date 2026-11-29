@@ -10,6 +10,14 @@ export async function seedHero(page: Page, seed = 47) {
   }, seed);
 }
 
+export async function holdHome(page: Page) {
+  await page.addInitScript(() => {
+    const hold = () => document.documentElement?.setAttribute('data-hero-home', '');
+    hold();
+    new MutationObserver(hold).observe(document, { childList: true });
+  });
+}
+
 export async function pauseHeroClock(page: Page) {
   const time = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({ time });

@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { EXCHANGE_PACKET_MS } from '../../lib/hero-exchange';
 import { heroApps } from '../../lib/live';
 import { circleGap, expectAttached, expectClearance, heroArt, heroBoard, heroCord, measureBoard } from './hero-geometry';
-import { pauseHeroClock, seedHero } from './hero-seed';
+import { holdHome, pauseHeroClock, seedHero } from './hero-seed';
+
+test.beforeEach(async ({ page }) => {
+  await holdHome(page);
+});
 
 const themes = [
   ['light', { idle: 'rgb(212, 212, 216)', a: 'rgb(47, 91, 211)', b: 'rgb(46, 125, 79)' }],
@@ -106,6 +111,8 @@ for (const [theme, colors] of themes) {
     const board = page.locator(heroBoard);
     const art = board.locator(heroArt);
     await expect(board).toHaveAttribute('data-running', '');
+    await page.evaluate(() => document.documentElement.removeAttribute('data-hero-home'));
+    await page.clock.runFor(16);
     const fresh = await measureBoard(board);
     await page.clock.runFor(550);
     const before = await measureBoard(board);
@@ -115,8 +122,9 @@ for (const [theme, colors] of themes) {
       return { move: distance(mark.center, old.center), growth: Math.abs(mark.width / old.width - 1) };
     });
     expect(drifting.some(({ move, growth }) => move > .25 && growth > .002)).toBe(true);
-    expect(Math.max(...drifting.map(({ move }) => move))).toBeLessThanOrEqual(2);
-    const incoming = ['orca', 'slack'] as const;
+    expect(Math.max(...drifting.map(({ move }) => move))).toBeLessThanOrEqual(Math.hypot(5 * 2 * Math.PI * .55 / 5.2, 4 * 2 * Math.PI * .55 / 7.8) + .1);
+    await page.evaluate(() => document.documentElement.setAttribute('data-hero-home', ''));
+    const incoming = ['orca'] as const;
     const outgoing = (['a', 'b'] as const).map((side) => before.marks.find((mark) => mark.side === side)!.id);
     const paths = await Promise.all([...incoming, ...outgoing].map(async (id) => ({
       id, handle: await art.locator(`${heroCord}[data-mark="${id}"]`).elementHandle(),
@@ -126,7 +134,7 @@ for (const [theme, colors] of themes) {
       await page.keyboard.press('Enter');
     }
     await expect(board).toHaveAttribute('data-phase', 'lift');
-    await expect(page.locator('#landing-heading')).toHaveAccessibleName('Orca talks to Slack');
+    await expect(page.locator('#landing-heading')).toHaveAccessibleName('Orca talks to ChatGPT');
     const target = before.slots[0].center;
     const orca = (frame: typeof before) => frame.marks.find(({ id }) => id === 'orca')!;
     const atStart = distance(orca(before).center, target);
@@ -168,15 +176,15 @@ for (const [theme, colors] of themes) {
     }
     expect(new Set(widths).size).toBe(6);
     expect(new Set(strokes).size).toBe(6);
-    await page.clock.runFor(24);
+    await page.clock.runFor(EXCHANGE_PACKET_MS - 280 - 20);
     await expect(board).toHaveAttribute('data-phase', 'lift');
-    await page.clock.runFor(51);
+    await page.clock.runFor(40);
     await expect(board).toHaveAttribute('data-phase', 'packet-a');
     const moved = await measureBoard(board, true);
     expectAttached(moved, 'after the pair change');
     expectClearance(moved, 'after the pair change');
     expect(distance(orca(moved).center, moved.slots[0].center)).toBeLessThanOrEqual(1);
-    expect(moved.marks.filter(({ side }) => side).map(({ id }) => id).sort()).toEqual([...incoming].sort());
+    expect(moved.marks.filter(({ side }) => side).map(({ id }) => id).sort()).toEqual([...incoming, 'chatgpt'].sort());
     for (const [slot, side] of incoming.map((id, i) => [before.marks.find((mark) => mark.id === id)!.index, i === 0 ? 'a' : 'b'])) {
       const id = before.marks.find((mark) => mark.side === side)!.id;
       expect(moved.marks.find((mark) => mark.id === id)?.index, id).toBe(slot);
@@ -202,6 +210,7 @@ for (const [theme, colors] of themes) {
     await page.mouse.down();
     await page.mouse.move(home.x + direction * 28 * tangent.x, home.y + direction * 28 * tangent.y, { steps: 5 });
     await page.clock.runFor(20);
+    await page.waitForTimeout(150);
     await expect(board).toHaveAttribute('data-dragging', /^\d+$/);
     const held = await measureBoard(board);
     const dragOffset = Math.abs(signedOffset(mark(held).center));

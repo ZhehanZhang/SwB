@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { sockets } from '../../lib/hero-diagram';
+import { EXCHANGE_SETTLE_MS } from '../../lib/hero-exchange';
 import { PAIR_CYCLE_MS } from '../../lib/live';
 import { heroBoard } from './hero-geometry';
 import { flightSweepDefects, installFlightCapture, type CompletedFlight } from './hero-routing';
-import { pauseHeroClock, seedHero } from './hero-seed';
+import { holdHome, pauseHeroClock, seedHero } from './hero-seed';
+
+test.beforeEach(async ({ page }) => {
+  await holdHome(page);
+});
 
 for (const width of [320, 360, 390, 1440]) for (const seed of [47, 602, 1337]) {
   test(`${width}px seed ${seed} keeps the fan clear across RAF phases`, async ({ page, viewport }, testInfo) => {
@@ -21,7 +26,7 @@ for (const width of [320, 360, 390, 1440]) for (const seed of [47, 602, 1337]) {
     await expect(board).toHaveAttribute('data-running', '');
     await expect(board).toHaveAttribute('data-phase', 'still');
     const failures: (CompletedFlight & { exchange: number; pair: string; defects: string[] })[] = [];
-    const liftAndLanding = 345, postLandingRest = 1420;
+    const liftAndLanding = EXCHANGE_SETTLE_MS + 25, postLandingRest = 1420;
     let pairNumber = 1, sinceCycle = 0;
     for (let n = 1; n <= 12; n++) {
       await page.clock.fastForward(PAIR_CYCLE_MS - sinceCycle - 30);

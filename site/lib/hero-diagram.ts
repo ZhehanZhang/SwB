@@ -24,6 +24,18 @@ export function exchangeSeats(previous: HeroApp[], pair: HeroPair) {
   return seats;
 }
 
+export const FLOAT_BREATH = .04;
+export const SPOKE_GAP = 8;
+
+export function floatAt(bearing: number, time: number, headline: boolean) {
+  const half = headline ? .5 : 1, turn = 2 * Math.PI * time;
+  return {
+    x: 5 * half * Math.sin(turn / 5200 + bearing),
+    y: 4 * half * Math.sin(turn / 7800 + bearing + Math.PI / 2),
+    breath: Math.sin(turn / 6500 + bearing),
+  };
+}
+
 export const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 export const mix = (a: number, b: number, progress: number) => a + (b - a) * progress;
 export const ease = (progress: number) => progress * progress * (3 - 2 * progress);

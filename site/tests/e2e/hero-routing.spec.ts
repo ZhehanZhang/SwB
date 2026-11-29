@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS } from '../../lib/hero-exchange';
 import { PAIR_CYCLE_MS } from '../../lib/live';
 import { heroBoard } from './hero-geometry';
 import { exchangeDefects, installRoutingCapture, routingDefects } from './hero-routing';
-import { pauseHeroClock, seedHero } from './hero-seed';
+import { holdHome, pauseHeroClock, seedHero } from './hero-seed';
+
+test.beforeEach(async ({ page }) => {
+  await holdHome(page);
+});
 
 for (const width of [320, 360, 390, 1440]) {
   test(`${width}px keeps the fan clear at rest and through 20 seeded exchanges`, async ({ page, viewport }, testInfo) => {
@@ -39,12 +44,13 @@ for (const width of [320, 360, 390, 1440]) {
       await expect(heading).toHaveAttribute('data-hero-pair', String(n + 1));
       await expect(board).toHaveAttribute('data-phase', 'lift');
       const started = await page.evaluate(() => window.swbRoutingCapture.take());
-      await page.evaluate(() => window.swbRoutingCapture.record());
-      await page.clock.runFor(315);
+      await page.evaluate((span) => window.swbRoutingCapture.record(span), EXCHANGE_SETTLE_MS);
+      await page.clock.runFor(EXCHANGE_SETTLE_MS - 5);
       const frames = await page.evaluate(() => window.swbRoutingCapture.frames);
       expect(frames, `${width}px, exchange ${n}`).toHaveLength(12);
       expect(new Set(frames.map(({ time }) => time)).size).toBe(12);
-      expect(frames.map(({ phase }) => phase)).toEqual(Array(12).fill('lift'));
+      const clear = frames.filter(({ time }) => Math.abs(time - started.time - EXCHANGE_PACKET_MS) > 20);
+      expect(clear.map(({ phase }) => phase)).toEqual(clear.map(({ time }) => time - started.time < EXCHANGE_PACKET_MS ? 'lift' : 'packet-a'));
       expect(frames.map(({ dark }) => dark)).toEqual(Array(12).fill(colorScheme === 'dark'));
       await page.clock.runFor(30);
       await expect(board).toHaveAttribute('data-phase', 'packet-a');
@@ -63,7 +69,7 @@ for (const width of [320, 360, 390, 1440]) {
       }
       await page.clock.fastForward(1420);
       await expect(board).toHaveAttribute('data-phase', 'still');
-      sinceCycle = 1765;
+      sinceCycle = EXCHANGE_SETTLE_MS + 1445;
       const rest = await page.evaluate(() => window.swbRoutingCapture.take());
       const defects = routingDefects(rest);
       if (defects.length && !firstRegressions.length) firstRegressions = defects.map((defect) => `rest after exchange ${n}: ${defect}`);

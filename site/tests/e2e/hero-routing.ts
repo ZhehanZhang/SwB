@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { cordControl, ease, sockets, terminals, type Slot } from '../../lib/hero-diagram';
-import { flightAt, type FlightJob, type FlightPose, type Track } from '../../lib/hero-exchange';
-import { PAIR_MARK_MS } from '../../lib/live';
+import { cordControl, SPOKE_GAP, sockets, terminals, type Slot } from '../../lib/hero-diagram';
+import { EXCHANGE_SETTLE_MS, exchangeProgress, flightAt, type FlightJob, type FlightPose, type Track } from '../../lib/hero-exchange';
 
 type Point = { x: number; y: number };
 type Mark = {
@@ -17,7 +16,7 @@ export type CompletedFlight = { job: FlightJob; tracks: [number, Track][] | null
 
 declare global {
   interface Window {
-    swbRoutingCapture: { take(): Frame; frames: Frame[]; record(): void };
+    swbRoutingCapture: { take(): Frame; frames: Frame[]; record(span: number): void };
     swbCompletedFlights: CompletedFlight[];
   }
 }
@@ -122,13 +121,14 @@ export function installRoutingCapture(page: Page) {
     window.swbRoutingCapture = {
       take,
       frames: [],
-      record() {
+      record(span: number) {
         const frames: Frame[] = [];
         this.frames = frames;
         const start = performance.now();
+        const spacing = Math.floor((span - 40) / 11);
         const next = (now: number) => {
-          if (now - start >= 16 + frames.length * 25) frames.push(take());
-          if (frames.length < 12 && now - start < 315) requestAnimationFrame(next);
+          if (now - start >= 16 + frames.length * spacing) frames.push(take());
+          if (frames.length < 12 && now - start < span - 5) requestAnimationFrame(next);
         };
         requestAnimationFrame(next);
       },
@@ -145,7 +145,7 @@ const at = (a: Point, b: Point, t: number): Point => ({ x: a.x + t * (b.x - a.x)
 const cross = (a: Point, b: Point, p: Point) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 
 type Segment = ReturnType<typeof segment>;
-function segment(a: Point, b: Point) {
+export function segment(a: Point, b: Point) {
   return { a, b, left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), right: Math.max(a.x, b.x), bottom: Math.max(a.y, b.y) };
 }
 
@@ -155,7 +155,7 @@ function pointGap(p: Point, { a, b }: Segment) {
   return distance(p, at(a, b, t));
 }
 
-function pairGap(one: Segment[], two: Segment[], limit: number, same = false) {
+export function pairGap(one: Segment[], two: Segment[], limit: number, same = false) {
   let gap = limit;
   for (const [i, a] of one.entries()) for (let j = same ? i + 2 : 0; j < two.length; j++) {
     const b = two[j];
@@ -169,7 +169,7 @@ function pairGap(one: Segment[], two: Segment[], limit: number, same = false) {
   return gap;
 }
 
-function outside(s: Segment, hub: Point, radius: number): Segment[] {
+export function outside(s: Segment, hub: Point, radius: number): Segment[] {
   const x = s.a.x - hub.x, y = s.a.y - hub.y, dx = s.b.x - s.a.x, dy = s.b.y - s.a.y;
   const a = dx * dx + dy * dy, b = x * dx + y * dy, c = x * x + y * y - radius * radius;
   const discriminant = b * b - a * c;
@@ -185,7 +185,7 @@ function outside(s: Segment, hub: Point, radius: number): Segment[] {
   });
 }
 
-function angularChanges(frames: Frame[], moving: Set<string>) {
+export function angularChanges(frames: Frame[], moving: Set<string>) {
   const changes = new Set<string>();
   const angles = frames.map(({ marks, hub, cords }) => new Map(marks.map((m) => {
     const end = cords.find(({ id }) => id === m.id)!.points.at(-1)!;
@@ -282,7 +282,7 @@ export function routingDefects(frame: Frame, moving = new Set<string>(), orderCh
     const allGap = pairGap(a.segments, b.segments, !settled && fanPair ? 4 : .001);
     if (allGap === 0) issue('cord crossing', id);
     if (!settled && fanPair && allGap < 3.9) issue('stationary cord spacing', `${id} (${allGap.toFixed(2)}px)`);
-    const farLimit = 7.9 + (a.width + b.width) / 2;
+    const farLimit = SPOKE_GAP - .1 + (a.width + b.width) / 2;
     if ((settled || !fanPair) && pairGap(a.far, b.far, farLimit) < farLimit) issue('8px spoke spacing beyond hub', id);
   }
   const stationaryTop = Math.max(...frame.marks.filter(({ id }) => !moving.has(id)).map(({ z }) => z));
@@ -300,14 +300,59 @@ export function routingDefects(frame: Frame, moving = new Set<string>(), orderCh
   return [...issues].map(([rule, detail]) => `${rule}: ${detail}`);
 }
 
+const homeRules = ['cord-to-mark clearance', '8px spoke spacing beyond hub', 'stationary cord spacing', 'hub port angular spacing', 'hub ports out of order'];
+
+export function floorGaps(frame: Frame, orderChanges = new Set<string>(), moving = new Set<string>()) {
+  const paths = frame.cords.map((cord) => {
+    const segments = cord.points.slice(1).map((p, i) => segment(cord.points[i], p));
+    return { ...cord, segments, far: segments.flatMap((line) => outside(line, frame.hub, frame.radius + 30)) };
+  });
+  const spokes: { id: string; gap: number }[] = [];
+  const crossings: string[] = [];
+  for (const [i, a] of paths.entries()) for (const b of paths.slice(i + 1)) {
+    if (orderChanges.has([a.id, b.id].sort().join('/'))) continue;
+    if (pairGap(a.segments, b.segments, .001) === 0) crossings.push(a.id + '/' + b.id);
+    spokes.push({ id: a.id + '/' + b.id, gap: pairGap(a.far, b.far, 16) - (a.width + b.width) / 2 });
+  }
+  const cords: { id: string; gap: number }[] = [];
+  for (const cord of paths) for (const other of moving.has(cord.id) ? [] : frame.marks) {
+    if (other.id === cord.id || moving.has(other.id)) continue;
+    const margin = other.width / 2 + cord.width / 2 + 1;
+    for (const line of cord.segments) {
+      if (other.center.x + margin < line.left || other.center.x - margin > line.right ||
+          other.center.y + margin < line.top || other.center.y - margin > line.bottom) continue;
+      cords.push({ id: cord.id + ' -> ' + other.id, gap: pointGap(other.center, line) - other.width / 2 - cord.width / 2 });
+    }
+  }
+  return { spokes, cords, crossings };
+}
+
+export function floorOnlyDefects(frame: Frame) {
+  const { spokes, cords, crossings } = floorGaps(frame);
+  return [
+    ...crossings.map((id) => 'cord crossing: ' + id),
+    ...spokes.filter(({ gap }) => gap < 4).map(({ id, gap }) => '4px spoke floor: ' + id + ' (' + gap.toFixed(2) + 'px)'),
+    ...cords.filter(({ gap }) => gap < 1).map(({ id, gap }) => '1px cord-to-mark floor: ' + id + ' (' + gap.toFixed(2) + 'px)'),
+  ];
+}
+
+export function floatedFloorDefects(frame: Frame, moving = new Set<string>(), orderChanges = new Set<string>()) {
+  const issues = routingDefects(frame, moving, orderChanges).filter((issue) => !homeRules.some((rule) => issue.startsWith(rule + ':')));
+  const { spokes, cords } = floorGaps(frame, orderChanges, moving);
+  for (const { id, gap } of spokes) if (gap < 4) issues.push('4px spoke floor: ' + id + ' (' + gap.toFixed(2) + 'px)');
+  for (const { id, gap } of cords) if (gap < 1) issues.push('1px cord-to-mark floor: ' + id + ' (' + gap.toFixed(2) + 'px)');
+  return issues;
+}
+
 export function exchangeDefects(before: Frame, started: Frame, frames: Frame[], landed: Frame, moving: Set<string>) {
   const all = [started, ...frames, landed];
   const changes = angularChanges(all, moving);
   const issues = frames.flatMap((frame, i) => routingDefects(frame, moving, changes).map((issue) => `frame ${i + 1}: ${issue}`));
   for (const mark of before.marks.filter(({ id }) => !moving.has(id))) {
+    const origin = started.marks.find(({ id }) => id === mark.id)!;
     const changed = [started, ...frames].findIndex((frame) => {
       const peer = frame.marks.find(({ id }) => id === mark.id)!;
-      return peer.index !== mark.index || distance(peer.center, mark.center) > .2;
+      return peer.index !== mark.index || distance(peer.center, origin.center) > .2;
     });
     if (changed >= 0) issues.push(`stationary mark moved: ${mark.id}, sample ${changed}`);
   }
@@ -325,8 +370,7 @@ export function exchangeDefects(before: Frame, started: Frame, frames: Frame[], 
     const origin = started.marks.find((mark) => mark.id === id)!.center;
     const dest = landed.marks.find((mark) => mark.id === id)!.center;
     const samplesOnLane = frames.map((frame) => {
-      const time = Math.max(0, Math.min(1, (frame.time - started.time) / 320));
-      const t = time * time * (3 - 2 * time);
+      const t = exchangeProgress(frame.time - started.time);
       const midWeight = 4 * t * (1 - t);
       const baseline = at(origin, dest, t);
       const actual = frame.marks.find((mark) => mark.id === id)!.center;
@@ -365,10 +409,10 @@ export function flightSweepDefects({ fixed, hub }: FlightJob, tracks: ReadonlyMa
   const frameMs = 16;
   const phaseStepMs = .5;
   const framesPerPhase = frameMs / phaseStepMs;
-  const times = Array.from({ length: PAIR_MARK_MS / phaseStepMs + 1 }, (_, i) => i * phaseStepMs);
+  const times = Array.from({ length: Math.ceil(EXCHANGE_SETTLE_MS / phaseStepMs) + 1 }, (_, i) => i * phaseStepMs);
   const actors = fixed.map((pose, index) => {
     const track = tracks.get(index);
-    const samples = track ? times.map((t) => flightCord(flightAt(track, ease(t / PAIR_MARK_MS)), hub))
+    const samples = track ? times.map((t) => flightCord(flightAt(track, exchangeProgress(t)), hub))
       : Array<ReturnType<typeof flightCord>>(times.length).fill(flightCord(pose, hub));
     return { index, moving: !!track, samples };
   });
@@ -396,13 +440,13 @@ export function flightSweepDefects({ fixed, hub }: FlightJob, tracks: ReadonlyMa
       const t = times[j], x = a.samples[j], y = b.samples[j];
       const crossing = pairGap(x.lines, y.lines, .001) === 0;
       const strokeRadii = (x.width + y.width) / 2;
-      const limit = 7.9 + strokeRadii;
+      const limit = SPOKE_GAP - .1 + strokeRadii;
       const gap = crossing ? limit : pairGap(x.far, y.far, limit);
       const rule = crossing ? 'cord crossing' : gap < limit ? '8px spoke spacing beyond hub' : null;
       if (!rule || defects.has(`${rule} ${pair}`)) continue;
-      if (t > 0 && t < PAIR_MARK_MS && centersExchangeOrder) continue;
+      if (t > 0 && t < EXCHANGE_SETTLE_MS && centersExchangeOrder) continue;
       const lo = Math.max(0, j - framesPerPhase), hi = Math.min(times.length, j + framesPerPhase + 1);
-      if (t > 0 && t < PAIR_MARK_MS && paintedPassage.slice(lo, hi).some(Boolean) &&
+      if (t > 0 && t < EXCHANGE_SETTLE_MS && paintedPassage.slice(lo, hi).some(Boolean) &&
         times.slice(lo, hi).some((_, k) => encounter(lo + k))) continue;
       defects.set(`${rule} ${pair}`, `${rule}: ${pair} at ${t}ms (RAF offset ${t % frameMs}ms${crossing ? '' : `, ${(gap - strokeRadii).toFixed(2)}px`})`);
     }

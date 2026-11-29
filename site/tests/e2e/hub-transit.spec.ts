@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { EXCHANGE_PACKET_MS } from '../../lib/hero-exchange';
 import { PAIR_ACTIVE_MS, PAIR_LEG_MS, PAIR_PULSE_MS } from '../../lib/live';
 import { expectAttached, heroArt, heroBoard, lineSlot, measureBoard } from './hero-geometry';
-import { liveMark, pauseHeroClock } from './hero-seed';
+import { holdHome, liveMark, pauseHeroClock } from './hero-seed';
+
+test.beforeEach(async ({ page }) => {
+  await holdHome(page);
+});
 
 test('one packet travels from A through a 120 ms hub pulse to B and then leaves the SVG', async ({ page }) => {
   await pauseHeroClock(page);
@@ -15,7 +20,7 @@ test('one packet travels from A through a 120 ms hub pulse to B and then leaves 
   await page.clock.runFor(PAIR_ACTIVE_MS);
   await expect(board).toHaveAttribute('data-phase', 'lift');
   await expect(packet).toHaveCount(0);
-  await page.clock.runFor(320 + 100);
+  await page.clock.runFor(EXCHANGE_PACKET_MS + 100);
   await expect(board).toHaveAttribute('data-phase', 'packet-a');
   const sample = async (side: 'a' | 'b') => {
     await expect(packet).toHaveCount(1);

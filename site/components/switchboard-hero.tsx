@@ -1,17 +1,35 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { baseSize, clamp, cordControl, cordPath, ease, exchangeSeats, hash, initialSeats, integrate, layout, mix, rings, sockets, spring,
-  terminals, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
-import { flightAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
-import { heroNames, PAIR_LEG_MS, PAIR_MARK_MS, PAIR_PULSE_MS, type HeroApp } from '@/lib/live';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { baseSize, clamp, cordControl, cordPath, ease, exchangeSeats, FLOAT_BREATH, floatAt, initialSeats, integrate, layout, mix, rings, sockets,
+  spring, terminals, type Diagram, type LaneLimits, type Slot, type Spring } from '@/lib/hero-diagram';
+import { EXCHANGE_PACKET_MS, EXCHANGE_SETTLE_MS, flightAt, hubPulseAt, springAt, type Flight, type FlightPose, type Track } from '@/lib/hero-exchange';
+import { heroNames, PAIR_LEG_MS, PAIR_PULSE_MS, type HeroApp, type HeroPair } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
+type Tone = [idle: number, intake: number, route: number];
+type Gesture = {
+  id: number; index: number; x: number; y: number; moved: boolean; px: number; py: number;
+  grabX: number; grabY: number; homeX: number; homeY: number; trail: { t: number; x: number; y: number }[];
+};
 const artifacts = ['check', 'note', 'file', 'bubble'];
-const initialPhase = sockets.map(kind => hash(kind) * Math.PI * 2);
-const periods = sockets.map(kind => 6000 + 3000 * hash(kind, -1));
-const tone = (side: number) => side === 20 ? 'var(--cord-intake)' : side === 21 ? 'var(--cord-route)' : 'var(--cord-idle)';
+const colors = ['var(--cord-idle)', 'var(--cord-intake)', 'var(--cord-route)'];
+const toneOf = (seat: number): Tone => seat === 20 ? [0, 1, 0] : seat === 21 ? [0, 0, 1] : [1, 0, 0];
+const outOfCubic = (t: number) => 1 - (1 - clamp(t)) ** 3;
+const HOLD_MS = 80;
+const PLAN_LIMIT_MS = 10_000;
+const SUPERSEDE_AFTER_MS = 120;
+const RETARGET_PLAN_MS = 250;
+const CARRY_FADE_MS = 60;
+const ENVELOPE_RAMP_MS = 300;
+
+function paint([idle, intake, route]: Tone) {
+  if (route >= .9999) return colors[2];
+  const base = intake < .0001 ? colors[0] : idle < .0001 ? colors[1]
+    : `color-mix(in oklab, ${colors[0]} ${idle / (idle + intake) * 100}%, ${colors[1]})`;
+  return route < .0001 ? base : `color-mix(in oklab, ${base} ${(1 - route) * 100}%, ${colors[2]})`;
+}
 
 export function SwitchboardHero({ label, children }: { label: string; children: ReactNode }) {
   const motion = useHeroMotion();
@@ -20,7 +38,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
   const invalidate = useRef<(() => void) | null>(null);
   const pan = useRef(spring());
   const offsets = useRef(new Map<number, Spring>());
-  const gesture = useRef<{ id: number; index: number; x: number; y: number; moved: boolean } | null>(null);
+  const gesture = useRef<Gesture | null>(null);
   const ignoreClick = useRef(false);
   const [preview, setPreview] = useState<HeroApp | null>(null);
   const [focus, setFocus] = useState([0, 0]);
@@ -51,46 +69,71 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     let cached: ReturnType<typeof targets>;
     let lastPoses: FlightPose[] = [];
     let tracks: Map<number, Track> | null = null;
-    let prepared: Map<number, Track> | null = null;
+    type Carry = { x: number; y: number; size: number };
+    let prepared: { plan: Map<number, Track>; at: number; carried: Map<number, Carry> } | null = null;
+    let carried = new Map<number, Carry>(), pendingCarried = new Map<number, Carry>();
+    const launched: (number | undefined)[] = [];
     let pending: ((ready: boolean) => void) | null = null;
-    let pendingGeometry: string | null = null, geometry = '';
+    let queued: { pair: HeroPair; resolve: (ready: boolean) => void } | null = null;
+    let pendingGeometry: string | null = null, geometry = '', postedAt = 0;
+    let pendingPair: HeroPair | null = null, retargeting = false;
+    let deferred: { pair: HeroPair; resolve: (ready: boolean) => void } | null = null;
     let artifactMarks: number[] | null = null;
     let disposed = false;
+    const baseNow: number[] = sockets.map(() => NaN);
+    const tones: Tone[] = sockets.map((_, i) => toneOf(initialSeats.indexOf(sockets[i])));
+    let startTones = tones.map(tone => [...tone] as Tone);
+    const centers = sockets.map(() => ({ x: 0, y: 0 }));
+    const written = { transform: [] as string[], d: [] as string[], stroke: [] as string[], width: [] as string[], radius: [] as string[], seat: [] as string[] };
+
+    const flying = () => new Set(tracks && elapsed < EXCHANGE_SETTLE_MS ? tracks.keys() : []);
 
     function targets() {
       const positions = [...diagram.marks, ...diagram.headlineSlots];
       const angles = diagram.portAngles;
-      return sockets.map(kind => {
+      return sockets.map((kind, index) => {
         const seat = seats.indexOf(kind), from = prior.indexOf(kind);
         const dest = positions[seat], origin = positions[from];
         const size = baseSize(diagram, kind, seat, latest.current.reduced ? 0 : cycle - 1);
-        const old = baseSize(diagram, kind, from, latest.current.reduced ? 0 : Math.max(0, cycle - 2));
-        return { seat, from, dest, origin, size, old, angle: angles[seat], previousAngle: angles[from] };
+        const earlier = baseSize(diagram, kind, from, latest.current.reduced ? 0 : Math.max(0, cycle - 2));
+        const old = Number.isNaN(baseNow[index]) ? earlier : { ...earlier, size: baseNow[index] };
+        const bearing = (at: { x: number; y: number }) => Math.atan2(at.y - diagram.hub.y, at.x - diagram.hub.x);
+        return { seat, from, dest, origin, size, old, angle: angles[seat], previousAngle: angles[from], phase: bearing(dest) };
       });
     }
 
-    function restPose(index: number, time: number, sizeProgress: number): FlightPose {
-      const { seat, from, dest, size, old, angle } = cached[index], live = seat >= 20;
-      const wave = latest.current.reduced ? 0 : Math.sin(time / periods[index] * Math.PI * 2 + initialPhase[index]);
-      const radius = Math.hypot(dest.x - diagram.hub.x, dest.y - diagram.hub.y) || 1;
-      const drift = live ? 0 : 3 * wave / radius;
-      return {
-        x: dest.x + (dest.x - diagram.hub.x) * drift,
-        y: dest.y + (dest.y - diagram.hub.y) * drift,
-        size: live ? size.size : clamp(mix(old.size, size.size, from === seat ? sizeProgress : 1) * (1 + .04 * wave), size.min, size.max),
-        headline: Number(live), angle,
-      };
+    function baseOf(index: number, sizeProgress: number) {
+      const { seat, from, size, old } = cached[index];
+      return seat >= 20 ? size.size : mix(old.size, size.size, from === seat ? sizeProgress : 1);
+    }
+
+    function restPose(index: number, time: number, sizeProgress: number, home = false): FlightPose {
+      const { seat, dest, size, angle, phase } = cached[index], live = seat >= 20;
+      const launch = launched[index];
+      const stamp = document.documentElement.dataset.heroFloat;
+      if (stamp !== undefined) time = Number(stamp);
+      const envelope = home || document.documentElement.hasAttribute('data-hero-home') ? 0 : launch === undefined ? 1 : ease(clamp((clock - launch) / ENVELOPE_RAMP_MS));
+      const raw = latest.current.reduced ? { x: 0, y: 0, breath: 0 } : floatAt(phase, time, live);
+      const wave = { x: raw.x * envelope, y: raw.y * envelope, breath: raw.breath * envelope };
+      const diameter = live ? size.size : clamp(baseOf(index, sizeProgress) * (1 + FLOAT_BREATH * wave.breath), size.min, size.max);
+      return { x: dest.x + wave.x, y: dest.y + wave.y, size: diameter, headline: Number(live), angle };
     }
 
     function exchange() {
       const moving: Flight[] = [];
+      const airborne = flying();
+      const homes = cached.map((_, i) => restPose(i, clock, 0, true));
+      pendingCarried = new Map();
       cached.forEach(({ seat, from, origin, old, previousAngle }, i) => {
-        if (from === seat) return;
-        const end = restPose(i, clock, 0);
-        const start = lastPoses[i] ?? { ...origin, size: old.size, headline: Number(from >= 20), angle: previousAngle };
-        moving.push({ index: i, start, end });
+        if (from === seat && !airborne.has(i)) return;
+        const flight = airborne.has(i) ? tracks?.get(i) : undefined;
+        const start = flight ? flightAt(flight, springAt(elapsed).u) : { ...origin, size: old.size, headline: Number(from >= 20), angle: previousAngle };
+        const painted = lastPoses[i];
+        if (painted) pendingCarried.set(i, { x: painted.x - start.x, y: painted.y - start.y, size: painted.size - start.size });
+        homes[i] = start;
+        moving.push({ index: i, start, end: restPose(i, clock, 0, true) });
       });
-      return { moves: moving, hub: diagram.hub, limits, fixed: lastPoses };
+      return { moves: moving, hub: diagram.hub, limits, fixed: homes };
     }
 
     function assignArtifacts() {
@@ -129,67 +172,127 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
     }
 
     function render(now: number) {
+      frame = 0;
       const { pair, running, reduced, phase } = latest.current;
-      const dt = running && last ? Math.max(0, now - last) : 0;
-      last = running ? now : 0;
-      if (cycle === pair.n && !pending) clock += tracks ? clamp(elapsed + dt - PAIR_MARK_MS, 0, dt) : dt;
-      elapsed += dt;
+      const drag = gesture.current;
+      const dragging = !!drag?.moved;
+      const live = running || dragging;
+      const dt = live && last ? Math.max(0, now - last) : 0;
+      last = live ? now : 0;
+      if (prepared && now - prepared.at > 400) prepared = null;
+      if (pending && performance.now() - postedAt > PLAN_LIMIT_MS) {
+        worker.terminate();
+        worker = spawn();
+        receive(null);
+      }
+      if (deferred && !pending && !(tracks && elapsed < EXCHANGE_SETTLE_MS)) {
+        const waiting = deferred;
+        deferred = null;
+        post(waiting.pair, waiting.resolve);
+      }
+      const step = pending || prepared || document.documentElement.hasAttribute('data-hero-float') ? 0 : dt;
+      if (cycle === pair.n && !pending) clock += tracks ? clamp(elapsed + step - EXCHANGE_SETTLE_MS, 0, step) : step;
+      elapsed += step;
       if (cycle !== pair.n) {
         prior = seats;
         seats = exchangeSeats(seats, pair);
         cycle = pair.n;
         elapsed = 0;
         cached = targets();
-        tracks = prepared;
+        tracks = prepared?.plan ?? null;
+        carried = prepared?.carried ?? new Map();
+        for (const index of tracks?.keys() ?? []) launched[index] = clock;
         prepared = null;
         artifactMarks = null;
+        startTones = tones.map(tone => [...tone] as Tone);
       }
-      const active = !reduced && (phase === 'draw' || !!tracks && elapsed < PAIR_MARK_MS);
-      const progress = active ? ease(clamp(elapsed / PAIR_MARK_MS)) : 1;
-      const resizeProgress = active ? ease(clamp((elapsed - PAIR_MARK_MS) / (800 - PAIR_MARK_MS))) : 1;
-      const delivery = elapsed - PAIR_MARK_MS;
+      const active = !reduced && (phase === 'draw' || !!tracks && elapsed < EXCHANGE_SETTLE_MS);
+      const delivery = elapsed - EXCHANGE_PACKET_MS;
+      const lifting = active && elapsed < EXCHANGE_SETTLE_MS;
+      const progress = lifting ? springAt(elapsed).u : 1;
+      const sizeProgress = active ? ease(clamp(delivery / 800)) : 1;
       const stage = !active ? 'still' : delivery < 0 ? 'lift' : delivery < PAIR_LEG_MS ? 'packet-a'
         : delivery < PAIR_LEG_MS + PAIR_PULSE_MS ? 'hub'
         : delivery < 2 * PAIR_LEG_MS + PAIR_PULSE_MS ? 'packet-b' : 'still';
-      const scale = stage === 'hub' ? 1 + .06 * Math.sin(Math.PI * (delivery - PAIR_LEG_MS) / PAIR_PULSE_MS) : 1;
+      const scale = active ? 1 + .06 * hubPulseAt(delivery - PAIR_LEG_MS) : 1;
       const hub = { ...diagram.hub, size: diagram.hub.size * scale };
       hubButton.style.transform = `translate(-50%, -50%) scale(${scale})`;
       ring.setAttribute('r', String(hub.size / 2));
       element.dataset.phase = stage;
       element.toggleAttribute('data-running', running);
-      const drag = gesture.current;
-      if (!(drag?.moved && drag.index === -1)) integrate(pan.current, dt);
-      lastPoses = cached.map(({ seat, from }, i) => {
-        const live = seat >= 20;
-        const track = stage === 'lift' ? tracks?.get(i) : undefined;
-        const pose = track ? flightAt(track, progress) : restPose(i, clock, resizeProgress);
+      const origin = dragging && drag.index >= 0 ? element.getBoundingClientRect() : null;
+      if (dragging && drag.index === -1) {
+        pan.current.x = clamp(drag.px - drag.x, -120, 120);
+        pan.current.y = pan.current.vx = pan.current.vy = 0;
+      } else integrate(pan.current, dt);
+      lastPoses = cached.map(({ seat }, i) => {
+        const isLive = seat >= 20;
+        const track = lifting ? tracks?.get(i) : undefined;
+        const lane = track ? flightAt(track, progress) : restPose(i, clock, sizeProgress);
+        const shift = track ? carried.get(i) : undefined, fade = 1 - ease(clamp(elapsed / CARRY_FADE_MS));
+        const pose = shift ? { ...lane, x: lane.x + shift.x * fade, y: lane.y + shift.y * fade, size: lane.size + shift.size * fade } : lane;
         const { headline } = pose;
-        const offset = offsets.current.get(i);
-        const held = drag?.moved && drag.index === i;
-        if (offset && !held) {
+        baseNow[i] = track ? lane.size : baseOf(i, sizeProgress);
+        const held = !!origin && drag!.index === i;
+        let offset = offsets.current.get(i);
+        let x = pose.x + pan.current.x * (1 - headline), y = pose.y;
+        if (held) {
+          x = drag!.homeX + clamp(drag!.px - origin!.left - drag!.grabX - drag!.homeX, -120, 120);
+          y = drag!.homeY + clamp(drag!.py - origin!.top - drag!.grabY - drag!.homeY, -120, 120);
+          offset ??= spring();
+          offsets.current.set(i, offset);
+          offset.x = x - pose.x;
+          offset.y = y - pose.y;
+          offset.vx = offset.vy = 0;
+        } else if (offset) {
           integrate(offset, dt);
           if (!offset.x && !offset.y && !offset.vx && !offset.vy) offsets.current.delete(i);
+          x += offset.x;
+          y += offset.y;
         }
-        const mark = { ...pose, x: pose.x + pan.current.x * (1 - headline) + (offset?.x ?? 0), y: pose.y + (offset?.y ?? 0),
-          size: pose.size * (held ? 1.05 : 1) };
+        const mark = { ...pose, x, y, size: pose.size * (held ? 1.05 : 1) };
+        centers[i].x = mark.x;
+        centers[i].y = mark.y;
         const node = nodes[i];
-        node.style.transform = `translate3d(${mark.x - 24}px, ${mark.y - 24}px, 0) scale(${mark.size / 48})`;
-        node.style.setProperty('--label-scale', String(48 / mark.size));
+        const transform = `translate3d(${mark.x - 24}px, ${mark.y - 24}px, 0) scale(${mark.size / 48})`;
+        if (written.transform[i] !== transform) {
+          written.transform[i] = transform;
+          node.style.transform = transform;
+          node.style.setProperty('--label-scale', String(48 / mark.size));
+        }
         node.toggleAttribute('data-exchanging', !!track);
-        if (live) delete node.dataset.slotIndex;
-        else node.dataset.slotIndex = String(seat);
+        const slotIndex = isLive ? '' : String(seat);
+        if (written.seat[i] !== slotIndex) {
+          written.seat[i] = slotIndex;
+          if (isLive) delete node.dataset.slotIndex;
+          else node.dataset.slotIndex = slotIndex;
+        }
         const { port, hubPoint } = terminals(mark, hub, mark.angle);
         const path = paths[i], dot = ports[i];
-        path.setAttribute('d', cordPath(port, hubPoint, hub));
-        dot.setAttribute('cx', String(port.x));
-        dot.setAttribute('cy', String(port.y));
-        const hover = !live && !!node.dataset.preview && (from === seat || progress === 1);
-        const color = hover ? 'color-mix(in oklab, var(--cord-intake) 70%, transparent)' :
-          from === seat || progress === 1 ? tone(seat) : progress === 0 ? tone(from) :
-            `color-mix(in oklab, ${tone(from)}, ${tone(seat)} ${progress * 100}%)`;
-        path.style.stroke = dot.style.fill = color;
-        path.style.strokeWidth = String(hover ? 1.75 : mix(1.25, 2.5, headline));
-        dot.setAttribute('r', String(mix(2.5, 4, headline)));
+        const d = cordPath(port, hubPoint, hub);
+        if (written.d[i] !== d) {
+          written.d[i] = d;
+          path.setAttribute('d', d);
+          dot.setAttribute('cx', String(port.x));
+          dot.setAttribute('cy', String(port.y));
+        }
+        tones[i] = track ? startTones[i].map((value, k) => mix(value, toneOf(seat)[k], clamp(progress))) as Tone : toneOf(seat);
+        const hover = !isLive && !!node.dataset.preview && !track;
+        const color = hover ? 'color-mix(in oklab, var(--cord-intake) 70%, transparent)' : paint(tones[i]);
+        if (written.stroke[i] !== color) {
+          written.stroke[i] = color;
+          path.style.stroke = dot.style.fill = color;
+        }
+        const width = String(hover ? 1.75 : mix(1.25, 2.5, headline));
+        if (written.width[i] !== width) {
+          written.width[i] = width;
+          path.style.strokeWidth = width;
+        }
+        const radius = String(mix(2.5, 4, headline));
+        if (written.radius[i] !== radius) {
+          written.radius[i] = radius;
+          dot.setAttribute('r', radius);
+        }
         return pose;
       });
       artifactMarks ??= assignArtifacts();
@@ -204,18 +307,22 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       const leg = stage === 'packet-a' ? 0 : stage === 'packet-b' ? 1 : -1;
       if (running && leg >= 0) {
         const path = paths[sockets.indexOf(seats[20 + leg])];
-        const t = leg === 0 ? delivery / PAIR_LEG_MS : 1 - (delivery - PAIR_LEG_MS - PAIR_PULSE_MS) / PAIR_LEG_MS;
-        const point = path.getPointAtLength(path.getTotalLength() * clamp(t));
+        const travel = outOfCubic(leg === 0 ? delivery / PAIR_LEG_MS : (delivery - PAIR_LEG_MS - PAIR_PULSE_MS) / PAIR_LEG_MS);
+        const point = path.getPointAtLength(path.getTotalLength() * (leg === 0 ? travel : 1 - travel));
         packet.setAttribute('cx', String(point.x));
         packet.setAttribute('cy', String(point.y));
         packet.dataset.leg = String(leg);
         if (!packet.isConnected) svg.appendChild(packet);
       } else packet.remove();
-      frame = running ? requestAnimationFrame(render) : 0;
+      if (running || dragging) frame = requestAnimationFrame(render);
     }
 
+    function schedule() {
+      if (!frame && diagram) frame = requestAnimationFrame(render);
+    }
     function update() {
       cancelAnimationFrame(frame);
+      frame = 0;
       if (diagram) render(performance.now());
     }
     function resize() {
@@ -237,7 +344,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       if (measured === geometry) return;
       geometry = measured;
       diagram = layout(rect.width, { baseline: base, headlineSlots: slots });
-      if (tracks && elapsed < PAIR_MARK_MS && previous) {
+      if (tracks && elapsed < EXCHANGE_SETTLE_MS && previous) {
         const oldSeats = [...previous.marks, ...previous.headlineSlots];
         const newSeats = [...diagram.marks, ...diagram.headlineSlots];
         for (const [i, track] of tracks) {
@@ -254,6 +361,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
           track.rim = undefined;
         }
       }
+      baseNow.fill(NaN);
       svg.dataset.layout = diagram.compact ? 'compact' : 'wide';
       hubButton.style.top = `${diagram.hub.y}px`;
       ring.setAttribute('cx', String(diagram.hub.x));
@@ -264,35 +372,140 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       update();
     }
     const visible = new IntersectionObserver(([entry]) => latest.current.setVisible(entry.isIntersecting));
-    const worker = new Worker(new URL('../lib/hero-exchange.worker.ts', import.meta.url), { type: 'module' });
-    const receive = (plan: Map<number, Track> | null) => {
-      if (!pending) return;
-      prepared = pendingGeometry === geometry ? plan : null;
-      element.toggleAttribute('data-flight-unavailable', !prepared);
-      pending(!!prepared);
-      pending = null;
-      pendingGeometry = null;
+    const spawn = () => {
+      const created = new Worker(new URL('../lib/hero-exchange.worker.ts', import.meta.url), { type: 'module' });
+      created.onmessage = (event: MessageEvent<Map<number, Track> | null>) => receive(event.data);
+      created.onerror = () => receive(null);
+      return created;
     };
-    worker.onmessage = (event: MessageEvent<Map<number, Track> | null>) => receive(event.data);
-    worker.onerror = () => receive(null);
-    const gate = latest.current.prepareExchange;
-    gate.current = async pair => {
-      if (!diagram || pending) return false;
+    let worker: Worker;
+    const post = (pair: HeroPair, resolve: (ready: boolean) => void) => {
       update();
-      if (tracks && elapsed < PAIR_MARK_MS) return false;
       const saved = { seats, prior, cycle, cached };
       prior = seats;
       seats = exchangeSeats(prior, pair);
       cycle = pair.n;
       cached = targets();
-      const job = exchange();
+      retargeting = flying().size > 0;
+      const job = { ...exchange(), budget: retargeting ? RETARGET_PLAN_MS : undefined };
       ({ seats, prior, cycle, cached } = saved);
-      return new Promise(resolve => {
-        pending = resolve;
-        pendingGeometry = geometry;
-        worker.postMessage(job);
-      });
+      pending = resolve;
+      pendingPair = pair;
+      pendingGeometry = geometry;
+      postedAt = performance.now();
+      worker.postMessage(job);
     };
+    const receive = (plan: Map<number, Track> | null) => {
+      if (!pending) return;
+      const resolve = pending, pair = pendingPair!;
+      prepared = plan && pendingGeometry === geometry ? { plan, at: performance.now(), carried: pendingCarried } : null;
+      pending = null;
+      pendingGeometry = null;
+      if (!prepared && retargeting) deferred = { pair, resolve };
+      else {
+        element.toggleAttribute('data-flight-unavailable', !prepared);
+        resolve(!!prepared);
+      }
+      if (!queued) return;
+      deferred?.resolve(false);
+      deferred = null;
+      const next = queued;
+      queued = null;
+      prepared = null;
+      post(next.pair, next.resolve);
+    };
+    worker = spawn();
+    const gate = latest.current.prepareExchange;
+    gate.current = pair => new Promise(resolve => {
+      if (!diagram) return resolve(false);
+      if (!pending) {
+        deferred?.resolve(false);
+        deferred = null;
+        return post(pair, resolve);
+      }
+      queued?.resolve(false);
+      queued = { pair, resolve };
+      if (performance.now() - postedAt < SUPERSEDE_AFTER_MS) return;
+      worker.terminate();
+      worker = spawn();
+      receive(null);
+    });
+
+    const down = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || gesture.current) return;
+      const target = (event.target as Element).closest<HTMLButtonElement>('.swb-node');
+      if ((event.target as Element).closest('.swb-hub')) return;
+      const index = target ? Number(target.dataset.index) : -1;
+      const rect = element.getBoundingClientRect();
+      const home = index >= 0 ? centers[index] : { x: 0, y: 0 };
+      ignoreClick.current = false;
+      gesture.current = {
+        id: event.pointerId, index, x: event.clientX, y: event.clientY, moved: false, px: event.clientX, py: event.clientY,
+        grabX: event.clientX - rect.left - home.x, grabY: event.clientY - rect.top - home.y, homeX: home.x, homeY: home.y, trail: [],
+      };
+      target?.setPointerCapture(event.pointerId);
+    };
+    const move = (event: PointerEvent) => {
+      const drag = gesture.current;
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved) {
+        if (event.pointerType === 'touch' && Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx)) {
+          gesture.current = null;
+          return;
+        }
+        if (event.pointerType === 'touch' ? Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < (drag.index < 0 ? 8 : 4)) return;
+        drag.moved = true;
+        if (drag.index < 0) element.setPointerCapture(event.pointerId);
+        element.dataset.dragging = String(drag.index);
+        latest.current.setHeld(true);
+        latest.current.interact();
+        setPreview(null);
+      }
+      drag.px = event.clientX;
+      drag.py = event.clientY;
+      drag.trail.push({ t: event.timeStamp, x: event.clientX, y: event.clientY });
+      while (drag.trail.length > 2 && event.timeStamp - drag.trail[0].t > 2 * HOLD_MS) drag.trail.shift();
+      schedule();
+    };
+    const release = (event: PointerEvent) => {
+      const drag = gesture.current;
+      if (!drag || event.pointerId !== drag.id) return;
+      ignoreClick.current = drag.moved;
+      if (drag.moved) {
+        update();
+        const recent = drag.trail.filter(({ t }) => event.timeStamp - t <= HOLD_MS);
+        const first = recent[0], end = recent.at(-1);
+        const span = first && end ? end.t - first.t : 0;
+        const velocity = (axis: 'x' | 'y') => span > 0 ? clamp((end![axis] - first[axis]) / span * 1000, -4000, 4000) : 0;
+        const point = drag.index < 0 ? pan.current : offsets.current.get(drag.index);
+        if (point) {
+          point.vx = velocity('x');
+          point.vy = drag.index < 0 ? 0 : velocity('y');
+        }
+        if (latest.current.reduced) {
+          Object.assign(pan.current, spring());
+          for (const offset of offsets.current.values()) Object.assign(offset, spring());
+        }
+      }
+      gesture.current = null;
+      element.removeAttribute('data-dragging');
+      if (drag.moved) {
+        latest.current.setHeld(false);
+        latest.current.interact();
+        update();
+      }
+    };
+    const leave = (event: PointerEvent) => {
+      if (!gesture.current?.moved) release(event);
+    };
+    element.addEventListener('pointerdown', down);
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerup', release);
+    element.addEventListener('pointercancel', release);
+    element.addEventListener('lostpointercapture', release);
+    element.addEventListener('pointerleave', leave);
+
     const observer = new ResizeObserver(resize);
     invalidate.current = update;
     visible.observe(element);
@@ -306,72 +519,22 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       disposed = true;
       worker.terminate();
       pending?.(false);
+      queued?.resolve(false);
+      deferred?.resolve(false);
       gate.current = null;
       invalidate.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       visible.disconnect();
       packet.remove();
+      element.removeEventListener('pointerdown', down);
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerup', release);
+      element.removeEventListener('pointercancel', release);
+      element.removeEventListener('lostpointercapture', release);
+      element.removeEventListener('pointerleave', leave);
     };
   }, []);
-
-  const clear = () => {
-    setPreview(null);
-    motion.clear();
-  };
-
-  const start = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || event.button !== 0 || gesture.current) return;
-    const target = (event.target as Element).closest<HTMLButtonElement>('.swb-node');
-    if ((event.target as Element).closest('.swb-hub')) return;
-    const index = target ? Number(target.dataset.index) : -1;
-    ignoreClick.current = false;
-    gesture.current = { id: event.pointerId, index, x: event.clientX, y: event.clientY, moved: false };
-  };
-
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = gesture.current;
-    if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (!drag.moved) {
-      if (event.pointerType === 'touch' && Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx)) {
-        gesture.current = null;
-        return;
-      }
-      if (event.pointerType === 'touch' ? Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 8) return;
-      drag.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.dataset.dragging = String(drag.index);
-      motion.setHeld(true);
-      motion.interact();
-      setPreview(null);
-    }
-
-    const point = drag.index < 0 ? pan.current : offsets.current.get(drag.index) ?? spring();
-    point.x = Math.max(-120, Math.min(120, dx));
-    point.y = drag.index < 0 ? 0 : clamp(dy, -120, 120);
-    point.vx = point.vy = 0;
-    if (drag.index >= 0) offsets.current.set(drag.index, point);
-    invalidate.current?.();
-  };
-
-  const release = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = gesture.current;
-    if (!drag || event.pointerId !== drag.id) return;
-    gesture.current = null;
-    ignoreClick.current = drag.moved;
-    event.currentTarget.removeAttribute('data-dragging');
-    if (drag.moved) {
-      if (motion.reduced) {
-        Object.assign(pan.current, spring());
-        for (const point of offsets.current.values()) Object.assign(point, spring());
-      }
-      motion.setHeld(false);
-      motion.interact();
-      invalidate.current?.();
-    }
-  };
 
   const keyboard = (event: KeyboardEvent<HTMLButtonElement>, ring: number, index: number) => {
     const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
@@ -385,12 +548,9 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
 
   return (
     <figure className="swb-hero" aria-label={label}>
-      <div ref={board} className="swb-board" onPointerDown={start} onPointerMove={move}
+      <div ref={board} className="swb-board"
         onDragStart={event => event.preventDefault()}
-        onPointerUp={release} onPointerCancel={release}
-        onLostPointerCapture={event => { if (event.target === event.currentTarget) release(event); }}
-        onPointerLeave={event => { if (!gesture.current?.moved) release(event); }}
-        onKeyDown={event => { if (event.key === 'Escape') clear(); }}>
+        onKeyDown={event => { if (event.key === 'Escape') motion.clear(); }}>
         {children}
         <svg className="swb-board-art" aria-hidden="true">
           {sockets.map(kind => <path key={kind} data-cord="" data-mark={kind} fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
@@ -398,16 +558,15 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
           <circle data-hub-ring="" />
         </svg>
         {artifacts.map(name => <span key={name} data-artifact={name} className="swb-artifact" aria-hidden="true" />)}
-        <button type="button" className="swb-hub" aria-label="SwB" onClick={clear}>SwB</button>
+        <button type="button" className="swb-hub" aria-label="SwB" onClick={motion.clear}>SwB</button>
         {rings.map((ring, group) => ring.map((kind, index) => {
           const global = group ? rings[0].length + index : index;
           const live = motion.pair.a === kind ? 'a' : motion.pair.b === kind ? 'b' : undefined;
-          const primed = motion.picked === kind;
           return (
             <button key={kind} type="button" className="swb-node" data-app={kind}
               data-index={global} data-ring={group} data-ring-index={index}
-              data-live={live} aria-label={heroNames[kind]} aria-pressed={!!live || primed}
-              data-preview={primed ? 'a' : kind === preview ? motion.picked ? 'b' : 'a' : undefined}
+              data-live={live} aria-label={heroNames[kind]} aria-pressed={!!live}
+              data-preview={kind === preview ? motion.nextSlot : undefined}
               tabIndex={focus[group] === index ? 0 : -1}
               onPointerEnter={event => {
                 if (event.pointerType !== 'mouse' || gesture.current?.moved) return;

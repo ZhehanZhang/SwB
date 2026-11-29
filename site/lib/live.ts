@@ -30,7 +30,6 @@ type Pair = [number, number];
 export const HERO_INITIAL: HeroPair = { a: 'claude', b: 'chatgpt', n: 1 };
 export const PAIR_CYCLE_MS = 3200;
 export const PAIR_ACTIVE_MS = PAIR_CYCLE_MS;
-export const PAIR_MARK_MS = 320;
 export const PAIR_LEG_MS = 600;
 export const PAIR_PULSE_MS = 120;
 export const PAIR_IDLE_MS = 8000;

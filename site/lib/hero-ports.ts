@@ -1,11 +1,10 @@
-import { cordControl, ease, terminals, type Point, type Slot } from './hero-diagram';
-import { PAIR_MARK_MS } from './live';
-import { flightAt, planExchange, type FlightJob, type FlightPose, type Track } from './hero-exchange';
+import { cordControl, SPOKE_GAP, terminals, type Point, type Slot } from './hero-diagram';
+import { EXCHANGE_SETTLE_MS, EXCHANGE_TICK_MS, exchangeProgress, flightAt, planExchange, type FlightJob, type FlightPose, type Track } from './hero-exchange';
 
 const turn = 2 * Math.PI;
 const steps = 48;
 const eps = .04;
-const spokeSpacing = 8;
+const spokeSpacing = SPOKE_GAP;
 const normalize = (a: number) => (a % turn + turn) % turn;
 const signed = (a: number) => normalize(a + Math.PI) - Math.PI;
 const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
@@ -112,7 +111,7 @@ function changesOrder(a: number[], b: number[], samples = 1) {
   return false;
 }
 
-export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
+export function planFlight({ moves, fixed, hub, limits, budget = Infinity }: FlightJob) {
   const moving = new Set(moves.map(({ index }) => index));
   const anchors = fixed.map((p) => ({ bearing: bearing(p, hub), angle: p.angle })).sort((a, b) => a.bearing - b.bearing);
   const parked = fixed.flatMap((p, index) => moving.has(index) ? [] : [{
@@ -183,8 +182,9 @@ export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
     return rim;
   }
 
-  const samples = PAIR_MARK_MS / 2;
-  const ticks = Array.from({ length: samples + 1 }, (_, i) => ease(i / samples));
+  const ticks = Array.from({ length: Math.ceil(EXCHANGE_SETTLE_MS / EXCHANGE_TICK_MS) + 1 }, (_, i) => exchangeProgress(i * EXCHANGE_TICK_MS));
+  ticks.push(1);
+  const sustained = Math.round(36 / EXCHANGE_TICK_MS);
   const regions = (port: Point, end: Point) => {
     const radius = Math.hypot(port.x - hub.x, port.y - hub.y) - hub.size / 2;
     return [radius > 0, radius > 30, (port.x + end.x) / 2 > hub.x, port.y > end.y];
@@ -221,7 +221,7 @@ export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
       return Math.hypot(tip.x - hub.x, tip.y - hub.y) > hub.size / 2 + 30 ? [{ tip, width: 1.25 + 1.25 * p.headline }] : [];
     });
     return parked.some((peer) => {
-      if (changesOrder(angles, peer.angles, 18)) return false;
+      if (changesOrder(angles, peer.angles, sustained)) return false;
       const cord = peer.cords[0];
       return outer.some(({ tip, width }) => {
         const radius = spokeSpacing + (width + cord.width) / 2 - 2 * eps;
@@ -240,8 +240,12 @@ export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
     }
     return result;
   };
-  const orient = (p: FlightPose) => ({ ...p, exitAngle: p.headline ? Math.PI / 2 : bearing(hub, p) });
-  return planExchange(moves.map((m) => ({ ...m, start: orient(m.start), end: orient(m.end) })), hub, limits, (tracks) => {
+  const orient = (p: FlightPose) => ({ ...p, exitAngle: p.exitAngle ?? (p.headline ? Math.PI / 2 : bearing(hub, p)) });
+  const oriented = moves.map((m) => ({ ...m, start: orient(m.start), end: orient(m.end) }));
+  const deadline = performance.now() + budget;
+  const expired = new Error('plan budget');
+  try { return planExchange(oriented, hub, limits, (tracks) => {
+    if (performance.now() > deadline) throw expired;
     const obstructed = [...tracks.values()].filter((t) => {
       if (!blockedTips.has(t)) blockedTips.set(t, tipBlocked(t));
       return blockedTips.get(t);
@@ -261,7 +265,7 @@ export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
     for (const [i, a] of flights.entries()) for (const b of [...parked, ...flights.slice(i + 1)]) {
       let hit = a.hits.get(b.cords);
       if (hit === undefined) {
-        hit = !changesOrder(a.angles, b.angles, 18) && (
+        hit = !changesOrder(a.angles, b.angles, sustained) && (
           a.cords.some((c, k) => conflict(c, b.cords.length === 1 ? b.cords[0] : b.cords[k])) ||
           a.events.some(({ u, cord }) => conflict(cord, 'sample' in b ? b.sample(u) : b.cords[0])) ||
           'events' in b && b.events.some(({ u, cord }) => conflict(a.sample(u), cord)));
@@ -274,5 +278,5 @@ export function planFlight({ moves, fixed, hub, limits }: FlightJob) {
     }
     if (!blocked.size) for (const t of tracks.values()) t.rim = paths.get(t)!.rim;
     return [...blocked];
-  });
+  }); } catch (error) { if (error === expired) return null; throw error; }
 }
