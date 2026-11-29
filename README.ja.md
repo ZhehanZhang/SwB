@@ -1,9 +1,9 @@
 # SwB
 
-<p><a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/button-dark.png"><img src="./docs/assets/readme/ja/button-light.png" alt="SwB.one で紹介とドキュメントを見る" height="40"></picture></a></p>
+[SwB.one で紹介とドキュメントを見る](https://swb.one/ja)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携。それぞれ自分のアプリで" width="100%"></picture></a>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携する。それぞれ自分のアプリで" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
