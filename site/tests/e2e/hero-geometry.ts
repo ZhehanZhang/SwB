@@ -135,7 +135,7 @@ export function measureBoard(board: Locator, clearance = false) {
         return box.width > 0 && box.height > 0 && style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0;
       }).length,
       stray: [...svg.querySelectorAll('path, line, polyline, circle, rect, ellipse, polygon')].filter((shape) =>
-        !shape.matches('path[data-cord][data-mark], circle[data-port], circle[data-hub-ring], .swb-hub-pulse')).map((shape) => shape.outerHTML),
+        !shape.matches('path[data-cord][data-mark], path[data-slot-cord], circle[data-port], circle[data-hub-ring], .swb-hub-pulse')).map((shape) => shape.outerHTML),
       hubRings: svg.querySelectorAll('circle[data-hub-ring]').length,
       ports: svg.querySelectorAll('circle[data-port]').length,
       packetCount: svg.querySelectorAll('.swb-hub-pulse').length,
@@ -178,8 +178,8 @@ export function expectAttached(frame: Frame, at: string) {
 }
 
 export function expectClearance(frame: Frame, at: string) {
-  for (const { id, near, textGap, markGap, live, visible } of frame.cords) {
-    if (!live && !visible) continue;
+  for (const { id, near, textGap, markGap, visible } of frame.cords) {
+    if (!visible) continue;
     expect(textGap ?? -1, `${at}: ${id} clears the text`).toBeGreaterThan(0);
     if (markGap !== null) expect(markGap, `${at}: ${id} clears ${near}`).toBeGreaterThanOrEqual(frame.layout === 'compact' ? 12 : 6);
   }

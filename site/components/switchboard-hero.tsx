@@ -296,10 +296,11 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         const r = node.getBoundingClientRect();
         return { left: r.left - rect.left, right: r.right - rect.left, top: r.top - rect.top, bottom: r.bottom - rect.top };
       }) };
-      const measured = JSON.stringify([base, lineTop, slots, limits]);
+      const viewHeight = window.innerHeight;
+      const measured = JSON.stringify([base, lineTop, viewHeight, slots, limits]);
       if (measured === geometry) return;
       geometry = measured;
-      diagram = layout(rect.width, { baseline: base, headlineSlots: slots, lineTop });
+      diagram = layout(rect.width, { baseline: base, headlineSlots: slots, lineTop, viewHeight });
       if (tracks && elapsed < EXCHANGE_SETTLE_MS && previous) {
         const oldSeats = [...previous.marks, ...previous.headlineSlots];
         const newSeats = [...diagram.marks, ...diagram.headlineSlots];
@@ -320,6 +321,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       baseNow.fill(NaN);
       svg.dataset.layout = diagram.compact ? 'compact' : 'wide';
       hubButton.style.top = `${diagram.hub.y}px`;
+      hubButton.style.width = hubButton.style.height = `${diagram.hub.size}px`;
       ring.setAttribute('cx', String(diagram.hub.x));
       ring.setAttribute('cy', String(diagram.hub.y));
       cached = targets();
@@ -348,7 +350,9 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       pendingPair = pair;
       pendingGeometry = geometry;
       postedAt = performance.now();
-      queueMicrotask(() => receive(flyover(job)));
+      const plan = flyover(job);
+      (window as { swbCompletedFlights?: unknown[] }).swbCompletedFlights?.push({ job, tracks: plan && structuredClone([...plan]) });
+      queueMicrotask(() => receive(plan));
     };
     const receive = (plan: Map<number, Track> | null) => {
       if (!pending) return;

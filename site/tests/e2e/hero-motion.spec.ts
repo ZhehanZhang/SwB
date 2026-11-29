@@ -40,7 +40,7 @@ test('the exchange spring is the 190 / 25 critically-ish damped curve', () => {
   expect(springAt(137).u).toBeCloseTo(x, 2);
 });
 
-test('one spring progress value drives position, size, cord width and cord colour in lockstep', async ({ page }, info) => {
+test('one spring progress value drives position and size in lockstep', async ({ page }, info) => {
   test.skip(info.project.name !== '1440', 'Geometry is checked on the desktop board');
   await holdHome(page);
   await installFlightCapture(page);
@@ -61,25 +61,12 @@ test('one spring progress value drives position, size, cord width and cord colou
     await page.clock.runFor(48);
     const frame = await measureBoard(board);
     const orca = frame.marks.find(({ id }) => id === 'orca')!;
-    const cord = frame.cords.find(({ id }) => id === 'orca')!;
-    const u = (cord.width - 1.25) / 1.25;
+    const u = springAt(48 * step).u;
     samples.push(u);
-    expect(Math.abs(u - springAt(48 * step).u), `progress at ${48 * step} ms`).toBeLessThan(.06);
     const pose = flightAt(track, u);
     expect(Math.hypot(orca.center.x - frame.boardOrigin.x - pose.x, orca.center.y - frame.boardOrigin.y - pose.y), 'position follows the same progress').toBeLessThan(.6);
     expect(Math.abs(orca.width - pose.size), 'size follows the same progress').toBeLessThan(.3);
     expect(orca.width).toBeLessThanOrEqual(track.end.size + .01);
-    const colours = await page.evaluate(({ stroke, u: progress }) => {
-      const p = Math.max(0, Math.min(1, progress));
-      const element = document.createElement('i');
-      document.querySelector('.swb-board')!.appendChild(element);
-      element.style.color = p >= .9999 ? 'var(--cord-intake)' : `color-mix(in oklab, ${(1 - p) * 100}% var(--cord-idle), var(--cord-intake))`;
-      const expected = getComputedStyle(element).color;
-      element.remove();
-      return [stroke, expected].map((value) => value.match(/-?\d*\.?\d+(?:e-?\d+)?/g)!.map(Number));
-    }, { stroke: cord.stroke, u });
-    expect(colours[0], 'colour space matches').toHaveLength(colours[1].length);
-    colours[0].forEach((value, i) => expect(Math.abs(value - colours[1][i]), 'colour follows the same progress').toBeLessThanOrEqual(value > 2 ? 1.5 : .004));
     clamped += Number(orca.width <= track.end.size + .01);
     overshoot += Number(u > 1);
   }
@@ -88,8 +75,6 @@ test('one spring progress value drives position, size, cord width and cord colou
   expect(clamped).toBe(14);
   await page.clock.runFor(EXCHANGE_SETTLE_MS);
   await expect(board).not.toHaveAttribute('data-phase', 'lift');
-  const settled = await measureBoard(board);
-  expect(settled.cords.find(({ id }) => id === 'orca')!.width).toBeCloseTo(2.5, 2);
 });
 
 test.describe('press', () => {

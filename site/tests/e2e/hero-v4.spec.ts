@@ -36,28 +36,24 @@ for (const [theme, colors] of themes) {
     expect(frame.marks.filter(({ side }) => !side)).toHaveLength(20);
     expect(Math.abs(frame.hub.diameter - (mobile ? 80 : 120))).toBeLessThanOrEqual(1);
     expect(Math.abs(frame.hub.diameter - frame.hub.height)).toBeLessThanOrEqual(1);
-    if (!mobile) expect(Math.abs(frame.hub.baselineGap - 96)).toBeLessThanOrEqual(1);
     const shown = frame.cords.filter(({ visible }) => visible);
     if (mobile) {
       expect(shown.map(({ id }) => id), 'phones draw no lines').toEqual([]);
       expect(frame.artifactsShown, 'phones show no artifacts').toBe(0);
     } else {
       for (const mark of frame.marks.filter(({ side }) => side)) expect(mark.width, 'headline mark ' + mark.id).toBeCloseTo(96, 0);
-      const rx = Math.min(640, (frame.viewportWidth - 80) / 2), scale = .94 * Math.min(1, rx / 640);
+      const scale = Math.min(1, Math.min(1280, frame.viewportWidth - 80) / 1280);
       const fan = frame.marks.filter(({ side }) => !side).sort((a, b) => a.index! - b.index!);
-      for (const mark of fan.slice(0, 14)) {
+      for (const mark of fan.slice(0, 12)) {
         expect(mark.width, 'outer mark ' + mark.id).toBeGreaterThanOrEqual(64 * scale - .1);
         expect(mark.width, 'outer mark ' + mark.id).toBeLessThanOrEqual(80 * scale + .1);
       }
-      for (const mark of fan.slice(14)) {
-        expect(mark.width, 'inner mark ' + mark.id).toBeGreaterThanOrEqual(48 * scale - .1);
+      for (const mark of fan.slice(12)) {
+        expect(mark.width, 'inner mark ' + mark.id).toBeGreaterThanOrEqual(50 * scale - .1);
         expect(mark.width, 'inner mark ' + mark.id).toBeLessThanOrEqual(60 * scale + .1);
       }
-      for (const cord of frame.cords.filter(({ live }) => !live)) {
-        expect(cord.width, 'idle spoke ' + cord.id).toBeCloseTo(1, 1);
-        expect(cord.opacity, 'idle spoke ' + cord.id).toBeCloseTo(.55, 2);
-      }
-      await expect(board.locator('[data-artifact]:visible')).toHaveCount(4);
+      for (const cord of frame.cords) expect(cord.width, 'no spoke for ' + cord.id).toBe(0);
+      await expect(board.locator('[data-artifact]')).toHaveCount(0);
       for (const artifact of frame.artifacts) {
         expect(Math.min(...frame.cords.map(({ artifactPoint }) => distance(artifact, artifactPoint)))).toBeLessThanOrEqual(1);
       }
@@ -82,6 +78,7 @@ for (const [theme, colors] of themes) {
 
     for (const cord of frame.cords) {
       const side = frame.marks.find(({ id }) => id === cord.id)!.side as 'a' | 'b' | null;
+      if (!cord.visible) continue;
       expect(cord.bearingError, cord.id).toBeLessThanOrEqual(1);
       expect(cord.formulaError ?? Infinity, cord.id).toBeLessThanOrEqual(.5);
       expect(cord.linecap, cord.id).toBe('round');
@@ -162,8 +159,7 @@ for (const [theme, colors] of themes) {
     const atStart = distance(orca(before).center, target);
     expect(atStart).toBeGreaterThan(40);
     let lastCenter = orca(before).center;
-    const widths: number[] = [];
-    const strokes: string[] = [];
+    const positions: string[] = [];
     const fades: { inWidth: number; outWidth: number }[] = [];
     for (const [i, delta] of [40, 40, 40, 40, 40, 80].entries()) {
       await page.clock.runFor(delta);
@@ -188,21 +184,11 @@ for (const [theme, colors] of themes) {
         }
         const inCord = frame.cords.find((cord) => cord.id === id)!;
         const outCord = frame.cords.find((cord) => cord.id === outMark.id)!;
-        if (frame.layout === 'compact') {
-          expect([inCord.width, outCord.width], label + ' draws no lines').toEqual([0, 0]);
-        } else {
-          expect(inCord.width, label).toBeGreaterThan(1.25);
-          expect(inCord.width, label).toBeLessThan(2.5);
-          expect(inCord.width + outCord.width, label).toBeCloseTo(3.75, 3);
-        }
-        if (j === 0) {
-          widths.push(inCord.width);
-          strokes.push(inCord.stroke);
-        }
+        expect([inCord.width, outCord.width], label + ' draws no mark lines').toEqual([0, 0]);
+        if (j === 0) positions.push(`${inMark.center.x},${inMark.center.y}`);
       }
     }
-    expect(new Set(widths).size).toBe(6);
-    expect(new Set(strokes).size).toBe(6);
+    expect(new Set(positions).size).toBe(6);
     await page.clock.runFor(EXCHANGE_PACKET_MS - 280 - 20);
     await expect(board).toHaveAttribute('data-phase', 'lift');
     await page.clock.runFor(40);

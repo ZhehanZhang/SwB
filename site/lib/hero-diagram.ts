@@ -78,7 +78,7 @@ function dial(radius: number, count: number, skipFrom: number, skipTo: number, o
   });
 }
 
-type Survey = { baseline: number; headlineSlots: [Slot, Slot]; lineTop: number };
+type Survey = { baseline: number; headlineSlots: [Slot, Slot]; lineTop: number; viewHeight: number };
 
 export function layout(width: number, survey?: Survey) {
   const compact = width < 768;
@@ -107,10 +107,10 @@ export function layout(width: number, survey?: Survey) {
   const rx = half - full[0][1] / 2, ry = (bottom - top) / 2 - full[0][1] / 2;
   hub.y = (top + bottom) / 2;
   const outer = arcSpread(rx, ry, -55 * radians, 235 * radians, 12);
-  const inner = arcSpread(rx * PHONE_INNER, ry * PHONE_INNER, -60 * radians, 240 * radians, 17).filter((_, k) => k % 2);
-  const seats = [...outer.map(point => ({ ...point, ring: 0 })), ...inner.map(point => ({ ...point, ring: 1 })), { x: 0, y: 0, ring: 2 }];
+  const ringAt = (ratio: number) => arcSpread(rx * ratio, ry * ratio, -60 * radians, 240 * radians, 17).filter((_, k) => k % 2);
   const shrunk = (share: number) => full.map(([lo, hi]) => [lo, lo + Math.max(6, (hi - lo) * share)]);
-  const gap = (ranges: number[][]) => {
+  const gap = (inner: Point[], ranges: number[][]) => {
+    const seats = [...outer.map(point => ({ ...point, ring: 0 })), ...inner.map(point => ({ ...point, ring: 1 })), { x: 0, y: 0, ring: 2 }];
     const size = (ring: number) => ring === 2 ? diameter : ranges[ring][1];
     let least = Infinity;
     seats.forEach((p, i) => seats.slice(i + 1).forEach(q => {
@@ -118,7 +118,11 @@ export function layout(width: number, survey?: Survey) {
     }));
     return least;
   };
-  const share = [1, .8, .6, .4, .2, 0].find(value => gap(shrunk(value)) >= 16) ?? 0;
+  const ratios = (survey?.viewHeight ?? 900) > 860 ? [PHONE_INNER] : [.55, .54, .53, .52];
+  const shares = [1, .8, .6, .4, .2, 0];
+  const fits = ratios.flatMap(ratio => shares.map(share => ({ inner: ringAt(ratio), share })))
+    .map(fit => ({ ...fit, least: gap(fit.inner, shrunk(fit.share)) }));
+  const { inner, share } = fits.find(({ least }) => least >= 16) ?? fits.reduce((best, fit) => fit.least > best.least ? fit : best);
   const ranges = shrunk(share);
   for (const point of [...outer, ...inner]) {
     marks.push({ x: hub.x + point.x, y: hub.y + point.y });

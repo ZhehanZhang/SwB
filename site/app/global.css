@@ -584,7 +584,7 @@
 
 .swb-hero-heading {
   --swb-heading-size: clamp(54px, 6.667vw, 96px);
-  --swb-inline-size: clamp(44px, 5.8334vw, 84px);
+  --swb-inline-size: clamp(44px, 13.5417vw - 99px, 96px);
   --swb-heading-gap: clamp(12px, 1.667vw, 24px);
   width: min(calc(100% - 32px), 1200px);
   margin-inline: auto;
