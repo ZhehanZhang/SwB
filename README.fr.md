@@ -76,10 +76,6 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 
 ## Fonctionnement de SwB
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 Les blocs connectent les applications à SwB. Consultez la [documentation](https://swb.one/fr/docs) pour la configuration, les routes, la mémoire et les outils.
 
 ## Licence et contributions

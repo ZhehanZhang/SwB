@@ -78,10 +78,6 @@ Ask an agent with owner access to call `connect` for each app. You can also run 
 
 ## How it works
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 Blocks connect apps to SwB. Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.
 
 ## License and contributing

@@ -76,10 +76,6 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 
 ## 運作方式
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。
 
 ## 授權與貢獻

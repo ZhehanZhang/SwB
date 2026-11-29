@@ -76,10 +76,6 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 
 ## Cómo funciona SwB
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 Los bloques conectan las apps a SwB. Consulta la [documentación](https://swb.one/es/docs) para conocer la configuración, las rutas, la memoria y las herramientas.
 
 ## Licencia y contribuciones
