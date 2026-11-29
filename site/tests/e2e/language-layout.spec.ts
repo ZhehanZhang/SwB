@@ -62,7 +62,7 @@ for (const [lang, conjunction, suffix] of [
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}`);
       await page.evaluate(() => document.fonts.ready);
-      await page.addStyleTag({ content: '.swb-pair, .swb-chip { transition: none; }' });
+      await page.addStyleTag({ content: '.swb-chip { transition: none; }' });
       await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
       const heading = page.locator('#landing-heading');
       const seen = new Set<string>();
@@ -71,7 +71,7 @@ for (const [lang, conjunction, suffix] of [
         await expect(heading).toHaveAttribute('data-hero-pair', String(frame));
         await expect(heading.locator('.swb-between-text')).toHaveText(conjunction);
         await expect(heading.locator('.swb-pair-suffix')).toHaveText(suffix);
-        const [a, b] = await heading.locator('.swb-chip-on').allTextContents();
+        const [a, b] = await heading.locator('.swb-chip-on > .sr-only').allTextContents();
         await expect(heading).toHaveAccessibleName(`${a} ${conjunction} ${b} ${suffix}`);
         await expectHeadingFits(heading, at);
         seen.add(a).add(b);

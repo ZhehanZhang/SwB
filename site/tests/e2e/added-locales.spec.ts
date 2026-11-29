@@ -57,7 +57,7 @@ for (const lang of added) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
         const at = `${path} at ${width}px`;
-        const clipped = await page.evaluate(() => [...document.querySelectorAll('#nd-nav [data-header-item], #nd-nav button, .swb-button, .swb-chip-on, main h1, main h2')]
+        const clipped = await page.evaluate(() => [...document.querySelectorAll('#nd-nav [data-header-item], #nd-nav button, .swb-button, .swb-slot, [data-hero-lead-in], .swb-stack-line:not(.swb-stack-old *), main h1, main h2')]
           .filter((node) => (node as HTMLElement).offsetParent && (node.getBoundingClientRect().right > window.innerWidth + 0.5 || node.getBoundingClientRect().left < -0.5 || node.scrollWidth > node.clientWidth + 1 || (node.matches('#nd-nav button') && node.scrollHeight > node.clientHeight + 1)))
           .map((node) => node.textContent?.trim().slice(0, 40)));
         expect(clipped, at).toEqual([]);
@@ -79,14 +79,14 @@ for (const lang of added) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${lang}`);
       await page.evaluate(() => document.fonts.ready);
-      await page.addStyleTag({ content: '.swb-pair, .swb-chip { transition: none; }' });
+      await page.addStyleTag({ content: '.swb-chip { transition: none; }' });
       await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
       const heading = page.locator('#landing-heading');
       const seen = new Set<string>();
       for (let frame = 1; frame <= PAIRS_PER_ROUND; frame++) {
         const at = `${lang} at ${width}px pair ${frame}`;
         await expect(heading).toHaveAttribute('data-hero-pair', String(frame));
-        const [a, b] = await heading.locator('.swb-chip-on').allTextContents();
+        const [a, b] = await heading.locator('.swb-chip-on > .sr-only').allTextContents();
         const [lead, conjunction, tail] = landingCopy[lang].hero.between;
         await expect(heading).toHaveAccessibleName(`${lead}${a}${conjunction}${b}${tail}`);
         await expectHeadingFits(heading, at);

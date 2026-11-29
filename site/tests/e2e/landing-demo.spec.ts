@@ -377,30 +377,45 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
 
   const board = page.locator('.swb-board:visible');
-  const app = board.getByRole('button', { name: 'Claude', exact: true });
+  const art = board.locator('.swb-board-art:visible');
+  const app = board.getByRole('button', { name: 'Orca', exact: true });
   await expect(app).toHaveCSS('animation-name', 'none');
-  const pulse = board.locator('.swb-hub-pulse:visible');
-  const spokes = board.locator('.swb-transit');
+  await expect(app.locator('.swb-mark-tile')).toHaveCSS('transition-duration', '0s');
+  await expect(board).toHaveAttribute('data-phase', 'still');
+  const pulse = art.locator('.swb-hub-pulse');
+  const spokes = art.locator('.swb-fan line');
+  const cords = art.locator('.swb-transit');
   await expect(spokes).toHaveCount(heroApps.length);
-  const stillSpokes = () => spokes.evaluateAll((paths) => paths.map((path) => {
-    const style = getComputedStyle(path);
-    return { d: path.getAttribute('d'), fill: style.fill, stroke: style.stroke, active: path.hasAttribute('data-active') };
+  await expect(cords).toHaveCount(2);
+  const artState = () => art.locator('.swb-fan line, .swb-transit').evaluateAll((segments) => segments.map((segment) => {
+    const style = getComputedStyle(segment);
+    return {
+      geometry: ['x1', 'y1', 'x2', 'y2', 'd'].map((name) => segment.getAttribute(name)),
+      stroke: style.stroke, dash: style.strokeDashoffset,
+    };
   }));
-  const cords = await stillSpokes();
-  expect(cords.every(({ d, fill, stroke, active }) => active
-    ? d?.includes(' C') && fill === 'none' && stroke !== 'none'
-    : d === null && fill === 'none')).toBe(true);
-  expect(cords.filter(({ active }) => active)).toHaveLength(2);
-  await expect(pulse).toHaveCount(0);
+  const initialArt = await artState();
+  for (const path of await cords.all()) {
+    await expect(path).toHaveAttribute('d', / C[\d.-]/);
+    await expect(path).toHaveCSS('fill', 'none');
+    await expect(path).not.toHaveCSS('stroke', 'none');
+  }
+  await expect(pulse).toBeHidden();
   await page.waitForTimeout(1500);
-  expect(await stillSpokes()).toEqual(cords);
-  await expect(pulse).toHaveCount(0);
+  expect(await artState()).toEqual(initialArt);
+  await expect(pulse).toBeHidden();
 
+  const heading = page.locator('#landing-heading');
+  const initialPair = await heading.getAttribute('data-hero-pair');
   await app.focus();
   await expect(app).toBeFocused();
   await app.press('Enter');
   await expect(app).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.swb-chip-on[data-hero-app="claude"]')).toHaveCount(1);
+  await expect(heading).toHaveAttribute('data-hero-pair', initialPair!);
+  await board.getByRole('button', { name: 'Slack', exact: true }).press('Enter');
+  await expect(heading).toHaveAccessibleName('Orca talks to Slack');
+  await expect(board).toHaveAttribute('data-phase', 'still');
+  await expect(pulse).toBeHidden();
   await expect(page).toHaveURL(/\/$/);
 });
 

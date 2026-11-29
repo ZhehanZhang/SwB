@@ -1,23 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { localize, locales } from '../../lib/i18n';
 import { landingCopy } from '../../lib/landing-copy';
-import { PAIR_ACTIVE_MS, PAIR_RELEASE_MS, PAIRS_PER_ROUND } from '../../lib/live';
+import { LINE_CYCLE_MS, LINE_SLIDE_MS, PAIR_CYCLE_MS, PAIR_MARK_MS, PAIRS_PER_ROUND } from '../../lib/live';
 import { advanceHeroPair, expectHeadingFits, pauseHeroClock, seedHero } from './hero-seed';
 
-const pairs = Array.from({ length: PAIRS_PER_ROUND }, (_, i) => String(i + 1));
-const nextRound = String(PAIRS_PER_ROUND + 1);
-const roundDuration = (PAIR_ACTIVE_MS + PAIR_RELEASE_MS) * PAIRS_PER_ROUND;
-
 for (const locale of locales) {
-  test(`${locale} names the active pair in the only hero heading and fits the text`, async ({ page }) => {
+  test(`${locale} has a lead-in and an accessible pair heading that fits each width`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(localize(locale, '/'));
     await page.evaluate(() => document.fonts.ready);
     const heading = page.getByRole('heading', { level: 1 });
-    const [lead, between, tail] = landingCopy[locale].hero.between;
+    const { between: [lead, between, tail], leadIn } = landingCopy[locale].hero;
     const [a, b] = await heading.locator('.swb-chip-on').allTextContents();
     await expect(heading).toHaveAccessibleName(`${lead}${a}${between}${b}${tail}`);
-    await expect(heading.locator('[data-hero-lead-in], [data-hero-stem], .swb-rotate-item')).toHaveCount(0);
+    await expect(page.locator('[data-hero-lead-in]')).toHaveText(leadIn);
     for (const width of [390, 900, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expectHeadingFits(heading, `${locale} at ${width}px`);
@@ -25,179 +21,113 @@ for (const locale of locales) {
   });
 }
 
-for (const [locale, path] of [['en', '/'], ['zh-Hans', '/zh-Hans'], ['zh-Hant', '/zh-Hant']]) {
-  test(`${locale} tweens pill widths and keeps text gaps through a full cycle`, async ({ page }) => {
+for (const path of ['/', '/zh-Hans', '/zh-Hant']) {
+  test(`${path} keeps both slots fixed while the marks cross-fade and settle in 220 ms`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await seedHero(page);
     await pauseHeroClock(page);
     await page.goto(path);
-    await page.evaluate(() => document.fonts.ready.then(() => null));
-    const line = page.locator('[data-hero-pair]');
-    const measureTransition = () => line.evaluate((root) => {
-      const pair = root.querySelector('.swb-pair')!;
-      const slots = [...root.querySelectorAll('.swb-slot')];
-      const textRange = (element: Element | null) => {
-        const node = element?.firstChild;
-        if (!node?.textContent) return null;
-        const { textContent: text } = node;
-        const range = document.createRange();
-        range.setStart(node, text.length - text.trimStart().length);
-        range.setEnd(node, text.trimEnd().length);
-        return range;
-      };
-      const prefix = textRange(root.querySelector(':scope > .swb-between-text:first-child'));
-      const conjunctionElement = pair.querySelector('.swb-between-text')!;
-      const conjunction = textRange(conjunctionElement)!;
-      const suffix = textRange(pair.querySelector('.swb-pair-suffix'));
-      const transitions = pair.getAnimations({ subtree: true });
-      const endTimes = transitions.map((transition) => transition.effect?.getComputedTiming().endTime);
-      const duration = Math.max(0, ...endTimes.filter((value): value is number => typeof value === 'number'));
-      const frameTime = 1000 / 60;
-      transitions.forEach((transition) => transition.pause());
-
-      const samples = [];
-      for (let step = 0; step <= Math.ceil(duration / frameTime); step++) {
-        for (const transition of transitions) transition.currentTime = Math.min(step * frameTime, duration);
-        const lineRect = root.getBoundingClientRect();
-        const pillRects = slots.map((slot) => slot.getBoundingClientRect());
-        const prefixRect = prefix?.getBoundingClientRect();
-        const andRect = conjunction.getBoundingClientRect();
-        const suffixRect = suffix?.getBoundingClientRect();
-        const rects = [...pillRects, prefixRect, andRect, suffixRect].filter((rect) => rect !== undefined);
-        const x = rects.flatMap(({ left, right }) => [left, right]);
-        const y = [lineRect, ...rects, root.nextElementSibling!.getBoundingClientRect()].flatMap(({ top, bottom }) => [top, bottom]);
-        let gap = andRect.left - pillRects[0].right;
-        if (pillRects[1].top < andRect.bottom) gap = Math.min(gap, pillRects[1].left - andRect.right);
-        if (prefixRect && prefixRect.bottom > pillRects[0].top) gap = Math.min(gap, pillRects[0].left - prefixRect.right);
-        if (suffixRect && suffixRect.top < pillRects[1].bottom) gap = Math.min(gap, suffixRect.left - pillRects[1].right);
-
-        const crossfades = slots.map((slot) => [...slot.children].filter((chip) => {
-          const opacity = Number(getComputedStyle(chip).opacity);
-          return opacity > 0 && opacity < 1;
-        }).length > 1);
-        const settled = slots.every((slot, i) => {
-          const active = slot.querySelector('.swb-chip-on')!;
-          const { borderLeftWidth, borderRightWidth } = getComputedStyle(slot);
-          const target = active.getBoundingClientRect().width + parseFloat(borderLeftWidth) + parseFloat(borderRightWidth);
-          return Math.abs(pillRects[i].width - target) < 0.1 && Number(getComputedStyle(active).opacity) === 1;
-        });
-        samples.push({
-          x, y, gap, crossfades, settled, prefix: prefixRect?.left ?? 0, widths: pillRects.map(({ width }) => width),
-          leadGapError: Math.abs(conjunctionElement.getBoundingClientRect().left - pillRects[0].right - 8),
-          overflow: Math.max(0, ...rects.flatMap(({ left, right }) => [lineRect.left - left, right - lineRect.right])),
-        });
-      }
-      transitions.forEach((transition) => transition.finish());
-      return samples;
-    });
-    const frames: Awaited<ReturnType<typeof measureTransition>> = [];
-    for (const index of [...pairs, nextRound]) {
-      await expect(line).toHaveAttribute('data-hero-pair', index);
-      const samples = await measureTransition();
-      expect(samples.at(-1)?.settled, `${locale} pair ${index} settles`).toBe(true);
-      frames.push(...samples);
-      if (index !== nextRound) await advanceHeroPair(page);
-    }
-
-    const [baseline] = frames;
-    for (const slot of [0, 1]) {
-      const widths = frames.map((frame) => frame.widths[slot]);
-      expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(10);
-      expect(frames.some((frame) => frame.crossfades[slot])).toBe(true);
-    }
-    expect(Math.max(...frames.slice(1).map((frame, i) =>
-      Math.max(...frame.x.map((x, j) => Math.abs(x - frames[i].x[j])))))).toBeLessThanOrEqual(2);
-    expect(Math.max(...frames.map((frame) => Math.max(...frame.y.map((y, i) => Math.abs(y - baseline.y[i])))))).toBeLessThanOrEqual(0.5);
-    expect(Math.max(...frames.map((frame) => Math.abs(frame.prefix - baseline.prefix)))).toBeLessThanOrEqual(0.5);
-    expect(Math.min(...frames.map((frame) => frame.gap))).toBeGreaterThanOrEqual(6);
-    expect(Math.max(...frames.map((frame) => frame.leadGapError))).toBeLessThanOrEqual(1);
-    expect(Math.max(...frames.map((frame) => frame.overflow))).toBeLessThanOrEqual(0.5);
-  });
-
-  test(`${locale} pills fit their text, icon and padding at each target width`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    const slots = page.locator('.swb-slot');
-    await expect(slots).toHaveCount(2);
-    for (const width of [390, 1024, 1200, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      const extraWidths = await slots.evaluateAll((nodes) => nodes.map((slot) => {
-        const chip = slot.querySelector('.swb-chip-on')!;
-        const icon = chip.querySelector('.swb-chip-mark')!.getBoundingClientRect();
-        const name = document.createRange();
-        name.selectNode(chip.lastChild!);
-        const text = name.getBoundingClientRect();
-        const { paddingLeft, paddingRight } = getComputedStyle(chip);
-        const contentAndPadding = text.right - icon.left + parseFloat(paddingLeft) + parseFloat(paddingRight);
-        return Math.abs(slot.getBoundingClientRect().width - contentAndPadding);
-      }));
-      for (const extra of extraWidths) expect(extra, `${locale} at ${width}px`).toBeLessThanOrEqual(2);
+    const heading = page.locator('#landing-heading');
+    const slots = heading.locator('.swb-slot');
+    const boxes = () => slots.evaluateAll((nodes) => nodes.map((slot) => slot.getBoundingClientRect().toJSON()));
+    const before = await boxes();
+    for (const edge of [0, 1]) {
+      expect(before[edge].width).toBe(before[edge].height);
+      expect(before[edge].width).toBe(page.viewportSize()!.width < 640 ? 38 : 79.90625);
     }
+    await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
+    await advanceHeroPair(page);
+    await expect(heading).toHaveAttribute('data-hero-pair', '2');
+    const animation = await heading.evaluate((node, duration) => {
+      const animations = node.getAnimations({ subtree: true });
+      animations.forEach((item) => { item.pause(); item.currentTime = duration / 2; });
+      const slots = [...node.querySelectorAll('.swb-slot')];
+      const mid = slots.map((slot) => [...slot.children].map((chip) => {
+        const { opacity, scale } = getComputedStyle(chip);
+        return { opacity: Number(opacity), scale: Number(scale) };
+      }));
+      animations.forEach((item) => item.finish());
+      return {
+        count: animations.length,
+        mid,
+        settled: slots.map((slot) => {
+          const { scale, opacity, transitionDuration } = getComputedStyle(slot.querySelector('.swb-chip-on')!);
+          return { scale, opacity, transitionDuration };
+        }),
+      };
+    }, PAIR_MARK_MS);
+    expect(animation.count).toBeGreaterThanOrEqual(8);
+    for (const values of animation.mid) {
+      expect(values.filter(({ opacity }) => opacity > 0 && opacity < 1)).toHaveLength(2);
+      expect(values.filter(({ scale }) => scale > 0.9 && scale < 1)).toHaveLength(2);
+    }
+    expect(animation.settled).toEqual(Array(2).fill({ scale: '1', opacity: '1', transitionDuration: '0.22s, 0.22s' }));
+    expect(await boxes()).toEqual(before);
   });
 }
 
 for (const [locale, path] of [['en', '/'], ['zh-Hans', '/zh-Hans'], ['zh-Hant', '/zh-Hant'], ['de', '/de'], ['ja', '/ja']]) {
-  test(`${locale} keeps the hero subtitle in intact groups for every mobile pair`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  test(`${locale} keeps the pair and marks in intact groups for every mobile pair`, async ({ page }) => {
     await seedHero(page);
     await pauseHeroClock(page);
     for (const width of [320, 340, 360, 380, 390, 400, 420, 430]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
-      await page.addStyleTag({ content: '.swb-pair, .swb-chip { transition: none; }' });
-      const subtitle = page.locator('[data-hero-pair]');
-      const seen = new Set<string>();
-      for (const pair of pairs) {
-        await expect(subtitle).toHaveAttribute('data-hero-pair', pair);
-        seen.add(pair);
-        const group = await subtitle.evaluate((root) => {
-          const line = (element: Element) => {
-            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-            const range = document.createRange();
-            const rects: { top: number; left: number; right: number }[] = [];
-            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-              if (!text.textContent?.trim()) continue;
-              range.selectNodeContents(text);
-              rects.push(...Array.from(range.getClientRects(), ({ top, left, right }) => ({ top, left, right })));
-            }
-            return rects;
-          };
-          const parts = [...root.querySelectorAll('.swb-pair-row .swb-chip-on, .swb-pair-lead .swb-between-text')];
-          const suffix = root.querySelector('.swb-pair-suffix');
-          const row = root.querySelector('.swb-pair-row')!.getBoundingClientRect();
-          const { left, right } = root.getBoundingClientRect();
-          return { pair: parts.flatMap(line), suffix: suffix ? line(suffix) : [], rowBottom: row.bottom, left, right };
-        });
-        const at = `${locale} at ${width}px with pair ${pair}`;
-        expect(group.pair, at).toHaveLength(3);
-        expect(group.suffix, at).toHaveLength(locale === 'en' || locale === 'de' ? 0 : 1);
-        const tops = group.pair.map(({ top }) => top);
-        expect(Math.max(...tops) - Math.min(...tops), at).toBeLessThanOrEqual(4);
-        for (const rect of [...group.pair, ...group.suffix]) {
-          expect(rect.left, at).toBeGreaterThanOrEqual(group.left - 1);
-          expect(rect.right, at).toBeLessThanOrEqual(group.right + 1);
-        }
-        if (group.suffix.length) {
-          const [suffix] = group.suffix;
-          const followsPair = Math.abs(suffix.top - tops[2]) <= 4 && suffix.left > group.pair[2].right;
-          expect(followsPair || suffix.top >= group.rowBottom, at).toBe(true);
-        }
-        await advanceHeroPair(page);
+      await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
+      const heading = page.locator('#landing-heading');
+      for (let number = 1; number <= PAIRS_PER_ROUND; number++) {
+        await expect(heading).toHaveAttribute('data-hero-pair', String(number));
+        await expectHeadingFits(heading, `${locale} at ${width}px with pair ${number}`);
+        if (number < PAIRS_PER_ROUND) await advanceHeroPair(page);
       }
-      expect([...seen]).toEqual(pairs);
     }
   });
 }
 
-test('reduced motion holds the first hero pair', async ({ page }) => {
+for (const [theme, colors] of [
+  ['light', ['rgb(24, 24, 27)', 'rgb(63, 63, 70)', 'rgb(82, 82, 91)', 'rgb(113, 113, 122)', 'rgb(161, 161, 170)']],
+  ['dark', ['rgb(250, 250, 250)', 'rgb(212, 212, 216)', 'rgb(161, 161, 170)', 'rgb(113, 113, 122)', 'rgb(82, 82, 91)']],
+] as const) {
+  test(`${theme} rotates the four lines by one row after 2400 ms and keeps each row color`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
+    await pauseHeroClock(page);
+    await page.goto('/');
+    await expect(page.locator('.swb-board')).toHaveAttribute('data-running', '');
+    const stack = page.locator('.swb-line-stack');
+    const current = stack.locator('[data-stack-row="1"], .swb-stack-rows:not(.swb-stack-old) [data-stack-row]');
+    await expect(current).toHaveCount(5);
+    const before = await current.allTextContents();
+    const color = () => current.evaluateAll((rows) => rows.map((row) => getComputedStyle(row).color));
+    expect(await color()).toEqual(colors);
+    await page.clock.runFor(LINE_CYCLE_MS - 1);
+    await expect(stack).toHaveAttribute('data-line-turn', '0');
+    await page.clock.runFor(1);
+    await expect(stack).toHaveAttribute('data-line-turn', '1');
+    expect(await current.allTextContents()).toEqual([before[0], ...before.slice(2), before[1]]);
+    expect(await color()).toEqual(colors);
+    await expect(stack.locator('.swb-stack-rows[data-enter]')).toHaveCSS('animation-duration', `${LINE_SLIDE_MS / 1000}s`);
+    await expect(stack.locator('.swb-stack-old')).toHaveCSS('animation-duration', `${LINE_SLIDE_MS / 1000}s`);
+  });
+}
+
+test('390 follows the hand-set wraps and reduced motion holds both the pair and line stack', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 1053 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install();
+  await pauseHeroClock(page);
   await page.goto('/');
-  const line = page.locator('[data-hero-pair]');
-  await expect(line).toHaveAttribute('data-hero-pair', pairs[0]);
-  await expect(line.locator('.swb-chip-on').first()).toHaveCSS('transition-duration', '0s');
-  await page.clock.fastForward(roundDuration);
-  await expect(line).toHaveAttribute('data-hero-pair', pairs[0]);
+  const heading = page.locator('#landing-heading');
+  const stack = page.locator('.swb-line-stack');
+  const counts = await stack.locator('.swb-stack-line').evaluateAll((rows) => rows.map((row) => {
+    const range = document.createRange();
+    range.selectNodeContents(row);
+    return [...range.getClientRects()].filter((rect) => rect.width > 1).length;
+  }));
+  expect(counts).toEqual([2, 1, 1, 2, 2]);
+  await expect(heading).toHaveAccessibleName('Claude talks to ChatGPT');
+  await expect(heading.locator('.swb-chip-on').first()).toHaveCSS('transition-duration', '0s');
+  await page.clock.fastForward(PAIR_CYCLE_MS * PAIRS_PER_ROUND);
+  await expect(heading).toHaveAttribute('data-hero-pair', '1');
+  await expect(stack).toHaveAttribute('data-line-turn', '0');
 });

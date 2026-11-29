@@ -8,7 +8,7 @@ test('a seeded hero draws every app fairly, matches its pills and fully releases
   await seedHero(page);
   await pauseHeroClock(page);
   await page.goto('/');
-  const board = page.locator('.swb-board:visible');
+  const board = page.locator('.swb-board-art:visible');
   const active = board.locator('.swb-transit[data-active]');
   const flowing = board.locator('[data-flow]');
   const caption = page.locator('[data-hero-pair]');
@@ -16,7 +16,7 @@ test('a seeded hero draws every app fairly, matches its pills and fully releases
   const appearances = new Map(heroApps.map(({ kind }) => [kind, 0]));
   const appOrder = heroApps.map(({ kind }) => kind);
   const cycles = PAIRS_PER_ROUND * 20;
-  let previous: HeroApp[] = [];
+  const recent: HeroApp[][] = [];
   const round = new Set<HeroApp>();
 
   for (let i = 0; i < cycles; i++) {
@@ -25,7 +25,7 @@ test('a seeded hero draws every app fairly, matches its pills and fully releases
     const painted = await active.evaluateAll((paths) => paths.map((path) => path.getAttribute('data-app') as HeroApp));
     const named = await chips.evaluateAll((items) => items.map((chip) => chip.getAttribute('data-hero-app')));
     expect([...named].sort()).toEqual([...painted].sort());
-    expect(painted.some((app) => previous.includes(app))).toBe(false);
+    expect(painted.some((app) => recent.flat().includes(app))).toBe(false);
     const distance = Math.abs(appOrder.indexOf(painted[0]) - appOrder.indexOf(painted[1]));
     expect(distance).toBeGreaterThan(1);
     expect(distance).toBeLessThan(heroApps.length - 1);
@@ -38,7 +38,8 @@ test('a seeded hero draws every app fairly, matches its pills and fully releases
       expect([...round].sort()).toEqual([...appOrder].sort());
       round.clear();
     }
-    previous = painted;
+    recent.push(painted);
+    if (recent.length > 3) recent.shift();
     await page.clock.fastForward(PAIR_ACTIVE_MS);
     await expect(active).toHaveCount(0);
     await expect(flowing).toHaveCount(0);
@@ -51,7 +52,7 @@ test('the server paints the same active pair on the ring and pills before hydrat
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   for (const path of ['/', '/zh-Hans', '/de']) {
     await page.goto(path);
-    const active = await page.locator('.swb-board:visible .swb-transit[data-active]').evaluateAll((paths) =>
+    const active = await page.locator('.swb-board-art:visible .swb-transit[data-active]').evaluateAll((paths) =>
       paths.map((path) => path.getAttribute('data-app')));
     const pills = await page.locator('.swb-chip-on').evaluateAll((chips) =>
       chips.map((chip) => chip.getAttribute('data-hero-app')));

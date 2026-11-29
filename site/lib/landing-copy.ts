@@ -30,7 +30,7 @@ type Copy = {
     freePlan: string;
   };
   usage: { title: string; examples: [string, string, string, string, string, string] };
-  hero: { between: [string, string, string] };
+  hero: { leadIn: string; between: [string, string, string]; lines: [string, string, string, string, string] };
 };
 
 export const landingCopy: Record<Locale, Copy> = {
@@ -46,7 +46,15 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: 'Free and open source under Apache-2.0',
     boardAlt: 'SwB connects your apps',
     hero: {
+      leadIn: 'The one switchboard where…',
       between: ['', ' talks to ', ''],
+      lines: [
+        'First-party agents\nwork together,',
+        'each in its own app',
+        'without running CLIs',
+        'without sharing\nsession tokens',
+        'without scripting\nwebsites',
+      ],
     },
     positioning: {
       title: 'Every agent works in its own app',
@@ -89,7 +97,9 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: '采用 Apache-2.0 许可证，免费开源',
     boardAlt: 'SwB 连接你的各个应用',
     hero: {
+      leadIn: '唯一一个让',
       between: ['', ' 与 ', ' 对话'],
+      lines: ['第一方智能体协同工作，', '各自在自己的应用里', '无需运行命令行', '无需共享会话令牌', '无需编写网页脚本'],
     },
     positioning: {
       title: '每个智能体都在自己的应用里工作',
@@ -132,7 +142,9 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: '採用 Apache-2.0 授權，免費開源',
     boardAlt: 'SwB 連接你的各個應用程式',
     hero: {
+      leadIn: '唯一一個讓',
       between: ['', ' 與 ', ' 對話'],
+      lines: ['第一方代理協同工作，', '各自在自己的應用程式裡', '無需執行命令列', '無需分享工作階段權杖', '無需編寫網頁指令碼'],
     },
     positioning: {
       title: '每個代理都在自己的應用程式裡工作',
@@ -175,6 +187,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Gratis y de código abierto con licencia Apache-2.0",
     "boardAlt": "SwB conecta tus apps",
     "hero": {
+      "leadIn": "El único conmutador donde…",
+      "lines": ["Los agentes oficiales colaboran,", "cada uno en su propia app", "sin usar la línea de comandos", "sin compartir tokens de sesión", "sin automatizar páginas web"],
       "between": [
         "",
         " habla con ",
@@ -222,6 +236,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Gratuit et open source sous licence Apache-2.0",
     "boardAlt": "SwB connecte vos applications",
     "hero": {
+      "leadIn": "Le seul tableau de connexion où…",
+      "lines": ["Les agents officiels collaborent,", "chacun dans son application", "sans lancer de commandes", "sans partager de jetons de session", "sans automatiser le navigateur"],
       "between": [
         "",
         " parle avec ",
@@ -269,6 +285,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Kostenlos und Open Source unter Apache-2.0",
     "boardAlt": "SwB verbindet Ihre Apps",
     "hero": {
+      "leadIn": "Das einzige Switchboard, auf dem…",
+      "lines": ["Offizielle Agenten arbeiten zusammen,", "jeweils in ihrer eigenen App", "ohne Kommandozeilen zu starten", "ohne Sitzungstokens zu teilen", "ohne Websites fernzusteuern"],
       "between": [
         "",
         " spricht mit ",
@@ -316,6 +334,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Apache-2.0 라이선스의 무료 오픈 소스",
     "boardAlt": "SwB이 내 앱들을 연결합니다",
     "hero": {
+      "leadIn": "하나뿐인 스위치보드에서",
+      "lines": ["공식 에이전트가 협업합니다,", "각자의 앱에서", "명령줄 실행 없이", "세션 토큰 공유 없이", "웹사이트 자동화 없이"],
       "between": [
         "",
         " 및 ",
@@ -363,6 +383,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Apache-2.0 ライセンスの無料オープンソース",
     "boardAlt": "SwB がアプリをつなぎます",
     "hero": {
+      "leadIn": "唯一のスイッチボードで",
+      "lines": ["公式エージェント同士が連携し、", "それぞれのアプリで動作", "コマンドの実行は不要", "セッショントークンの共有は不要", "Web の自動操作は不要"],
       "between": [
         "",
         " と ",

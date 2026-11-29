@@ -18,7 +18,7 @@ import { SiteContainer } from '@/components/site-container';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
 import { landingCopy, usageMarks } from '@/lib/landing-copy';
-import { createHeroSequence } from '@/lib/live';
+import { HERO_INITIAL } from '@/lib/live';
 import { pageMetadata } from '@/lib/metadata';
 import { source } from '@/lib/source';
 import { tagline } from '@/lib/tagline';
@@ -80,17 +80,17 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
     <>
       <HomeLayout nav={{ enabled: false }}>
         <SiteContainer>
-          <HeroMotion initial={createHeroSequence()()}>
+          <HeroMotion initial={HERO_INITIAL}>
             <section className="swb-hero-grid" aria-labelledby="landing-heading">
               <div className="swb-hero-copy">
                 <div className="swb-hero-content" data-hero-prefix={copy.hero.between[0] ? '' : undefined}>
-                  <HeroTitle {...copy.hero} />
+                  <HeroTitle lang={lang} {...copy.hero} />
                   <div className="swb-hero-controls">
                     <HeroActions lang={lang} setup={copy.setupWithAgent} />
+                    <CopyInstall lang={lang} />
                     <p className="text-xs text-fd-muted-foreground" data-hero-license>
                       <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
                     </p>
-                    <CopyInstall lang={lang} />
                   </div>
                   <SwitchboardHero label={copy.boardAlt} />
                 </div>

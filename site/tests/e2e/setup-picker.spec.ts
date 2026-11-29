@@ -86,7 +86,8 @@ test('the docs picker combines and copies setup prompts without shifting', async
   })).toBeGreaterThan(0);
 });
 
-test('the hero CTA opens localized setup and every hub button selects its app in place', async ({ page }) => {
+test('the hero CTA opens localized setup and every panel button can start a pair in place', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -94,18 +95,28 @@ test('the hero CTA opens localized setup and every hub button selects its app in
     const path = `${prefix}/docs/get-started`;
     const cta = page.getByRole('link', { name: title, exact: true });
     await expect(cta).toHaveAttribute('href', path);
-    await expect(cta.locator('svg.lucide-plug')).toHaveCount(1);
-    const board = page.locator('.swb-board:visible');
-    await expect(board.getByRole('button')).toHaveCount(heroApps.length);
+    await expect(cta.locator(':scope > svg.lucide-bot:first-child')).toHaveAttribute('stroke-width', '2');
+    const board = page.locator('.swb-board');
+    const heading = page.locator('#landing-heading');
+    await expect(board).toHaveAttribute('data-phase', 'still');
+    await expect(board.locator('button.swb-node')).toHaveCount(heroApps.length);
     await expect(board.getByRole('link')).toHaveCount(0);
-    for (const { label, kind } of heroApps) {
+    for (const [index, { label, kind }] of heroApps.entries()) {
+      const other = heroApps[(index + 1) % heroApps.length];
       const button = board.getByRole('button', { name: label, exact: true });
+      const previousPair = await heading.getAttribute('data-hero-pair');
       await expect(button).toHaveAttribute('data-app', kind);
       await button.press('Enter');
       await expect(button).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.locator(`.swb-chip-on[data-hero-app="${kind}"]`)).toHaveCount(1);
+      await expect(heading).toHaveAttribute('data-hero-pair', previousPair!);
+      await board.getByRole('button', { name: other.label, exact: true }).press('Enter');
+      await expect(heading.locator('[data-hero-slot="a"] .swb-chip-on')).toHaveAttribute('data-hero-app', kind);
+      await expect(heading.locator('[data-hero-slot="b"] .swb-chip-on')).toHaveAttribute('data-hero-app', other.kind);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === prefix);
+    await cta.click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
 });
 

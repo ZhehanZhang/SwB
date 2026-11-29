@@ -1,304 +1,337 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
-import { BOARD, integrate, ROTATION_MS, ROTATION_STEPS, sockets, spring, transit } from '@/lib/hero-diagram';
-import { heroApps, PAIR_LEG_MS, PAIR_RELEASE_MS, type HeroApp } from '@/lib/live';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { boards, cord, integrate, rings, socketIndex, sockets, spring, type BoardLayout, type Spring } from '@/lib/hero-diagram';
+import { heroNames, PAIR_DRAW_MS, PAIR_LEG_MS, PAIR_MARK_MS, PAIR_PULSE_MS, PAIR_RELEASE_MS, type HeroApp, type HeroPair } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile } from './mark-tile';
 
-const { width, height, hub } = BOARD;
-const appIndex = new Map(heroApps.map(({ kind }, index) => [kind, index]));
-const resting = [
-  transit({ x: 340, y: -70 }, { x: hub.x - 16, y: hub.y - 16 }),
-  transit({ x: 660, y: -70 }, { x: hub.x + 16, y: hub.y - 16 }),
-];
-const moveLimit = (value: number) => Math.max(-60, Math.min(60, value));
-const ease = (value: number) => {
-  const t = Math.min(1, Math.max(0, value));
-  return t * t * (3 - 2 * t);
-};
+const layouts = ['wide', 'compact'] as const;
+const range = (value: number) => Math.max(0, Math.min(1, value));
+const hasMotion = ({ x, y, vx, vy }: Spring) => x || y || vx || vy;
+
+function Art({ layout, pair, preview, picked }: {
+  layout: BoardLayout; pair: HeroPair; preview: HeroApp | null; picked: HeroApp | null;
+}) {
+  const { width, height, hub } = boards[layout];
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="swb-board-art"
+      data-layout={layout} aria-hidden="true">
+      <g className="swb-fan">
+        {sockets.map((socket) => {
+          const [x, y] = socket[layout];
+          const live = socket.kind === pair.a ? 'a' : socket.kind === pair.b ? 'b' : undefined;
+          return <line key={socket.kind} data-app={socket.kind} data-live={live}
+            data-preview={socket.kind === picked ? 'a' : socket.kind === preview ? picked ? 'b' : 'a' : undefined}
+            x1={hub.x} y1={hub.y} x2={x} y2={y} vectorEffect="non-scaling-stroke" />;
+        })}
+      </g>
+      {([0, 1] as const).map((side) => (
+        <g key={side} data-cord-side={side}>
+          <path className="swb-transit" data-active="" data-app={side ? pair.b : pair.a}
+            d={cord(layout, side ? pair.b : pair.a, side)} pathLength="1" vectorEffect="non-scaling-stroke" />
+        </g>
+      ))}
+      <ellipse className="swb-hub-pulse" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
 
 export function SwitchboardHero({ label }: { label: string }) {
   const motion = useHeroMotion();
+  const motionRef = useRef(motion);
   const board = useRef<HTMLDivElement>(null);
-  const motionFrame = useRef(motion);
-  const paint = useRef<(() => void) | null>(null);
-  const offset = useRef(spring());
-  const nodeOffsets = useRef<Map<number, ReturnType<typeof spring>>>(new Map());
-  const gesture = useRef<{ pointer: number; index: number; x: number; y: number; moved: boolean } | null>(null);
-  const hovered = useRef<HeroApp | null>(null);
+  const invalidate = useRef<(() => void) | null>(null);
+  const pan = useRef(spring());
+  const draggedNodes = useRef(new Map<number, Spring>());
+  const gesture = useRef<{ id: number; index: number; x: number; y: number; moved: boolean } | null>(null);
   const ignoreClick = useRef(false);
-  const inside = useRef(false);
+  const [preview, setPreview] = useState<HeroApp | null>(null);
+  const [focus, setFocus] = useState([0, 0]);
 
   useLayoutEffect(() => {
-    motionFrame.current = motion;
-    paint.current?.();
+    motionRef.current = motion;
+    invalidate.current?.();
   }, [motion]);
 
   useEffect(() => {
     const element = board.current!;
-    const root = element.closest('.swb-hero-content')!;
-    const scene = element.querySelector<HTMLElement>('.swb-scene')!;
-    const fan = [...scene.querySelectorAll<SVGLineElement>('.swb-fan line')];
-    const marks = [...scene.querySelectorAll<HTMLButtonElement>('.swb-node')];
-    const cords = [...scene.querySelectorAll<SVGPathElement>('.swb-transit')];
-    const retracted = [...scene.querySelectorAll<SVGPathElement>('.swb-retract')];
-    const jacks = [...scene.querySelectorAll<SVGEllipseElement>('.swb-jack')];
-    const rotor = scene.querySelector<SVGGElement>('.swb-rotation')!;
-    const packet = scene.querySelector<SVGEllipseElement>('.swb-hub-pulse')!;
-    let lastTime: number | null = null;
-    let phase = 0;
-    let rotation = 0;
-    let frame = 0;
-    let lastPair: number | undefined;
-    let lastActive: boolean | undefined;
-    let flowing = -1;
-    let cable = resting;
-    let outgoing = resting;
-    let outgoingStart = 1;
-    let outgoingNow = 0;
-    let lastDraw = -1;
-    let readAnchors = true;
-    let lastTone = -1;
-    let lastSceneX = 0;
-    let lastSceneY = 0;
-    const movingNodes = nodeOffsets.current;
-    const diagram = offset.current;
+    const heading = element.closest('.swb-hero-content')!.querySelector('.swb-hero-heading')!;
+    const hub = element.querySelector<HTMLButtonElement>('.swb-hub')!;
+    const marks = [...element.querySelectorAll<HTMLButtonElement>('.swb-node')];
+    const media = window.matchMedia('(width < 640px)');
+    const diagrams = Object.fromEntries(layouts.map((layout) => {
+      const svg = element.querySelector<SVGSVGElement>(`[data-layout="${layout}"]`)!;
+      return [layout, {
+        fan: [...svg.querySelectorAll<SVGLineElement>('.swb-fan line')],
+        cords: [...svg.querySelectorAll<SVGPathElement>('.swb-transit')],
+        packet: svg.querySelector<SVGEllipseElement>('.swb-hub-pulse')!,
+      }];
+    })) as Record<BoardLayout, {
+      fan: SVGLineElement[];
+      cords: SVGPathElement[];
+      packet: SVGEllipseElement;
+    }>;
     let bounds = element.getBoundingClientRect();
-    let anchors: HTMLElement[] = [];
+    let layout: BoardLayout = media.matches ? 'compact' : 'wide';
+    let frame = 0;
+    let lastTime: number | undefined;
+    let phase: string | undefined;
+    let pair = 0;
+    let elapsed = 0;
+    let dirty = true;
+    let lastPan = 0;
+    let dash = 0;
+    let retractFrom = 0;
+    let lengths = [0, 0];
+    let lastStage: string | undefined;
 
     const render = (now: number) => {
-      const { pair, active, previous, reduced, running } = motionFrame.current;
-      const newPair = lastPair !== pair.n;
-      const newPhase = newPair || lastActive !== active;
-      if (newPhase) {
-        if (lastActive && lastDraw > 0) {
-          outgoing = cable;
-          outgoingStart = lastDraw;
-        } else {
-          outgoingStart = outgoingNow;
-        }
-        lastPair = pair.n;
-        lastActive = active;
-        phase = 0;
+      const { running, reduced, phase: current, pair: shown } = motionRef.current;
+      const stateChanged = phase !== current || pair !== shown.n;
+      if (stateChanged) {
+        retractFrom = dash;
+        phase = current;
+        pair = shown.n;
+        elapsed = 0;
+        dirty = true;
         lastTime = now;
-        if (newPair) anchors = [...root.querySelectorAll<HTMLElement>('.swb-chip-on .swb-chip-mark')];
       }
-      const delta = lastTime === null ? 0 : now - lastTime;
+      const delta = lastTime === undefined ? 0 : now - lastTime;
       lastTime = now;
-      if (running) {
-        phase += delta;
-        rotation = (rotation + delta) % ROTATION_MS;
-      }
-      if (reduced && rotation !== 0) rotation = 0;
-      const tone = Math.floor(rotation / (ROTATION_MS / 8 / ROTATION_STEPS));
-      if (tone !== lastTone) {
-        rotor.setAttribute('data-tone', String(tone % ROTATION_STEPS));
-        lastTone = tone;
-      }
-      if (running || reduced) rotor.setAttribute('transform', `rotate(${rotation * 360 / ROTATION_MS} ${hub.x} ${hub.y})`);
-      element.toggleAttribute('data-running', running);
+      if (running) elapsed += delta;
+      const { width, height } = boards[layout];
+      const { fan, cords, packet } = diagrams[layout];
+      if (dirty) bounds = element.getBoundingClientRect();
+      const sx = width / (bounds.width || width);
+      const sy = height / (bounds.height || height);
 
-      const position = (point: ReturnType<typeof spring>) => {
-        if (reduced) Object.assign(point, point.target, { vx: 0, vy: 0 });
-        else integrate(point, delta);
-      };
-      const dirtyScene = diagram.x !== diagram.target.x || diagram.y !== diagram.target.y || diagram.vx || diagram.vy;
-      if (dirtyScene) position(diagram);
-      if (diagram.x !== lastSceneX || diagram.y !== lastSceneY) {
-        scene.style.translate = `${diagram.x}px ${diagram.y}px`;
-        lastSceneX = diagram.x;
-        lastSceneY = diagram.y;
+      const drag = gesture.current;
+      if (hasMotion(pan.current) && (!drag?.moved || drag.index !== -1)) integrate(pan.current, delta);
+      const offset = pan.current.x;
+      const moved = offset !== lastPan;
+      lastPan = offset;
+      const pairMoved = draggedNodes.current.has(socketIndex.get(shown.a)!) || draggedNodes.current.has(socketIndex.get(shown.b)!);
+      for (const [index, spring] of draggedNodes.current) {
+        if (!drag?.moved || drag.index !== index) integrate(spring, delta);
       }
-      for (const [index, point] of movingNodes) {
-        position(point);
-        marks[index].style.translate = `${point.x}px ${point.y}px`;
-        fan[index].setAttribute('x2', String(sockets[index].x + point.x * width / bounds.width));
-        fan[index].setAttribute('y2', String(sockets[index].y + point.y * height / bounds.height));
-        if (!point.x && !point.y && !point.target.x && !point.target.y) movingNodes.delete(index);
-      }
-
-      const moving = dirtyScene || movingNodes.size > 0;
-      if (newPhase || readAnchors || moving || (running && active && phase <= 1820)) {
-        bounds = element.getBoundingClientRect();
-        if (bounds.width && bounds.height && anchors.length === 2) {
-          const sx = width / bounds.width;
-          const sy = height / bounds.height;
-          cable = anchors.map((anchor, index) => {
-            const mark = anchor.getBoundingClientRect();
-            const x = (mark.left + mark.width / 2 - bounds.left - diagram.x) * sx;
-            const y = (mark.bottom + 2 - bounds.top - diagram.y) * sy;
-            jacks[index].setAttribute('cx', String(x));
-            jacks[index].setAttribute('cy', String(y));
-            jacks[index].setAttribute('rx', String(3 * sx));
-            jacks[index].setAttribute('ry', String(3 * sy));
-            return transit({ x, y }, { x: hub.x + (index ? 15 : -15), y: hub.y - 16 });
-          });
-          cords[appIndex.get(pair.a)!].setAttribute('d', cable[0].path);
-          cords[appIndex.get(pair.b)!].setAttribute('d', cable[1].path);
-        }
-        readAnchors = false;
-      }
-
-      const retracting = !reduced && outgoingStart > 0 && ((!active && phase < PAIR_RELEASE_MS) || (!!previous && phase < PAIR_RELEASE_MS / 2));
-      const retractMs = previous ? PAIR_RELEASE_MS / 2 : PAIR_RELEASE_MS;
-      const drawAt = phase - (previous && !reduced ? retractMs : 0);
-      const draw = reduced ? 1 : ease(drawAt / PAIR_RELEASE_MS);
-      if (newPhase || retracting || retracted[0].hasAttribute('data-retract')) {
-        outgoingNow = retracting ? outgoingStart * (1 - ease(phase / retractMs)) : 0;
-        retracted.forEach((path, index) => {
-          path.setAttribute('d', outgoing[index].path);
-          path.setAttribute('stroke-dashoffset', String(1 - outgoingNow));
-          path.toggleAttribute('data-retract', retracting);
+      if (moved || dirty || draggedNodes.current.size) {
+        sockets.forEach((socket, index) => {
+          const point = draggedNodes.current.get(index);
+          if (!dirty && !moved && !point) return;
+          const [x, y] = socket[layout];
+          const dx = offset + (point?.x ?? 0);
+          const dy = point?.y ?? 0;
+          fan[index].setAttribute('x2', String(x + dx * sx));
+          fan[index].setAttribute('y2', String(y + dy * sy));
+          marks[index].style.translate = `${dx}px ${dy}px`;
+          if (point && !hasMotion(point)) draggedNodes.current.delete(index);
         });
       }
-      const [a, b] = [appIndex.get(pair.a)!, appIndex.get(pair.b)!];
-      if (newPhase || draw !== lastDraw) {
-        for (const index of [a, b]) cords[index].setAttribute('stroke-dashoffset', String(1 - draw));
-        jacks.forEach((jack) => jack.toggleAttribute('data-connected', active && draw >= .92));
-        lastDraw = draw;
+
+      if (dirty || moved || pairMoved) {
+        [shown.a, shown.b].forEach((kind, index) => {
+          const moved = draggedNodes.current.get(socketIndex.get(kind)!);
+          cords[index].setAttribute('d', cord(layout, kind, index, { x: offset + (moved?.x ?? 0), y: moved?.y ?? 0 }, { x: sx, y: sy }));
+          lengths[index] = cords[index].getTotalLength();
+        });
+        packet.setAttribute('rx', String(6 * sx));
+        packet.setAttribute('ry', String(6 * sy));
       }
-      const travel = (drawAt - PAIR_RELEASE_MS) / PAIR_LEG_MS;
-      const inTransit = running && active && travel >= 0 && travel < 2;
-      const spoke = inTransit ? (travel < 1 ? a : b) : -1;
-      if (flowing !== spoke) {
-        cords[flowing]?.removeAttribute('data-flow');
-        cords[spoke]?.setAttribute('data-flow', '');
-        packet.toggleAttribute('data-flow', inTransit);
-        flowing = spoke;
+
+      const delivery = elapsed - PAIR_MARK_MS - PAIR_DRAW_MS;
+      const stage = reduced || current === 'idle' ? 'still'
+        : current === 'retract' ? 'retract'
+        : elapsed < PAIR_MARK_MS ? 'settle'
+        : delivery < 0 ? 'redraw'
+        : delivery < PAIR_LEG_MS ? 'packet-a'
+        : delivery < PAIR_LEG_MS + PAIR_PULSE_MS ? 'hub'
+        : delivery < 2 * PAIR_LEG_MS + PAIR_PULSE_MS ? 'packet-b'
+        : 'still';
+      const nextDash = stage === 'retract' ? -(range(elapsed / PAIR_RELEASE_MS) ** 2) + retractFrom * (1 - range(elapsed / PAIR_RELEASE_MS))
+        : stage === 'settle' ? 1
+        : stage === 'redraw' ? (1 - range((elapsed - PAIR_MARK_MS) / PAIR_DRAW_MS)) ** 3
+        : 0;
+      if (dirty || nextDash !== dash) cords.forEach((path) => path.setAttribute('stroke-dashoffset', String(nextDash)));
+      dash = nextDash;
+      if (dirty || lastStage !== stage) {
+        element.dataset.phase = stage;
+        cords.forEach((path) => {
+          path.toggleAttribute('data-active', stage !== 'retract');
+          path.toggleAttribute('data-retract', stage === 'retract');
+        });
+        lastStage = stage;
       }
-      if (inTransit && bounds.width && bounds.height) {
-        const point = travel < 1 ? cable[0].at(travel) : cable[1].at(2 - travel);
+      const leg = stage === 'packet-a' ? 0 : stage === 'packet-b' ? 1 : -1;
+      const traveling = running && leg >= 0;
+      packet.toggleAttribute('data-flow', traveling);
+      cords.forEach((path, index) => path.toggleAttribute('data-flow', traveling && leg === index));
+      if (traveling && lengths[leg]) {
+        const progress = leg === 0 ? delivery / PAIR_LEG_MS : 1 - (delivery - PAIR_LEG_MS - PAIR_PULSE_MS) / PAIR_LEG_MS;
+        const point = cords[leg].getPointAtLength(lengths[leg] * range(progress));
         packet.setAttribute('cx', String(point.x));
         packet.setAttribute('cy', String(point.y));
-        packet.setAttribute('rx', String(5.5 * width / bounds.width));
-        packet.setAttribute('ry', String(5.5 * height / bounds.height));
+        packet.setAttribute('data-leg', String(leg));
       }
-      if (running) frame = requestAnimationFrame(render);
+      if (running && stage === 'hub') {
+        const progress = (delivery - PAIR_LEG_MS) / PAIR_PULSE_MS;
+        hub.style.scale = String(1 + .06 * Math.sin(Math.PI * progress));
+      } else if (hub.style.scale) hub.style.scale = '';
+      dirty = false;
+      frame = running ? requestAnimationFrame(render) : 0;
     };
 
     const update = () => {
       cancelAnimationFrame(frame);
-      const { running } = motionFrame.current;
-      if (!running || !frame) lastTime = null;
-      frame = 0;
+      if (!motionRef.current.running || !frame) lastTime = undefined;
+      element.toggleAttribute('data-running', motionRef.current.running);
       render(performance.now());
     };
-    const view = new IntersectionObserver(([entry]) => motionFrame.current.setVisible(entry.isIntersecting));
-    const resize = new ResizeObserver(() => {
-      readAnchors = true;
+    const resize = () => {
+      layout = media.matches ? 'compact' : 'wide';
+      bounds = element.getBoundingClientRect();
+      dirty = true;
       update();
-    });
-    paint.current = update;
-    resize.observe(root);
-    resize.observe(element);
-    view.observe(element);
-    update();
+    };
+    const intersection = new IntersectionObserver(([entry]) => motionRef.current.setVisible(entry.isIntersecting));
+    const observer = new ResizeObserver(resize);
+    invalidate.current = update;
+    intersection.observe(element);
+    observer.observe(element);
+    observer.observe(heading);
+    media.addEventListener('change', resize);
+    resize();
     return () => {
-      paint.current = null;
+      invalidate.current = null;
       cancelAnimationFrame(frame);
-      view.disconnect();
-      resize.disconnect();
+      intersection.disconnect();
+      observer.disconnect();
+      media.removeEventListener('change', resize);
     };
   }, []);
 
-  const hold = () => motion.setHeld(inside.current || !!gesture.current || !!board.current?.querySelector(':focus-visible'));
+  const clear = () => {
+    setPreview(null);
+    motion.clear();
+  };
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0 || gesture.current) return;
     const target = (event.target as Element).closest<HTMLButtonElement>('.swb-node');
-    const kind = target?.dataset.app as HeroApp | undefined;
+    if ((event.target as Element).closest('.swb-hub')) return;
+    const index = target ? Number(target.dataset.index) : -1;
     ignoreClick.current = false;
-    gesture.current = { pointer: event.pointerId, index: kind ? appIndex.get(kind)! : -1, x: event.clientX, y: event.clientY, moved: false };
-    hold();
+    gesture.current = { id: event.pointerId, index, x: event.clientX, y: event.clientY, moved: false };
   };
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const drag = gesture.current;
-    if (!drag || drag.pointer !== event.pointerId) return;
-    const x = event.clientX - drag.x;
-    const y = event.clientY - drag.y;
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
     if (!drag.moved) {
-      if (Math.hypot(x, y) < 5) return;
+      if (event.pointerType === 'touch' && Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx)) {
+        gesture.current = null;
+        return;
+      }
+      if (event.pointerType === 'touch' ? Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 8) return;
       drag.moved = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      event.currentTarget.setAttribute('data-dragging', '');
+      event.currentTarget.dataset.dragging = String(drag.index);
+      motion.setHeld(true);
+      motion.interact();
+      setPreview(null);
     }
-    const point = drag.index < 0 ? offset.current : nodeOffsets.current.get(drag.index) ?? spring();
-    point.target = { x: moveLimit(x), y: moveLimit(y) };
-    if (drag.index >= 0) nodeOffsets.current.set(drag.index, point);
-    if (!motion.running) paint.current?.();
+
+    const point = drag.index < 0 ? pan.current : draggedNodes.current.get(drag.index) ?? spring();
+    point.x = Math.max(-120, Math.min(120, dx));
+    if (drag.index < 0) point.y = 0;
+    else {
+      const layout = window.matchMedia('(width < 640px)').matches ? 'compact' : 'wide';
+      const { height, markSizes } = boards[layout];
+      const ratio = event.currentTarget.clientHeight / height;
+      const y = sockets[drag.index][layout][1] * ratio;
+      const radius = markSizes[drag.index < rings[0].length ? 0 : 1] / 2;
+      point.y = Math.max(radius - y, Math.min(event.currentTarget.clientHeight - radius - y, dy));
+    }
+    point.vx = point.vy = 0;
+    if (drag.index >= 0) draggedNodes.current.set(drag.index, point);
+    invalidate.current?.();
   };
 
   const release = (event: PointerEvent<HTMLDivElement>) => {
     const drag = gesture.current;
-    if (!drag || drag.pointer !== event.pointerId) return;
+    if (!drag || event.pointerId !== drag.id) return;
     gesture.current = null;
     ignoreClick.current = drag.moved;
     event.currentTarget.removeAttribute('data-dragging');
     if (drag.moved) {
-      const point = drag.index < 0 ? offset.current : nodeOffsets.current.get(drag.index);
-      if (point) point.target = { x: 0, y: 0 };
-      if (!motion.running) paint.current?.();
+      if (motion.reduced) {
+        Object.assign(pan.current, spring());
+        for (const point of draggedNodes.current.values()) Object.assign(point, spring());
+      }
+      motion.setHeld(false);
+      motion.interact();
+      invalidate.current?.();
     }
-    hold();
+  };
+
+  const keyboard = (event: KeyboardEvent<HTMLButtonElement>, ring: number, index: number) => {
+    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    const next = (index + direction + rings[ring].length) % rings[ring].length;
+    board.current?.querySelector<HTMLButtonElement>(`[data-ring="${ring}"][data-ring-index="${next}"]`)?.focus();
+    motion.interact();
   };
 
   return (
     <figure className="swb-hero" aria-label={label}>
-      <div ref={board} className="swb-board swb-board-wide"
+      <div ref={board} className="swb-board swb-board-wide" data-pair-phase={motion.phase}
         onPointerDown={start} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
-        onPointerEnter={(event) => { inside.current = event.pointerType === 'mouse'; hold(); }}
-        onPointerLeave={(event) => { inside.current = false; if (!gesture.current?.moved) release(event); hold(); }}
-        onFocus={hold} onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) motion.setHeld(inside.current || !!gesture.current);
-        }}>
-        <div className="swb-scene">
-          <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="swb-board-art" aria-hidden="true">
-            <g className="swb-fan">
-              {sockets.map(({ kind, x, y }) => <line key={kind} x1={hub.x} y1={hub.y} x2={x} y2={y} vectorEffect="non-scaling-stroke" />)}
-            </g>
-            <g className="swb-rotation">
-              {Array.from({ length: 12 }, (_, index) => (
-                <rect key={index} x={hub.x - 1} y={hub.y - 73} width="2" height="11"
-                  transform={`rotate(${index * 30} ${hub.x} ${hub.y})`} />
-              ))}
-            </g>
-            {resting.map(({ path }, index) => <path key={index} className="swb-retract" data-endpoint={index} d={path}
-              pathLength="1" vectorEffect="non-scaling-stroke" />)}
-            {heroApps.map(({ kind }) => {
-              const endpoint = kind === motion.pair.a ? 0 : kind === motion.pair.b ? 1 : undefined;
-              return <path key={kind} className="swb-transit" data-app={kind} data-endpoint={endpoint}
-                data-active={motion.active && endpoint !== undefined ? '' : undefined}
-                d={endpoint === undefined ? undefined : resting[endpoint].path}
-                pathLength="1" vectorEffect="non-scaling-stroke" />;
-            })}
-            {resting.map((_, index) => <ellipse key={index} className="swb-jack" data-endpoint={index} />)}
-            <ellipse className="swb-hub-pulse" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <img className="swb-hub" src="/avatars/swb.png" alt="SwB" draggable={false} />
-          {heroApps.map(({ kind, label: name }, index) => {
-            const { x, y } = sockets[index];
-            const selected = kind === motion.pair.a || kind === motion.pair.b;
-            return (
-              <button key={kind} type="button" className="swb-node" data-app={kind} aria-label={name} aria-pressed={selected}
-                data-endpoint={kind === motion.pair.a ? 0 : kind === motion.pair.b ? 1 : undefined}
-                style={{ left: `${x / width * 100}%`, top: `${y / height * 100}%` }}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'mouse' || gesture.current) return;
-                  hovered.current = kind;
-                  motion.choose(kind);
-                }}
-                onPointerLeave={() => { if (hovered.current === kind) hovered.current = null; }}
-                onClick={(event) => {
-                  if (event.detail && (ignoreClick.current || hovered.current === kind)) return;
-                  motion.choose(kind);
-                }}>
-                <MarkTile kind={kind} />
-              </button>
-            );
-          })}
-        </div>
+        onPointerLeave={(event) => { if (!gesture.current?.moved) release(event); }}
+        onKeyDown={(event) => { if (event.key === 'Escape') clear(); }}>
+        {layouts.map((layout) => <Art key={layout} layout={layout} pair={motion.pair} preview={preview} picked={motion.picked} />)}
+        <button type="button" className="swb-hub" aria-label="SwB" onClick={clear}>SwB</button>
+        {rings.map((ring, group) => ring.map(({ kind, wide, compact }, index) => {
+          const global = group === 0 ? index : rings[0].length + index;
+          const a = motion.pair.a === kind;
+          const b = motion.pair.b === kind;
+          const primed = motion.picked === kind;
+          return (
+            <button key={kind} type="button" className="swb-node" data-app={kind}
+              data-index={global} data-ring={group} data-ring-index={index}
+              data-live={a ? 'a' : b ? 'b' : undefined} aria-label={heroNames[kind]} aria-pressed={a || b || primed}
+              data-preview={primed ? 'a' : kind === preview ? motion.picked ? 'b' : 'a' : undefined}
+              data-lift={gesture.current?.moved && gesture.current.index === global ? '' : undefined}
+              tabIndex={focus[group] === index ? 0 : -1}
+              style={{
+                '--wide-x': `${wide[0] / boards.wide.width * 100}%`, '--wide-y': `${wide[1] / boards.wide.height * 100}%`,
+                '--compact-x': `${compact[0] / boards.compact.width * 100}%`, '--compact-y': `${compact[1] / boards.compact.height * 100}%`,
+              } as CSSProperties}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'mouse' || gesture.current?.moved) return;
+                setPreview(kind);
+                motion.interact();
+              }}
+              onPointerLeave={() => setPreview((current) => current === kind ? null : current)}
+              onFocus={(event) => {
+                setFocus((current) => current.map((value, i) => i === group ? index : value));
+                if (event.currentTarget.matches(':focus-visible')) setPreview(kind);
+              }}
+              onBlur={() => setPreview((current) => current === kind ? null : current)}
+              onKeyDown={(event) => keyboard(event, group, index)}
+              onClick={(event) => {
+                if (event.detail && ignoreClick.current) return;
+                setPreview(kind);
+                motion.choose(kind);
+              }}>
+              <MarkTile kind={kind} />
+              <span className="swb-node-label" aria-hidden="true">{heroNames[kind]}</span>
+            </button>
+          );
+        }))}
       </div>
     </figure>
   );

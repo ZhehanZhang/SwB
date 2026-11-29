@@ -255,6 +255,7 @@ test('the open-source statement is visible in all landing heroes', async ({ page
   ]) {
     await page.goto(path);
     const license = page.locator('.swb-hero-copy').getByRole('link', { name: text });
+    await license.scrollIntoViewIfNeeded();
     await expect(license).toBeInViewport();
     await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE');
   }
@@ -285,7 +286,7 @@ test('landing header, hero, sections and footer share both grid edges', async ({
   }
 });
 
-test('hero actions share a baseline and keep mobile actions, license and command in order', async ({ page }) => {
+test('hero actions align in a row on wide screens and stack in order on mobile', async ({ page }) => {
   for (const [path, label] of [
     ['/', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -295,47 +296,58 @@ test('hero actions share a baseline and keep mobile actions, license and command
       await page.setViewportSize({ width, height: 900 });
       const actions = page.locator('[data-hero-actions]');
       await expect(actions.getByRole('link', { name: label, exact: true })).toBeVisible();
-      const { setup, github, chip, license, copy, hub, sameWeight, fits, inDomOrder } = await page.evaluate(() => {
+      const { setup, github, chip, license, copy, hub, sameWeight, fits } = await page.evaluate(() => {
         const select = (selector: string) => document.querySelector<HTMLElement>(selector)!;
         const box = (selector: string) => select(selector).getBoundingClientRect().toJSON();
         const setupButton = select('[data-hero-actions] > a:first-child');
         const gitHubLink = select('[data-hero-actions] > a:last-child');
-        const license = select('.swb-hero-copy a[href$="/LICENSE"]').parentElement!;
-        const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
         return {
           setup: setupButton.getBoundingClientRect().toJSON(),
           github: gitHubLink.getBoundingClientRect().toJSON(),
           chip: box('[data-install-chip]'),
-          license: license.getBoundingClientRect().toJSON(),
+          license: box('[data-hero-license]'),
           copy: box('.swb-hero-copy'),
           hub: box('.swb-hero'),
           sameWeight: getComputedStyle(setupButton).fontWeight === getComputedStyle(gitHubLink).fontWeight,
           fits: [setupButton, gitHubLink].every((button) => button.scrollWidth <= button.clientWidth),
-          inDomOrder: follows(gitHubLink, license) && follows(license, select('[data-install-chip]')),
         };
       });
-      expect(setup.height).toBe(40);
-      expect(github.height).toBe(40);
-      expect(Math.abs(setup.top - github.top), `${path} at ${width}px`).toBeLessThanOrEqual(0.5);
+      const at = `${path} at ${width}px`;
+      const centerX = ({ left, right }: { left: number; right: number }) => (left + right) / 2;
+      expect(setup.height, at).toBeGreaterThanOrEqual(42);
+      expect(github.height, at).toBe(setup.height);
       expect(sameWeight).toBe(true);
       expect(fits).toBe(true);
       expect(github.right).toBeLessThanOrEqual(copy.right + 1);
-      expect(chip.height).toBeLessThanOrEqual(28);
-      if (chip.top >= github.bottom) {
-        expect(inDomOrder).toBe(true);
-        expect(license.top).toBeGreaterThan(github.bottom);
-        expect(chip.top).toBeGreaterThan(license.bottom);
-        expect(Math.abs(setup.left - chip.left)).toBeLessThanOrEqual(1);
-        expect(license.top - github.bottom).toBeCloseTo(chip.top - license.bottom, 0);
+      expect(chip.height, at).toBe(42);
+      if (width === 390) {
+        expect(github.top, at).toBeGreaterThan(setup.bottom);
+        expect(chip.top, at).toBeGreaterThan(github.bottom);
+        expect(license.top, at).toBeGreaterThan(chip.bottom);
+        expect(github.top - setup.bottom, at).toBeCloseTo(chip.top - github.bottom, 0);
+        for (const item of [setup, github, chip]) {
+          expect(Math.abs(item.left - copy.left), at).toBeLessThanOrEqual(1);
+          expect(Math.abs(item.right - copy.right), at).toBeLessThanOrEqual(1);
+        }
       } else {
-        expect(width).not.toBe(390);
+        expect(github.left, at).toBeGreaterThan(setup.right);
+        expect(Math.abs(setup.top - github.top), at).toBeLessThanOrEqual(0.5);
         expect(chip.left).toBeGreaterThan(github.right);
         expect(license.top).toBeGreaterThan(Math.max(chip.bottom, github.bottom));
         expect(Math.abs((chip.top + chip.bottom) / 2 - (github.top + github.bottom) / 2)).toBeLessThanOrEqual(1);
       }
-      expect(Math.abs(setup.left - license.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs((copy.left + copy.right) / 2 - (hub.left + hub.right) / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(centerX(copy) - centerX(license)), at).toBeLessThanOrEqual(1);
+      expect(Math.abs(centerX(copy) - centerX(hub)), at).toBeLessThanOrEqual(1);
       expect(setup.top).toBeGreaterThan(hub.bottom);
+      await actions.getByRole('link', { name: label, exact: true }).focus();
+      for (const control of [
+        actions.getByRole('link', { name: 'GitHub' }),
+        page.locator('[data-install-chip]').getByRole('button'),
+        page.locator('[data-hero-license]').getByRole('link'),
+      ]) {
+        await page.keyboard.press('Tab');
+        await expect(control, at).toBeFocused();
+      }
     }
   }
 });
@@ -349,6 +361,7 @@ test('the inline install command copies without moving the hero controls', async
   const copy = chip.getByRole('button', { name: 'Copy', exact: true });
   await expect(chip.locator('code')).toHaveText('$ uvx swb.one up');
   await expect(copy.locator('svg.lucide-copy')).toHaveCount(1);
+  await chip.scrollIntoViewIfNeeded();
   const before = await chip.boundingBox();
   await copy.click();
   await expect(copy.locator('svg.lucide-check')).toHaveCount(1);

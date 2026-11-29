@@ -24,26 +24,24 @@ export async function advanceHeroPair(page: Page) {
 export async function expectHeadingFits(heading: Locator, at: string) {
   const layout = await heading.evaluate((node) => {
     const { left, right } = node.getBoundingClientRect();
-    const parts = [...node.querySelectorAll('.swb-chip-on, .swb-between-text, .swb-pair-suffix')];
-    const groups = parts.map((part) => {
-      const range = document.createRange();
-      const text = part.lastChild!;
-      range.setStart(text, 0);
-      range.setEnd(text, text.textContent!.length);
-      return {
-        rects: [...range.getClientRects()].map(({ top, left, right }) => ({ top, left, right })),
-        text: text.textContent!.trim(),
-      };
-    });
-    return { left, right, groups };
+    const parts = [...node.querySelectorAll('.swb-slot, .swb-between-text, .swb-pair-suffix')];
+    return {
+      left, right, groups: parts.map((part) => {
+        const ranges = [...part.getClientRects()];
+        return {
+          rects: ranges.map(({ top, left, right, height }) => ({ top, left, right, height })),
+          icon: part.matches('.swb-slot'),
+        };
+      }),
+    };
   });
   expect(layout.groups.length, at).toBeGreaterThanOrEqual(3);
-  for (const { rects, text } of layout.groups) {
-    expect(rects, `${at} ${text}`).toHaveLength(1);
-    expect(text.match(/[\p{L}\p{N}]/gu)?.length ?? 0, at).toBeGreaterThan(0);
+  expect(layout.groups.filter(({ icon }) => icon), at).toHaveLength(2);
+  for (const { rects } of layout.groups) {
+    expect(rects, at).toHaveLength(1);
     expect(rects[0].left, at).toBeGreaterThanOrEqual(layout.left - 1);
     expect(rects[0].right, at).toBeLessThanOrEqual(layout.right + 1);
   }
-  const inlineTops = layout.groups.slice(0, 3).map(({ rects }) => rects[0].top);
-  expect(Math.max(...inlineTops) - Math.min(...inlineTops), at).toBeLessThanOrEqual(6);
+  const centers = layout.groups.slice(0, 3).map(({ rects }) => rects[0].top + rects[0].height / 2);
+  expect(Math.max(...centers) - Math.min(...centers), at).toBeLessThanOrEqual(3);
 }

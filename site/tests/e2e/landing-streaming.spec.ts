@@ -3,16 +3,17 @@ import { createServer, get, type ServerResponse } from 'node:http';
 import { expect, test } from '@playwright/test';
 
 const streamed = [
-  ['diagram streams', '<figure class="swb-hero"', ['.swb-between', '[data-hero-actions]'], '.swb-board', undefined],
-  ['hero heading streams', '<h1 id="landing-heading"', ['.swb-hero-copy'], '.swb-between', undefined],
+  ['diagram streams', '<figure class="swb-hero"', ['#landing-heading', '[data-hero-actions]'], '.swb-board-art:visible', undefined],
+  ['hero heading streams', '<h1 id="landing-heading"', ['.swb-hero-copy', '[data-hero-lead-in]'], '#landing-heading', undefined],
   ['hero actions stream', '<div class="swb-hero-controls"', ['.swb-hero-copy'], '[data-hero-actions]', undefined],
   ['hero actions stream at 1024px', '<div class="swb-hero-controls"', ['.swb-hero-copy'], '[data-hero-actions]', 1024],
-  ['hero buttons stream', 'Set up with agent</a>', ['[data-hero-actions]'], '[data-hero-actions] a + a', undefined],
+  ['hero buttons stream', 'Set up with agent</a>', ['[data-hero-actions]'], '[data-hero-actions] > a + a', undefined],
   ['demo label streams', '<span>Set this up</span>', ['.swb-win-setup'], '.swb-win-setup > span', undefined],
 ] as const;
 
 for (const [part, marker, stable, arriving, width] of streamed) test(`landing layout stays fixed when the ${part} after first paint`, async ({ page, request, baseURL }) => {
   if (width) await page.setViewportSize({ width, height: 900 });
+  if (part !== 'demo label streams') await page.emulateMedia({ reducedMotion: 'reduce' });
   const response = await request.get('/');
   expect(response.ok()).toBe(true);
   const html = await response.text();
