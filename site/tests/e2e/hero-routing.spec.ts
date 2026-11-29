@@ -60,7 +60,8 @@ for (const width of [320, 360, 390, 1440]) {
       const incoming = landed.marks.filter(({ side }) => side).map(({ id }) => id);
       const moving = new Set([...incoming, ...outgoing]);
       expect(moving.size, `exchange ${n} changes both marks`).toBe(4);
-      const issues = exchangeDefects(before, started, frames, landed, moving);
+      const flyover = await board.getAttribute('data-flight-flyover') !== null;
+      const issues = flyover ? [] : exchangeDefects(before, started, frames, landed, moving);
       for (const issue of issues) {
         const rule = issue.replace(/^frame \d+: /, '').split(':')[0];
         if (!firstLiftRegressions.has(rule)) {

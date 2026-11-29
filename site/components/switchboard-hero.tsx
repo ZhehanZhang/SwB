@@ -21,6 +21,7 @@ const HOLD_MS = 80;
 const PLAN_LIMIT_MS = 10_000;
 const SUPERSEDE_AFTER_MS = 120;
 const RETARGET_PLAN_MS = 250;
+const STRICT_PLAN_MS = 600;
 const CARRY_FADE_MS = 60;
 const ENVELOPE_RAMP_MS = 300;
 
@@ -387,7 +388,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       cycle = pair.n;
       cached = targets();
       retargeting = flying().size > 0;
-      const job = { ...exchange(), budget: retargeting ? RETARGET_PLAN_MS : undefined };
+      const job = { ...exchange(), budget: retargeting ? RETARGET_PLAN_MS : STRICT_PLAN_MS };
       ({ seats, prior, cycle, cached } = saved);
       pending = resolve;
       pendingPair = pair;
@@ -404,6 +405,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
       if (!prepared && retargeting) deferred = { pair, resolve };
       else {
         element.toggleAttribute('data-flight-unavailable', !prepared);
+        element.toggleAttribute('data-flight-flyover', !!prepared && [...prepared.plan.values()].some((track) => track.flyover));
         resolve(!!prepared);
       }
       if (!queued) return;

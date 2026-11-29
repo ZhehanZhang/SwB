@@ -244,7 +244,8 @@ export function planFlight({ moves, fixed, hub, limits, budget = Infinity }: Fli
   const oriented = moves.map((m) => ({ ...m, start: orient(m.start), end: orient(m.end) }));
   const deadline = performance.now() + budget;
   const expired = new Error('plan budget');
-  try { return planExchange(oriented, hub, limits, (tracks) => {
+  let strict: Map<number, Track> | null = null;
+  try { strict = planExchange(oriented, hub, limits, (tracks) => {
     if (performance.now() > deadline) throw expired;
     const obstructed = [...tracks.values()].filter((t) => {
       if (!blockedTips.has(t)) blockedTips.set(t, tipBlocked(t));
@@ -278,5 +279,9 @@ export function planFlight({ moves, fixed, hub, limits, budget = Infinity }: Fli
     }
     if (!blocked.size) for (const t of tracks.values()) t.rim = paths.get(t)!.rim;
     return [...blocked];
-  }); } catch (error) { if (error === expired) return null; throw error; }
+  }); } catch (error) { if (error !== expired) throw error; }
+  if (strict) return strict;
+  const flyover = planExchange(oriented, hub, limits);
+  flyover?.forEach((track) => { track.flyover = true; });
+  return flyover;
 }

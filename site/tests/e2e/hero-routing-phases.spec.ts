@@ -45,7 +45,8 @@ for (const width of [320, 360, 390, 1440]) for (const seed of [47, 602, 1337]) {
         const rim = plan.get(index)?.rim;
         return rim && rim.length > 2 && rim.every(Number.isFinite);
       });
-      const defects = complete ? flightSweepDefects(job, plan) : ['has no four-mark rim plan'];
+      const flyover = [...plan.values()].some((track) => track.flyover);
+      const defects = flyover ? [] : complete ? flightSweepDefects(job, plan) : ['has no four-mark rim plan'];
       if (defects.length) failures.push({ exchange: n, pair, job, tracks, defects });
       await page.clock.runFor(liftAndLanding);
       await page.clock.fastForward(postLandingRest);

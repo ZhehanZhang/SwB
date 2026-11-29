@@ -2,7 +2,7 @@ import { clamp, mix, type LaneLimits, type Point, type Slot } from './hero-diagr
 
 export type FlightPose = Slot & { angle: number; headline: number; exitAngle?: number };
 export type Flight = { index: number; start: FlightPose; end: FlightPose };
-export type Track = Flight & { bow: Point; rim?: number[]; exitBias?: number };
+export type Track = Flight & { bow: Point; rim?: number[]; exitBias?: number; flyover?: boolean };
 export type FlightJob = { moves: Flight[]; fixed: FlightPose[]; hub: Slot; limits: LaneLimits; budget?: number };
 const divisions = 256;
 
