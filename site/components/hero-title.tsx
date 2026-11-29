@@ -19,7 +19,7 @@ export function HeroTitle({ lead, talks, realtime, sub, without }: Props) {
         <span>{realtime}</span>
       </h1>
       <p className="swb-hero-sub">
-        <span>{sub}</span>
+        <span>{sub.split(', ').flatMap((part, i, parts) => [i ? ' ' : '', <span key={part} className="whitespace-nowrap">{part}{i < parts.length - 1 ? ',' : ''}</span>])}</span>
         {without.map((line) => <span key={line}>{line}</span>)}
       </p>
     </>

@@ -800,3 +800,4 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-hero .swb-mark-tile, .swb-headline-mark { border-radius: 9999px; }
 
 .swb-hero-grid > .swb-hero-controls { --swb-hero-controls-grid: "actions" "command" "license" / minmax(0, 1fr); }
+.swb-hero-sub > span { text-wrap: balance; }

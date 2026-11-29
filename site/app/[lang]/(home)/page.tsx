@@ -77,7 +77,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
     <>
       <HomeLayout nav={{ enabled: false }}>
         <SiteContainer>
-          <HeroMotion initial={createHeroSequence()()}>
+          <HeroMotion initial={createHeroSequence(Math.random, { a: 'claude', b: 'chatgpt', n: 0 })()}>
             <section className="swb-hero-grid" aria-labelledby="landing-heading">
               <div className="swb-hero-copy">
                 <HeroTitle {...heroCopy[lang]} />
