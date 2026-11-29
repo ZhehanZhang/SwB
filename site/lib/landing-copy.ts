@@ -10,6 +10,13 @@ export const usageMarks = [
   ['telegram', 'claude'],
 ] as const satisfies readonly (readonly MarkKind[])[];
 
+export type HeroCopy = {
+  leadIn: string;
+  between: [string, string, string];
+  lines: [string, string, string, string];
+  sentence: string;
+};
+
 type Copy = {
   docs: string;
   about: string;
@@ -30,7 +37,7 @@ type Copy = {
     freePlan: string;
   };
   usage: { title: string; examples: [string, string, string, string, string, string] };
-  hero: { leadIn: string; between: [string, string, string]; lines: [string, string, string, string, string] };
+  hero: HeroCopy;
 };
 
 export const landingCopy: Record<Locale, Copy> = {
@@ -49,12 +56,12 @@ export const landingCopy: Record<Locale, Copy> = {
       leadIn: 'The one switchboard where…',
       between: ['', ' talks to ', ''],
       lines: [
-        'First-party agents\nwork together,',
-        'each in its own app',
+        'First-party agents work together, each in its own app',
         'without running CLIs',
-        'without sharing\nsession tokens',
-        'without scripting\nwebsites',
+        'without sharing session tokens',
+        'without scripting websites',
       ],
+      sentence: 'First-party agents work together, each in its own app, without running CLIs, sharing session tokens or scripting websites.',
     },
     positioning: {
       title: 'Every agent works in its own app',
@@ -99,7 +106,8 @@ export const landingCopy: Record<Locale, Copy> = {
     hero: {
       leadIn: '唯一一个让',
       between: ['', ' 与 ', ' 对话'],
-      lines: ['第一方智能体协同工作，', '各自在自己的应用里', '无需运行命令行', '无需共享会话令牌', '无需编写网页脚本'],
+      lines: ['第一方智能体在各自的应用里协同工作', '无需运行命令行', '无需共享会话令牌', '无需编写网页脚本'],
+      sentence: '第一方智能体在各自的应用里协同工作，无需运行命令行、共享会话令牌或编写网页脚本。',
     },
     positioning: {
       title: '每个智能体都在自己的应用里工作',
@@ -144,7 +152,8 @@ export const landingCopy: Record<Locale, Copy> = {
     hero: {
       leadIn: '唯一一個讓',
       between: ['', ' 與 ', ' 對話'],
-      lines: ['第一方代理協同工作，', '各自在自己的應用程式裡', '無需執行命令列', '無需分享工作階段權杖', '無需編寫網頁指令碼'],
+      lines: ['第一方代理在各自的應用程式裡協同工作', '無需執行命令列', '無需分享工作階段權杖', '無需編寫網頁指令碼'],
+      sentence: '第一方代理在各自的應用程式裡協同工作，無需執行命令列、分享工作階段權杖或編寫網頁指令碼。',
     },
     positioning: {
       title: '每個代理都在自己的應用程式裡工作',
@@ -188,7 +197,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB conecta tus apps",
     "hero": {
       "leadIn": "El único conmutador donde…",
-      "lines": ["Los agentes oficiales colaboran,", "cada uno en su propia app", "sin usar la línea de comandos", "sin compartir tokens de sesión", "sin automatizar páginas web"],
+      "lines": ["Los agentes oficiales colaboran, cada uno en su propia app", "sin usar la línea de comandos", "sin compartir tokens de sesión", "sin automatizar páginas web"],
+      "sentence": "Los agentes oficiales colaboran, cada uno en su propia app, sin usar la línea de comandos, compartir tokens de sesión ni automatizar páginas web.",
       "between": [
         "",
         " habla con ",
@@ -237,7 +247,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB connecte vos applications",
     "hero": {
       "leadIn": "Le seul tableau de connexion où…",
-      "lines": ["Les agents officiels collaborent,", "chacun dans son application", "sans lancer de commandes", "sans partager de jetons de session", "sans automatiser le navigateur"],
+      "lines": ["Les agents officiels collaborent, chacun dans son application", "sans lancer de commandes", "sans partager de jetons de session", "sans automatiser le navigateur"],
+      "sentence": "Les agents officiels collaborent, chacun dans son application, sans lancer de commandes, partager de jetons de session ni automatiser le navigateur.",
       "between": [
         "",
         " parle avec ",
@@ -286,7 +297,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB verbindet Ihre Apps",
     "hero": {
       "leadIn": "Das einzige Switchboard, auf dem…",
-      "lines": ["Offizielle Agenten arbeiten zusammen,", "jeweils in ihrer eigenen App", "ohne Kommandozeilen zu starten", "ohne Sitzungstokens zu teilen", "ohne Websites fernzusteuern"],
+      "lines": ["Offizielle Agenten arbeiten in ihren eigenen Apps zusammen", "ohne Kommandozeilen zu starten", "ohne Sitzungstokens zu teilen", "ohne Websites fernzusteuern"],
+      "sentence": "Offizielle Agenten arbeiten in ihren eigenen Apps zusammen, ohne Kommandozeilen zu starten, Sitzungstokens zu teilen oder Websites fernzusteuern.",
       "between": [
         "",
         " spricht mit ",
@@ -335,7 +347,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB이 내 앱들을 연결합니다",
     "hero": {
       "leadIn": "하나뿐인 스위치보드에서",
-      "lines": ["공식 에이전트가 협업합니다,", "각자의 앱에서", "명령줄 실행 없이", "세션 토큰 공유 없이", "웹사이트 자동화 없이"],
+      "lines": ["공식 에이전트가 각자의 앱에서 협업합니다", "명령줄 실행 없이", "세션 토큰 공유 없이", "웹사이트 자동화 없이"],
+      "sentence": "공식 에이전트가 명령줄 실행이나 세션 토큰 공유, 웹사이트 자동화 없이 각자의 앱에서 협업합니다.",
       "between": [
         "",
         " 및 ",
@@ -384,7 +397,8 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardAlt": "SwB がアプリをつなぎます",
     "hero": {
       "leadIn": "唯一のスイッチボードで",
-      "lines": ["公式エージェント同士が連携し、", "それぞれのアプリで動作", "コマンドの実行は不要", "セッショントークンの共有は不要", "Web の自動操作は不要"],
+      "lines": ["公式エージェントがそれぞれのアプリで連携", "コマンドの実行は不要", "セッショントークンの共有は不要", "Web の自動操作は不要"],
+      "sentence": "コマンドの実行やセッショントークンの共有、Web の自動操作をせずに、公式エージェントがそれぞれのアプリで連携します。",
       "between": [
         "",
         " と ",

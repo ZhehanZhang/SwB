@@ -3,20 +3,21 @@ import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
 import { Apple, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AgentExchange } from '@/components/agent-exchange';
 import { BlockHeader, GuideLink } from '@/components/block-actions';
 import { DeployGuideTile, DeployList, DeployProviders, DeployTile, groupedDeployRowClass } from '@/components/deploy-providers';
 import { GitHubMark } from '@/components/github-mark';
 import { HeroActions } from '@/components/hero-actions';
 import { HeroMotion } from '@/components/hero-motion';
-import { HeroTitle } from '@/components/hero-title';
+import { HeroLineSlot, HeroTitle } from '@/components/hero-title';
 import { CopyInstall } from '@/components/landing-controls';
 import { MarkTile } from '@/components/mark-tile';
 import { CopyTextButton } from '@/components/prompt-actions';
 import { SiteContainer } from '@/components/site-container';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
+import { phoneFanDepth } from '@/lib/hero-diagram';
 import { landingCopy, usageMarks } from '@/lib/landing-copy';
 import { HERO_INITIAL } from '@/lib/live';
 import { pageMetadata } from '@/lib/metadata';
@@ -79,24 +80,30 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
   return (
     <>
       <HomeLayout nav={{ enabled: false }}>
-        <SiteContainer>
-          <HeroMotion initial={HERO_INITIAL}>
-            <section className="swb-hero-grid" aria-labelledby="landing-heading">
-              <div className="swb-hero-copy">
-                <div className="swb-hero-content" data-hero-prefix={copy.hero.between[0] ? '' : undefined}>
-                  <HeroTitle lang={lang} {...copy.hero} />
-                  <div className="swb-hero-controls">
-                    <HeroActions lang={lang} setup={copy.setupWithAgent} />
-                    <CopyInstall lang={lang} />
-                    <p className="text-xs text-fd-muted-foreground" data-hero-license>
-                      <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
-                    </p>
-                  </div>
-                  <SwitchboardHero label={copy.boardAlt} />
+        <HeroMotion initial={HERO_INITIAL}>
+          <section className="swb-hero-grid" aria-labelledby="landing-heading">
+            <div className="swb-hero-copy">
+              <div className="swb-hero-content" style={{ '--compact-fan-depth': phoneFanDepth } as CSSProperties}>
+                <div className="swb-line-reserve" aria-hidden="true">
+                  {copy.hero.lines.map((line) => <span key={line}>{line}</span>)}
+                </div>
+                <p className="swb-controls-reserve" aria-hidden="true">{copy.openSource}</p>
+                <SwitchboardHero label={copy.boardAlt}>
+                  <HeroTitle lang={lang} leadIn={copy.hero.leadIn} between={copy.hero.between} />
+                </SwitchboardHero>
+                <HeroLineSlot lines={copy.hero.lines} sentence={copy.hero.sentence} />
+                <div className="swb-hero-controls">
+                  <HeroActions lang={lang} setup={copy.setupWithAgent} />
+                  <CopyInstall lang={lang} />
+                  <p className="text-fd-muted-foreground" data-hero-license>
+                    <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
+                  </p>
                 </div>
               </div>
-            </section>
-          </HeroMotion>
+            </div>
+          </section>
+        </HeroMotion>
+        <SiteContainer>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
             <h2 id="landing-demos" className={sectionTitle}>{copy.positioning.title}</h2>
             <AgentExchange lang={lang} />
@@ -109,7 +116,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 secondary={<DeployGuideTile href={companion.url} icon={<Apple aria-hidden="true" />} name={companion.data.title} />}>
                 <DeployList>
                   {[copy.install, 'pipx install swb.one && swb up'].map((command) => (
-                    <div key={command} className={groupedDeployRowClass} data-deploy-command>
+                    <div key={command} className={`${groupedDeployRowClass}${command.startsWith('pipx ') ? ' min-[900px]:max-lg:px-2.5' : ''}`} data-deploy-command>
                       <code className="col-span-2 text-[clamp(11px,4.35cqw,13px)] font-normal">{command}</code>
                       <CopyTextButton text={command} labels={copyLabels} iconOnly className={copyButtonClass} />
                     </div>

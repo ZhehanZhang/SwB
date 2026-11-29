@@ -1,9 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { createHeroSequence, PAIR_ACTIVE_MS, PAIR_IDLE_MS, PAIR_RELEASE_MS, type HeroApp, type HeroPair } from '@/lib/live';
+import { createHeroSequence, PAIR_ACTIVE_MS, PAIR_IDLE_MS, type HeroApp, type HeroPair } from '@/lib/live';
 
-type Frame = { pair: HeroPair; phase: 'idle' | 'retract' | 'draw'; target?: HeroPair; manual?: boolean };
+type Frame = { pair: HeroPair; phase: 'idle' | 'draw'; manual?: boolean };
 type MotionState = Frame & {
   reduced: boolean;
   running: boolean;
@@ -74,26 +74,17 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
       const pair = { a: first, b: kind, n: current.pair.n + 1 };
       return reduced
         ? { pair, phase: 'idle', manual: true }
-        : { ...current, phase: 'retract', target: pair, manual: true };
+        : { pair, phase: 'draw', manual: true };
     });
   }, [interact, reduced]);
 
   useEffect(() => {
-    if (reduced && frame.phase === 'retract' && frame.target) {
-      setFrame({ pair: frame.target, phase: 'idle', manual: frame.manual });
-      return;
-    }
-    if (!running || (held && frame.phase !== 'retract')) return;
+    if (!running || held) return;
     const start = performance.now();
     const remaining = countdown.current?.frame === frame && countdown.current.activity === activity
       ? countdown.current.remaining
-      : frame.phase === 'retract' ? PAIR_RELEASE_MS
       : activity ? Math.max(0, PAIR_IDLE_MS - (start - activity.at)) : PAIR_ACTIVE_MS;
     const timer = window.setTimeout(() => {
-      if (frame.phase === 'retract' && frame.target) {
-        setFrame({ pair: frame.target, phase: 'draw', manual: frame.manual });
-        return;
-      }
       if (activity) {
         pickedRef.current = null;
         setPicked(null);
@@ -104,7 +95,7 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
         next.current();
       }
       const pair = next.current();
-      setFrame({ pair: frame.pair, phase: 'retract', target: { ...pair, n: frame.pair.n + 1 } });
+      setFrame({ pair: { ...pair, n: frame.pair.n + 1 }, phase: 'draw' });
     }, remaining);
     return () => {
       window.clearTimeout(timer);

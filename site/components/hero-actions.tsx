@@ -7,7 +7,7 @@ import { GitHubMark } from './github-mark';
 
 export function HeroActions({ lang, setup }: { lang: Locale; setup: string }) {
   return (
-    <div className="flex items-stretch gap-2" data-hero-actions>
+    <div className="swb-hero-actions" data-hero-actions>
       <Link className="swb-button swb-button-primary" href={getStartedHref(lang)} prefetch={false}>
         <Bot strokeWidth={2} aria-hidden="true" />{setup}
       </Link>
