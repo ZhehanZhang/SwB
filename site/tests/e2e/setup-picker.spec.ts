@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
 import { heroApps } from '../../lib/live';
+import { liveMark } from './hero-seed';
 
 async function dimensions(locator: Locator) {
   return locator.evaluate((node) => {
@@ -110,8 +111,8 @@ test('the hero CTA opens localized setup and every panel button can start a pair
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(heading).toHaveAttribute('data-hero-pair', previousPair!);
       await board.getByRole('button', { name: other.label, exact: true }).press('Enter');
-      await expect(heading.locator('[data-hero-slot="a"] .swb-chip-on')).toHaveAttribute('data-hero-app', kind);
-      await expect(heading.locator('[data-hero-slot="b"] .swb-chip-on')).toHaveAttribute('data-hero-app', other.kind);
+      await expect(liveMark(page, 'a')).toHaveAttribute('data-app', kind);
+      await expect(liveMark(page, 'b')).toHaveAttribute('data-app', other.kind);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
     await expect(page).toHaveURL((url) => url.pathname.replace(/\/$/, '') === prefix);

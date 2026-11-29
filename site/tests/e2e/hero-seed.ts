@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { PAIR_ACTIVE_MS, PAIR_RELEASE_MS } from '../../lib/live';
+import { heroNames, PAIR_CYCLE_MS, type HeroApp } from '../../lib/live';
 
 export async function seedHero(page: Page, seed = 47) {
   await page.addInitScript((state) => {
@@ -17,8 +17,18 @@ export async function pauseHeroClock(page: Page) {
 }
 
 export async function advanceHeroPair(page: Page) {
-  await page.clock.fastForward(PAIR_ACTIVE_MS);
-  await page.clock.fastForward(PAIR_RELEASE_MS);
+  await page.clock.fastForward(PAIR_CYCLE_MS);
+}
+
+export function liveMark(page: Page, side: 'a' | 'b') {
+  return page.locator(`.swb-board .swb-node[data-live="${side}"]`);
+}
+
+export async function heroPairNames(page: Page) {
+  return Promise.all((['a', 'b'] as const).map(async (side) => {
+    const id = await liveMark(page, side).getAttribute('data-app');
+    return heroNames[id as HeroApp];
+  }));
 }
 
 export async function expectHeadingFits(heading: Locator, at: string) {

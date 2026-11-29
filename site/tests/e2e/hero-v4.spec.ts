@@ -1,0 +1,226 @@
+import { expect, test } from '@playwright/test';
+import { heroApps } from '../../lib/live';
+import { circleGap, expectAttached, expectClearance, heroArt, heroBoard, heroCord, measureBoard } from './hero-geometry';
+import { pauseHeroClock, seedHero } from './hero-seed';
+
+const themes = [
+  ['light', { idle: 'rgb(212, 212, 216)', a: 'rgb(47, 91, 211)', b: 'rgb(46, 125, 79)' }],
+  ['dark', { idle: 'rgb(63, 63, 70)', a: 'rgb(107, 143, 240)', b: 'rgb(79, 174, 120)' }],
+] as const;
+
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+for (const [theme, colors] of themes) {
+  test(`${theme} uses one attached cord primitive with a varied, clear fan at rest`, async ({ page, viewport }) => {
+    const mobile = viewport!.width === 390;
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await pauseHeroClock(page);
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const board = page.locator(heroBoard);
+    await expect(board).toHaveAttribute('data-measured', '');
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    await expect(board.locator(heroArt)).toHaveAttribute('data-layout', mobile ? 'compact' : 'wide');
+    await expect.poll(async () => (await measureBoard(board)).cords.every(({ portError, hubError }) =>
+      portError <= 1 && hubError <= 1)).toBe(true);
+    const frame = await measureBoard(board, true);
+    expectAttached(frame, 'rest');
+    expectClearance(frame, 'rest');
+    expect(frame.packetCount).toBe(0);
+    expect(frame.marks.map(({ id }) => id).sort()).toEqual(heroApps.map(({ kind }) => kind).sort());
+    expect(Math.abs(frame.hub.diameter - (mobile ? 80 : 104))).toBeLessThanOrEqual(1);
+    expect(Math.abs(frame.hub.diameter - frame.hub.height)).toBeLessThanOrEqual(1);
+    if (!mobile) expect(Math.abs(frame.hub.baselineGap - 96)).toBeLessThanOrEqual(1);
+    await expect(board.locator('[data-artifact]:visible')).toHaveCount(mobile ? 2 : 4);
+    for (const artifact of frame.artifacts) {
+      expect(Math.min(...frame.cords.map(({ artifactPoint }) => distance(artifact, artifactPoint)))).toBeLessThanOrEqual(1);
+    }
+    const command = page.locator('[data-install-chip] code');
+    await expect(command).toHaveText('$ uvx swb.one up');
+    await expect(command).toHaveCSS('font-size', '14px');
+    const boxed = await command.evaluate((code) => {
+      const violations: string[] = [];
+      for (let node: Element | null = code; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        const sides = ['Top', 'Right', 'Bottom', 'Left'] as const;
+        if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none' || style.boxShadow !== 'none' ||
+            sides.some((side) => parseFloat(style[`border${side}Width`]) || parseFloat(style[`padding${side}`]))) {
+          violations.push(node.getAttribute('class') ?? node.tagName);
+        }
+        if (node.matches('.swb-hero-controls')) return violations;
+      }
+      return [...violations, 'missing actions row'];
+    });
+    expect(boxed).toEqual([]);
+
+    for (const cord of frame.cords) {
+      const side = frame.marks.find(({ id }) => id === cord.id)!.side as 'a' | 'b' | null;
+      expect(cord.formulaError ?? Infinity, cord.id).toBeLessThanOrEqual(.5);
+      expect(cord.bearingError, cord.id).toBeLessThanOrEqual(1);
+      expect(cord.linecap, cord.id).toBe('round');
+      expect(cord.vectorEffect, cord.id).toBe('non-scaling-stroke');
+      expect(cord.fill, cord.id).toBe('none');
+      expect(cord.stroke, cord.id).toBe(colors[side ?? 'idle']);
+      expect(cord.width, cord.id).toBeCloseTo(side ? 2.5 : 1.25, 2);
+      expect(cord.portRadius, cord.id).toBeCloseTo(side ? 4 : 2.5, 2);
+      expect(cord.portColor, cord.id).toBe(cord.stroke);
+    }
+    expect(frame.marks.filter(({ side }) => side).map(({ side }) => side).sort()).toEqual(['a', 'b']);
+    for (const { id, side, center, width, height, round, opacity } of frame.marks) {
+      expect(round, id).toBe(true);
+      expect(Math.abs(width - height), id).toBeLessThanOrEqual(.1);
+      expect(opacity, id).toBe(1);
+      if (side) {
+        expect(Math.abs(width - (mobile ? 44 : 84)), id).toBeLessThanOrEqual(1);
+        expect(distance(center, frame.slots[side === 'a' ? 0 : 1].center), id).toBeLessThanOrEqual(1);
+      }
+    }
+
+    const fan = frame.marks.filter(({ side }) => !side).sort((one, two) => one.index! - two.index!);
+    expect(fan.map(({ index }) => index)).toEqual(Array.from({ length: 20 }, (_, i) => i));
+    expect(new Set(fan.map(({ width }) => Math.round(width * 10))).size).toBeGreaterThanOrEqual(6);
+    const outer = fan.slice(0, 14);
+    const inner = fan.slice(14);
+    for (const [arc, min, max] of [[outer, mobile ? Math.max(...inner.map(({ width }) => width)) + 4 : 44, mobile ? Infinity : 58],
+      [inner, mobile ? 30 : 34, mobile ? 38 : 44]] as const) {
+      for (const [i, mark] of arc.entries()) {
+        expect(mark.width, mark.id).toBeGreaterThanOrEqual(min - .05);
+        expect(mark.width, mark.id).toBeLessThanOrEqual(max + .05);
+        if (i) expect(Math.abs(mark.width - arc[i - 1].width), mark.id).toBeGreaterThanOrEqual(3.95);
+      }
+    }
+    const restingSizes = frame.marks.map(({ id, width }) => [id, width]);
+    await page.clock.fastForward(10_000);
+    expect((await measureBoard(board)).marks.map(({ id, width }) => [id, width])).toEqual(restingSizes);
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(async () => (await measureBoard(board)).marks.map(({ id, width }) => [id, width])).toEqual(restingSizes);
+  });
+
+  test(`${theme} keeps the same ports and cords attached through six moving frames, then a drag and spring`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
+    await seedHero(page);
+    await pauseHeroClock(page);
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const board = page.locator(heroBoard);
+    const art = board.locator(heroArt);
+    await expect(board).toHaveAttribute('data-running', '');
+    const fresh = await measureBoard(board);
+    await page.clock.runFor(550);
+    const before = await measureBoard(board);
+    expectAttached(before, 'before the pair change');
+    const drifting = before.marks.filter(({ side }) => !side).map((mark) => {
+      const old = fresh.marks.find(({ id }) => id === mark.id)!;
+      return { move: distance(mark.center, old.center), growth: Math.abs(mark.width / old.width - 1) };
+    });
+    expect(drifting.some(({ move, growth }) => move > .25 && growth > .002)).toBe(true);
+    expect(Math.max(...drifting.map(({ move }) => move))).toBeLessThanOrEqual(2);
+    const incoming = ['orca', 'slack'] as const;
+    const outgoing = (['a', 'b'] as const).map((side) => before.marks.find((mark) => mark.side === side)!.id);
+    const paths = await Promise.all([...incoming, ...outgoing].map(async (id) => ({
+      id, handle: await art.locator(`${heroCord}[data-mark="${id}"]`).elementHandle(),
+    })));
+    for (const id of incoming) {
+      await board.locator(`.swb-node[data-app="${id}"]`).evaluate((node) => (node as HTMLElement).focus({ preventScroll: true }));
+      await page.keyboard.press('Enter');
+    }
+    await expect(board).toHaveAttribute('data-phase', 'lift');
+    await expect(page.locator('#landing-heading')).toHaveAccessibleName('Orca talks to Slack');
+    const target = before.slots[0].center;
+    const orca = (frame: typeof before) => frame.marks.find(({ id }) => id === 'orca')!;
+    const atStart = distance(orca(before).center, target);
+    expect(atStart).toBeGreaterThan(40);
+    let lastCenter = orca(before).center;
+    const widths: number[] = [];
+    const strokes: string[] = [];
+    for (const [i, delta] of [40, 40, 40, 40, 40, 80].entries()) {
+      await page.clock.runFor(delta);
+      const frame = await measureBoard(board);
+      expectAttached(frame, `lift frame ${i + 1}`);
+      expect(frame.packetCount).toBe(0);
+      expect(distance(orca(frame).center, target), `lift frame ${i + 1}`).toBeGreaterThan(1);
+      expect(distance(orca(frame).center, lastCenter), `lift frame ${i + 1}`).toBeGreaterThan(.25);
+      lastCenter = orca(frame).center;
+      for (const [j, id] of incoming.entries()) {
+        const inMark = frame.marks.find((mark) => mark.id === id)!;
+        const outMark = frame.marks.find((mark) => mark.id === outgoing[j])!;
+        const label = `lift frame ${i + 1}, ${id}/${outMark.id}`;
+        expect(distance(inMark.center, outMark.center), label).toBeGreaterThanOrEqual((inMark.width + outMark.width) / 2 - .1);
+        expect(inMark.z, label).toBeGreaterThan(outMark.z);
+        for (const mark of [inMark, outMark]) {
+          const { x } = mark.center;
+          expect(Math.min(x, frame.viewportWidth - x) - mark.width / 2, `${label}: ${mark.id} clears viewport edges`).toBeGreaterThanOrEqual(7.9);
+          for (const obstacle of frame.laneObstacles) {
+            expect(circleGap({ ...mark.center, size: mark.width }, obstacle), `${label}: ${mark.id} clears text`).toBeGreaterThanOrEqual(7.9);
+          }
+        }
+        const inCord = frame.cords.find((cord) => cord.id === id)!;
+        const outCord = frame.cords.find((cord) => cord.id === outMark.id)!;
+        expect(inCord.width, label).toBeGreaterThan(1.25);
+        expect(inCord.width, label).toBeLessThan(2.5);
+        expect(inCord.width + outCord.width, label).toBeCloseTo(3.75, 3);
+        if (j === 0) {
+          widths.push(inCord.width);
+          strokes.push(inCord.stroke);
+        }
+      }
+    }
+    expect(new Set(widths).size).toBe(6);
+    expect(new Set(strokes).size).toBe(6);
+    await page.clock.runFor(24);
+    await expect(board).toHaveAttribute('data-phase', 'lift');
+    await page.clock.runFor(51);
+    await expect(board).toHaveAttribute('data-phase', 'packet-a');
+    const moved = await measureBoard(board, true);
+    expectAttached(moved, 'after the pair change');
+    expectClearance(moved, 'after the pair change');
+    expect(distance(orca(moved).center, moved.slots[0].center)).toBeLessThanOrEqual(1);
+    expect(moved.marks.filter(({ side }) => side).map(({ id }) => id).sort()).toEqual([...incoming].sort());
+    for (const [slot, side] of incoming.map((id, i) => [before.marks.find((mark) => mark.id === id)!.index, i === 0 ? 'a' : 'b'])) {
+      const id = before.marks.find((mark) => mark.side === side)!.id;
+      expect(moved.marks.find((mark) => mark.id === id)?.index, id).toBe(slot);
+    }
+    for (const { id, handle } of paths) {
+      expect(await art.locator(`${heroCord}[data-mark="${id}"]`).evaluate((node, original) => node === original, handle), id).toBe(true);
+    }
+    await page.clock.runFor(2200);
+
+    const dragged = board.locator('.swb-node[data-app="conductor"]');
+    await dragged.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const rest = await measureBoard(board);
+    const mark = (frame: typeof before) => frame.marks.find(({ id }) => id === 'conductor')!;
+    const cord = (frame: typeof before) => frame.cords.find(({ id }) => id === 'conductor')!;
+    const home = mark(rest).center;
+    const hub = rest.hub.center;
+    const radius = distance(home, hub);
+    const tangent = { x: (home.y - hub.y) / radius, y: (hub.x - home.x) / radius };
+    const signedOffset = ({ x, y }: typeof home) => (x - home.x) * tangent.x + (y - home.y) * tangent.y;
+    const direction = home.x > hub.x ? -1 : 1;
+    expect(await dragged.evaluate((node, { x, y }) => node.contains(document.elementFromPoint(x, y)), home)).toBe(true);
+    await page.mouse.move(home.x, home.y);
+    await page.mouse.down();
+    await page.mouse.move(home.x + direction * 28 * tangent.x, home.y + direction * 28 * tangent.y, { steps: 5 });
+    await page.clock.runFor(20);
+    await expect(board).toHaveAttribute('data-dragging', /^\d+$/);
+    const held = await measureBoard(board);
+    const dragOffset = Math.abs(signedOffset(mark(held).center));
+    expect(dragOffset).toBeGreaterThan(24);
+    expect(mark(held).width / mark(rest).width).toBeCloseTo(1.05, 2);
+    expect(cord(held).d).not.toBe(cord(rest).d);
+    expectAttached(held, 'mid-drag');
+    await page.mouse.up();
+    await expect(board).not.toHaveAttribute('data-dragging', /^\d+$/);
+    await page.clock.runFor(80);
+    const returning = await measureBoard(board);
+    const springOffset = Math.abs(signedOffset(mark(returning).center));
+    expect(springOffset).toBeGreaterThan(2);
+    expect(springOffset).toBeLessThan(dragOffset);
+    expectAttached(returning, 'mid-spring');
+    await page.clock.runFor(520);
+    const released = await measureBoard(board);
+    expect(Math.abs(signedOffset(mark(released).center))).toBeLessThanOrEqual(1);
+    expect(distance(mark(released).center, home)).toBeLessThanOrEqual(3);
+    expectAttached(released, '600 ms after release');
+  });
+}

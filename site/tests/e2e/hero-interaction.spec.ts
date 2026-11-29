@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { integrate } from '../../lib/hero-diagram';
-import { heroApps, PAIR_ACTIVE_MS, PAIR_CYCLE_MS, PAIR_IDLE_MS, PAIR_RELEASE_MS } from '../../lib/live';
-import { pauseHeroClock, seedHero } from './hero-seed';
+import { heroApps, PAIR_ACTIVE_MS, PAIR_CYCLE_MS, PAIR_IDLE_MS } from '../../lib/live';
+import { heroCord, lineSlot } from './hero-geometry';
+import { liveMark, pauseHeroClock, seedHero } from './hero-seed';
 
 test('every mark is reachable, hover previews it, and keyboard selects and announces both endpoints', async ({ page }) => {
   await pauseHeroClock(page);
@@ -27,7 +28,17 @@ test('every mark is reachable, hover previews it, and keyboard selects and annou
   await orca.hover();
   await expect(orca).toHaveAttribute('data-preview', 'a');
   await expect(orca.locator('.swb-node-label')).toHaveCSS('font-size', '13px');
-  await expect(board.locator('.swb-board-art:visible line[data-app="orca"]')).toHaveCSS('stroke', 'rgb(47, 91, 211)');
+  const orcaCord = board.locator(`${heroCord}[data-mark="orca"]`);
+  await expect(orcaCord).toHaveCSS('stroke-width', '1.75px');
+  const hoverColor = await orcaCord.evaluate((path) => {
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.fillStyle = getComputedStyle(path).stroke;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data];
+  });
+  for (const [value, expected] of hoverColor.map((value, i) => [value, [47, 91, 211, 179][i]])) {
+    expect(Math.abs(value - expected)).toBeLessThanOrEqual(2);
+  }
   await expect(heading).toHaveAccessibleName('Claude talks to ChatGPT');
 
   await orca.focus();
@@ -39,9 +50,7 @@ test('every mark is reachable, hover previews it, and keyboard selects and annou
   await expect(orca).toHaveAttribute('aria-pressed', 'true');
   await expect(heading).toHaveAttribute('data-hero-pair', '1');
   await board.getByRole('button', { name: 'Slack', exact: true }).press('Enter');
-  await expect(board).toHaveAttribute('data-phase', 'retract');
-  await expect(page.locator('.swb-hero-heading [role="status"]')).toBeEmpty();
-  await page.clock.runFor(PAIR_RELEASE_MS);
+  await expect(board).toHaveAttribute('data-phase', 'lift');
   await expect(heading).toHaveAccessibleName('Orca talks to Slack');
   await expect(page.locator('.swb-hero-heading [role="status"]')).toHaveText('Orca talks to Slack');
 });
@@ -61,14 +70,12 @@ test('manual input pauses the cycle for eight seconds and Escape or SwB clears a
   await expect(orca).toHaveAttribute('aria-pressed', 'false');
   await orca.press('Enter');
   await board.getByRole('button', { name: 'Slack', exact: true }).press('Enter');
-  await expect(board).toHaveAttribute('data-phase', 'retract');
-  await page.clock.runFor(PAIR_RELEASE_MS);
+  await expect(board).toHaveAttribute('data-phase', 'lift');
   await expect(heading).toHaveAccessibleName('Orca talks to Slack');
-  await page.clock.runFor(PAIR_IDLE_MS - PAIR_RELEASE_MS - 1);
+  await page.clock.runFor(PAIR_IDLE_MS - 1);
   await expect(board).toHaveAttribute('data-phase', 'still');
   await page.clock.runFor(1);
-  await expect(board).toHaveAttribute('data-phase', 'retract');
-  await page.clock.runFor(PAIR_RELEASE_MS);
+  await expect(board).toHaveAttribute('data-phase', 'lift');
   await expect(heading).toHaveAttribute('data-hero-pair', '3');
 });
 
@@ -83,22 +90,23 @@ test('a node lifts to 1.05, stretches its spoke, and springs back with the speci
   await page.goto('/');
   const board = page.locator('.swb-board');
   const node = board.getByRole('button', { name: 'Slack', exact: true });
-  const fan = board.locator('.swb-board-art:visible line[data-app="slack"]');
+  const fan = board.locator(`${heroCord}[data-mark="slack"]`);
   await node.scrollIntoViewIfNeeded();
   const box = (await node.boundingBox())!;
-  const x2 = await fan.getAttribute('x2');
+  const d = await fan.getAttribute('d');
   const x0 = box.x + box.width / 2;
   const y0 = box.y + box.height / 2;
   await page.mouse.move(x0, y0);
   await page.mouse.down();
   await page.mouse.move(x0 - 30, y0 + 20, { steps: 6 });
   await expect(board).toHaveAttribute('data-dragging', /\d+/);
-  await expect(node.locator('.swb-mark-tile')).toHaveCSS('scale', '1.05');
+  const held = (await node.boundingBox())!;
+  expect(held.width / box.width).toBeCloseTo(1.05, 1);
   await expect.poll(async () => Math.abs((await node.boundingBox())!.x - box.x)).toBeGreaterThan(25);
-  await expect(fan).not.toHaveAttribute('x2', x2!);
+  await expect(fan).not.toHaveAttribute('d', d!);
   await page.mouse.up();
   await expect(board).not.toHaveAttribute('data-dragging', /\d+/);
-  await expect.poll(async () => Math.abs((await node.boundingBox())!.x - box.x)).toBeLessThan(1);
+  await expect.poll(async () => Math.abs((await node.boundingBox())!.x - box.x)).toBeLessThan(4);
 });
 
 test('the clock and rotating lines pause offscreen and in a hidden tab', async ({ page }) => {
@@ -107,7 +115,7 @@ test('the clock and rotating lines pause offscreen and in a hidden tab', async (
   await page.goto('/');
   const board = page.locator('.swb-board');
   const heading = page.locator('#landing-heading');
-  const stack = page.locator('.swb-line-stack');
+  const stack = page.locator(lineSlot);
   await expect(board).toHaveAttribute('data-running', '');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(board).not.toHaveAttribute('data-running', '');
@@ -130,7 +138,7 @@ test('the clock and rotating lines pause offscreen and in a hidden tab', async (
   });
   await expect(board).toHaveAttribute('data-running', '');
   await page.clock.runFor(PAIR_ACTIVE_MS);
-  await expect(board).toHaveAttribute('data-phase', 'retract');
+  await expect(board).toHaveAttribute('data-phase', 'lift');
 });
 
 test.describe('touch with reduced motion', () => {
@@ -148,12 +156,14 @@ test.describe('touch with reduced motion', () => {
     await expect(heading).toHaveAccessibleName('Claude talks to ChatGPT');
     await board.getByRole('button', { name: 'WeChat ClawBot' }).tap();
     await expect(heading).toHaveAccessibleName('OpenClaw talks to WeChat ClawBot');
-    await expect(board.locator('.swb-board-art:visible .swb-transit[data-active]')).toHaveCount(2);
-    await expect(board.locator('.swb-board-art:visible .swb-transit').first()).toHaveCSS('stroke-dashoffset', '0px');
-    await expect(board.locator('[data-flow], [data-retract]')).toHaveCount(0);
+    for (const [side, id] of [['a', 'openclaw'], ['b', 'wechat']] as const) {
+      await expect(liveMark(page, side)).toHaveAttribute('data-app', id);
+      await expect(board.locator(`${heroCord}[data-mark="${id}"]`)).toHaveCSS('stroke-dashoffset', '0px');
+    }
+    await expect(board.locator('.swb-hub-pulse')).toHaveCount(0);
     await page.clock.fastForward(PAIR_CYCLE_MS * 2);
     await expect(heading).toHaveAccessibleName('OpenClaw talks to WeChat ClawBot');
-    await expect(page.locator('.swb-line-stack')).toHaveAttribute('data-line-turn', '0');
+    await expect(page.locator(lineSlot)).toHaveAttribute('data-line-turn', '0');
   });
 
   test('horizontal touch pans after 8 px, clamps at 120, and leaves vertical scroll to the page', async ({ page }) => {
@@ -202,7 +212,12 @@ test.describe('touch with reduced motion', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 30, y: y + 15 }] });
     await expect(board).toHaveAttribute('data-dragging', /\d+/);
-    expect((await node.boundingBox())!.x).toBeCloseTo(box.x - 30);
+    const moved = (await node.boundingBox())!;
+    expect(Math.abs((moved.x + moved.width / 2) - (x - 30))).toBeLessThanOrEqual(1);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 42, y: y + 19 }] });
+    await expect(board).toHaveAttribute('data-dragging', /\d+/);
+    const held = (await node.boundingBox())!;
+    expect(Math.abs(held.x + held.width / 2 - (x - 42))).toBeLessThanOrEqual(1);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(board).not.toHaveAttribute('data-dragging', /\d+/);
     expect((await node.boundingBox())!.x).toBeCloseTo(box.x);

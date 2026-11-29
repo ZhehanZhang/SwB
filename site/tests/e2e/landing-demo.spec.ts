@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { heroApps } from '../../lib/live';
+import { heroCord } from './hero-geometry';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 import { exchangeScenes } from '../../lib/exchange-copy';
 
@@ -383,27 +384,25 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
   await expect(app.locator('.swb-mark-tile')).toHaveCSS('transition-duration', '0s');
   await expect(board).toHaveAttribute('data-phase', 'still');
   const pulse = art.locator('.swb-hub-pulse');
-  const spokes = art.locator('.swb-fan line');
-  const cords = art.locator('.swb-transit');
-  await expect(spokes).toHaveCount(heroApps.length);
-  await expect(cords).toHaveCount(2);
-  const artState = () => art.locator('.swb-fan line, .swb-transit').evaluateAll((segments) => segments.map((segment) => {
+  const cords = art.locator(heroCord);
+  await expect(cords).toHaveCount(heroApps.length);
+  const artState = () => cords.evaluateAll((segments) => segments.map((segment) => {
     const style = getComputedStyle(segment);
     return {
-      geometry: ['x1', 'y1', 'x2', 'y2', 'd'].map((name) => segment.getAttribute(name)),
+      geometry: segment.getAttribute('d'),
       stroke: style.stroke, dash: style.strokeDashoffset,
     };
   }));
   const initialArt = await artState();
   for (const path of await cords.all()) {
-    await expect(path).toHaveAttribute('d', / C[\d.-]/);
+    await expect(path).toHaveAttribute('d', /C\s*[\d.-]/);
     await expect(path).toHaveCSS('fill', 'none');
     await expect(path).not.toHaveCSS('stroke', 'none');
   }
-  await expect(pulse).toBeHidden();
+  await expect(pulse).toHaveCount(0);
   await page.waitForTimeout(1500);
   expect(await artState()).toEqual(initialArt);
-  await expect(pulse).toBeHidden();
+  await expect(pulse).toHaveCount(0);
 
   const heading = page.locator('#landing-heading');
   const initialPair = await heading.getAttribute('data-hero-pair');
@@ -415,7 +414,7 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
   await board.getByRole('button', { name: 'Slack', exact: true }).press('Enter');
   await expect(heading).toHaveAccessibleName('Orca talks to Slack');
   await expect(board).toHaveAttribute('data-phase', 'still');
-  await expect(pulse).toBeHidden();
+  await expect(pulse).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
 

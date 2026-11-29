@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { createServer, get, type ServerResponse } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { inlineTextBaseline } from './hero-geometry';
 
 async function headerGeometry(page: Page) {
   return page.locator('#nd-nav').evaluate((header) => {
@@ -276,11 +277,13 @@ test('landing header, hero, sections and footer share both grid edges', async ({
       return {
         headerLeft: rect('#nd-nav [data-header-item="brand"]').left,
         headerRight: headerItems.at(-1)!.getBoundingClientRect().right,
-        left: [rect('main h1').left, ...sections.map((section) => section.querySelector('h2')!.getBoundingClientRect().left), rect('footer a').left],
-        right: [rect('.swb-hero-grid').right, ...sections.map((section) => section.getBoundingClientRect().right)],
+        heroCenter: (rect('.swb-hero-grid').left + rect('.swb-hero-grid').right) / 2,
+        left: [...sections.map((section) => section.querySelector('h2')!.getBoundingClientRect().left), rect('footer a').left],
+        right: sections.map((section) => section.getBoundingClientRect().right),
       };
     });
-    expect(edges.left).toHaveLength(5);
+    expect(edges.left).toHaveLength(4);
+    expect(Math.abs(edges.heroCenter - width / 2), `${width}px centered hero`).toBeLessThanOrEqual(1);
     for (const left of edges.left) expect(Math.abs(left - edges.headerLeft), `${width}px left edge`).toBeLessThanOrEqual(1);
     for (const right of edges.right) expect(Math.abs(right - edges.headerRight), `${width}px right edge`).toBeLessThanOrEqual(1);
   }
@@ -296,7 +299,7 @@ test('hero actions align in a row on wide screens and stack in order on mobile',
       await page.setViewportSize({ width, height: 900 });
       const actions = page.locator('[data-hero-actions]');
       await expect(actions.getByRole('link', { name: label, exact: true })).toBeVisible();
-      const { setup, github, chip, license, copy, hub, sameWeight, fits } = await page.evaluate(() => {
+      const { setup, github, chip, license, copy, hub, row, sameWeight, fits } = await page.evaluate(() => {
         const select = (selector: string) => document.querySelector<HTMLElement>(selector)!;
         const box = (selector: string) => select(selector).getBoundingClientRect().toJSON();
         const setupButton = select('[data-hero-actions] > a:first-child');
@@ -308,6 +311,7 @@ test('hero actions align in a row on wide screens and stack in order on mobile',
           license: box('[data-hero-license]'),
           copy: box('.swb-hero-copy'),
           hub: box('.swb-hero'),
+          row: box('.swb-hero-controls'),
           sameWeight: getComputedStyle(setupButton).fontWeight === getComputedStyle(gitHubLink).fontWeight,
           fits: [setupButton, gitHubLink].every((button) => button.scrollWidth <= button.clientWidth),
         };
@@ -319,22 +323,23 @@ test('hero actions align in a row on wide screens and stack in order on mobile',
       expect(sameWeight).toBe(true);
       expect(fits).toBe(true);
       expect(github.right).toBeLessThanOrEqual(copy.right + 1);
-      expect(chip.height, at).toBe(42);
       if (width === 390) {
         expect(github.top, at).toBeGreaterThan(setup.bottom);
         expect(chip.top, at).toBeGreaterThan(github.bottom);
         expect(license.top, at).toBeGreaterThan(chip.bottom);
-        expect(github.top - setup.bottom, at).toBeCloseTo(chip.top - github.bottom, 0);
-        for (const item of [setup, github, chip]) {
-          expect(Math.abs(item.left - copy.left), at).toBeLessThanOrEqual(1);
-          expect(Math.abs(item.right - copy.right), at).toBeLessThanOrEqual(1);
+        expect(Math.abs(centerX(chip) - width / 2), at).toBeLessThanOrEqual(1);
+        for (const item of [setup, github]) {
+          expect(Math.abs(item.left - row.left), at).toBeLessThanOrEqual(1);
+          expect(Math.abs(item.right - row.right), at).toBeLessThanOrEqual(1);
         }
       } else {
         expect(github.left, at).toBeGreaterThan(setup.right);
         expect(Math.abs(setup.top - github.top), at).toBeLessThanOrEqual(0.5);
         expect(chip.left).toBeGreaterThan(github.right);
         expect(license.top).toBeGreaterThan(Math.max(chip.bottom, github.bottom));
-        expect(Math.abs((chip.top + chip.bottom) / 2 - (github.top + github.bottom) / 2)).toBeLessThanOrEqual(1);
+        const commandBase = await page.locator('[data-install-chip] code').evaluate(inlineTextBaseline);
+        const githubBase = await actions.getByRole('link', { name: 'GitHub' }).evaluate(inlineTextBaseline);
+        expect(Math.abs(commandBase - githubBase), at).toBeLessThanOrEqual(1);
       }
       expect(Math.abs(centerX(copy) - centerX(license)), at).toBeLessThanOrEqual(1);
       expect(Math.abs(centerX(copy) - centerX(hub)), at).toBeLessThanOrEqual(1);
