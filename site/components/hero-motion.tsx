@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createHeroSequence, PAIR_ACTIVE_MS, PAIR_IDLE_MS, type HeroApp, type HeroPair } from '@/lib/live';
 
 type Frame = { pair: HeroPair; phase: 'idle' | 'draw'; manual?: boolean };
@@ -8,6 +8,7 @@ type MotionState = Frame & {
   reduced: boolean;
   running: boolean;
   picked: HeroApp | null;
+  prepareExchange: RefObject<((pair: HeroPair) => Promise<boolean>) | null>;
   choose: (kind: HeroApp) => void;
   clear: () => void;
   interact: () => void;
@@ -31,6 +32,8 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
   const [reduced, setReduced] = useState(false);
   const [activity, setActivity] = useState<{ at: number } | null>(null);
   const pickedRef = useRef<HeroApp | null>(null);
+  const prepareExchange = useRef<((pair: HeroPair) => Promise<boolean>) | null>(null);
+  const revision = useRef(0);
   const next = useRef<ReturnType<typeof createHeroSequence> | null>(null);
   const countdown = useRef<{ frame: Frame; activity: typeof activity; remaining: number } | null>(null);
   const running = visible && !hidden && !reduced;
@@ -52,6 +55,7 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
   const interact = useCallback(() => setActivity({ at: performance.now() }), []);
 
   const clear = useCallback(() => {
+    revision.current++;
     pickedRef.current = null;
     setPicked(null);
     setActivity(null);
@@ -59,8 +63,9 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
     next.current = null;
   }, []);
 
-  const choose = useCallback((kind: HeroApp) => {
+  const choose = useCallback(async (kind: HeroApp) => {
     interact();
+    const request = ++revision.current;
     const first = pickedRef.current;
     if (first === kind) return;
     if (!first) {
@@ -70,13 +75,11 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
     }
     pickedRef.current = null;
     setPicked(null);
-    setFrame((current) => {
-      const pair = { a: first, b: kind, n: current.pair.n + 1 };
-      return reduced
-        ? { pair, phase: 'idle', manual: true }
-        : { pair, phase: 'draw', manual: true };
-    });
-  }, [interact, reduced]);
+    const pair = { a: first, b: kind, n: frame.pair.n + 1 };
+    if ((reduced || await prepareExchange.current?.(pair)) && request === revision.current) {
+      setFrame({ pair, phase: reduced ? 'idle' : 'draw', manual: true });
+    }
+  }, [frame.pair.n, interact, reduced]);
 
   useEffect(() => {
     if (!running || held) return;
@@ -84,7 +87,8 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
     const remaining = countdown.current?.frame === frame && countdown.current.activity === activity
       ? countdown.current.remaining
       : activity ? Math.max(0, PAIR_IDLE_MS - (start - activity.at)) : PAIR_ACTIVE_MS;
-    const timer = window.setTimeout(() => {
+    const timer = window.setTimeout(async () => {
+      const request = ++revision.current;
       if (activity) {
         pickedRef.current = null;
         setPicked(null);
@@ -94,8 +98,9 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
         next.current = createHeroSequence(Math.random, frame.pair);
         next.current();
       }
-      const pair = next.current();
-      setFrame({ pair: { ...pair, n: frame.pair.n + 1 }, phase: 'draw' });
+      const pair = { ...next.current(), n: frame.pair.n + 1 };
+      const ready = await prepareExchange.current?.(pair);
+      if (request === revision.current) setFrame(ready ? { pair, phase: 'draw' } : { ...frame });
     }, remaining);
     return () => {
       window.clearTimeout(timer);
@@ -103,5 +108,5 @@ export function HeroMotion({ initial, children }: { initial: HeroPair; children:
     };
   }, [activity, frame, held, reduced, running]);
 
-  return <Motion.Provider value={{ ...frame, reduced, running, picked, choose, clear, interact, setHeld, setVisible }}>{children}</Motion.Provider>;
+  return <Motion.Provider value={{ ...frame, reduced, running, picked, prepareExchange, choose, clear, interact, setHeld, setVisible }}>{children}</Motion.Provider>;
 }

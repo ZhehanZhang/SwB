@@ -35,71 +35,148 @@ export function hash(kind: HeroApp, cycle = 0) {
   return ((value ^ (value >>> 13)) >>> 0) / 0x100000000;
 }
 
-const phoneFans = [
-  { width: 320, ry: 559, irx: 144.129, iry: 225.818, stagger: 1.059,
-    outer: [0, 4.513, 17.865, 27.547, 51.709, 66.242, 80.132], inner: [23.969, 33.103, 60.983] },
-  { width: 330, ry: 519, irx: 146.994, iry: 243.154, stagger: 1.031,
-    outer: [0, 4.886, 18.84, 28.368, 52.394, 66.455, 80.456], inner: [21.965, 30.259, 58.39] },
-  { width: 340, ry: 488, irx: 151.483, iry: 218.637, stagger: 1.051,
-    outer: [0, 5.233, 19.858, 29.256, 53.08, 66.446, 80.754], inner: [23.757, 32.628, 59.748] },
-  { width: 350, ry: 463, irx: 153.214, iry: 219.411, stagger: 1.055,
-    outer: [0, 5.547, 20.756, 29.99, 53.53, 66.539, 81.031], inner: [22.975, 31.79, 58.568] },
-  { width: 360, ry: 445, irx: 155.596, iry: 226.375, stagger: 1.054,
-    outer: [0, 5.81, 21.774, 30.905, 54.178, 66.728, 81.289], inner: [22.273, 30.877, 57.335] },
-  { width: 370, ry: 432, irx: 158.479, iry: 226.987, stagger: 1.057,
-    outer: [0, 6.102, 22.885, 31.924, 54.913, 66.935, 81.529], inner: [22.21, 30.781, 57.172] },
-  { width: 370, ry: 432, irx: 110.791, iry: 320.576, stagger: 0.956,
-    outer: [0, 10.525, 24.948, 34.605, 46.961, 59.382, 81.53], inner: [3.957, 14.968, 66.309] },
-  { width: 380, ry: 397, irx: 115.763, iry: 278.949, stagger: 0.964,
-    outer: [0, 11.397, 26.557, 36.096, 47.784, 59.738, 81.751], inner: [4.575, 17.32, 67.603] },
-  { width: 390, ry: 356, irx: 120.661, iry: 274.502, stagger: 0.962,
-    outer: [0, 12.611, 28.849, 38.365, 49.464, 60.938, 81.956], inner: [4.674, 17.65, 67.776] },
+type FanSeat = readonly [x: number, y: number, angle: number];
+type FanFrame = readonly [width: number, right: readonly FanSeat[]];
+
+const phoneFans: readonly FanFrame[] = [
+  [320, [
+    [128.73, 0, -56], [128.73, 73.8611, 28.1404], [128.73, 161.5743, 42.3404], [125.2531, 234.8326, 49.4404],
+    [74.0473, 252.3417, 68.3837], [48.3627, 285.6887, 77.1541], [19.468, 316.3897, 86.45],
+    [84.8177, 15.2345, 9.0977], [131.6134, 120.9934, 35.2404], [91.1511, 215.5422, 59.2663],
+  ]],
+  [322, [
+    [129.6057, 0, -56], [129.5304, 74.8675, 27.2663], [129.6029, 164.1519, 41.4725], [127.0828, 242.5781, 48.5725],
+    [75.3291, 259.3972, 67.9366], [49.4859, 294.8655, 76.9173], [20.2877, 327.7181, 86.45],
+    [84.9105, 14.9202, 9.0977], [132.2747, 122.4379, 34.3663], [92.4392, 220.684, 58.6729],
+  ]],
+  [327, [
+    [131.995, 0, -56], [131.4396, 70.1378, 29.8307], [131.995, 153.6098, 44.0307], [127.0388, 213.7422, 51.1307],
+    [75.0935, 233.1195, 69.1499], [49.8534, 270.0324, 77.4323], [20.7026, 304.026, 86.45],
+    [85.164, 13.9722, 9.0975], [133.0922, 112.9374, 36.9307], [90.8074, 192.9383, 60.6959],
+  ]],
+  [330, [
+    [133.4286, 0, -56], [130.9627, 67.1081, 30.8177], [133.4286, 150.9551, 45.0177], [127.1238, 204.6051, 52.1177],
+    [75.0969, 224.966, 69.6143], [50.0927, 262.6478, 77.6211], [20.9475, 297.3089, 86.45],
+    [85.3099, 13.4081, 9.0977], [133.4369, 109.7428, 37.9177], [90.2106, 184.0234, 61.4997],
+  ]],
+  [335, [
+    [135.8179, 0, -56], [130.7486, 64.2678, 31.4162], [135.8179, 149.714, 45.6162], [132.5179, 208.9722, 52.7162],
+    [80.5428, 229.7656, 70.5601], [56.3195, 268.9876, 78.6833], [21.3478, 297.3814, 86.45],
+    [85.5306, 12.5619, 9.0985], [134.6855, 107.6736, 38.5162], [94.7957, 187.617, 62.3295],
+  ]],
+  [340, [
+    [138.2071, 0, -56], [130.6843, 61.9689, 31.589], [138.1977, 149.0116, 45.789], [137.7723, 213.3701, 52.889],
+    [86.1202, 235.11, 71.0793], [62.6936, 275.8221, 79.35], [21.7524, 291.9569, 86.45],
+    [85.7408, 11.7286, 9.0977], [135.9701, 106.1185, 38.689], [99.5324, 191.7999, 62.7007],
+  ]],
+  [350, [
+    [142.9857, 0, -56], [130.7997, 57.9995, 32.2158], [142.9857, 147.8458, 46.4158], [141.5389, 206.3176, 53.5158],
+    [89.6247, 229.6927, 71.3148], [66.9737, 272.7507, 79.35], [22.5626, 280.7507, 86.45],
+    [86.1161, 10.2284, 9.0977], [138.697, 103.494, 39.3158], [101.7081, 184.2885, 63.2689],
+  ]],
+  [353, [
+    [144.4193, 0, -46.1055], [134.3572, 63.4654, 31.2683], [144.4103, 154.4669, 45.4683], [140.6621, 210.3043, 52.7782],
+    [87.3891, 231.2769, 70.9591], [64.0894, 274.5378, 78.9745], [22.7902, 296.3898, 86.45],
+    [95.1948, 14.7671, 9.0977], [141.2562, 109.5904, 38.3683], [100.0518, 185.5401, 62.6209],
+  ]],
+  [355, [
+    [145.375, 0, -39.5092], [136.8788, 68.4398, 30.4451], [145.3601, 160.2511, 44.6451], [140.0544, 214.4325, 52.1942],
+    [84.7634, 230.7777, 70.7211], [60.9095, 274.1033, 78.6759], [22.9448, 303.6009, 86.45],
+    [98.7444, 18.1715, 9.0977], [142.7854, 115.0105, 37.5451], [97.8909, 184.8448, 62.1889],
+  ]],
+  [357, [
+    [146.3307, 0, -32.9128], [139.1849, 73.3669, 30.0705], [146.3149, 165.9604, 44.2705], [139.8126, 219.1232, 51.5992],
+    [82.4538, 230.393, 70.5032], [58.0944, 273.8066, 78.406], [23.1016, 308.1759, 86.45],
+    [102.8966, 21.8923, 9.0977], [144.2508, 120.3634, 37.1705], [96.0021, 184.2536, 61.7568],
+  ]],
+  [360, [
+    [147.7643, 0, -23.0183], [144.0066, 83.8086, 28.3238], [147.7302, 177.5213, 42.9057], [138.3625, 226.7972, 50.4184],
+    [80.0139, 234.7972, 69.8493], [54.8325, 278.3004, 77.8327], [23.3352, 317.3134, 86.45],
+    [108.3996, 28.0357, 9.0977], [147.1745, 131.4237, 35.4238], [94.3616, 188.3629, 61.1088],
+  ]],
+  [375, [
+    [154.9321, 0, -23.0183], [145.9721, 78.1854, 30.8348], [154.7568, 172.9144, 45.2756], [148.3776, 224.9665, 52.6062],
+    [88.5889, 233.0395, 70.9902], [65.0457, 278.2194, 78.9042], [23.6652, 304.3153, 86.45],
+    [116.0471, 29.5026, 9.0977], [151.776, 126.257, 37.9348], [101.0605, 185.4361, 62.9205],
+  ]],
+  [390, [
+    [162.1, 0, -23.0183], [147.8383, 73.1613, 31.6953], [161.3256, 169.6944, 46.0006], [156.1013, 220.9541, 53.336],
+    [94.6534, 228.9541, 71.7761], [71.3207, 274.8744, 79.35], [24.0036, 282.9846, 86.45],
+    [121.9447, 29.0447, 9.0977], [155.8622, 121.6813, 38.7953], [105.5415, 180.3141, 64.1381],
+  ]],
 ];
 
+const wideFans: readonly FanFrame[] = [
+  [768, [
+    [338.7323, -37.9949, -7.1702], [329.5542, 84.7813, 14.8414], [308.2924, 141.0275, 24.5819], [240.1101, 234.3218, 44.3015],
+    [193.1848, 271.9349, 54.6096], [104.3411, 318.4726, 74.4257], [36.0733, 328.7142, 84.7727],
+    [293.8813, 38.2301, 7.7414], [204.7288, 139.2495, 34.2218], [106.5379, 180.8059, 62.3963],
+  ]],
+  [900, [
+    [403.1604, -45.2217, -7.2803], [384.9195, 107.2173, 15.5979], [355.9481, 160.0195, 24.2062], [259.6695, 254.1097, 44.3803],
+    [203.5753, 285.7531, 54.5333], [104.7779, 321.8714, 74.5114], [36.073, 329.0979, 84.7788],
+    [293.988, 37.7833, 8.1971], [204.7593, 139.2582, 34.2196], [106.4601, 180.8215, 62.4175],
+  ]],
+  [1100, [
+    [499.6352, -56.0431, -7.4829], [458.6712, 140.6125, 17.0986], [417.4634, 187.2627, 24.1986], [280.1086, 275.0631, 44.4798],
+    [213.2829, 299.3795, 54.5333], [105.0262, 324.7559, 74.6016], [36.0728, 329.419, 84.7839],
+    [293.8635, 38.5939, 8.4146], [205.2042, 139.011, 34.1181], [106.3284, 180.8601, 62.4553],
+  ]],
+  [1440, [
+    [512.063, -57.4371, -7.5198], [467.5015, 144.4951, 17.2063], [424.1159, 190.9399, 24.3063], [282.0732, 277.2294, 44.5076],
+    [214.2222, 300.6958, 54.5335], [105.043, 325.0149, 74.6114], [36.0725, 329.4477, 84.784],
+    [293.8749, 38.5876, 8.4403], [205.3141, 138.9527, 34.0895], [106.314, 180.868, 62.4601],
+  ]],
+];
+
+const fanDepth = (frame: FanFrame) => Math.max(...frame[1].map(([, y]) => y));
 export const phoneFanDepth = 'calc(' + phoneFans.slice(1).reduce((sum, high, i) => {
   const low = phoneFans[i];
-  if (low.width === high.width) return sum;
-  const slope = (low.ry - high.ry) / (high.width - low.width);
-  return sum + ` - clamp(0px, (${100 * slope}cqw - ${low.width * slope}px), ${low.ry - high.ry}px)`;
-}, `${phoneFans[0].ry}px`) + ')';
+  const delta = fanDepth(high) - fanDepth(low);
+  if (!delta) return sum;
+  const slope = Math.abs(delta) / (high[0] - low[0]);
+  return sum + ` ${delta < 0 ? '-' : '+'} clamp(0px, (${100 * slope}cqw - ${low[0] * slope}px), ${Math.abs(delta)}px)`;
+}, `${fanDepth(phoneFans[0])}px`) + ')';
 
 type Survey = { baseline: number; headlineSlots: [Slot, Slot] };
 
 export function layout(width: number, survey?: Survey) {
   const compact = width < 768;
   const mobileScale = clamp((width - 320) / 70);
-  const wideScale = clamp((width - 768) / 342);
   const diameter = compact ? 80 : 104;
   const hub = { x: width / 2, y: (survey?.baseline ?? (compact ? 88 : 142)) + (compact ? 64 : 96) + diameter / 2, size: diameter };
-  const phoneEnd = Math.max(1, phoneFans.findLastIndex(fan => fan.width <= width) + 1);
-  const high = phoneFans[Math.min(phoneEnd, phoneFans.length - 1)], low = phoneFans[Math.min(phoneEnd, phoneFans.length - 1) - 1];
-  const u = clamp((width - low.width) / (high.width - low.width));
-  const rx = compact ? mix(126, 160.6, mobileScale) : Math.min(520, width / 2 - 43);
-  const ry = compact ? mix(low.ry, high.ry, u) : 330;
-  const irx = compact ? mix(low.irx, high.irx, u) : mix(213.7, 300, wideScale);
-  const iry = compact ? mix(low.iry, high.iry, u) : 190;
-  const outer = compact ? low.outer.map((v, i) => mix(v, high.outer[i], u))
-    : [-10, ...[5.17, 22.89, 36.04, 53.9, 67.21, 83.14].map((v, i) => mix(v, [9.47, 27.92, 43.29, 57.93, 71.07, 83.77][i], wideScale))];
-  const inner = compact ? low.inner.map((v, i) => mix(v, high.inner[i], u))
-    : [10.67, 43.13, 73.67].map((v, i) => mix(v, [12.88, 46.70, 74.73][i], wideScale));
-  const arc = (angles: number[], xRadius: number, yRadius: number, stagger = 1) => {
-    const half = angles.map((angle, i) => ({
-      x: xRadius * Math.cos(angle * radians) * (i === 1 ? stagger : 1),
-      y: yRadius * Math.sin(angle * radians) * (i === 1 ? stagger : 1),
-    }));
-    return [...half.map(({ x, y }) => ({ x: hub.x - x, y: hub.y + y })),
-      ...half.reverse().map(({ x, y }) => ({ x: hub.x + x, y: hub.y + y }))];
-  };
-  const marks = [...arc(outer, rx, ry), ...arc(inner, irx, iry, compact ? mix(low.stagger, high.stagger, u) : 1)];
+  const frames = compact ? phoneFans : wideFans;
+  const upper = clamp(frames.findLastIndex(([at]) => at <= width) + 1, 1, frames.length - 1);
+  const [lowWidth, near] = frames[upper - 1], [highWidth, far] = frames[upper];
+  const u = clamp((width - lowWidth) / (highWidth - lowWidth));
+  const right = near.map(([x, y, angle], i): FanSeat => [
+    mix(x, far[i][0], u), mix(y, far[i][1], u), radians * mix(angle, far[i][2], u),
+  ]);
+  const marks: Point[] = [], portAngles: number[] = [];
+  for (const ring of [right.slice(0, 7), right.slice(7)]) {
+    for (const [x, y, angle] of ring) {
+      marks.push({ x: hub.x - x, y: hub.y + y });
+      portAngles.push(Math.PI - angle);
+    }
+    for (const [x, y, angle] of ring.reverse()) {
+      marks.push({ x: hub.x + x, y: hub.y + y });
+      portAngles.push(angle);
+    }
+  }
   const headlineSize = compact ? 44 : 84;
   const headlineSlots = survey?.headlineSlots ?? ([-1, 1] as const).map(side => ({
     x: hub.x + side * (compact ? 125 : 220), y: hub.y - diameter / 2 - (compact ? 80 : 120), size: headlineSize,
   }));
+  const [a, b] = headlineSlots.map(({ x, y, size }) => Math.atan2(y + size / 2 - hub.y, x - hub.x));
+  const first = Math.min(...right.map(([, , angle]) => angle));
+  const gap = 7.25 * radians;
+  portAngles.push(Math.max(a, -Math.PI - first + gap), Math.min(b, first - gap));
+  const mobileBand = mix(4.25, 4.8, mobileScale);
   const innerMin = compact ? mix(28, 30, mobileScale) : 34;
-  const innerMax = compact ? innerMin + 6 : 44;
+  const innerMax = compact ? innerMin + mobileBand : 44;
   const outerMin = compact ? innerMax + 4 : 44;
-  return { hub, marks, headlineSlots, compact,
-    ranges: [[outerMin, compact ? outerMin + 6 : 58], [innerMin, innerMax]] };
+  return { hub, marks, headlineSlots, portAngles, compact, depth: Math.max(...right.map(([, y]) => y)),
+    ranges: [[outerMin, compact ? outerMin + mobileBand : 58], [innerMin, innerMax]] };
 }
 
 export type Diagram = ReturnType<typeof layout>;
@@ -107,103 +184,6 @@ export type Diagram = ReturnType<typeof layout>;
 export type Rect = { left: number; top: number; right: number; bottom: number };
 export type LaneLimits = { width: number; obstacles: Rect[] };
 
-export function exchangeLanes(fan: Slot, headline: Slot, hub: Slot, limits: LaneLimits) {
-  const dx = headline.x - fan.x, dy = headline.y - fan.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const normal = { x: -dy / length, y: dx / length };
-  const side = ((fan.x + headline.x) / 2 < hub.x ? -1 : 1) * (normal.x >= 0 ? 1 : -1);
-  const amplitude = Math.max(fan.size + 8, headline.size + 8, .22 * length);
-  const preferred = { x: side * amplitude * normal.x, y: side * amplitude * normal.y };
-  const samples = Array.from({ length: 129 }, (_, i) => {
-    const t = i / 128;
-    return { x: mix(fan.x, headline.x, t), y: mix(fan.y, headline.y, t),
-      radius: mix(fan.size / 2 + 3.2, headline.size / 2, t), weight: 4 * t * (1 - t) };
-  });
-  let minX = -Infinity, maxX = Infinity;
-  for (const sample of samples.slice(1, -1)) {
-    minX = Math.max(minX, (8 + sample.radius - sample.x) / sample.weight);
-    maxX = Math.min(maxX, (limits.width - 8 - sample.radius - sample.x) / sample.weight);
-  }
-  const candidates: Point[] = [];
-  const allowed = (v: Point) => {
-    for (const s of samples) {
-      const x = s.x + v.x * s.weight, y = s.y + v.y * s.weight;
-      if (y - s.radius < 8 || Math.hypot(x - hub.x, y - hub.y) < hub.size / 2 + 19.4) return false;
-      for (const r of limits.obstacles) {
-        const tx = Math.max(r.left - x, 0, x - r.right);
-        const ty = Math.max(r.top - y, 0, y - r.bottom);
-        if (tx * tx + ty * ty < (s.radius + 8.8) ** 2) return false;
-      }
-    }
-    return true;
-  };
-  const add = (x: number, y: number) => {
-    const v = { x: clamp(x, minX, maxX), y };
-    if (allowed(v)) candidates.push(v);
-  };
-  const separation = (incoming: Point, outgoing: Point) => samples.every((s, i) => {
-    const other = samples[samples.length - 1 - i];
-    return Math.hypot(s.x - other.x + (incoming.x - outgoing.x) * s.weight,
-      s.y - other.y + (incoming.y - outgoing.y) * s.weight) >= s.radius + other.radius + 1;
-  });
-  const flip = { x: -preferred.x, y: -preferred.y };
-  const inwardFirst = samples.every(s => Math.hypot(s.x + flip.x * s.weight - hub.x,
-    s.y + flip.y * s.weight - hub.y) >= hub.size / 2 + 16);
-  const ideal = inwardFirst ? preferred : flip;
-  const best = () => {
-    const choices = (sign: number) => candidates.map(v => ({ v, cost: (v.x - sign * ideal.x) ** 2 + (v.y - sign * ideal.y) ** 2 }))
-      .sort((a, b) => a.cost - b.cost);
-    const arrivals = choices(1), departures = choices(-1);
-    let bestCost = Infinity, result;
-    for (const a of arrivals) {
-      if (a.cost >= bestCost) break;
-      for (const b of departures) {
-        if (a.cost + b.cost >= bestCost) break;
-        if (!separation(a.v, b.v)) continue;
-        result = { outward: a.v, inward: b.v };
-        bestCost = a.cost + b.cost;
-        break;
-      }
-    }
-    return result;
-  };
-  for (let step = -8; step <= 8; step++) add(preferred.x * step / 8, preferred.y * step / 8);
-  let result = best();
-  if (result) return result;
-  const ceiling = Math.max(...limits.obstacles.map(r => r.top));
-  for (const step of [20, 5, 1]) {
-    for (let x = minX; x <= maxX; x += step) {
-      let yMin = -2 * length, yMax = 2 * length;
-      const excluded: [number, number][] = [];
-      for (const s of samples.slice(1, -1)) {
-        const cx = s.x + x * s.weight;
-        yMin = Math.max(yMin, (8 + s.radius - s.y) / s.weight);
-        yMax = Math.min(yMax, (ceiling - 8 - s.radius - s.y) / s.weight);
-        const exclude = (distanceX: number, radius: number, top: number, bottom: number) => {
-          if (distanceX >= radius) return;
-          const extra = Math.sqrt(radius * radius - distanceX * distanceX);
-          excluded.push([(top - extra - s.y) / s.weight, (bottom + extra - s.y) / s.weight]);
-        };
-        exclude(Math.abs(cx - hub.x), hub.size / 2 + 19.4, hub.y, hub.y);
-        for (const r of limits.obstacles) exclude(Math.max(r.left - cx, 0, cx - r.right), s.radius + 8.8, r.top, r.bottom);
-      }
-      const keep = (lo: number, hi: number) => {
-        if (hi - lo < .02) return;
-        for (const y of [lo + .01, hi - .01, clamp(ideal.y, lo, hi), clamp(-ideal.y, lo, hi), (lo + hi) / 2]) candidates.push({ x, y });
-      };
-      excluded.sort((a, b) => a[0] - b[0]);
-      for (const [lo, hi] of excluded) {
-        if (yMin >= yMax) break;
-        keep(yMin, Math.min(lo, yMax));
-        yMin = Math.max(yMin, hi);
-      }
-      keep(yMin, yMax);
-    }
-    result = best();
-    if (result) return result;
-  }
-  return { outward: preferred, inward: flip };
-}
 
 export function baseSize(diagram: Diagram, kind: HeroApp, slot: number, cycle: number) {
   if (slot >= 20) return { size: diagram.headlineSlots[slot - 20].size, min: 0, max: Infinity };
@@ -214,29 +194,28 @@ export function baseSize(diagram: Diagram, kind: HeroApp, slot: number, cycle: n
   return { size: mix(lo, hi, hash(kind, cycle)), min: lo, max: hi };
 }
 
-export function cordPath(port: Point & { exit: Point }, hubPoint: Point, hubCenter: Point) {
+export function cordControl(port: Point, hubPoint: Point, hub: Point) {
   const dx = hubPoint.x - port.x, dy = hubPoint.y - port.y;
-  const projected = .42 * (dx * port.exit.x + dy * port.exit.y);
-  const radial = .35 * Math.hypot(dx, dy) / (Math.hypot(hubPoint.x - hubCenter.x, hubPoint.y - hubCenter.y) || 1);
-  return `M${port.x} ${port.y} C${port.x + projected * port.exit.x} ${port.y + projected * port.exit.y} ${hubPoint.x + (hubPoint.x - hubCenter.x) * radial} ${hubPoint.y + (hubPoint.y - hubCenter.y) * radial} ${hubPoint.x} ${hubPoint.y}`;
+  const mid = { x: (port.x + hubPoint.x) / 2, y: (port.y + hubPoint.y) / 2 };
+  let side = Math.sign(mid.x - hub.x) * Math.sign(-dy);
+  if (!side && (Math.abs(port.x - hub.x) > .001 || Math.abs(hubPoint.x - hub.x) > .001)) {
+    side = port.y < hub.y ? Math.sign(dx) : -Math.sign(dx);
+  }
+  return { x: mid.x - .1 * side * dy, y: mid.y + .1 * side * dx };
 }
 
-export function terminals(mark: Pose, hub: Slot) {
-  const dx = hub.x - mark.x, dy = hub.y - mark.y;
-  const angle = Math.atan2(dy, dx);
-  const up = -Math.PI / 2;
-  const turn = (up - angle + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-  const bend = angle + clamp(turn, -18 * radians, 18 * radians);
-  function towardDown(theta: number) {
-    const delta = (Math.PI / 2 - theta + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-    return theta + delta * mark.headline;
-  }
-  const bearing = towardDown(angle);
-  const exit = towardDown(bend);
-  const port = { x: mark.x + .5 * mark.size * Math.cos(bearing), y: mark.y + .5 * mark.size * Math.sin(bearing),
-    exit: { x: Math.cos(exit), y: Math.sin(exit) } };
-  const radius = .5 * hub.size / (Math.hypot(port.x - hub.x, port.y - hub.y) || 1);
-  return { port, hubPoint: { x: hub.x + (port.x - hub.x) * radius, y: hub.y + (port.y - hub.y) * radius } };
+export function cordPath(port: Point, hubPoint: Point, hub: Point) {
+  const control = cordControl(port, hubPoint, hub);
+  return `M${port.x} ${port.y} Q${control.x} ${control.y} ${hubPoint.x} ${hubPoint.y}`;
+}
+
+export function terminals(mark: Pose, hub: Slot, angle?: number) {
+  const bearing = Math.atan2(hub.y - mark.y, hub.x - mark.x);
+  const turn = (Math.PI / 2 - bearing + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const exit = bearing + turn * mark.headline;
+  const port = { x: mark.x + mark.size / 2 * Math.cos(exit), y: mark.y + mark.size / 2 * Math.sin(exit) };
+  const radial = angle ?? Math.atan2(port.y - hub.y, port.x - hub.x);
+  return { port, hubPoint: { x: hub.x + hub.size / 2 * Math.cos(radial), y: hub.y + hub.size / 2 * Math.sin(radial) } };
 }
 
 export function spring(): Spring {

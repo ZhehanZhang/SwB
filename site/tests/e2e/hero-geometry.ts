@@ -80,21 +80,16 @@ export function measureBoard(board: Locator, clearance = false) {
       let markGap = Infinity;
       let near = '';
       let formulaError = null;
-      if (command === 'MC' && numbers.length === 8) {
-        const c1 = screen(point(numbers[2], numbers[3]));
-        const c2 = screen(point(numbers[4], numbers[5]));
-        const towardsHub = point(hubCenter.x - start.x, hubCenter.y - start.y);
-        const span = distance(hubCenter, start);
-        const inward = point(towardsHub.x / span, towardsHub.y / span);
-        const angle = Math.atan2(inward.x, -inward.y);
-        const turn = Math.sign(angle) * Math.max(0, Math.abs(angle) - 18 * Math.PI / 180);
-        const exit = mark.side ? point(0, 1) : point(Math.sin(turn), -Math.cos(turn));
-        const extension = .42 * ((end.x - start.x) * exit.x + (end.y - start.y) * exit.y);
-        const chord = distance(end, start);
-        formulaError = Math.max(
-          distance(c1, point(start.x + extension * exit.x, start.y + extension * exit.y)),
-          distance(c2, point(end.x - inward.x * .35 * chord, end.y - inward.y * .35 * chord)),
-        );
+      if (command === 'MQ' && numbers.length === 6) {
+        const control = screen(point(numbers[2], numbers[3]));
+        const mid = point((start.x + end.x) / 2, (start.y + end.y) / 2);
+        const dx = end.x - start.x, dy = end.y - start.y;
+        const bowX = control.x - mid.x, bowY = control.y - mid.y;
+        const chord = Math.hypot(dx, dy);
+        const onAxis = Math.abs(start.x - hubCenter.x) < .1 && Math.abs(end.x - hubCenter.x) < .1;
+        const wrongSide = (mid.x - hubCenter.x) * bowX < 0 ? Math.abs(bowX) : 0;
+        formulaError = onAxis ? distance(control, mid) : Math.max(
+          Math.abs(distance(control, mid) - .10 * chord), Math.abs(bowX * dx + bowY * dy) / chord, wrongSide);
       }
       if (checkClearance) {
         const steps = Math.max(1, Math.ceil(length * 2));
@@ -117,19 +112,16 @@ export function measureBoard(board: Locator, clearance = false) {
         }
       }
       const style = getComputedStyle(path);
-      const portBearing = Math.atan2(hubCenter.y - mark.center.y, hubCenter.x - mark.center.x);
-      const settledBearing = mark.side ? Math.PI / 2 : portBearing;
+      const bearing = mark.side ? Math.PI / 2 : Math.atan2(hubCenter.y - mark.center.y, hubCenter.x - mark.center.x);
       return {
         id, d, command, length, formulaError, width, stroke: style.stroke, fill: style.fill,
         linecap: style.strokeLinecap, vectorEffect: style.vectorEffect, dash: style.strokeDasharray,
         portCount: dots.length, portRadius: dot.r.baseVal.value, portColor: getComputedStyle(dot).fill,
         artifactPoint: at(length * .55), portError: distance(start, port),
-        bearingError: distance(start, point(mark.center.x + mark.width / 2 * Math.cos(settledBearing),
-          mark.center.y + mark.width / 2 * Math.sin(settledBearing))),
+        bearingError: distance(start, point(mark.center.x + mark.width / 2 * Math.cos(bearing),
+          mark.center.y + mark.width / 2 * Math.sin(bearing))),
         markError: Math.abs(distance(start, mark.center) - mark.width / 2),
         hubError: Math.abs(distance(end, hubCenter) - hubBox.width / 2),
-        radialError: distance(end, point(hubCenter.x + (start.x - hubCenter.x) * hubBox.width / (2 * distance(start, hubCenter)),
-          hubCenter.y + (start.y - hubCenter.y) * hubBox.width / (2 * distance(start, hubCenter)))),
         textGap: Number.isFinite(textGap) ? textGap : null, markGap: Number.isFinite(markGap) ? markGap : null, near,
       };
     });
@@ -166,14 +158,13 @@ export function expectAttached(frame: Frame, at: string) {
   expect(new Set(frame.cords.map(({ id }) => id)).size, at).toBe(22);
   for (const cord of frame.cords) {
     const label = `${at}: ${cord.id}`;
-    expect(cord.command, label).toBe('MC');
+    expect(cord.command, label).toBe('MQ');
     expect(cord.length, label).toBeGreaterThan(0);
     expect(cord.dash, label).toBe('none');
     expect(cord.portCount, label).toBe(1);
     expect(cord.portError, label).toBeLessThanOrEqual(1);
     expect(cord.markError, label).toBeLessThanOrEqual(1);
     expect(cord.hubError, label).toBeLessThanOrEqual(1);
-    expect(cord.radialError, label).toBeLessThanOrEqual(1);
   }
 }
 

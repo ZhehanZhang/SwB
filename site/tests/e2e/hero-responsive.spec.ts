@@ -136,3 +136,27 @@ test('the mobile fan stays symmetric, separated and attached through the compact
     }
   }
 });
+
+test('the compact fan stays within its depth cap and keeps the primary action above the fold', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== '390', 'This test explicitly sets compact viewports');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const board = page.locator(heroBoard);
+  for (const [width, height] of [[320, 780], [360, 780], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(board).toHaveAttribute('data-measured', '');
+    const at = `${width} × ${height}`;
+    if (width === 320) {
+      const { hub, marks } = await measureBoard(board);
+      const depth = Math.max(...marks.filter(({ side }) => !side).map(({ center, height }) => center.y + height / 2)) - hub.center.y;
+      expect.soft(depth, at).toBeLessThanOrEqual(340.1);
+    } else {
+      const action = page.locator('[data-hero-actions]').getByRole('link', { name: 'Set up with agent' });
+      const box = (await action.boundingBox())!;
+      expect.soft(await page.evaluate(() => window.scrollY), at).toBe(0);
+      expect.soft(box.y, at).toBeGreaterThanOrEqual(0);
+      expect.soft(box.y + box.height, at).toBeLessThanOrEqual(height);
+    }
+  }
+});

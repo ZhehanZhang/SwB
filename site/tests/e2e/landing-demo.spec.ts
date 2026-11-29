@@ -395,7 +395,7 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
   }));
   const initialArt = await artState();
   for (const path of await cords.all()) {
-    await expect(path).toHaveAttribute('d', /C\s*[\d.-]/);
+    await expect(path).toHaveAttribute('d', /Q\s*[\d.-]/);
     await expect(path).toHaveCSS('fill', 'none');
     await expect(path).not.toHaveCSS('stroke', 'none');
   }

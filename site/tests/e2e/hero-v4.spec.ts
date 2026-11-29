@@ -55,8 +55,8 @@ for (const [theme, colors] of themes) {
 
     for (const cord of frame.cords) {
       const side = frame.marks.find(({ id }) => id === cord.id)!.side as 'a' | 'b' | null;
-      expect(cord.formulaError ?? Infinity, cord.id).toBeLessThanOrEqual(.5);
       expect(cord.bearingError, cord.id).toBeLessThanOrEqual(1);
+      expect(cord.formulaError ?? Infinity, cord.id).toBeLessThanOrEqual(.5);
       expect(cord.linecap, cord.id).toBe('round');
       expect(cord.vectorEffect, cord.id).toBe('non-scaling-stroke');
       expect(cord.fill, cord.id).toBe('none');
