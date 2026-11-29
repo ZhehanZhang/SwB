@@ -39,25 +39,26 @@ function Hub({ style }: { style?: CSSProperties }) {
   return <img className="swb-cell-hub" src="/avatars/swb.png" alt="" style={style} />;
 }
 
-const SQ3 = Math.sqrt(3);
-
-function hexCells(count: number, stretch: [number, number]) {
-  const cells: { x: number; y: number; score: number }[] = [];
-  for (let r = -6; r <= 6; r++) for (let q = -8; q <= 8; q++) {
-    const x = q + r / 2, y = r * SQ3 / 2, d = Math.hypot(x, y);
-    if (d < 1.6) continue;
-    cells.push({ x, y, score: (x / stretch[0]) ** 2 + (y / stretch[1]) ** 2 + Math.atan2(y, x) * 1e-3 });
-  }
-  return cells.sort((a, b) => a.score - b.score).slice(0, count);
+function rosette(mark: number, gap: number, open: number[]) {
+  const pitch = mark + gap, step = Math.PI / 6;
+  const inner = pitch / (2 * Math.sin(step / 2)), hub = 2 * (inner - mark / 2 - gap);
+  const c = Math.cos(step / 2), outer = inner * c + Math.sqrt(inner * inner * c * c - inner * inner + pitch * pitch);
+  const at = (radius: number, angle: number) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
+  const cells = [
+    ...Array.from({ length: 12 }, (_, k) => at(inner, step / 2 + k * step)),
+    ...Array.from({ length: 12 }, (_, k) => k).filter((k) => !open.includes(k * 30)).map((k) => at(outer, k * step)),
+  ];
+  const w = Math.max(...cells.map(({ x }) => Math.abs(x))) + mark / 2, h = Math.max(...cells.map(({ y }) => Math.abs(y))) + mark / 2;
+  return { cells, hub, w, h };
 }
 
 function HexBoard({ marks, lang, layout }: { marks: HeroApp[]; lang: Locale; layout: 'wide' | 'tall' }) {
-  const cells = hexCells(marks.length, layout === 'wide' ? [1.3, 1] : [1, 1.3]);
-  const w = Math.max(...cells.map(({ x }) => Math.abs(x))), h = Math.max(...cells.map(({ y }) => Math.abs(y)));
+  const mark = layout === 'wide' ? 56 : 40;
+  const { cells, hub, w, h } = rosette(mark, 12, layout === 'wide' ? [90, 270] : [0, 180]);
   return (
-    <div className={`swb-hex swb-hex-${layout}`} style={{ '--w': w, '--h': h } as CSSProperties}>
+    <div className="swb-hex" style={{ width: 2 * w, height: 2 * h, '--cell-mark': `${mark}px`, '--cell-hub': `${hub}px` } as CSSProperties}>
       <Hub />
-      {marks.map((kind, i) => <Node key={kind} kind={kind} lang={lang} style={{ '--x': cells[i].x, '--y': cells[i].y } as CSSProperties} />)}
+      {marks.map((kind, i) => <Node key={kind} kind={kind} lang={lang} style={{ left: `calc(50% + ${cells[i].x.toFixed(2)}px)`, top: `calc(50% + ${cells[i].y.toFixed(2)}px)` }} />)}
     </div>
   );
 }
