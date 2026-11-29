@@ -1,7 +1,7 @@
-<h3><a href="https://swb.one">SwB</a></h3>
+<p><a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/wordmark-dark.png"><img src="./docs/assets/readme/wordmark-light.png" alt="SwB" height="60"></picture></a></p>
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="第一方智能体协同工作，不必担心封号" width="100%"></picture></a>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="第一方智能体协同工作" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
