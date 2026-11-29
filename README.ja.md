@@ -53,19 +53,19 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Fly.io</strong><br>
       カード登録で無料<br>
       <a href="https://swb.one/ja/docs/deploy#fly">デプロイガイド</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Render</strong><br>
       月額 7.25 米ドルから<br>
       <a href="https://swb.one/ja/docs/deploy#render">デプロイガイド</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Railway</strong><br>
       Hobby 月額 5 米ドルから<br>

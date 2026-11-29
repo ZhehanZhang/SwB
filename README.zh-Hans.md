@@ -53,19 +53,19 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Fly.io</strong><br>
       添加付款卡即可免费<br>
       <a href="https://swb.one/zh-Hans/docs/deploy#fly">部署指南</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Render</strong><br>
       每月 7.25 美元起<br>
       <a href="https://swb.one/zh-Hans/docs/deploy#render">部署指南</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Railway</strong><br>
       Hobby 每月 5 美元起<br>

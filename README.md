@@ -53,19 +53,19 @@ Run SwB on your server with [Docker Compose](https://swb.one/docs/deploy#docker-
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Fly.io</strong><br>
       Free with a card<br>
       <a href="https://swb.one/docs/deploy#fly">Deploy guide</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Render</strong><br>
       From $7.25 per month<br>
       <a href="https://swb.one/docs/deploy#render">Deploy guide</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Railway</strong><br>
       Hobby from $5 per month<br>

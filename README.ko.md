@@ -53,19 +53,19 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Fly.io</strong><br>
       결제 카드 등록 시 무료<br>
       <a href="https://swb.one/ko/docs/deploy#fly">배포 가이드</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Render</strong><br>
       월 7.25달러부터<br>
       <a href="https://swb.one/ko/docs/deploy#render">배포 가이드</a>
     </td>
-    <td align="center" width="33%">
+    <td align="center">
       <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
       <strong>Railway</strong><br>
       Hobby 월 5달러부터<br>
