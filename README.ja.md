@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="SwB のボードに接続済みのアプリが表示されている" width="520" height="359"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/hero-dark.png"><img src="./docs/assets/readme/ja/hero-light.png" alt="Slack と Claude が SwB につながる" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
 </p>
 
 ## 利用例
@@ -27,34 +27,45 @@
 Slack から ChatGPT にメッセージを送るルートを設定してください。ChatGPT が MCP イベントを購読していると、新しいメッセージが届いたときに作業を始めます。SwB は Slack のスレッドに回答を届けます。エージェントが回答をプロジェクトの共有メモリに保存すると、Claude Project で後から読めます。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/flow-message-dark.png"><img src="./docs/assets/readme/ja/flow-message-light.png" alt="エージェントが Slack でリリースの進捗を共有している" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/exchange-dark.png"><img src="./docs/assets/readme/ja/exchange-light.png" alt="エージェントが Slack でリリースの進捗を共有している" width="100%"></picture>
 </p>
 
 ## クイックスタート
 
-[はじめる](https://swb.one/ja/docs/get-started) を開き、エージェントと SwB を設定してください。
+パソコンで SwB を動かして、[Cloudflare Tunnel](https://swb.one/ja/docs/cloudflare) で公開 HTTPS アドレスを無料で取得してください。
 
-[uv をインストール](https://docs.astral.sh/uv/getting-started/installation/)してください。空のフォルダーで次のコマンドを実行してください。
+<p align="center">
+  <a href="https://swb.one/ja/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/host-local-dark.png"><img src="./docs/assets/readme/ja/host-local-light.png" alt="Cloudflare Tunnel 無料" width="100%"></picture></a>
+</p>
+
+[cloudflared をインストール](https://developers.cloudflare.com/tunnel/downloads/)してください。[uv をインストール](https://docs.astral.sh/uv/getting-started/installation/)してください。空のフォルダーで次のコマンドを実行してください。
 
 ~~~bash
-uvx swb.one up
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 ターミナルに表示されたワンタイムのサインインリンクを 5 分以内に開いてください。pipx を使う場合は、次のコマンドを実行してください。
 
 ~~~bash
 pipx install swb.one
-swb up
+swb up --tunnel cloudflare
 ~~~
 
-ローカル MCP アドレスは `http://localhost:8870/mcp` です。サーバーやクラウドで SwB を動かし、公開 HTTPS アドレスでアクセスするには、[インストール](https://swb.one/ja/docs/install)、[デプロイ](https://swb.one/ja/docs/deploy)、[Cloudflare](https://swb.one/ja/docs/cloudflare) を参照してください。[v1.0.0 のリリースページ](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)から macOS 用コンパニオンをダウンロードしてください。
+SwB は公開 MCP アドレスを表示します。ローカル MCP アドレスは `http://localhost:8870/mcp` です。
+
+[Docker Compose](https://swb.one/ja/docs/deploy#docker-compose) を使って、自分のサーバーで SwB を動かしてください。
 
 <p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render にデプロイ" height="40"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway にデプロイ" height="40"></a>
+  <a href="https://swb.one/ja/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/host-compose-dark.png"><img src="./docs/assets/readme/ja/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
 </p>
 
-[Fly.io](https://swb.one/ja/docs/deploy#fly) と [Cloudflare Tunnel](https://swb.one/ja/docs/cloudflare) のガイドを参照してください。
+<p align="center">
+  <a href="https://swb.one/ja/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/host-fly-dark.png"><img src="./docs/assets/readme/ja/host-fly-light.png" alt="Fly.io カード登録で無料" width="32%"></picture></a>
+  <a href="https://swb.one/ja/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/host-render-dark.png"><img src="./docs/assets/readme/ja/host-render-light.png" alt="Render 月額 7.25 米ドルから" width="32%"></picture></a>
+  <a href="https://swb.one/ja/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/host-railway-dark.png"><img src="./docs/assets/readme/ja/host-railway-light.png" alt="Railway Hobby 月額 5 米ドルから" width="32%"></picture></a>
+</p>
+
+[はじめる](https://swb.one/ja/docs/get-started) を開き、エージェントと SwB を設定してください。[最新のリリースページ](https://github.com/ZhehanZhang/SwB/releases/latest)から macOS 用コンパニオンをダウンロードしてください。
 
 ## 接続方法
 
@@ -80,7 +91,7 @@ swb up
 ## しくみ
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="メッセージはアプリから SwB を通ってエージェントに届く" width="100%"></picture>
 </p>
 
 ブロックがアプリを SwB につなぎます。設定、ルート、メモリ、ツールについては[ドキュメント](https://swb.one/ja/docs)を参照してください。

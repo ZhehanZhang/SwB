@@ -1,7 +1,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="SwB 面板显示已连接的应用" width="520" height="359"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/hero-dark.png"><img src="./docs/assets/readme/zh-Hans/hero-light.png" alt="Slack 和 Claude 接入 SwB" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
 </p>
 
 ## 实际使用
@@ -27,34 +27,45 @@
 设置一条 Slack 路由，把消息发给 ChatGPT。ChatGPT 订阅 MCP 事件后，收到新消息就会开始工作。SwB 把回复发到 Slack 消息列中。智能体把回复存入共享项目记忆后，Claude Project 可以稍后读取。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/flow-message-dark.png"><img src="./docs/assets/readme/zh-Hans/flow-message-light.png" alt="智能体在 Slack 中共享发布进展" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/exchange-dark.png"><img src="./docs/assets/readme/zh-Hans/exchange-light.png" alt="智能体在 Slack 中共享发布进展" width="100%"></picture>
 </p>
 
 ## 快速开始
 
-打开[开始使用](https://swb.one/zh-Hans/docs/get-started)，让智能体帮你设置 SwB。
+在自己的电脑上运行 SwB，通过 [Cloudflare Tunnel](https://swb.one/zh-Hans/docs/cloudflare) 免费获得公网 HTTPS 地址。
 
-[安装 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空文件夹中运行下面的命令。
+<p align="center">
+  <a href="https://swb.one/zh-Hans/docs/cloudflare"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-local-dark.png"><img src="./docs/assets/readme/zh-Hans/host-local-light.png" alt="Cloudflare Tunnel 免费" width="100%"></picture></a>
+</p>
+
+[安装 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安装 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空文件夹中运行下面的命令。
 
 ~~~bash
-uvx swb.one up
+uvx swb.one up --tunnel cloudflare
 ~~~
 
 在 5 分钟内打开终端里的一次性登录链接。要使用 pipx，请运行下面的命令。
 
 ~~~bash
 pipx install swb.one
-swb up
+swb up --tunnel cloudflare
 ~~~
 
-本地 MCP 地址是 `http://localhost:8870/mcp`。要在服务器或云端运行 SwB 并使用公网 HTTPS 地址，请参阅[安装](https://swb.one/zh-Hans/docs/install)、[部署](https://swb.one/zh-Hans/docs/deploy)和 [Cloudflare](https://swb.one/zh-Hans/docs/cloudflare)。从 [v1.0.0 发布页](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)下载 macOS 版 Companion。
+SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost:8870/mcp`。
+
+用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。
 
 <p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="40"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="部署到 Railway" height="40"></a>
+  <a href="https://swb.one/zh-Hans/docs/deploy#docker-compose"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-compose-dark.png"><img src="./docs/assets/readme/zh-Hans/host-compose-light.png" alt="Docker Compose" width="100%"></picture></a>
 </p>
 
-参阅 [Fly.io](https://swb.one/zh-Hans/docs/deploy#fly) 和 [Cloudflare Tunnel](https://swb.one/zh-Hans/docs/cloudflare) 指南。
+<p align="center">
+  <a href="https://swb.one/zh-Hans/docs/deploy#fly"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-fly-dark.png"><img src="./docs/assets/readme/zh-Hans/host-fly-light.png" alt="Fly.io 添加付款卡即可免费" width="32%"></picture></a>
+  <a href="https://swb.one/zh-Hans/docs/deploy#render"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-render-dark.png"><img src="./docs/assets/readme/zh-Hans/host-render-light.png" alt="Render 每月 7.25 美元起" width="32%"></picture></a>
+  <a href="https://swb.one/zh-Hans/docs/deploy#railway"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/host-railway-dark.png"><img src="./docs/assets/readme/zh-Hans/host-railway-light.png" alt="Railway Hobby 每月 5 美元起" width="32%"></picture></a>
+</p>
+
+打开[开始使用](https://swb.one/zh-Hans/docs/get-started)，让智能体帮你设置 SwB。从[最新发布页](https://github.com/ZhehanZhang/SwB/releases/latest)下载 macOS 版 Companion。
 
 ## 连接方式
 
@@ -80,7 +91,7 @@ swb up
 ## 工作原理
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/lanes-dark.png"><img src="./docs/assets/readme/lanes-light.png" alt="消息从应用经过 SwB 送到智能体" width="100%"></picture>
 </p>
 
 模块把应用连接到 SwB。参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
