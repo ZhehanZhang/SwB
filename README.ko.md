@@ -77,10 +77,6 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 
 ## 작동 방식
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 블록은 앱을 SwB에 연결합니다. 설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.
 
 ## 라이선스와 기여

@@ -77,10 +77,6 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 
 ## 工作原理
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 模块把应用连接到 SwB。参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
 
 ## 许可证与贡献

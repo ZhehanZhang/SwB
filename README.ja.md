@@ -77,10 +77,6 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 
 ## しくみ
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
-</p>
-
 ブロックがアプリを SwB につなぎます。設定、ルート、メモリ、ツールについては[ドキュメント](https://swb.one/ja/docs)を参照してください。
 
 ## ライセンスと貢献
