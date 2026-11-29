@@ -87,11 +87,13 @@ test('a node lifts to 1.05, stretches its spoke, and springs back with the speci
   integrate(spring, 1000 / 120);
   expect(spring.vx).toBeCloseTo(vx + (-260 * x - 22 * vx) / 120, 8);
 
+  await pauseHeroClock(page);
   await page.goto('/');
   const board = page.locator('.swb-board');
+  await expect(board).toHaveAttribute('data-running', '');
   const node = board.getByRole('button', { name: 'Slack', exact: true });
   const fan = board.locator(`${heroCord}[data-mark="slack"]`);
-  await node.scrollIntoViewIfNeeded();
+  await node.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const box = (await node.boundingBox())!;
   const d = await fan.getAttribute('d');
   const x0 = box.x + box.width / 2;
@@ -106,6 +108,7 @@ test('a node lifts to 1.05, stretches its spoke, and springs back with the speci
   await expect(fan).not.toHaveAttribute('d', d!);
   await page.mouse.up();
   await expect(board).not.toHaveAttribute('data-dragging', /\d+/);
+  await page.clock.runFor(600);
   await expect.poll(async () => Math.abs((await node.boundingBox())!.x - box.x)).toBeLessThan(4);
 });
 
@@ -221,8 +224,10 @@ test.describe('touch with reduced motion', () => {
     expect(Math.abs((moved.x + moved.width / 2) - (x - 30))).toBeLessThanOrEqual(1);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 42, y: y + 19 }] });
     await expect(board).toHaveAttribute('data-dragging', /\d+/);
-    const held = (await node.boundingBox())!;
-    expect(Math.abs(held.x + held.width / 2 - (x - 42))).toBeLessThanOrEqual(1);
+    await expect.poll(async () => {
+      const held = (await node.boundingBox())!;
+      return Math.abs(held.x + held.width / 2 - (x - 42));
+    }).toBeLessThanOrEqual(1);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(board).not.toHaveAttribute('data-dragging', /\d+/);
     expect((await node.boundingBox())!.x).toBeCloseTo(box.x);
