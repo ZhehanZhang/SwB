@@ -1,7 +1,9 @@
-<p><a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/wordmark-dark.png"><img src="./docs/assets/readme/wordmark-light.png" alt="SwB" height="60"></picture></a></p>
+# SwB
+
+<p><a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/button-dark.png"><img src="./docs/assets/readme/zh-Hant/button-light.png" alt="在 SwB.one 查看介紹與文件" height="40"></picture></a></p>
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作" width="100%"></picture></a>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，各自留在自己的應用程式裡" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)

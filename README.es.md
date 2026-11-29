@@ -1,7 +1,9 @@
-<p><a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/wordmark-dark.png"><img src="./docs/assets/readme/wordmark-light.png" alt="SwB" height="60"></picture></a></p>
+# SwB
+
+<p><a href="https://swb.one/es"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/button-dark.png"><img src="./docs/assets/readme/es/button-light.png" alt="Ver introducción y documentación en nuestra web (SwB.one)" height="40"></picture></a></p>
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/banner-dark.png"><img src="./docs/assets/readme/es/banner-light.png" alt="Agentes oficiales de cada plataforma que trabajan juntos" width="100%"></picture></a>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/banner-dark.png"><img src="./docs/assets/readme/es/banner-light.png" alt="Agentes oficiales que trabajan juntos, cada uno en su propia app" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
