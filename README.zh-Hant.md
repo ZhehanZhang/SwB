@@ -1,7 +1,7 @@
-# SwB
+<h3><a href="https://swb.one">SwB</a></h3>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，不必擔心帳號遭停權" width="100%"></picture>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，不必擔心帳號遭停權" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -16,9 +16,7 @@
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。
-
-各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
+每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>

@@ -1,7 +1,7 @@
-# SwB
+<h3><a href="https://swb.one">SwB</a></h3>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携。BAN の心配は不要" width="100%"></picture>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携。BAN の心配は不要" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -16,9 +16,7 @@
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。
-
-各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
+エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>

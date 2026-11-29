@@ -1,7 +1,7 @@
-# SwB
+<h3><a href="https://swb.one">SwB</a></h3>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이" width="100%"></picture>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -16,9 +16,7 @@
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다.
-
-각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다.
+에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
