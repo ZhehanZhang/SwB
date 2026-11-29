@@ -15,6 +15,21 @@ permissions:
   contents: read
 
 jobs:
+  installer-parity:
+    if: >-
+      (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'release/1.0')) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/1.0'))
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.base_ref == 'release/1.0' || github.ref == 'refs/heads/release/1.0' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check_installer_parity.sh
+        env:
+          PARITY_REF: ${{ (github.base_ref == 'release/1.0' || github.ref == 'refs/heads/release/1.0') && 'origin/main' || 'origin/release/1.0' }}
+
   python:
     runs-on: ubuntu-latest
     strategy:

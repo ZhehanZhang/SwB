@@ -1,6 +1,6 @@
 # SwB channel for Claude Code
 
-The channel brings Capy replies into an open Claude Code session. Claude Code offers channels as a research preview.
+The SwB plugin adds SwB skills and a channel for Capy replies. Claude Code offers channels as a research preview.
 
 Install [Bun](https://bun.sh). Generate a key with `openssl rand -hex 32`. Save it as `SWB_KEY_CHANNEL` in the server's private `.env`.
 
