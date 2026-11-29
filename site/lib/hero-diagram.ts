@@ -73,26 +73,34 @@ const wideFans: readonly FanFrame[] = [
   ]],
 ];
 
-const PHONE_DEPTH_RATIO = 2.1;
-const PHONE_INNER = .56;
-const phoneScale = (width: number) => width / 390;
+const PHONE_INNER = .6;
+const PHONE_TOP_CLEAR = 20;
+const phoneScale = (width: number) => (width / 390) ** 1.3;
 const phoneOuterMax = (width: number) => Math.max(30, 52 * phoneScale(width));
-const phoneOuterRx = (width: number) => (width - 32) / 2 - phoneOuterMax(width) / 2;
-const depthSlope = PHONE_DEPTH_RATIO * (1 - 52 / 390) / 2 * 100;
-export const phoneFanDepth = 'calc(' + depthSlope + 'cqw - ' + PHONE_DEPTH_RATIO * 16 + 'px)';
+const phoneRadius = (width: number) => (width - 32) / 2 - phoneOuterMax(width) / 2;
+const dialTop = Math.sin(55 * Math.PI / 180);
+const slope = (k: number) => (k * (1 - 52 / 390) / 2 + 52 / 390) * 100;
+export const phoneFanDepth = 'calc(' + slope(1 + dialTop) + 'cqw - ' + (16 * (1 + dialTop) + 225 - 88 - PHONE_TOP_CLEAR + 16) + 'px)';
 
-function halfEllipse(rx: number, ry: number, count: number, offset: number) {
-  const n = 720, length = [0];
-  const at = (t: number) => ({ x: -rx * Math.cos(t), y: ry * Math.sin(t) });
+function arcSpread(rx: number, ry: number, from: number, to: number, count: number) {
+  const n = 600, length = [0];
+  const at = (t: number) => ({ x: rx * Math.cos(t), y: ry * Math.sin(t) });
   for (let i = 1; i <= n; i++) {
-    const p = at(Math.PI * i / n), q = at(Math.PI * (i - 1) / n);
+    const p = at(mix(from, to, i / n)), q = at(mix(from, to, (i - 1) / n));
     length.push(length[i - 1] + Math.hypot(p.x - q.x, p.y - q.y));
   }
   return Array.from({ length: count }, (_, k) => {
-    const goal = length[n] * (count === 1 ? .5 : (k + offset) / (offset ? count : count - 1));
-    const i = Math.max(1, length.findIndex(l => l >= goal));
-    const t = Math.PI * (i - 1 + (goal - length[i - 1]) / (length[i] - length[i - 1] || 1)) / n;
-    return at(t);
+    const goal = length[n] * k / (count - 1);
+    const i = Math.max(1, length.findIndex(l => l >= goal - 1e-9));
+    return at(mix(from, to, (i - 1 + (goal - length[i - 1]) / (length[i] - length[i - 1] || 1)) / n));
+  });
+}
+
+function dial(radius: number, count: number, skipFrom: number, skipTo: number, offset: number) {
+  const span = 360 - (skipTo - skipFrom), step = span / (offset ? count : count - 1);
+  return Array.from({ length: count }, (_, k) => {
+    const angle = (skipTo + step * (k + offset)) * Math.PI / 180;
+    return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
   });
 }
 
@@ -102,7 +110,8 @@ export function layout(width: number, survey?: Survey) {
   const compact = width < 768;
   const scale = phoneScale(width);
   const diameter = compact ? Math.max(68, 80 * scale) : 120;
-  const hub = { x: width / 2, y: (survey?.baseline ?? (compact ? 88 : 142)) + (compact ? 64 : 96) + diameter / 2, size: diameter };
+  const radius = phoneRadius(width);
+  const hub = { x: width / 2, y: (survey?.baseline ?? (compact ? 88 : 142)) + (compact ? PHONE_TOP_CLEAR + radius * dialTop + phoneOuterMax(width) / 2 : 40 + diameter / 2), size: diameter };
   const headlineSize = compact ? 44 : 96;
   const headlineSlots = survey?.headlineSlots ?? ([-1, 1] as const).map(side => ({
     x: hub.x + side * (compact ? 125 : 220), y: hub.y - diameter / 2 - (compact ? 80 : 120), size: headlineSize,
@@ -110,23 +119,23 @@ export function layout(width: number, survey?: Survey) {
   const [a, b] = headlineSlots.map(({ x, y, size }) => Math.atan2(y + size / 2 - hub.y, x - hub.x));
   const marks: Point[] = [], portAngles: number[] = [];
   if (compact) {
-    const rx = phoneOuterRx(width), ry = PHONE_DEPTH_RATIO * rx;
-    for (const point of [...halfEllipse(rx, ry, 12, 0), ...halfEllipse(rx * PHONE_INNER, ry * PHONE_INNER, 8, 0)]) {
+    for (const point of [...dial(radius, 12, -125, -55, 0), ...dial(radius * PHONE_INNER, 8, -120, -60, .5)]) {
       marks.push({ x: hub.x + point.x, y: hub.y + point.y });
       portAngles.push(Math.atan2(point.y, point.x));
     }
-    portAngles.push(a, b);
-    return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: ry,
+    portAngles.push(-Math.PI / 2 - .2, -Math.PI / 2 + .2);
+    return { hub, marks, headlineSlots, portAngles, compact, outer: 12, depth: radius,
       ranges: [[Math.max(30, 40 * scale), phoneOuterMax(width)], [Math.max(26, 34 * scale), Math.max(26, 42 * scale)]] };
   }
   const upper = clamp(wideFans.findLastIndex(([at]) => at <= width) + 1, 1, wideFans.length - 1);
   const [lowWidth, near] = wideFans[upper - 1], [highWidth, far] = wideFans[upper];
   const u = clamp((width - lowWidth) / (highWidth - lowWidth));
-  const rx = Math.min(640, (width - 80) / 2), ry = .62 * rx, fit = clamp(rx / 640 * .94);
-  const right = near.map(([x, y, angle], i): FanSeat => {
-    const bearing = Math.atan2(mix(y, far[i][1], u), mix(x, far[i][0], u));
-    const k = (i < 7 ? 1 : .58) / Math.hypot(Math.cos(bearing) / rx, Math.sin(bearing) / ry);
-    return [k * Math.cos(bearing), k * Math.sin(bearing), radians * mix(angle, far[i][2], u)];
+  const rx = Math.min(640, (width - 80) / 2), ry = .46 * rx, fit = clamp(rx / 640 * .94);
+  const bearings = near.map(([x, y], i) => Math.atan2(mix(y, far[i][1], u), mix(x, far[i][0], u)));
+  const spread = arcSpread(rx, ry, bearings[0], bearings[6], 7);
+  const right = near.map(([, , angle], i): FanSeat => {
+    const point = i < 7 ? spread[i] : { x: .58 * rx * Math.cos(bearings[i]), y: .58 * ry * Math.sin(bearings[i]) };
+    return [point.x, point.y, radians * mix(angle, far[i][2], u)];
   });
   for (const ring of [right.slice(0, 7), right.slice(7)]) {
     for (const [x, y, angle] of ring) {
@@ -170,8 +179,9 @@ export function cordControl(port: Point, hubPoint: Point, hub: Point) {
   return { x: mid.x - .1 * side * dy, y: mid.y + .1 * side * dx };
 }
 
-export function cordPath(port: Point, hubPoint: Point, hub: Point) {
-  const control = cordControl(port, hubPoint, hub);
+export function cordPath(port: Point, hubPoint: Point, hub: Point, gate?: number) {
+  const control = gate === undefined ? cordControl(port, hubPoint, hub)
+    : { x: hub.x, y: hub.y - 1.3 * gate };
   return `M${port.x} ${port.y} Q${control.x} ${control.y} ${hubPoint.x} ${hubPoint.y}`;
 }
 

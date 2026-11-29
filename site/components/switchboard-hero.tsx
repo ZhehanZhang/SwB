@@ -271,7 +271,7 @@ export function SwitchboardHero({ label, children }: { label: string; children: 
         }
         const { port, hubPoint } = terminals(mark, hub, mark.angle);
         const path = paths[i], dot = ports[i];
-        const d = cordPath(port, hubPoint, hub);
+        const d = cordPath(port, hubPoint, hub, diagram.compact && headline > .5 ? diagram.depth : undefined);
         if (written.d[i] !== d) {
           written.d[i] = d;
           path.setAttribute('d', d);
