@@ -87,7 +87,7 @@ export function layout(width: number, survey?: Survey) {
     }
     portAngles.push(-Math.PI / 2 - .2, -Math.PI / 2 + .2);
     return { hub, marks, headlineSlots, portAngles, compact, outer: 13, depth: radius,
-      ranges: [[Math.max(30, 40 * scale), phoneOuterMax(width)], [Math.max(26, 34 * scale), Math.max(26, 42 * scale)]] };
+      ranges: [[Math.max(30, 40 * scale), phoneOuterMax(width)], [Math.max(22, 28 * scale), Math.max(24, 34 * scale)]] };
   }
   const top = Math.max(survey?.baseline ?? 142, ...headlineSlots.map(({ y, size }) => y + size / 2)) + 20;
   const bottom = (survey?.lineTop ?? top + 360) - 20;
@@ -111,6 +111,19 @@ export function layout(width: number, survey?: Survey) {
         };
         push(0, 0, diameter / 2 + FIELD_GAP + sizes[i] / 2, 1);
         points.forEach((q, j) => { if (j !== i) push(q.x, q.y, (sizes[i] + sizes[j]) / 2 + 4 + FIELD_GAP, .5); });
+        if (pass >= 400) {
+          let near = { gap: Infinity, x: 0, y: 0 };
+          [...points.map((q, j) => ({ ...q, size: sizes[j], j })), { x: 0, y: 0, size: diameter, j: -1 }].forEach(q => {
+            if (q.j === i) return;
+            const gap = Math.hypot(p.x - q.x, p.y - q.y) - (sizes[i] + 4 + q.size) / 2;
+            if (gap < near.gap) near = { gap, x: q.x, y: q.y };
+          });
+          if (near.gap > 28) {
+            const d = Math.hypot(p.x - near.x, p.y - near.y);
+            fx -= (p.x - near.x) / d * (near.gap - 26) / 2;
+            fy -= (p.y - near.y) / d * (near.gap - 26) / 2;
+          }
+        }
         p.x += fx;
         p.y += fy;
         const a = rx - sizes[i] / 2, b = room - sizes[i] / 2, k = Math.hypot(p.x / a, p.y / b);

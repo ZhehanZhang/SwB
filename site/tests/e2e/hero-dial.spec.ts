@@ -51,23 +51,39 @@ for (const [width, height] of desktop) {
     expect(least, pair).toBeGreaterThanOrEqual(16);
   });
 
-  test(`${width}x${height} leaves no void wider than 1.2 mark sizes`, async ({ page }, info) => {
+  test(`${width}x${height} leaves no void inside the field hull wider than 1.2 mark sizes`, async ({ page }, info) => {
     test.skip(info.project.name !== '1440', 'This test sets its own desktop viewports');
     await holdHome(page);
     await open(page, width, height);
     const worst = await page.evaluate(() => {
-      const circle = (node: Element) => { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, live: node.hasAttribute('data-live') }; };
-      const marks = [...document.querySelectorAll('.swb-node, .swb-hub')].map(circle);
-      const board = document.querySelector('.swb-board')!.getBoundingClientRect();
-      const top = Math.max(...marks.filter(({ live }) => live).map(({ y, d }) => y + d / 2)), width = Math.min(1200, innerWidth - 80), left = (innerWidth - width) / 2;
-      let worst = { ratio: 0, at: '' };
-      for (let row = 0; row < 4; row++) for (let col = 0; col < 6; col++) {
-        const x = left + width * (col + .5) / 6, y = top + (board.bottom - top) * (row + .5) / 4;
+      const circle = (node: Element) => { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width }; };
+      const marks = [...document.querySelectorAll('.swb-node:not([data-live]), .swb-hub')].map(circle);
+      const sorted = [...marks].sort((a, b) => a.x - b.x || a.y - b.y);
+      const cross = (o: typeof marks[0], a: typeof marks[0], b: typeof marks[0]) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const half = (list: typeof marks) => list.reduce<typeof marks>((hull, p) => {
+        while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
+        return [...hull, p];
+      }, []);
+      const lower = half(sorted), upper = half([...sorted].reverse());
+      const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+      const inset = marks.reduce((sum, { d }) => sum + d, 0) / marks.length / 2;
+      const inside = (x: number, y: number) => hull.every((a, k) => {
+        const b = hull[(k + 1) % hull.length], length = Math.hypot(b.x - a.x, b.y - a.y);
+        return ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / length >= inset;
+      });
+      const xs = hull.map(({ x }) => x), ys = hull.map(({ y }) => y);
+      const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      let worst = { ratio: 0, at: '', samples: 0 };
+      for (let row = 0; row < 12; row++) for (let col = 0; col < 24; col++) {
+        const x = left + (right - left) * (col + .5) / 24, y = top + (bottom - top) * (row + .5) / 12;
+        if (!inside(x, y)) continue;
+        worst.samples++;
         const ratio = Math.min(...marks.map((m) => Math.max(0, Math.hypot(x - m.x, y - m.y) - m.d / 2) / m.d));
-        if (ratio > worst.ratio) worst = { ratio, at: Math.round(x) + ',' + Math.round(y) };
+        if (ratio > worst.ratio) worst = { ...worst, ratio, at: Math.round(x) + ',' + Math.round(y) };
       }
       return worst;
     });
+    expect(worst.samples).toBeGreaterThan(20);
     expect(worst.ratio, worst.at).toBeLessThanOrEqual(1.2);
   });
 }

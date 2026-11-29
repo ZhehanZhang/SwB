@@ -33,7 +33,7 @@ for (const [theme, colors] of themes) {
     expectClearance(frame, 'rest');
     expect(frame.packetCount).toBe(0);
     expect(frame.marks.map(({ id }) => id).sort()).toEqual(heroApps.map(({ kind }) => kind).sort());
-    expect(frame.marks.filter(({ side }) => !side)).toHaveLength(20);
+    expect(frame.marks.filter(({ side }) => !side)).toHaveLength(22);
     expect(Math.abs(frame.hub.diameter - (mobile ? 80 : 120))).toBeLessThanOrEqual(1);
     expect(Math.abs(frame.hub.diameter - frame.hub.height)).toBeLessThanOrEqual(1);
     const shown = frame.cords.filter(({ visible }) => visible);
