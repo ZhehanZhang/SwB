@@ -49,7 +49,30 @@ swb up --tunnel cloudflare
 
 SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localhost:8870/mcp`입니다.
 
-[Docker Compose](https://swb.one/ko/docs/deploy#docker-compose)로 내 서버에서 SwB를 실행하세요. [Fly.io](https://swb.one/ko/docs/deploy#fly), [Render](https://swb.one/ko/docs/deploy#render), [Railway](https://swb.one/ko/docs/deploy#railway)는 유료 클라우드 호스팅을 제공합니다.
+[Docker Compose](https://swb.one/ko/docs/deploy#docker-compose)로 내 서버에서 SwB를 실행하세요.
+
+<table>
+  <tr>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      결제 카드 등록 시 무료<br>
+      <a href="https://swb.one/ko/docs/deploy#fly">배포 가이드</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      월 7.25달러부터<br>
+      <a href="https://swb.one/ko/docs/deploy#render">배포 가이드</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby 월 5달러부터<br>
+      <a href="https://swb.one/ko/docs/deploy#railway">배포 가이드</a>
+    </td>
+  </tr>
+</table>
 
 에이전트와 함께 SwB를 설정하려면 [시작하기](https://swb.one/ko/docs/get-started)를 여세요. [최신 릴리스](https://github.com/ZhehanZhang/SwB/releases/latest)에서 macOS용 컴패니언을 다운로드하세요.
 

@@ -65,7 +65,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 [Docker Compose 예제](#docker-compose)의 SwB 파일을 사용하세요. Python 3.11 이상을 설치하거나 [uv](https://docs.astral.sh/uv/)를 설치하세요. [Fly.io 명령줄 도구](https://docs.fly.io/flyctl/)를 설치하세요. Fly.io에 로그인하세요.
 
-결제 카드를 등록하면 [Fly.io Free plan](https://docs.fly.io/about/free-plan)에서 매달 5달러 상당의 사용량을 받습니다. 이 플랜에는 개인 조직을 사용하세요. 5달러를 모두 쓰면 Fly는 그달 전체를 표준 요금으로 청구합니다. 이 구성은 Ashburn에서 30일에 약 3.84달러가 듭니다. 데이터 전송 요금은 별도입니다.
+신용카드를 등록하면 [Fly.io 무료 플랜](https://docs.fly.io/about/free-plan)에서 매달 5달러 상당을 무료로 이용할 수 있습니다. 이 플랜에는 개인 조직을 사용하세요. 5달러를 모두 쓰면 Fly는 그달 사용량 전체에 표준 요금을 적용합니다. 표준 요금으로 Ashburn에서 SwB을 30일 동안 실행하면 약 3.84달러가 듭니다. 데이터 전송 요금은 따로 청구됩니다.
 
 SwB 폴더에서 `sh deploy/fly.sh my-swb`를 실행하세요. `my-swb`는 고유한 앱 이름으로 바꾸세요. 이 스크립트는 `fly deploy --ha=false`로 Machine 하나를 시작합니다. 스크립트는 Machine, 볼륨, 주소를 확인합니다.
 
@@ -77,11 +77,13 @@ SwB 폴더에서 `sh deploy/fly.sh my-swb`를 실행하세요. `my-swb`는 고�
 
 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)를 여세요. Blueprint는 유료 웹 서비스와 1 GB 디스크를 만듭니다. 서비스에서 **Environment**를 여세요. `SWB_SETUP_CODE`를 복사하세요.
 
+웹 서비스와 디스크를 합해 [월 7.25달러부터](https://render.com/pricing)입니다.
+
 ### Railway [#railway]
 
 [Railway의 SwB 템플릿](https://railway.com/deploy/swb)으로 배포하세요. 레플리카는 하나로 유지하세요. `/data`에 1 GB 볼륨 하나를 마운트하세요.
 
-SwB을 항상 실행해 두려면 Hobby 플랜을 사용하세요. Hobby 플랜은 월 5달러이며 5달러 상당의 사용량이 포함됩니다.
+SwB을 계속 실행하려면 [Hobby 플랜](https://railway.com/pricing)을 사용하세요. Hobby 요금은 월 5달러부터입니다. 매달 5달러 상당의 사용량이 포함됩니다. 초과분은 사용량에 따라 요금이 부과됩니다.
 
 [Free 플랜](https://docs.railway.com/pricing/free-plan)은 0.5 GB 볼륨을 지원합니다. Free 서비스는 유휴 상태일 때 절전 모드로 전환됩니다. 이 플랜에는 매달 1달러 상당의 사용량이 포함됩니다. 이 금액으로 약 100 MB의 RAM을 24시간 내내 쓸 수 있습니다. 테스트에서 SwB은 유휴 상태일 때 RAM을 약 107 MiB 사용했습니다.
 

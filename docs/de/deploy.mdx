@@ -65,7 +65,7 @@ Verwenden Sie eine einzelne SwB-Instanz mit einem Datenträger unter `/data`. Au
 
 Verwenden Sie die SwB-Dateien aus dem [Docker-Compose-Beispiel](#docker-compose). Installieren Sie Python 3.11 oder neuer oder installieren Sie [uv](https://docs.astral.sh/uv/). Installieren Sie das [Kommandozeilenwerkzeug von Fly.io](https://docs.fly.io/flyctl/). Melden Sie sich bei Fly.io an.
 
-Hinterlegen Sie eine Zahlungskarte, um im [Free-Plan von Fly.io](https://docs.fly.io/about/free-plan) jeden Monat Nutzung im Wert von 5 $ zu erhalten. Verwenden Sie für diesen Plan Ihre persönliche Organisation. Wenn Sie die vollen 5 $ verbrauchen, rechnet Fly den ganzen Monat zu Standardpreisen ab. Diese Einrichtung kostet in Ashburn etwa 3,84 $ für 30 Tage, zuzüglich Datenübertragung.
+Hinterlegen Sie eine Kreditkarte, um im [Free-Plan von Fly.io](https://docs.fly.io/about/free-plan) jeden Monat ein Guthaben von 5 USD zu erhalten. Verwenden Sie für diesen Plan Ihre persönliche Organisation. Wenn Sie die vollen 5 USD verbrauchen, rechnet Fly den ganzen Monat zu Standardpreisen ab. Zu diesen Preisen kostet der Betrieb in Ashburn für 30 Tage etwa 3,84 USD. Die Datenübertragung kostet extra.
 
 Führen Sie `sh deploy/fly.sh my-swb` im SwB-Ordner aus. Ersetzen Sie `my-swb` durch einen eindeutigen App-Namen. Das Skript startet mit `fly deploy --ha=false` eine einzelne Machine. Das Skript prüft die Machine, das Volume und die Adressen.
 
@@ -77,11 +77,13 @@ Details zur Abrechnung finden Sie in den [aktuellen Preisen](https://fly.io/docs
 
 Öffnen Sie das [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). Das Blueprint erstellt einen kostenpflichtigen Webdienst und einen Datenträger mit 1 GB. Öffnen Sie im Dienst **Environment**. Kopieren Sie `SWB_SETUP_CODE`.
 
+Der Webdienst und der Datenträger kosten zusammen [ab 7,25 USD im Monat](https://render.com/pricing).
+
 ### Railway [#railway]
 
 Stellen Sie SwB über die [SwB-Vorlage auf Railway](https://railway.com/deploy/swb) bereit. Verwenden Sie genau ein Replikat. Hängen Sie ein Volume mit 1 GB unter `/data` ein.
 
-Mit dem Hobby-Plan läuft SwB dauerhaft. Er kostet 5 $ im Monat und enthält Nutzung im Wert von 5 $.
+Verwenden Sie den [Hobby-Plan](https://railway.com/pricing), damit SwB dauerhaft läuft. Hobby kostet ab 5 USD im Monat und enthält ein monatliches Guthaben von 5 USD. Railway berechnet die Nutzung, die über dieses Guthaben hinausgeht.
 
 Der [Free-Plan](https://docs.railway.com/pricing/free-plan) unterstützt ein Volume mit 0,5 GB. Dienste im Free-Plan schlafen im Leerlauf. Der Plan enthält Nutzung im Wert von 1 $ pro Monat. Das reicht für etwa 100 MB RAM rund um die Uhr. Ein SwB-Test belegte im Leerlauf etwa 107 MiB RAM.
 

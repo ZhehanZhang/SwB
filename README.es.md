@@ -49,7 +49,30 @@ swb up --tunnel cloudflare
 
 SwB muestra la dirección MCP pública. La dirección MCP local es `http://localhost:8870/mcp`.
 
-Ejecuta SwB en tu servidor con [Docker Compose](https://swb.one/es/docs/deploy#docker-compose). [Fly.io](https://swb.one/es/docs/deploy#fly), [Render](https://swb.one/es/docs/deploy#render) y [Railway](https://swb.one/es/docs/deploy#railway) ofrecen alojamiento en la nube de pago.
+Ejecuta SwB en tu servidor con [Docker Compose](https://swb.one/es/docs/deploy#docker-compose).
+
+<table>
+  <tr>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      Gratis con tarjeta<br>
+      <a href="https://swb.one/es/docs/deploy#fly">Guía de despliegue</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      Desde 7,25 USD al mes<br>
+      <a href="https://swb.one/es/docs/deploy#render">Guía de despliegue</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby desde 5 USD al mes<br>
+      <a href="https://swb.one/es/docs/deploy#railway">Guía de despliegue</a>
+    </td>
+  </tr>
+</table>
 
 Abre [Empezar](https://swb.one/es/docs/get-started) para configurar SwB con un agente. Descarga el companion para macOS desde la [última versión](https://github.com/ZhehanZhang/SwB/releases/latest).
 

@@ -49,7 +49,30 @@ swb up --tunnel cloudflare
 
 SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost:8870/mcp`。
 
-用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。[Fly.io](https://swb.one/zh-Hans/docs/deploy#fly)、[Render](https://swb.one/zh-Hans/docs/deploy#render) 和 [Railway](https://swb.one/zh-Hans/docs/deploy#railway) 提供付费云托管服务。
+用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。
+
+<table>
+  <tr>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      添加付款卡即可免费<br>
+      <a href="https://swb.one/zh-Hans/docs/deploy#fly">部署指南</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      每月 7.25 美元起<br>
+      <a href="https://swb.one/zh-Hans/docs/deploy#render">部署指南</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby 每月 5 美元起<br>
+      <a href="https://swb.one/zh-Hans/docs/deploy#railway">部署指南</a>
+    </td>
+  </tr>
+</table>
 
 打开[开始使用](https://swb.one/zh-Hans/docs/get-started)，让智能体帮你设置 SwB。从[最新发布页](https://github.com/ZhehanZhang/SwB/releases/latest)下载 macOS 版 Companion。
 

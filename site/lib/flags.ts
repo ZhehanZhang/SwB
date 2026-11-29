@@ -5,17 +5,6 @@ const RENDER_DEPLOY_LIVE = true;
 const RAILWAY_DEPLOY_LIVE = true;
 const renderBlueprint = `https://render.com/deploy?repo=${repository}/tree/${releaseBranch}`;
 
-const paidPlan = {
-  en: 'Paid plan',
-  'zh-Hans': '付费套餐',
-  'zh-Hant': '付費方案',
-  es: "Plan de pago",
-  fr: "Offre payante",
-  de: "Kostenpflichtig",
-  ko: "유료 플랜",
-  ja: "有料プラン",
-};
-
 export const deployProviders = {
   fly: {
     mark: 'fly',
@@ -23,14 +12,14 @@ export const deployProviders = {
     href: '/docs/deploy#fly',
     enabled: true,
     label: {
-      en: 'Free with monthly allowance',
-      'zh-Hans': '每月额度内免费',
-      'zh-Hant': '每月額度內免費',
-      es: "Gratis dentro de la cuota mensual",
-      fr: "Gratuit avec quota mensuel",
-      de: "Kostenlos mit Monatskontingent",
-      ko: "월 무료 사용량 제공",
-      ja: "毎月の無料枠あり",
+      en: 'Free with a card',
+      'zh-Hans': '添加付款卡即可免费',
+      'zh-Hant': '新增付款卡即可免費',
+      es: 'Gratis con tarjeta',
+      fr: 'Gratuit avec une carte',
+      de: 'Kostenlos mit Karte',
+      ko: '결제 카드 등록 시 무료',
+      ja: 'カード登録で無料',
     },
   },
   render: {
@@ -41,7 +30,16 @@ export const deployProviders = {
       : `${repository}/blob/${releaseBranch}/deploy/README.md#render`,
     oneClickHref: RENDER_DEPLOY_LIVE ? renderBlueprint : undefined,
     enabled: true,
-    label: paidPlan,
+    label: {
+      en: 'From $7.25 per month',
+      'zh-Hans': '每月 7.25 美元起',
+      'zh-Hant': '每月 7.25 美元起',
+      es: 'Desde 7,25 USD al mes',
+      fr: 'Dès 7,25 $ US par mois',
+      de: 'Ab 7,25 USD im Monat',
+      ko: '월 7.25달러부터',
+      ja: '月額 7.25 米ドルから',
+    },
   },
   railway: {
     mark: 'railway',
@@ -50,14 +48,14 @@ export const deployProviders = {
     oneClickHref: RAILWAY_DEPLOY_LIVE ? 'https://railway.com/deploy/swb' : undefined,
     enabled: true,
     label: {
-      en: 'Hobby plan',
-      'zh-Hans': 'Hobby 套餐',
-      'zh-Hant': 'Hobby 方案',
-      es: "Plan Hobby",
-      fr: "Offre Hobby",
-      de: "Hobby-Plan",
-      ko: "Hobby 플랜",
-      ja: "Hobby プラン",
+      en: 'Hobby from $5 per month',
+      'zh-Hans': 'Hobby 每月 5 美元起',
+      'zh-Hant': 'Hobby 每月 5 美元起',
+      es: 'Hobby desde 5 USD al mes',
+      fr: 'Hobby dès 5 $ US par mois',
+      de: 'Hobby ab 5 USD im Monat',
+      ko: 'Hobby 월 5달러부터',
+      ja: 'Hobby 月額 5 米ドルから',
     },
   },
 } as const;

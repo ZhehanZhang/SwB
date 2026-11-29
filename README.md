@@ -51,7 +51,28 @@ SwB prints the public MCP address. The local MCP address is `http://localhost:88
 
 Run SwB on your server with [Docker Compose](https://swb.one/docs/deploy#docker-compose).
 
-[Fly.io](https://swb.one/docs/deploy#fly), [Render](https://swb.one/docs/deploy#render) and [Railway](https://swb.one/docs/deploy#railway) offer paid cloud hosting.
+<table>
+  <tr>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/fly-on-dark.svg"><img src="./site/public/marks/fly-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Fly.io</strong><br>
+      Free with a card<br>
+      <a href="https://swb.one/docs/deploy#fly">Deploy guide</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/render-on-dark.svg"><img src="./site/public/marks/render-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Render</strong><br>
+      From $7.25 per month<br>
+      <a href="https://swb.one/docs/deploy#render">Deploy guide</a>
+    </td>
+    <td align="center">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="./site/public/marks/railway-on-dark.svg"><img src="./site/public/marks/railway-on-light.svg" alt="" width="20" height="20"></picture><br>
+      <strong>Railway</strong><br>
+      Hobby from $5 per month<br>
+      <a href="https://swb.one/docs/deploy#railway">Deploy guide</a>
+    </td>
+  </tr>
+</table>
 
 Open [Get started](https://swb.one/docs/get-started) to set up SwB with an agent. Download the macOS companion from the [latest release](https://github.com/ZhehanZhang/SwB/releases/latest).
 

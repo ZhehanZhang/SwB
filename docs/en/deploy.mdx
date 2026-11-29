@@ -61,7 +61,7 @@ Use one SwB instance with a disk mounted at `/data`. The disk keeps your data wh
 
 Use the SwB files from the [Docker Compose example](#docker-compose). Install Python 3.11 or later, or install [uv](https://docs.astral.sh/uv/). Install the [Fly.io command line tool](https://docs.fly.io/flyctl/). Sign in to Fly.io.
 
-Add a payment card to get $5 of usage each month on the [Fly.io Free plan](https://docs.fly.io/about/free-plan). Use your personal organization for this plan. If you use the full $5, Fly bills the full month at standard rates. This setup costs about $3.84 for 30 days in Ashburn before data transfer.
+Add a credit card to get $5 of free usage each month on the [Fly.io Free plan](https://docs.fly.io/about/free-plan). Use your personal organization for this plan. When you use the full $5, Fly charges standard rates for the entire month. At standard rates, this setup costs about $3.84 for 30 days in Ashburn, plus data transfer.
 
 Run `sh deploy/fly.sh my-swb` from the SwB folder. Replace `my-swb` with a unique app name. The script uses `fly deploy --ha=false` to start one Machine. The script checks the Machine, volume and addresses.
 
@@ -73,11 +73,13 @@ See the [current rates](https://fly.io/docs/about/pricing/) for billing details.
 
 Open the [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). The Blueprint creates a paid web service and a 1 GB disk. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 
+The web service and disk cost [from $7.25 per month](https://render.com/pricing).
+
 ### Railway [#railway]
 
 Deploy from the [SwB template on Railway](https://railway.com/deploy/swb). Keep one replica. Mount one 1 GB volume at `/data`.
 
-Use the Hobby plan to keep SwB running at all times. It costs $5 a month and includes $5 of usage.
+Use [Hobby](https://railway.com/pricing) to keep SwB running at all times. Hobby starts at $5 per month and includes $5 of monthly usage. Railway charges for usage above that amount.
 
 The [Free plan](https://docs.railway.com/pricing/free-plan) supports a 0.5 GB volume. Free services sleep when idle. The plan includes $1 of usage a month. That amount covers about 100 MB of RAM at all times. A SwB test used about 107 MiB of RAM while idle.
 

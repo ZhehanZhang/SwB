@@ -76,10 +76,10 @@ test('switches run locations and copies the release install commands', async ({ 
 
   await tile(page, 'In the cloud').click();
   await expect(run('server')).toBeHidden();
-  await expect(run('cloud').getByRole('link', { name: 'Fly.io Free with monthly allowance' }))
+  await expect(run('cloud').getByRole('link', { name: 'Fly.io Free with a card' }))
     .toHaveAttribute('href', `${deploy}#fly`);
-  await expect(run('cloud').getByRole('link', { name: 'Render Paid plan' })).toHaveAttribute('href', renderBlueprint);
-  await expect(run('cloud').getByRole('link', { name: 'Railway Hobby plan' })).toHaveAttribute('href', railwayTemplate);
+  await expect(run('cloud').getByRole('link', { name: 'Render From $7.25 per month' })).toHaveAttribute('href', renderBlueprint);
+  await expect(run('cloud').getByRole('link', { name: 'Railway Hobby from $5 per month' })).toHaveAttribute('href', railwayTemplate);
   await expect(setup(page).getByRole('link', { name: 'Deploy guide', exact: true })).toHaveAttribute('href', deploy);
   for (const provider of ['fly', 'render', 'railway']) {
     await expect(run('cloud').locator(`image[href="/marks/${provider}-on-light.svg"]`)).toBeVisible();
@@ -381,8 +381,8 @@ test('Deploy keeps one-click command copy and deployment links', async ({ page, 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(deploy);
   const article = page.locator('.swb-mdx');
-  await expect(article.getByRole('link', { name: 'Render Paid plan' })).toHaveAttribute('href', renderBlueprint);
-  await expect(article.getByRole('link', { name: 'Railway Hobby plan' })).toHaveAttribute('href', railwayTemplate);
+  await expect(article.getByRole('link', { name: 'Render From $7.25 per month' })).toHaveAttribute('href', renderBlueprint);
+  await expect(article.getByRole('link', { name: 'Railway Hobby from $5 per month' })).toHaveAttribute('href', railwayTemplate);
   const tunnelHeading = article.getByRole('heading', { name: 'Cloudflare Tunnel' });
   await expect(tunnelHeading).toHaveAttribute('id', 'cloudflare-tunnel');
   await expect(tunnelHeading.locator('image[href="/marks/cloudflare-on-light.svg"]')).toBeVisible();

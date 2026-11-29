@@ -450,10 +450,10 @@ test('docs GitHub option opens the release source file', async ({ page }) => {
 });
 
 test('landing shows supported deployment links and six usage examples in each locale', async ({ page }) => {
-  for (const [prefix, deployGuide, allowance, paid, hobby] of [
-    ['', 'Deploy guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
-    ['/zh-Hans', '部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
-    ['/zh-Hant', '部署指南', '每月額度內免費', '付費方案', 'Hobby 方案'],
+  for (const [prefix, deployGuide, flyLabel, renderLabel, railwayLabel] of [
+    ['', 'Deploy guide', 'Free with a card', 'From $7.25 per month', 'Hobby from $5 per month'],
+    ['/zh-Hans', '部署指南', '添加付款卡即可免费', '每月 7.25 美元起', 'Hobby 每月 5 美元起'],
+    ['/zh-Hant', '部署指南', '新增付款卡即可免費', '每月 7.25 美元起', 'Hobby 每月 5 美元起'],
   ]) {
     await page.goto(prefix || '/');
     const deploy = page.locator('#landing-deploy').locator('..');
@@ -466,11 +466,11 @@ test('landing shows supported deployment links and six usage examples in each lo
     const providers = deploy.locator('[data-deploy-providers] a');
     await expect(providers).toHaveCount(3);
     const [fly, render, railway] = await providers.all();
-    await expect(render).toHaveText(`Render ${paid}`);
+    await expect(render).toHaveText(`Render ${renderLabel}`);
     await expect(render).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/deploy/README.md#render');
-    await expect(railway).toHaveText(`Railway ${hobby}`);
+    await expect(railway).toHaveText(`Railway ${railwayLabel}`);
     await expect(railway).toHaveAttribute('href', 'https://railway.com/deploy/swb');
-    await expect(fly).toHaveText(`Fly.io ${allowance}`);
+    await expect(fly).toHaveText(`Fly.io ${flyLabel}`);
     await expect(fly).toHaveAttribute('href', `${prefix}/docs/deploy#fly`);
     await expect(fly).toHaveClass((await render.getAttribute('class'))!);
     const tunnel = deploy.locator('[data-deploy-tunnel]');

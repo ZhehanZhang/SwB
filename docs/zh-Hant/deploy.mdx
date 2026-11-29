@@ -65,7 +65,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 使用 [Docker Compose 範例](#docker-compose)中的 SwB 檔案。安裝 Python 3.11 或更新版本，或改為安裝 [uv](https://docs.astral.sh/uv/)。安裝 [Fly.io 命令列工具](https://docs.fly.io/flyctl/)，再登入 Fly.io。
 
-綁定一張付款卡後，[Fly.io 免費方案](https://docs.fly.io/about/free-plan)每月提供 5 美元的用量額度。在你的個人組織中使用這個方案。5 美元用完後，Fly 會依標準費率收取整個月的費用。這套設定在 Ashburn 執行 30 天約需 3.84 美元，資料傳輸費用另計。
+新增信用卡後，[Fly.io 免費方案](https://docs.fly.io/about/free-plan)每月提供 5 美元的免費額度。請在個人組織下使用這個方案。用完額度後，Fly 會按標準費率收取整月費用。以標準費率在 Ashburn 執行 SwB 30 天，費用約為 3.84 美元。資料傳輸費用另計。
 
 在 SwB 資料夾中執行 `sh deploy/fly.sh my-swb`，並把 `my-swb` 換成一個唯一的應用程式名稱。這支指令碼會用 `fly deploy --ha=false` 啟動一台 Machine，再檢查 Machine、磁碟區和 IP 位址。
 
@@ -77,11 +77,13 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 開啟 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)。Blueprint 會建立一個付費 Web 服務和一個 1 GB 的磁碟。在服務中開啟 **Environment**，複製 `SWB_SETUP_CODE`。
 
+這項 Web 服務和磁碟的費用合計[每月 7.25 美元起](https://render.com/pricing)。
+
 ### Railway [#railway]
 
 從 [Railway 上的 SwB 範本](https://railway.com/deploy/swb)部署，並維持單一複本。在 `/data` 掛載一個 1 GB 的磁碟區。
 
-要讓 SwB 全天候運作，使用 Hobby 方案。這個方案每月 5 美元，內含 5 美元的用量額度。
+選用 [Hobby 方案](https://railway.com/pricing)，讓 SwB 全天候運作。Hobby 每月 5 美元起，內含 5 美元的用量額度。超出額度的部分按用量收費。
 
 [免費方案](https://docs.railway.com/pricing/free-plan)支援 0.5 GB 的磁碟區，服務閒置時會進入休眠。這個方案每月內含 1 美元的用量額度，大約可支應 SwB 持續使用 100 MB 記憶體。在一次測試中，閒置的 SwB 約使用 107 MiB 記憶體。
 

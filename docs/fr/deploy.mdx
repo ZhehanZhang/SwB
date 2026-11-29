@@ -65,7 +65,7 @@ Utilisez une seule instance SwB avec un disque monté sur `/data`. Le disque con
 
 Utilisez les fichiers SwB de l'[exemple Docker Compose](#docker-compose). Installez Python 3.11 ou une version ultérieure, ou installez [uv](https://docs.astral.sh/uv/). Installez l'[outil en ligne de commande Fly.io](https://docs.fly.io/flyctl/). Connectez-vous à Fly.io.
 
-Ajoutez une carte de paiement pour obtenir 5 $ d'utilisation par mois avec l'[offre gratuite de Fly.io](https://docs.fly.io/about/free-plan). Utilisez votre organisation personnelle pour cette offre. Si vous consommez les 5 $ en entier, Fly facture le mois complet au tarif standard. Cette configuration coûte environ 3,84 $ pour 30 jours à Ashburn, hors transfert de données.
+Ajoutez une carte de crédit pour obtenir 5 $ US de crédit chaque mois avec l'[offre gratuite de Fly.io](https://docs.fly.io/about/free-plan). Utilisez votre organisation personnelle pour cette offre. Une fois les 5 $ US consommés, Fly facture le mois entier aux tarifs standard. À ces tarifs, SwB coûte environ 3,84 $ US pour 30 jours à Ashburn, auxquels s’ajoutent les frais de transfert de données.
 
 Exécutez `sh deploy/fly.sh my-swb` depuis le dossier SwB. Remplacez `my-swb` par un nom d'application unique. Le script utilise `fly deploy --ha=false` pour démarrer une seule Machine. Le script vérifie la Machine, le volume et les adresses.
 
@@ -77,11 +77,13 @@ Consultez les [tarifs actuels](https://fly.io/docs/about/pricing/) pour la factu
 
 Ouvrez le [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). Le Blueprint crée un service web payant et un disque de 1 Go. Ouvrez **Environment** dans le service. Copiez `SWB_SETUP_CODE`.
 
+Le service web et le disque coûtent ensemble [dès 7,25 $ US par mois](https://render.com/pricing).
+
 ### Railway [#railway]
 
 Déployez depuis le [modèle SwB sur Railway](https://railway.com/deploy/swb). Gardez une seule réplique. Montez un volume de 1 Go sur `/data`.
 
-Pour garder SwB actif en permanence, choisissez l'offre Hobby. Elle coûte 5 $ par mois et inclut 5 $ d'utilisation.
+Choisissez l'[offre Hobby](https://railway.com/pricing) pour garder SwB actif en permanence. Hobby coûte dès 5 $ US par mois et inclut 5 $ US d'utilisation par mois. Railway facture l'utilisation au-delà de ce montant.
 
 L'[offre gratuite](https://docs.railway.com/pricing/free-plan) prend en charge un volume de 0,5 Go. Les services gratuits se mettent en veille quand ils sont inactifs. L'offre inclut 1 $ d'utilisation par mois. Ce montant couvre environ 100 Mo de RAM en continu. Un test de SwB utilisait environ 107 Mio de RAM au repos.
 
