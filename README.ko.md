@@ -72,6 +72,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
 | Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
 | Codex, Gemini CLI와 기타 코딩 에이전트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
 | 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
 | Muse | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `muse_hook_setup`이 제공하는 Muse 훅으로 즉시 깨우고 `inbox`로도 수신 |
 | Slack | Socket Mode를 사용하는 Slack 앱 | 스레드에 답변 |

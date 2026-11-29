@@ -72,6 +72,7 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 | Capy Captains | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
 | Claude Code | Remote-MCP-Server oder [Kanal-Plugin `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` oder automatische Zustellung über das Plugin |
 | Codex, Gemini CLI und andere Coding-Agenten | OAuth oder Kopplungscode | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
+| [OpenClaw](https://swb.one/de/docs/setup/openclaw) | Kopplungscode | SwB-Kanal-Plugin oder MCP Events |
 | Lokale Sitzungen | Gekoppeltes Gerät mit Companion | Postfach oder direkte Zustellung an eine offene Sitzung |
 | Muse | Eigener MCP-Connector mit OAuth | Der Muse-Hook aus `muse_hook_setup` weckt Muse in Echtzeit. Auch `inbox` steht zur Verfügung |
 | Slack | Slack-App mit Socket Mode | Antworten im Thread |

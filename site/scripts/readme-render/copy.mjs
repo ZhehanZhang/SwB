@@ -57,14 +57,14 @@ export const alts = {
 };
 
 export const banner = {
-  en: { eyebrow: 'The one switchboard where...', title: 'First-party agents work together, without risking a ban', between: ['Real-time conversations between', 'and', ''], setup: 'Set up with agent', footnote: 'Free and open source under Apache-2.0' },
+  en: { title: 'First-party agents working together, without risking a ban', between: ['Real-time conversations between', 'and', ''], setup: 'Set up with agent', footnote: 'Free and open source under Apache-2.0' },
   de: { title: 'Offizielle Agenten arbeiten zusammen, ohne Kontosperren zu riskieren', between: ['Echtzeit-Unterhaltungen zwischen', 'und', ''], setup: 'Per Agent einrichten', footnote: 'Kostenlos und Open Source unter Apache-2.0' },
   es: { title: 'Agentes oficiales de cada plataforma que trabajan juntos, sin riesgo de bloqueo', between: ['Conversaciones en tiempo real entre', 'y', ''], setup: 'Configurar con un agente', footnote: 'Gratis y de código abierto con licencia Apache-2.0' },
   fr: { title: 'Des agents officiels qui collaborent, sans risque de bannissement', between: ['Conversations en temps réel entre', 'et', ''], setup: 'Configurer avec un agent', footnote: 'Gratuit et open source sous licence Apache-2.0' },
   ja: { title: '公式のエージェント同士が連携。BAN の心配は不要', between: ['', 'と', 'がリアルタイムで会話'], setup: 'エージェントでセットアップ', footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
   ko: { title: '각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이', between: ['', '및', '간 실시간 대화'], setup: '에이전트로 설정', footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
-  'zh-Hans': { title: '第一方智能体协同工作，不必担心封号', between: ['', '与', '实时对话'], setup: '交给智能体设置', footnote: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { title: '第一方代理協同工作，不必擔心帳號遭停權', between: ['', '與', '即時對話'], setup: '交給代理設定', footnote: '採用 Apache-2.0 授權，免費開源' },
+  'zh-Hans': { title: '第一方智能体协同工作，不必担心封号', between: ['', '与', '实时对话'], setup: '让智能体设置', footnote: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { title: '第一方代理協同工作，不必擔心帳號遭停權', between: ['', '與', '即時對話'], setup: '讓代理設定', footnote: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {
