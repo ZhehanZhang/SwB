@@ -1,0 +1,12 @@
+- name: bug
+  color: d73a4a
+  description: Something to fix
+- name: enhancement
+  color: a2eeef
+  description: An idea to improve SwB
+- name: needs-triage
+  color: fbca04
+  description: Ready for a maintainer to sort
+- name: agent-reported
+  color: 5319e7
+  description: Drafted with an agent through SwB

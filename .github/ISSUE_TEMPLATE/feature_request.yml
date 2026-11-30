@@ -1,0 +1,29 @@
+name: Feature request
+description: Share an idea for SwB.
+title: "[Feature] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      placeholder: I want Claude and Grok to share one Slack channel.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Idea
+      placeholder: A setting that links two agents to the same channel.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other approaches
+      placeholder: I run two SwB instances today.
+  - type: input
+    id: version
+    attributes:
+      label: SwB version
+      placeholder: "1.1.1"

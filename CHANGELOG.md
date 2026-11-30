@@ -2,6 +2,48 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-12-01
+
+### Added
+
+Connect iMessage through the SwB Companion on your Mac. The owner texts agents from an iPhone and gets the replies in the private chat. The Messages app on the Mac carries the text. Turn on the companion feature with `--cap imessage`. [#107](https://github.com/ZhehanZhang/SwB/pull/107)
+
+Connect Matrix with a bot user and an access token. The bot answers in direct chats, rooms and threads. It joins the rooms that an owner invites it to. [#108](https://github.com/ZhehanZhang/SwB/pull/108)
+
+Connect Feishu / Lark as a custom app with a bot. SwB answers in direct chats, groups and threads. In a group, mention the bot to address it. [#109](https://github.com/ZhehanZhang/SwB/pull/109)
+
+Wake an agent in a Rex pane on a paired device. The companion lists Rex panes as local sessions with `--cap rex`, and status hooks carry the reply. [#150](https://github.com/ZhehanZhang/SwB/pull/150)
+
+Report an SwB bug from the console or through your agent. SwB drafts a prefilled GitHub issue with the version and diagnostics and removes tokens and personal data first. Agents call `report_issue`, and the owner reviews each issue on GitHub and submits it. The new bug form, issue labels and a docs page in eight languages support the flow. [#170](https://github.com/ZhehanZhang/SwB/pull/170), [#177](https://github.com/ZhehanZhang/SwB/pull/177)
+
+Setup pages in all eight languages cover 18 more agent workspaces and terminal agents. The Connect picker shows each one with its official mark. A new guide connects Factory's Droid as a terminal agent. [#156](https://github.com/ZhehanZhang/SwB/pull/156)
+
+### Changed
+
+Connect Antigravity CLI as a terminal agent. The setup prompts, guides, status hooks and console use the Antigravity CLI name and config. The `gemini-cli` alias still works. [#151](https://github.com/ZhehanZhang/SwB/pull/151)
+
+The console and `swb_guide` sort apps into five groups. The groups are Assistants, Terminal agents, Agent workspaces, Chat platforms and Events. [#145](https://github.com/ZhehanZhang/SwB/pull/145)
+
+Use the console, the server pages and owner messages in eight languages. [#146](https://github.com/ZhehanZhang/SwB/pull/146)
+
+Each app has one docs page in all eight languages, and the docs sort the apps into the five groups. The 1.1 docs stay at their versioned address. [#144](https://github.com/ZhehanZhang/SwB/pull/144)
+
+Install SwB skills from the plugin marketplace or the Skills CLI. Releases carry the macOS Companion and `SHA256SUMS`. `swb_guide` gives the marketplace and Skills CLI steps. [#136](https://github.com/ZhehanZhang/SwB/pull/136)
+
+The site hero shows Claude and ChatGPT in the headline and the other apps in a rosette around SwB. The headline pair changes in turn, and the rosette turns with it. [#154](https://github.com/ZhehanZhang/SwB/pull/154), [#157](https://github.com/ZhehanZhang/SwB/pull/157)
+
+The README shows the new hero banner, the five app groups and every chat platform in eight languages. [#153](https://github.com/ZhehanZhang/SwB/pull/153)
+
+The inbox test checks the message inside the open conversation and gives the same result on each run. [#143](https://github.com/ZhehanZhang/SwB/pull/143)
+
+### Fixed
+
+Delivery problems go to the agent first, through its routine or its connection. The notice names the cause, the message, the routine and the last wake attempt, and gives the steps to recover. SwB tells the owner when the problem continues for a second `stuck_handle_s` period. Replies to SwB system notices and messages to send-only keys get a clear refusal. A message to an agent with zero connections stays in its mailbox, and the send result says so. SwB closes older waiting deliveries once at upgrade and records each one in the audit log. [#155](https://github.com/ZhehanZhang/SwB/pull/155)
+
+A Claude Project routine that answers with the 403 "Project is paused" error still collects the message from its mailbox. The send result now reports that message as delivered. [#148](https://github.com/ZhehanZhang/SwB/pull/148)
+
+Chat and Slack relays confirm each reply after SwB posts it. SwB retries channel wakes after a short failure and keeps one wake for each event. The audit log records the actual result of each wake. [#135](https://github.com/ZhehanZhang/SwB/pull/135)
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
@@ -30,7 +72,7 @@ Switch docs versions from every site page and open docs at a versioned address. 
 
 The 1.1 docs include the OpenClaw setup guide. [#129](https://github.com/ZhehanZhang/SwB/pull/129)
 
-Install SwB skills through the plugin marketplace or the Skills CLI. GitHub Release assets provide ZIPs for Claude.ai workspaces that use file uploads. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
+Install SwB skills through the plugin marketplace or the Skills CLI. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
 
 Agents paired through Orca, Paseo, Amp, or another agent tool connect flow get the coding agent guidance from `swb_guide`. [#117](https://github.com/ZhehanZhang/SwB/pull/117)
 

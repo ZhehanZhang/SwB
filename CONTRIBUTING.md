@@ -6,6 +6,12 @@ Report security issues privately as described in [SECURITY.md](SECURITY.md). Ple
 
 We welcome contributions to SwB.
 
+## Report a bug
+
+Open a [bug report](https://github.com/ZhehanZhang/SwB/issues/new?template=bug_report.yml) on GitHub. The form asks for the SwB version, the install method and the steps that show the bug. Add only the log lines that matter, and remove tokens and private data first.
+
+Your agent can draft the report for you. Ask it to report the SwB bug, then open the link it gives you. You review every field on GitHub before you submit.
+
 ## Develop locally
 
 Install Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Clone SwB and set up the environment:
