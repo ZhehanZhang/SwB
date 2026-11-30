@@ -2,7 +2,7 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose, PopoverContent } from 'fumadocs-ui/components/ui/popover';
-import { LanguageSelect } from 'fumadocs-ui/layouts/shared/slots/language-select';
+import { LanguageSelect, LanguageSelectText } from 'fumadocs-ui/layouts/shared/slots/language-select';
 import { FullSearchTrigger, SearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
 import { Languages, Menu } from 'lucide-react';
 import Link from 'next/link';
@@ -56,7 +56,8 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
             <HeaderControl data-header-item="menu" className="sm:hidden" aria-label={navLabels[lang].menu}>
               <Menu aria-hidden="true" className="size-5" />
             </HeaderControl>
-            <PopoverContent align="end" className="grid min-w-36 gap-1 p-1">
+            <PopoverContent align="end" className="grid min-w-48 gap-1 p-1">
+              <FullSearchTrigger className="h-9 w-full border-0 bg-transparent px-2.5 font-medium [&_kbd]:hidden" />
               {links.map(({ id, text, href }) => (
                 <PopoverClose key={id} asChild>
                   <Link href={href} className={tab} aria-current={href === active?.href ? 'location' : undefined}>{text}</Link>
@@ -65,6 +66,10 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
               <PopoverClose asChild>
                 <a href={repository} className={tab} target="_blank" rel="noreferrer">GitHub</a>
               </PopoverClose>
+              <div className="flex items-center justify-between gap-2">
+                <LanguageSelect className={`${tab} gap-2 p-2.5`}><Languages aria-hidden="true" className="size-4" /><LanguageSelectText /></LanguageSelect>
+                {versionControl}
+              </div>
             </PopoverContent>
           </Popover>
         </div>

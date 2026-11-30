@@ -819,6 +819,9 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-cell .swb-mark-tile { border-radius: 9999px; }
 .swb-cell-hub { width: var(--cell-hub); height: var(--cell-hub); border-radius: 9999px; }
 .swb-hex { position: relative; justify-self: center; margin-inline: auto; }
+@media (min-width: 1024px) {
+  .swb-hex { justify-self: end; margin-inline: auto 0; }
+}
 .swb-hex > * { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .swb-rows { display: grid; gap: 22px; width: 100vw; margin-inline: calc(50% - 50vw); overflow: hidden; padding-block: 8px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .swb-row { display: flex; justify-content: center; align-items: center; gap: 28px; min-width: 0; }
