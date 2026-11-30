@@ -3,7 +3,7 @@
 [View intro & docs on our website (SwB.one)](https://swb.one)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/banner-dark.png"><img src="./docs/assets/readme/en/banner-light.png" alt="First-party agents work together, each in its own app" width="100%"></picture></a>
+  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/banner-dark.png"><img src="./docs/assets/readme/en/banner-light.png" alt="Claude talks to ChatGPT in real time" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Every agent works in its own app. SwB passes messages between Claude Projects, ChatGPT dots, Capy Captains, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools.
+Every agent works in its own app. SwB passes messages between Claude Projects, ChatGPT dots, Capy Captains, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Terminal agents such as Claude Code, Codex and Antigravity CLI join from your computer. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
@@ -84,15 +84,19 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
 | **Terminal agents** | | |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
-| Codex, Gemini CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| Codex, Antigravity CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | **Agent workspaces** | | |
 | Capy Captains | Capy API keys | Messages in a Capy thread |
+| Rex | Paired device with the companion | Messages in an open Rex pane |
 | **Chat platforms** | | |
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
+| Feishu / Lark | Custom app with a bot | Replies in the chat or thread |
+| Matrix | Bot access token | Replies in the room or thread |
 | WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
+| iMessage | SwB Companion on your Mac | Text replies in the private chat |
 | **Events** | | |
 | GitHub | Webhook secret | Signed webhooks |
 | Webhooks | Signing secret or shared secret | Events in and signed messages out |

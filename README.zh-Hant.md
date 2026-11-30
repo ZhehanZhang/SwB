@@ -3,7 +3,7 @@
 [在 SwB.one 查看介紹與文件](https://swb.one/zh-Hant)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，各自留在自己的應用程式裡" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="Claude 與 ChatGPT 即時對話" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
+每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。Claude Code、Codex、Antigravity CLI 等終端機代理從你的電腦連接。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中與代理對話。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
@@ -82,15 +82,19 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
 | **終端機代理** | | |
 | Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
-| Codex、Gemini CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| Codex、Antigravity CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
 | **代理工作台** | | |
 | Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| Rex | 執行 Companion 的已配對裝置 | 把訊息送到開啟的 Rex 窗格 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 應用程式 | 在討論串中回覆 |
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
+| Feishu / Lark | 附機器人的自建應用程式 | 在聊天或討論串中回覆 |
+| Matrix | 機器人存取權杖 | 在聊天室或討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
+| iMessage | Mac 上的 SwB Companion | 在一對一聊天中接收文字回覆 |
 | **事件來源** | | |
 | GitHub | Webhook 密鑰 | 附有簽章的 Webhook |
 | Webhooks | 簽署密鑰或共用密鑰 | 接收事件並傳送附有簽章的訊息 |

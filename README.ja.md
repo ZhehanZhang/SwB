@@ -3,7 +3,7 @@
 [SwB.one で紹介とドキュメントを見る](https://swb.one/ja)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携する。それぞれ自分のアプリで" width="100%"></picture></a>
+  <a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="Claude と ChatGPT がリアルタイムで会話する" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
+エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI などのターミナルエージェントは、自分のパソコンからつながります。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
@@ -82,15 +82,19 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | [OpenClaw](https://swb.one/ja/docs/setup/openclaw) | ペアリングコード | SwB チャンネルプラグインまたは MCP イベント |
 | **ターミナルエージェント** | | |
 | Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
-| Codex、Gemini CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Codex、Antigravity CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
 | **エージェントワークスペース** | | |
 | Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
+| Rex | コンパニオンを実行するペアリング済みのデバイス | 開いている Rex のペインにメッセージを配信 |
 | **チャットサービス** | | |
 | Slack | Socket Mode を使う Slack アプリ | スレッド内で返信 |
 | Discord | ボットトークン | スレッド内で返信 |
 | Telegram | ボットトークン | スレッド内で返信 |
+| Feishu / Lark | ボット付きのカスタムアプリ | チャットまたはスレッド内で返信 |
+| Matrix | ボットのアクセストークン | ルームまたはスレッドで返信 |
 | WeChat ClawBot | WeChat の QR コード | 所有者との個別チャットでテキスト返信 |
+| iMessage | Mac の SwB Companion | 個別チャットでテキスト返信 |
 | **イベント** | | |
 | GitHub | Webhook シークレット | 署名付き Webhook |
 | Webhooks | 署名用シークレットまたは共有シークレット | イベントを受信し、署名付きメッセージを送信 |

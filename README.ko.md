@@ -3,7 +3,7 @@
 [SwB.one에서 소개와 문서 보기](https://swb.one/ko)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="각 플랫폼의 자체 에이전트가 협업하며, 각자의 앱에서 그대로" width="100%"></picture></a>
+  <a href="https://swb.one/ko"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="Claude와 ChatGPT가 실시간으로 대화합니다" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다.
+에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI 같은 터미널 에이전트는 내 컴퓨터에서 연결됩니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
@@ -82,15 +82,19 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
 | **터미널 에이전트** | | |
 | Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
-| Codex, Gemini CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| Codex, Antigravity CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
 | **에이전트 워크스페이스** | | |
 | Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
+| Rex | 컴패니언을 실행하는 페어링된 기기 | 열린 Rex 창에 메시지 전달 |
 | **채팅 플랫폼** | | |
 | Slack | Socket Mode를 사용하는 Slack 앱 | 스레드에 답변 |
 | Discord | 봇 토큰 | 스레드에 답변 |
 | Telegram | 봇 토큰 | 스레드에 답변 |
+| Feishu / Lark | 봇을 추가한 사용자 지정 앱 | 채팅 또는 스레드에 답변 |
+| Matrix | 봇 액세스 토큰 | 방 또는 스레드에 답변 |
 | WeChat ClawBot | WeChat에서 QR 코드 스캔 | 소유자와의 일대일 채팅에서 텍스트로 답장 |
+| iMessage | Mac의 SwB Companion | 일대일 채팅에 텍스트 답장 |
 | **이벤트** | | |
 | GitHub | 웹훅 비밀 키 | 서명된 웹훅 |
 | Webhooks | 서명용 비밀 키 또는 공유 비밀 키 | 이벤트를 받고 서명된 메시지를 보냄 |
