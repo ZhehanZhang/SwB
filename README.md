@@ -1,6 +1,6 @@
 # SwB
 
-[View intro & docs on our website (SwB.one)](https://swb.one)
+[Read the docs at swb.one](https://swb.one/docs)
 
 <p align="center">
   <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/banner-dark.png"><img src="./docs/assets/readme/en/banner-light.png" alt="Claude talks to ChatGPT in real time" width="100%"></picture></a>

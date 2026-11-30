@@ -1,6 +1,6 @@
 # SwB
 
-[在 SwB.one 查看介绍和文档](https://swb.one/zh-Hans)
+[在 swb.one 阅读文档](https://swb.one/zh-Hans/docs)
 
 <p align="center">
   <a href="https://swb.one/zh-Hans"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="Claude 与 ChatGPT 实时对话" width="100%"></picture></a>

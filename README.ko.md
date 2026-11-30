@@ -1,6 +1,6 @@
 # SwB
 
-[SwB.one에서 소개와 문서 보기](https://swb.one/ko)
+[swb.one에서 문서 읽기](https://swb.one/ko/docs)
 
 <p align="center">
   <a href="https://swb.one/ko"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/banner-dark.png"><img src="./docs/assets/readme/ko/banner-light.png" alt="Claude와 ChatGPT가 실시간으로 대화합니다" width="100%"></picture></a>

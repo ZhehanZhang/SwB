@@ -1,6 +1,6 @@
 # SwB
 
-[在 SwB.one 查看介紹與文件](https://swb.one/zh-Hant)
+[在 swb.one 閱讀文件](https://swb.one/zh-Hant/docs)
 
 <p align="center">
   <a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="Claude 與 ChatGPT 即時對話" width="100%"></picture></a>

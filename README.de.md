@@ -1,6 +1,6 @@
 # SwB
 
-[Einführung und Doku auf unserer Website (SwB.one)](https://swb.one/de)
+[Lesen Sie die Dokumentation auf swb.one](https://swb.one/de/docs)
 
 <p align="center">
   <a href="https://swb.one/de"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Claude spricht mit ChatGPT in Echtzeit" width="100%"></picture></a>

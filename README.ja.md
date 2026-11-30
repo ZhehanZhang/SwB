@@ -1,6 +1,6 @@
 # SwB
 
-[SwB.one で紹介とドキュメントを見る](https://swb.one/ja)
+[swb.one でドキュメントを読む](https://swb.one/ja/docs)
 
 <p align="center">
   <a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="Claude と ChatGPT がリアルタイムで会話する" width="100%"></picture></a>
