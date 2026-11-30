@@ -11,14 +11,14 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 버전"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="지원하는 Python 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="최신 릴리스"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main 브랜치 CI 상태"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 라이선스 2.0"></a>
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI 같은 터미널 에이전트는 내 컴퓨터에서 연결됩니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
+에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI, Factory 같은 터미널 에이전트는 내 컴퓨터에서 연결됩니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. SwB는 Paradev, Happy, Orchestrator 같은 에이전트 워크스페이스와 Devin, Tembo, Hoplite 같은 클라우드 에이전트도 연결합니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
@@ -83,10 +83,13 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | **터미널 에이전트** | | |
 | Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
 | Codex, Antigravity CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| Factory(Droid CLI) | 인증 헤더를 사용하는 HTTP 기반 MCP | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
 | **에이전트 워크스페이스** | | |
 | Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
 | Rex | 컴패니언을 실행하는 페어링된 기기 | 열린 Rex 창에 메시지 전달 |
+| Paradev, Happy, Orchestrator 등 로컬 워크스페이스 | 앱 안의 각 에이전트에 맞는 터미널 에이전트 연결 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| Devin, Tembo, Hoplite, boxes.dev | 인증 헤더를 사용하는 사용자 지정 원격 MCP 서버 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | **채팅 플랫폼** | | |
 | Slack | Socket Mode를 사용하는 Slack 앱 | 스레드에 답변 |
 | Discord | 봇 토큰 | 스레드에 답변 |

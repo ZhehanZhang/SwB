@@ -11,14 +11,14 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 版本"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="支持的 Python 版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支持续集成状态"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 许可证"></a>
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
-每个智能体都在自己的应用里工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI 等终端智能体从你的电脑接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
+每个智能体都在自己的应用里工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory 等终端智能体从你的电脑接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。SwB 还能连接 Paradev、Happy、Orchestrator 等智能体工作区，以及 Devin、Tembo、Hoplite 等云端智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
@@ -83,10 +83,13 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | **终端智能体** | | |
 | Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
 | Codex、Antigravity CLI 和其他 MCP 客户端 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
+| Factory（Droid CLI） | 通过 HTTP 的 MCP，带授权请求头 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
 | **智能体工作台** | | |
 | Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
 | Rex | 运行 Companion 的已配对设备 | 把消息送到打开的 Rex 窗格 |
+| Paradev、Happy、Orchestrator 等本地工作区 | 应用中的每个智能体使用终端智能体连接 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
+| Devin、Tembo、Hoplite 和 boxes.dev | 自定义远程 MCP 服务器，带授权请求头 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 应用 | 在消息列中回复 |
 | Discord | 机器人令牌 | 在消息列中回复 |

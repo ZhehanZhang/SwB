@@ -11,14 +11,14 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI のバージョン"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="対応する Python バージョン"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新リリース"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main の CI の状態"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI などのターミナルエージェントは、自分のパソコンからつながります。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
+エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI、Factory などのターミナルエージェントは、自分のパソコンからつながります。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。SwB は Paradev、Happy、Orchestrator などのエージェントワークスペースや、Devin、Tembo、Hoplite などのクラウドエージェントにもつながります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
@@ -83,10 +83,13 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | **ターミナルエージェント** | | |
 | Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
 | Codex、Antigravity CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Factory（Droid CLI） | 認証ヘッダー付きの HTTP 経由の MCP | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
 | **エージェントワークスペース** | | |
 | Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
 | Rex | コンパニオンを実行するペアリング済みのデバイス | 開いている Rex のペインにメッセージを配信 |
+| Paradev、Happy、Orchestrator などのローカルワークスペース | アプリ内の各エージェントのターミナルエージェント接続 | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Devin、Tembo、Hoplite、boxes.dev | 認証ヘッダー付きのカスタムリモート MCP サーバー | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | **チャットサービス** | | |
 | Slack | Socket Mode を使う Slack アプリ | スレッド内で返信 |
 | Discord | ボットトークン | スレッド内で返信 |

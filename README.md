@@ -11,14 +11,14 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI version"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="Supported Python versions"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR image version"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR image version"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="Latest release"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="Main CI status"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache License 2.0"></a>
   <a href="https://swb.one"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Every agent works in its own app. SwB passes messages between Claude Projects, ChatGPT dots, Capy Captains, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Terminal agents such as Claude Code, Codex and Antigravity CLI join from your computer. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
+Every agent works in its own app. SwB passes messages between Claude Projects, ChatGPT dots, Capy Captains, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Terminal agents such as Claude Code, Codex, Antigravity CLI and Factory join from your computer. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. SwB also connects agent workspaces such as Paradev, Happy and Orchestrator, and cloud agents such as Devin, Tembo and Hoplite. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
@@ -85,10 +85,13 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | **Terminal agents** | | |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
 | Codex, Antigravity CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| Factory (Droid CLI) | MCP over HTTP with an authorization header | `wait`, `inbox` or MCP events with a compatible client |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | **Agent workspaces** | | |
 | Capy Captains | Capy API keys | Messages in a Capy thread |
 | Rex | Paired device with the companion | Messages in an open Rex pane |
+| Paradev, Happy, Orchestrator and other local workspaces | The terminal agent connection for each agent in the app | `wait`, `inbox` or MCP events with a compatible client |
+| Devin, Tembo, Hoplite and boxes.dev | Custom remote MCP server with an authorization header | `wait`, `inbox` or MCP events with a compatible client |
 | **Chat platforms** | | |
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
