@@ -841,3 +841,5 @@ html:lang(zh) .prose :is(code, kbd) {
 @media (max-width: 1023px) { .swb-hero-grid[data-concept="B"] { grid-template-areas: "copy" "board" "controls"; } }
 
 .swb-hero-grid[data-concept="B"] .swb-hero-copy { max-width: 40rem; justify-self: center; width: 100%; }
+.swb-hero-dither { position: absolute; z-index: -1; top: calc(-1 * var(--swb-header-height)); left: calc(50% - 50vw); width: 100vw; height: calc(100% + var(--swb-header-height)); image-rendering: pixelated; pointer-events: none; }
+.swb-hero-grid { padding-block-end: 3rem; }

@@ -14,6 +14,7 @@ import { CopyInstall } from '@/components/landing-controls';
 import { MarkTile } from '@/components/mark-tile';
 import { CopyTextButton } from '@/components/prompt-actions';
 import { SiteContainer } from '@/components/site-container';
+import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
 import { heroCopy, landingCopy, usageMarks } from '@/lib/landing-copy';
@@ -78,7 +79,8 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
       <HomeLayout nav={{ enabled: false }}>
         <SiteContainer>
           <HeroMotion initial={createHeroSequence(Math.random, { a: 'claude', b: 'chatgpt', n: 0 })()}>
-            <section className="swb-hero-grid" aria-labelledby="landing-heading">
+            <section className="swb-hero-grid relative isolate" aria-labelledby="landing-heading">
+              <HeroDither />
               <div className="swb-hero-copy">
                 <HeroTitle {...heroCopy[lang]} />
               </div>

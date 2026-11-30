@@ -53,8 +53,8 @@ function rosette(mark: number, gap: number, open: number[]) {
 }
 
 function HexBoard({ marks, lang, layout }: { marks: HeroApp[]; lang: Locale; layout: 'wide' | 'tall' }) {
-  const mark = layout === 'wide' ? 56 : 40;
-  const { cells, hub, w, h } = rosette(mark, 12, layout === 'wide' ? [90, 270] : [0, 180]);
+  const [mark, gap] = layout === 'wide' ? [76, 14] : [44, 12];
+  const { cells, hub, w, h } = rosette(mark, gap, layout === 'wide' ? [90, 270] : [0, 180]);
   return (
     <div className="swb-hex" style={{ width: 2 * w, height: 2 * h, '--cell-mark': `${mark}px`, '--cell-hub': `${hub}px` } as CSSProperties}>
       <Hub />
