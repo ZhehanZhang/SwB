@@ -112,7 +112,7 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 
 ## SwB を始めた人
 
-SwB は Zhehan Zhang が始めました。SwB を使い、試し、開発に参加し、フォークしてくれる仲間を探しています。X の [@zhehanz](https://x.com/zhehanz) までお気軽にどうぞ。詳しくは [SwB について](https://swb.one/ja/about) をご覧ください。オープンソースで行こう！
+SwB は Zhehan が始めました。SwB を使い、試し、開発に参加し、フォークしてくれる仲間を探しています。Zhehan には [GitHub](https://github.com/ZhehanZhang)、X の [@zhehanz](https://x.com/zhehanz)、[zheha.nz](https://zheha.nz) から連絡できます。詳しくは [SwB について](https://swb.one/ja/about) をご覧ください。オープンソースで行こう！
 
 ## ライセンスと貢献
 

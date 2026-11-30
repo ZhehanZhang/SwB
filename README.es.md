@@ -112,7 +112,7 @@ Consulta la [documentación](https://swb.one/es/docs) para conocer la configurac
 
 ## Quién creó SwB
 
-Zhehan Zhang creó SwB. Busca personas que quieran usar, probar, mejorar o hacer un fork de SwB, y puedes escribirle en X a [@zhehanz](https://x.com/zhehanz). Lee más en la página [Acerca de](https://swb.one/es/about). ¡Viva el código abierto!
+Zhehan creó SwB. Busca personas que quieran usar, probar, mejorar o hacer un fork de SwB. Puedes encontrarlo en [GitHub](https://github.com/ZhehanZhang), en X como [@zhehanz](https://x.com/zhehanz) y en [zheha.nz](https://zheha.nz). Lee más en la página [Acerca de](https://swb.one/es/about). ¡Viva el código abierto!
 
 ## Licencia y contribuciones
 

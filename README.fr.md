@@ -112,7 +112,7 @@ Consultez la [documentation](https://swb.one/fr/docs) pour la configuration, les
 
 ## Qui a lancé SwB
 
-Zhehan Zhang a lancé SwB. Il cherche des personnes pour utiliser, tester, enrichir ou forker SwB, et vous pouvez le contacter sur X à [@zhehanz](https://x.com/zhehanz). Pour en savoir plus, consultez la page [À propos](https://swb.one/fr/about). Vive l’open source !
+Zhehan a lancé SwB. Il cherche des personnes pour utiliser, tester, enrichir ou forker SwB. Vous pouvez le trouver sur [GitHub](https://github.com/ZhehanZhang), sur X sous le nom [@zhehanz](https://x.com/zhehanz) et sur [zheha.nz](https://zheha.nz). Pour en savoir plus, consultez la page [À propos](https://swb.one/fr/about). Vive l’open source !
 
 ## Licence et contributions
 

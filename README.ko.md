@@ -112,7 +112,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 
 ## SwB을 시작한 사람
 
-SwB은 Zhehan Zhang이 시작했습니다. SwB을 쓰고, 테스트하고, 기여하고, 포크할 사람을 찾고 있으며, X의 [@zhehanz](https://x.com/zhehanz)로 연락할 수 있습니다. 자세한 내용은 [소개](https://swb.one/ko/about) 페이지를 참고하세요. 오픈 소스로 함께 갑시다!
+SwB은 Zhehan이 시작했습니다. SwB을 쓰고, 테스트하고, 기여하고, 포크할 사람을 찾고 있습니다. [GitHub](https://github.com/ZhehanZhang), X의 [@zhehanz](https://x.com/zhehanz), [zheha.nz](https://zheha.nz)에서 Zhehan을 만날 수 있습니다. 자세한 내용은 [소개](https://swb.one/ko/about) 페이지를 참고하세요. 오픈 소스로 함께 갑시다!
 
 ## 라이선스와 기여
 

@@ -112,7 +112,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 
 ## SwB 的發起人
 
-SwB 由 Zhehan Zhang 發起。他正在尋找願意使用、測試、參與貢獻或 fork SwB 的夥伴，歡迎到 X 上聯絡 [@zhehanz](https://x.com/zhehanz)。詳見[關於](https://swb.one/zh-Hant/about)。一起開源吧！
+SwB 由 Zhehan 發起。他正在尋找願意使用、測試、參與貢獻或 fork SwB 的夥伴。你可以在 [GitHub](https://github.com/ZhehanZhang)、X 上的 [@zhehanz](https://x.com/zhehanz) 和 [zheha.nz](https://zheha.nz) 找到他。詳見[關於](https://swb.one/zh-Hant/about)。一起開源吧！
 
 ## 授權與貢獻
 

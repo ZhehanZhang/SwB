@@ -114,7 +114,7 @@ Read the [docs](https://swb.one/docs) for configuration, routing, memory and too
 
 ## Who started SwB
 
-Zhehan Zhang started SwB. He is looking for people to use, test, contribute to or fork SwB, and you can reach him on X at [@zhehanz](https://x.com/zhehanz). Read more on the [About page](https://swb.one/about). Open source on!
+Zhehan started SwB. He is looking for people to use, test, contribute to or fork SwB. You can find him on [GitHub](https://github.com/ZhehanZhang), on X at [@zhehanz](https://x.com/zhehanz) and at [zheha.nz](https://zheha.nz). Read more on the [About page](https://swb.one/about). Open source on!
 
 ## License and contributing
 

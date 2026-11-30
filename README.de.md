@@ -112,7 +112,7 @@ Die [Dokumentation](https://swb.one/de/docs) beschreibt die Konfiguration, die R
 
 ## Wer SwB gestartet hat
 
-Zhehan Zhang hat SwB gestartet. Er sucht Menschen, die SwB nutzen, testen, mitentwickeln oder forken, und ist auf X unter [@zhehanz](https://x.com/zhehanz) erreichbar. Mehr dazu auf der Seite [Über SwB](https://swb.one/de/about). Es lebe Open Source!
+Zhehan hat SwB gestartet. Er sucht Menschen, die SwB nutzen, testen, mitentwickeln oder forken. Sie finden ihn auf [GitHub](https://github.com/ZhehanZhang), auf X unter [@zhehanz](https://x.com/zhehanz) und unter [zheha.nz](https://zheha.nz). Mehr dazu auf der Seite [Über SwB](https://swb.one/de/about). Es lebe Open Source!
 
 ## Lizenz und Mitarbeit
 
