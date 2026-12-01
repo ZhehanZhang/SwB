@@ -88,7 +88,7 @@ def test_railway_uses_one_always_on_replica_with_one_volume():
 
 
 @pytest.mark.parametrize(("tool", "launcher", "args", "codefile"), [
-    ("koyeb", "koyeb.sh", ["test-swb", "release/1.0"], ".env.swb-setup-koyeb-test-swb"),
+    ("koyeb", "koyeb.sh", ["test-swb", "main"], ".env.swb-setup-koyeb-test-swb"),
     ("docker", "compose/start.sh", ["swb.example.test"], ".env"),
 ])
 def test_launchers_generate_256_bit_codes_in_private_files(tmp_path, tool, launcher, args, codefile):
