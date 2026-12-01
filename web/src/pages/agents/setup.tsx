@@ -1,7 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { Check } from "lucide-react"
 import { toast } from "sonner"
-import captain from "../../../../site/public/marks/captain.webp?no-inline"
 import { appGroups as siteAppGroups } from "../../../../site/lib/app-groups"
 import { setupChoices } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
@@ -74,7 +73,7 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
                 <li key={id} className="group relative border-b">
                   <button type="button" className="flex min-h-12 w-full min-w-0 items-center gap-2 py-2.5 text-start text-label-sm hover:bg-surface-sunken focus-visible:outline-2 disabled:opacity-50"
                     aria-label={t("agents.setup.copyNamed", { name: label })} disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(choice)}>
-                    {id === "capy-captain" ? <img src={captain} alt="" className="size-6 shrink-0 rounded-md object-cover" /> : <LogoTile kind={mark} />}
+                    <LogoTile kind={id === "capy-captain" ? "captain" : mark} />
                     <span className="wrap-anywhere">{label}</span>
                     {(registered.has(id) || id === "antigravity-cli" && (registered.has("gemini-cli") || registered.has("gemini"))
                       || id === "grok-bot" && registered.has("grok-routine")) &&

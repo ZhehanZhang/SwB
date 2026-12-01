@@ -83,9 +83,9 @@ const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)
 
 function AvatarImage({ src, fallback, captain, className }: { src?: string; fallback?: string; captain: boolean; className?: string }) {
   const [failed, setFailed] = useState(false)
-  if (captain && (!src || failed)) return <img alt="" src={captainMark} className="size-full object-cover @mark-tile:rounded-full" />
+  if (captain && (!src || failed)) return <img alt="" src={captainMark} className="size-full rounded-full object-cover" />
   return <img alt="" src={failed ? fallback : src} onError={() => setFailed(true)}
-    className={cn("size-full @mark-tile:rounded-full", captain ? "object-cover" : "object-contain", className)} />
+    className={cn("size-full @mark-tile:rounded-full", captain ? "rounded-full object-cover" : "object-contain", className)} />
 }
 
 export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind: string; className?: string; avatarUrl?: string | null; fallbackLetter?: string }) {
@@ -105,6 +105,7 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
       <span className={cn("inline-grid size-full place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken @mark-tile:rounded-full",
         art && "@mark-tile:border-0 @mark-tile:bg-transparent [.dark_&]:@mark-tile:bg-transparent",
         !art && "@mark-tile:border-black/22 [.dark_&]:@mark-tile:border-white/28",
+        captain && "rounded-full",
         captain && avatar && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy")} style={{ "--glyph": glyphScale(mark) } as CSSProperties}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} className={avatar === canonical ? ring(mark) : undefined} />

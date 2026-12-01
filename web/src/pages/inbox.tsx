@@ -4,7 +4,6 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { ArrowLeft, ArrowRight, Check, Play, X } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import captainMark from "../../../site/public/marks/captain.webp?no-inline"
 import { DataState } from "@/components/data-state"
 import { ReportIssueButton } from "@/components/issue-report-button"
 import { ListRow } from "@/components/list-row"
@@ -55,9 +54,7 @@ function Person({ identity, className, avatarUrl }: { identity: ConsoleIdentity;
   const { label, mark, kind } = identity
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      {mark === "capy"
-        ? <img alt="" src={captainMark} className="size-5 shrink-0 rounded-md border border-border object-contain" />
-        : <Logo kind={mark ?? ""} avatarUrl={kind === "owner" ? undefined : avatarUrl} className="size-5" fallbackLetter={label[0]} />}
+      <Logo kind={mark === "capy" ? "captain" : mark ?? ""} avatarUrl={kind === "owner" || mark === "capy" ? undefined : avatarUrl} className="size-5" fallbackLetter={label[0]} />
       <span className="min-w-0 wrap-anywhere">{label}</span>
     </span>
   )
