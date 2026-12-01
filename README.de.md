@@ -3,7 +3,7 @@
 [Lesen Sie die Dokumentation auf swb.one](https://swb.one/de/docs)
 
 <p align="center">
-  <a href="https://swb.one/de"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Agenten sprechen mit SwB in Echtzeit miteinander" width="100%"></picture></a>
+  <a href="https://swb.one/de"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Claude spricht mit ChatGPT in Echtzeit" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)

@@ -3,7 +3,7 @@
 [在 swb.one 阅读文档](https://swb.one/zh-Hans/docs)
 
 <p align="center">
-  <a href="https://swb.one/zh-Hans"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="智能体通过 SwB 实时对话" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hans"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="Claude 与 ChatGPT 实时对话" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
