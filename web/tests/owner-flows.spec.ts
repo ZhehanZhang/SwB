@@ -85,7 +85,7 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Copy Slack setup prompt" })).toBeEnabled()
   await page.getByRole("region", { name: "Connect", exact: true }).screenshot({ path: testInfo.outputPath("agent-setup.png"), animations: "disabled" })
-  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"], ["claude-code", "Claude Code"], ["factory", "Factory"], ["mcp-client", "MCP client"]]) {
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"], ["claude-code", "Claude Code"], ["factory", "Factory"], ["github-copilot", "GitHub Copilot"], ["paradev", "Paradev"], ["bb", "bb"], ["mcp-client", "MCP client"]]) {
     const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
     const guide = page.getByRole("link", { name: `${app} setup guide` })
     await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)

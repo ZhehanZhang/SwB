@@ -32,7 +32,7 @@ def facts() -> dict[str, tuple[str, str, str]]:
 @pytest.mark.parametrize("app", sorted(DRIVERS))
 def test_documented_session_delivery_has_a_driver(app):
     capability, preset = DRIVERS[app]
-    assert facts()[app][1] == "session"
+    assert facts()[app][1] == ("cloudSession" if app in {"bb", "paradev"} else "session")
     assert capability in CAPABILITIES
     if preset:
         assert preset in drivers()[0]

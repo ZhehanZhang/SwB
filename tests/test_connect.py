@@ -45,7 +45,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["complete"] is False
     assert out["kinds"] == ["agent-of-empires", "agent-tool", "amp", "antigravity-cli", "antigravity-cloud",
                             "capy-captain", "chatgpt", "claude", "claude-project", "cline", "cloudflare", "cmux",
-                            "coding-agent", "conductor", "copilot", "cursor", "discord", "dots", "fx", "github",
+                            "coding-agent", "conductor", "cursor", "discord", "dots", "fx", "github", "github-copilot",
                             "grok", "grok-bot", "happy", "herdr", "imessage", "kiro", "lark", "maestro", "matrix",
                             "mcp-client", "muse", "muse-code", "omp", "openclaw", "orca", "paseo", "pi", "slack",
                             "telegram", "vibe-kanban", "webhook", "wechat"]

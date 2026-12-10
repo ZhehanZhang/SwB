@@ -53,6 +53,7 @@ const avatars = {
   github: 'site/public/avatars/github.png',
   pi: 'site/public/avatars/pi.png', fx: 'site/public/avatars/fx.png', omp: 'site/public/avatars/omp.png',
   kiro: 'site/public/avatars/kiro.png', cline: 'site/public/avatars/cline.png',
+  'github-copilot': 'site/public/avatars/github.png',
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'],

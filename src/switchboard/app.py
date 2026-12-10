@@ -491,7 +491,13 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="token_claim",
                           outcome="ok", target=name)
         if core.registrations.owns(name):
-            await core.registrations.approved(name)
+            from .registrations import RegistrationError
+
+            try:
+                await core.registrations.approved(name)
+            except RegistrationError as exc:
+                core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+                return claim_error(request, 400, "claim_input", str(exc))
             return pages.claim_message_page(t("pages.claim.labelSaved", label=credentials.claim_label(claim["label"] or "SwB")), 200)
         if name == MEMORY_BACKUP_CREDENTIAL:
             core.memory_git.credential_saved()

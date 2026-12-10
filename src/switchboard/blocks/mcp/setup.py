@@ -187,7 +187,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
     core = kit.core
     owners = {kind: block for block in (core._on_demand | core.blocks).values() for kind in block.connect_kinds}
     supported = set(CLIENTS) | BLOCKS.keys() | owners.keys() | NATIVE_DRIVERS.keys() | {"cloudflare"}
-    kinds = sorted(supported - {"amp-cloud"})
+    kinds = sorted((supported - {"amp-cloud", "copilot"}) | {"github-copilot"})
     guides = register_guides(mcp, core.cfg)
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
@@ -217,7 +217,9 @@ def register(mcp: MCPServer, kit: Kit) -> None:
         amp_options = {"what": "amp", "choose": {"delivery": "cloud"}}
         if what == "amp" and (choose or {}).get("delivery") == "cloud":
             what = "amp-cloud"
-        public_what = "amp" if what == "amp-cloud" else what
+        if what == "github-copilot" and (choose or {}).get("delivery") == "local":
+            what = "copilot"
+        public_what = {"amp-cloud": "amp", "copilot": "github-copilot"}.get(what, what)
         connect_args = amp_options if what == "amp-cloud" else {"what": what}
         result: dict[str, Any] = {"what": public_what, "complete": False}
         if public_what in guides:

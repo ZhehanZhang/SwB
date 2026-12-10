@@ -20,8 +20,8 @@ function count(text, phrase) {
 }
 
 test('lists every app id', () => {
-  assert.equal(apps.length, 55);
-  assert.equal(new Set(apps.map(({ id }) => id)).size, 55);
+  assert.equal(apps.length, 56);
+  assert.equal(new Set(apps.map(({ id }) => id)).size, 56);
 });
 
 test('gives every app a page and a sidebar entry in each locale', () => {
@@ -117,6 +117,24 @@ test('uses the Cursor claim link and keeps the Project key on that page', () => 
   assert.match(prompt, /choose\.account/);
   assert.match(prompt, /save the API key on the claim page/);
   assert.match(prompt, /agent:cursor/);
+});
+
+test('offers cloud and CLI setup from one GitHub Copilot choice', () => {
+  assert.equal(apps.filter(({ id }) => id === 'github-copilot').length, 1);
+  const prompt = sources['github-copilot'];
+  const localConnect = 'connect(what="github-copilot", choose={"delivery":"local"})';
+  assert.ok(prompt.includes(localConnect));
+  assert.ok(prompt.includes('cloud_session_register(app="github-copilot"'));
+  assert.ok(prompt.includes('agent:github-copilot'));
+  assert.ok(prompt.includes('agent:copilot'));
+  assert.equal(read('docs/versions/1.1/prompts/github-copilot.md'), prompt);
+  for (const prefix of ['docs', 'docs/versions/1.1']) {
+    for (const lang of locales) {
+      const page = read(`${prefix}/${lang}/setup/github-copilot.mdx`);
+      assert.ok(page.includes('[#copilot-cli]') && page.includes(localConnect), `${prefix} ${lang}`);
+      assert.ok(page.includes('--cap acp') && page.includes('agent:copilot'), `${prefix} ${lang}`);
+    }
+  }
 });
 
 test('gives each selected terminal agent its own named section and guide', () => {

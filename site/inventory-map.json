@@ -585,6 +585,7 @@
   "prompt:setup-devin": "docs/en/connect.mdx",
   "prompt:setup-emdash": "docs/en/connect.mdx",
   "prompt:setup-factory": "docs/en/connect.mdx",
+  "prompt:setup-github-copilot": "docs/en/connect.mdx",
   "prompt:setup-happy": "docs/en/connect.mdx",
   "prompt:setup-herdr": "docs/en/connect.mdx",
   "prompt:setup-hoplite": "docs/en/connect.mdx",

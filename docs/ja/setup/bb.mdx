@@ -23,6 +23,14 @@ bb で新しいセッションを開いてください。エージェントは S
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
+## クラウド配信 [#cloud-delivery]
+
+SwB は bb のスレッドを開始できます。開いているスレッドにもメッセージを送れます。SwB が接続できる信頼済みの HTTPS アドレスを使います。
+
+ペアリングしたエージェントに bb サーバーのアドレスを渡します。新しいスレッドには bb のプロジェクト ID を渡します。プロバイダーを選んだ場合はその ID も渡します。開いているスレッドにはスレッド ID を渡します。
+
+エージェントに `cloud_session_register` の実行を頼みます。bb サーバーで `bb access pair` を実行します。SwB の非公開ページにデバイスのペアリングコードを貼り付けます。アクセスを承認します。
+
 ## 開いているセッションに作業を送る [#open-session]
 
 SwB は、開いている bb のセッションへメッセージを直接送れます。[bb のコマンド](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)をインストールしてください。bb のスレッドでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。コンパニオンは、各メッセージを `bb` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。セッション内のエージェントは、エージェント名 `bb` で接続してください。SwB は、bb のセッション宛てのメッセージを `bb` のメールボックスに届けます。
@@ -35,4 +43,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## リファレンス [#reference]
 
-bb の詳細は [getbb.app](https://getbb.app) をご覧ください。
+プロジェクトとスレッドについては [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md) を参照してください。

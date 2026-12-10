@@ -21,6 +21,7 @@ export const appGroups = {
   thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],
     ['Factory', 'factory', 'factory', 'factory'],
+    ['GitHub Copilot', 'github-copilot', 'github', 'github-copilot'],
     ['Devin', 'devin', 'devin', 'devin'],
     ['Cursor', 'cursor', 'cursor', 'cursor'],
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],

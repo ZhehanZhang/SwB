@@ -1,0 +1,44 @@
+---
+title: bb
+description: 把 bb 中的智能体连接到 SwB。
+---
+
+在 bb 中，你可以运行一组终端智能体，并将它们接入 SwB。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="bb" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 bb 中使用的终端智能体的设置。
+
+## 连接智能体 [#connect-agent]
+
+<CodingAgentSteps app="bb" lang="zh-Hans" />
+
+## 连接之后 [#after-connect]
+
+在 bb 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
+
+## 云端投递 [#cloud-delivery]
+
+SwB 可以在 bb 中新建对话。SwB 也可以向已有对话发送消息。请使用 SwB 可以访问的可信 HTTPS 地址。
+
+请向已配对的智能体提供 bb 服务器地址。如需新建对话，请提供 bb 项目 ID。如果选择了服务提供方，请提供其 ID。如需使用已有对话，请提供对话 ID。
+
+请智能体调用 `cloud_session_register`。在 bb 服务器上运行 `bb access pair`。在 SwB 的私密认领页面粘贴设备配对码。批准访问。
+
+## 向已打开的会话发送任务 [#open-session]
+
+SwB 可以把每条消息直接送入已打开的 bb 会话。安装 [bb 命令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 线程中打开终端。在这个终端中启动 Companion。Companion 把每条消息交给 `bb` 命令。会话忙碌时，消息会在队列中等待。用智能体名称 `bb` 连接会话中的智能体。SwB 把 bb 会话的消息送到 `bb` 邮箱。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[配对设备](/zh-Hans/docs/companion)。请有所有者权限的 SwB 智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。确认测试消息出现在已打开的会话中。
+
+## 参考 [#reference]
+
+项目和对话说明见 [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md)。

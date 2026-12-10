@@ -5,6 +5,7 @@ const clientNames: Record<string, string> = {
   cline: "Cline", copilot: "GitHub Copilot CLI", fx: "fx", kiro: "Kiro", omp: "omp", pi: "Pi",
   "antigravity-cli": "Antigravity CLI", "gemini-cli": "Antigravity CLI",
   grok: "Grok", xai: "xAI",
+  "github-copilot": "GitHub Copilot",
 }
 
 export const agentToolNames = { amp: "Amp", conductor: "Conductor", maestro: "Maestro", "muse-code": "Muse Code", openclaw: "OpenClaw", orca: "Orca", paseo: "Paseo", "vibe-kanban": "Vibe Kanban" } as const

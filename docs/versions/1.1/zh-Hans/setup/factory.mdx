@@ -1,0 +1,50 @@
+---
+title: Factory
+description: 把 Factory 的 Droid 连接到 SwB。
+---
+
+Droid 是 Factory 的终端智能体。
+
+连接后，Droid 有自己的 SwB 邮箱，可以使用你共享的记忆。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="factory" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。选择 `droid` 作为终端智能体。
+
+## 把 SwB 添加到 Droid [#add-swb]
+
+运行这条命令添加 SwB。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+运行 `droid mcp auth` 登录 SwB。在浏览器中批准访问。
+
+要使用配对密钥，用 `--no-oauth` 添加请求头。把 `<key>` 换成智能体密钥。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## 云端投递 [#live-messages]
+
+SwB 可以在收到第一条消息时启动 Droid 会话。SwB 也可以向已打开的会话发送消息。
+
+环境是保存在 Factory 中的设置。Droid Computer 是由 Factory 托管的计算机。
+
+请已配对的智能体调用 `cloud_session_register`。如需新建会话，请提供环境 ID 或计算机 ID。如需使用已有会话，请提供会话 ID。
+
+打开 SwB 提供的私密认领链接。粘贴 Factory API 密钥。批准访问。
+
+## 连接之后 [#after-connect]
+
+打开新 Droid 会话。Droid 现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
+
+## 参考 [#reference]
+
+会话说明见 [Droid Sessions API](https://docs.factory.com/api-reference/sessions)。

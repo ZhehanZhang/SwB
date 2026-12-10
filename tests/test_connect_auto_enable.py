@@ -45,8 +45,12 @@ def test_every_block_turns_on_from_one_approval(make, what):
 @pytest.mark.parametrize(("what", "capability"), tuple(APP_CAPS.items()))
 def test_session_apps_bind_a_paired_companion_from_one_approval(make, what, capability):
     core, client = make(config=minimal())
-    first = connect(client, what)
+    public_kind, options = ("github-copilot", {"choose": {"delivery": "local"}}) if what == "copilot" else (what, {})
+    first = connect(client, public_kind, **options)
     assert any(f"--cap {capability}" in step.get("snippet", "") for step in first["next"])
+    if what == "copilot":
+        assert first["guide"]["prompt"] == "setup-github-copilot"
+        assert connect(client, "copilot") == first
     code = core.companions.mint(core.base_url, origin="test", source="owner", client="test")["code"]
     companion = core.companions.pair({"code": code, "name": "Device", "platform": "linux", "capabilities": []},
                                      client="test")["companion_id"]
@@ -54,14 +58,14 @@ def test_session_apps_bind_a_paired_companion_from_one_approval(make, what, capa
         {"id": capability, "version": "1", "title": capability, "actions": ["list", "prompt"]},
     ]}, client="test")
     assert not core.companions.actions(companion, capability)
-    out = connect(client, what)
+    out = connect(client, public_kind, **options)
     [step] = [step for step in out["next"] if step.get("link")]
     assert not any(word in str(out).lower() for word in BANNED)
     assert not core.companions.session_routes()
     assert approve(client, step["link"]).status_code == 200
     assert core.companions.session_routes() == {what: companion}
     assert core.companions.actions(companion, capability) == ("list", "prompt")
-    assert connect(client, what)["complete"]
+    assert connect(client, public_kind, **options)["complete"]
 
 
 @pytest.mark.parametrize("what", sorted(NATIVE_ADE))

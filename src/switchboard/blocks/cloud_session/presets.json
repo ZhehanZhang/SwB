@@ -32,6 +32,27 @@
     "key": "Factory API key",
     "needs": []
   },
+  "github-copilot": {
+    "title": "GitHub Copilot cloud agent",
+    "url": "https://api.github.com",
+    "secret": "GITHUB_COPILOT_USER_TOKEN",
+    "key": "GitHub user token",
+    "needs": []
+  },
+  "paradev": {
+    "title": "Paradev",
+    "url": "https://api.superset.sh",
+    "secret": "PARADEV_API_KEY",
+    "key": "Paradev API key",
+    "needs": ["account"]
+  },
+  "bb": {
+    "title": "bb",
+    "url": "{url}",
+    "secret": "BB_DEVICE_ACCESS",
+    "key": "bb device pairing code",
+    "needs": ["url"]
+  },
   "cursor": {
     "title": "Cursor",
     "url": "https://api.cursor.com/v1/agents",

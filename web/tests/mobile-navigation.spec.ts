@@ -101,9 +101,12 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
 })
 
 test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
-  const tools = [["Orca", "orca"], ["Paseo", "paseo"], ["Amp", "amp"], ["Conductor", "conductor"], ["OpenClaw", "openclaw"],
-    ["Antigravity", "antigravity-cloud"], ["Cursor", "cursor"], ["Maestro", "maestro"], ["Vibe Kanban", "vibe-kanban"], ["Muse Code", "muse-code"],
-    ["Pi", "pi"], ["fx", "fx"], ["omp", "omp"], ["Kiro", "kiro"], ["Cline", "cline"]]
+  const tools = [
+    ["orca", "Orca"], ["paseo", "Paseo"], ["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"],
+    ["factory", "Factory"], ["github-copilot", "GitHub Copilot"], ["paradev", "Paradev"], ["bb", "bb"],
+    ["antigravity-cloud", "Antigravity"], ["cursor", "Cursor"], ["maestro", "Maestro"], ["vibe-kanban", "Vibe Kanban"], ["muse-code", "Muse Code"],
+    ["pi", "Pi"], ["fx", "fx"], ["omp", "omp"], ["kiro", "Kiro"], ["cline", "Cline"],
+  ] as const
   const native = new Set(["Orca", "Maestro", "Vibe Kanban", "Muse Code"])
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
@@ -111,14 +114,14 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   }))
   await page.route("**/api/agents/setup", route => route.fulfill({
     json: { public_origin: null, docs_version: "1.0",
-      prompts: Object.fromEntries(tools.map(([name, slug]) => [slug, `Set up ${name}.`])) },
+      prompts: Object.fromEntries(tools.map(([id, name]) => [id, `Set up ${name}.`])) },
   }))
   await page.goto("/agents")
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
     ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity", "Antigravity CLI", "Muse", "Muse Code"]],
-    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "Pi", "fx", "omp", "Kiro", "Cline", "MCP client"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "GitHub Copilot", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "Pi", "fx", "omp", "Kiro", "Cline", "MCP client"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
@@ -132,19 +135,20 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
     has: page.getByRole("button", { name: `Copy ${name} setup prompt`, exact: true }),
   })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
-  for (const [name, slug] of tools) {
+  for (const [id, name] of tools) {
     await expect(card(name)).toHaveCount(1)
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
     await expect(card(name).getByRole("link", { name: `${name} setup guide` }))
-      .toHaveAttribute("href", new RegExp(`/docs${native.has(name) ? "" : "/v1\\.0"}/setup/${slug}#swb=`))
+      .toHaveAttribute("href", new RegExp(`/docs${native.has(name) ? "" : "/v1\\.0"}/setup/${id}#swb=`))
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
 
-  keys = [{ id: "orca-key", agent: "orca" }]
+  keys = [{ id: "orca-key", agent: "orca" }, { id: "copilot-key", agent: "github-copilot" }]
   await page.reload()
   await expect(card("Orca").getByRole("img", { name: "Registered" })).toBeVisible()
-  for (const [name] of tools.slice(1)) {
+  await expect(card("GitHub Copilot").getByRole("img", { name: "Registered" })).toBeVisible()
+  for (const [, name] of tools.filter(([id]) => id !== "orca" && id !== "github-copilot")) {
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }

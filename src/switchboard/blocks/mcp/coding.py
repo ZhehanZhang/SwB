@@ -68,8 +68,11 @@ def session_app_steps(kit: Kit, principal: Principal, agent: str, choose: dict[s
     previous = core.companions.session_routes().get(agent)
     if previous and previous in devices and (selected is None or selected == previous):
         return {"done": [f"{label} can receive messages at agent:{agent}."], "next": []}
+    args: dict[str, Any] = {"what": agent}
+    if agent == "copilot":
+        args = {"what": "github-copilot", "choose": {"delivery": "local"}}
     retry = {"by": "you", "do": f"Call connect for {label} again.",
-             "call": {"tool": "connect", "arguments": {"what": agent}}}
+             "call": {"tool": "connect", "arguments": args}}
     if not devices:
         return {"done": [], "next": [
             {"by": "person", "do": f"Sign in to {label} on the device. Get a private companion pairing code from SwB settings."},
@@ -86,7 +89,7 @@ def session_app_steps(kit: Kit, principal: Principal, agent: str, choose: dict[s
         }]}
     approval = core.registrations.request(principal, block="core", kind="session-app", label=label,
                                           target={"agent": agent, "companion": selected})
-    retry["call"]["arguments"]["choose"] = {"companion": selected}
+    args.setdefault("choose", {})["companion"] = selected
     return {"done": [], "next": [approval, retry]}
 
 
