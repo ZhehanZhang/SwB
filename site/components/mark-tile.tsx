@@ -8,7 +8,7 @@ import margins from '@/lib/mark-margins.json';
 export type AppMark =
   | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp' | 'factory' | 'paradev' | 'happy' | 'orchestrator' | 'devin'
   | 'tembo' | 'hoplite' | 'agent-of-empires' | 'bb' | 'boxes' | 'claude-squad' | 'cmux' | 'emdash' | 'maestro' | 'monocode'
-  | 'multica','openchamber','traycer','vibe-kanban','cursor';
+  | 'multica' | 'openchamber' | 'traycer' | 'vibe-kanban' | 'cursor';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
