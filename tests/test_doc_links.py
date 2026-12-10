@@ -207,6 +207,9 @@ def test_emitted_agent_docs_links_match_server_version_and_resolve(make, monkeyp
     }
     assert len(links) > 10
     for url in links:
+        if live := re.fullmatch(r"/docs/(setup/(?:orca|maestro|vibe-kanban))", urlsplit(url).path):
+            assert (ROOT / "docs/en" / f"{live[1]}.mdx").is_file()
+            continue
         assert re.search(rf"/docs/v{re.escape(version)}(?:[/#?]|$)", url), url
         if reported == "current":
             _assert_docs_target(url, latest)

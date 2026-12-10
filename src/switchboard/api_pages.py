@@ -107,7 +107,7 @@ async def agent_setup(request: Request) -> JSONResponse:
     public = urlsplit(_mcp_url(core.cfg.public_url) or "")
     version = docs_version()
     try:
-        prompts = {name: rewrite_doc_links(path.read_bytes().decode("utf-8"), core.cfg.public_url, version=version)
+        prompts = {name: rewrite_doc_links(path.read_bytes().decode("utf-8"), core.cfg.public_url)
                    for name, path in setup_prompt_files().items()}
     except OSError:
         return _error("prompt unavailable", 503)
