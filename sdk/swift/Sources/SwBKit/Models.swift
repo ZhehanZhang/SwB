@@ -32,10 +32,11 @@ public struct SwBMessage: Decodable, Sendable, Equatable, Identifiable {
     public let project: String?
     public let inReplyTo: String?
     public let final: Bool?
+    public let memory: SwBMemoryContext?
     public var body: String? { text }
 
     private enum CodingKeys: String, CodingKey {
-        case cursor, handle, owner, destination, kind, at, subject, text, trust, project, final
+        case cursor, handle, owner, destination, kind, at, subject, text, trust, project, final, memory
         case id = "message_id"
         case sender = "from"
         case inReplyTo = "in_reply_to"
@@ -64,9 +65,10 @@ public struct SwBInbox: Decodable, Sendable, Equatable {
     public let timedOut: Bool?
     public let handleStatus: String?
     public let next: String?
+    public let memory: SwBMemoryContext?
 
     private enum CodingKeys: String, CodingKey {
-        case items, cursor, open, next
+        case items, cursor, open, next, memory
         case timedOut = "timed_out"
         case handleStatus = "handle_status"
     }
@@ -84,12 +86,57 @@ public struct SwBSendReceipt: Decodable, Sendable, Equatable {
     public let final: Bool?
     public let waitingForConnection: Bool?
     public let note: String?
+    public let memorySaved: SwBMemoryReference?
 
     private enum CodingKeys: String, CodingKey {
         case to, handle, conversation, delivered, mailbox, project, status, final, note
         case inReplyTo = "in_reply_to"
         case waitingForConnection = "waiting_for_connection"
+        case memorySaved = "memory_saved"
     }
+}
+
+public struct SwBMemoryReference: Decodable, Sendable, Equatable {
+    public let id: String
+    public let scope: String?
+}
+
+public struct SwBMemoryDigestItem: Decodable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let scope: String?
+    public let title: String?
+    public let snippet: String?
+    public let updatedAt: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, scope, title, snippet
+        case updatedAt = "updated_at"
+    }
+}
+
+public struct SwBMemoryContext: Decodable, Sendable, Equatable {
+    public let recall: String?
+    public let save: String?
+    public let digest: [SwBMemoryDigestItem]?
+    public let next: String?
+}
+
+public enum SwBMemoryRecall: String, Sendable {
+    case always
+    case proactive
+    case lazy
+}
+
+public enum SwBMemorySave: String, Sendable {
+    case proactive
+    case onRequest = "on-request"
+    case off
+}
+
+public struct SwBMemoryLevel: Decodable, Sendable, Equatable {
+    public let agent: String
+    public let recall: String
+    public let save: String
 }
 
 public struct SwBMemory: Decodable, Sendable, Equatable, Identifiable {

@@ -3,22 +3,26 @@ title: Amp
 description: Connectez Amp à SwB.
 ---
 
-Amp est un agent IA. Il s’exécute dans un terminal sur votre ordinateur et peut modifier du code.
-
-Un fil est une conversation dans Amp.
-
-Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
-
-## Copier le prompt de configuration [#setup-prompt]
-
 <SetupPrompt name="amp" lang="fr" />
 
-Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="amp")` pour obtenir les paramètres.
+Collez le prompt dans un agent SwB avec un accès propriétaire.
+
+## Fils dans le cloud [#cloud-threads]
+
+SwB utilise l’API de fils d’Amp pour ouvrir un fil dans le cloud par conversation. Amp exécute le fil sur ses serveurs.
+
+Demandez à votre agent propriétaire d’appeler `connect(what="amp", choose={"delivery":"cloud"})`. Ouvrez le lien d’approbation.
+
+Enregistrez votre clé API Amp dans le formulaire privé.
+
+Envoyez un message à `amp-cloud:session:cloud`. Lisez la réponse avec `wait` ou `result`. Utilisez `reply` avec le même identifiant de conversation pour continuer.
+
+## Fils locaux [#local-threads]
+
+Demandez à votre agent propriétaire d’appeler `connect(what="amp", choose={"delivery":"local"})`.
 
 Utilisez le code d'appairage pour [obtenir la clé de l'agent](/fr/docs/setup/mcp-client#obtenir-la-clé). SwB peut alors transmettre des tâches locales à cet agent. Gardez la clé dans les paramètres privés.
 
-<Tabs items={['Fil local', 'MCP']}>
-<Tab value="Fil local">
 Installez Amp. Placez `swb` dans le chemin de recherche des commandes d'Amp. Installez le plugin SwB sur l’appareil qui exécute Amp.
 
 ```sh
@@ -31,20 +35,3 @@ swb companion connect https://swb.example.com --cap hooks
 Ouvrez un nouveau fil local dans Amp.
 
 Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Envoyez un message de test à une session ouverte du résultat. Lisez la réponse avec `result`.
-</Tab>
-<Tab value="MCP">
-MCP permet à Amp d'utiliser des outils externes. Ajoutez les paramètres reçus sous `amp.mcpServers` dans `~/.config/amp/settings.json`.
-
-Un orb Amp est un espace de travail dans le cloud. Pour un orb, ajoutez SwB comme serveur MCP distant. Utilisez votre adresse HTTPS publique de SwB. Saisissez la clé dans le champ privé d'Amp.
-
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-</Tab>
-</Tabs>
-
-## Référence [#reference]
-
-Le plugin signale l'état du fil et lui transmet les tâches de SwB.
-
-Amp peut ensuite utiliser sa boîte de réception SwB et la mémoire que vous partagez.

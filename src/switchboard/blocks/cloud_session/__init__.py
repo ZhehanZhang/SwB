@@ -22,6 +22,7 @@ from ...registrations import RegistrationError
 from ...subject import lead_with_subject, wake_text
 from ...targets import SLUG_RE
 from . import bb, copilot, factory, paradev
+from .cursor import CursorDriver, PROJECT_ID, cursor_credential
 
 if TYPE_CHECKING:
     from ...auth import Principal
@@ -70,6 +71,7 @@ def _credential(preset: dict[str, Any], url: str | None, agent: str) -> tuple[st
 
 
 class CloudSessionBlock(Block):
+    connect_kinds = ("cursor",)
     wakes_agents = True
     cache_targets = False
     manifest = Manifest(
@@ -95,8 +97,15 @@ class CloudSessionBlock(Block):
                 core.store.x(f"ALTER TABLE cloud_sessions ADD COLUMN {column} TEXT")
         self.transport = config.get("transport", core.http_transport)
         self._locks: dict[str, Lock] = defaultdict(Lock)
+        self.cursor = CursorDriver(self, PRESETS["cursor"]["url"])
         if self.name not in core.blocks and self.sessions():
             core.blocks[self.name] = self
+
+    async def start(self) -> None:
+        self.cursor.resume()
+
+    async def aclose(self) -> None:
+        await self.cursor.close()
 
     def sessions(self) -> dict[str, dict[str, Any]]:
         return {r["agent"]: dict(r) for r in self.core.store.q("SELECT * FROM cloud_sessions WHERE block = ?", (self.name,))}
@@ -106,7 +115,13 @@ class CloudSessionBlock(Block):
         preset = PRESETS.get(app)
         if preset is None:
             raise BlockError(f"Choose an app from {', '.join(sorted(PRESETS))}.")
-        if (session or app not in START_APPS) and not SESSION_RE.fullmatch(session):
+        if app == "cursor":
+            if session or url is not None or mention is not None:
+                raise BlockError("Leave session, url and mention empty for Cursor. SwB opens the session.")
+            if account is not None and not PROJECT_ID.fullmatch(account):
+                raise BlockError("Use the Cursor Project ID as account.")
+            return preset
+        if not isinstance(session, str) or ((session or app not in START_APPS) and not SESSION_RE.fullmatch(session)):
             raise BlockError(f"Use the {preset['title']} session ID.")
         if app == "github-copilot":
             if session or not account or not REPO_RE.fullmatch(account) or account.split("/")[1] in (".", ".."):
@@ -152,18 +167,26 @@ class CloudSessionBlock(Block):
                  url: str | None = None, project: str | None = None, agent: str | None = None, mention: str | None = None,
                  workspace: str | None = None, provider: str | None = None) -> dict[str, Any]:
         app = (app or "").strip().lower()
-        session = session or ""
+        if session is None:
+            session = ""
         preset = self._check(app, session, account, url, mention, workspace, provider)
         agent = (agent if agent and principal.is_unrestricted_owner else principal.routing_identity).strip().lower()
         if not SLUG_RE.fullmatch(agent) or agent == "owner":
             raise BlockError("Register the session from the paired agent.")
+        if app == "cursor" and agent not in self.core.known_agents():
+            raise BlockError("Choose an existing SwB agent name.")
         project = (project or "").strip().lower().removeprefix("project:") or None
         if project:
             self.core.projects.get(project)
         done = f"Messages for agent:{agent} now reach {preset['title']}."
-        secret_name, secret_label = _credential(preset, url, agent)
-        has_secret = app != "bb" and self.core.secret(secret_name)
-        if has_secret and (app not in START_APPS or (app == "factory" and session and not account and not mention)):
+        secret_name, secret_label = cursor_credential(account) if app == "cursor" else _credential(preset, url, agent)
+        has_secret = app != "bb" and bool(self.core.secret(secret_name))
+        if app == "cursor":
+            current = self.sessions().get(agent)
+            if (has_secret and current and current["app"] == app
+                    and (current["account"], current["project"]) == (account, project)):
+                return {"done": [done], "next": []}
+        elif has_secret and (app not in START_APPS or (app == "factory" and session and not account and not mention)):
             self.save(agent, app, session, account, url, project, mention, workspace, provider)
             return {"done": [done], "next": []}
         target = {"agent": agent, "app": app, "session": session, "account": account, "url": url, "project": project,
@@ -180,10 +203,28 @@ class CloudSessionBlock(Block):
             raise BlockError(str(exc)) from exc
         return {"done": [], "next": [step], "after": done}
 
+    async def connect_steps(self, kind: str, principal: Principal, project: str | None,
+                            choose: dict[str, Any] | None) -> dict[str, Any] | None:
+        if kind != "cursor":
+            return None
+        if not principal.is_unrestricted_owner:
+            raise BlockError("Connect Cursor from the owner's SwB client.")
+        choose = choose or {}
+        if set(choose) - {"agent", "account"} or any(not isinstance(v, str) or not v.strip() for v in choose.values()):
+            raise BlockError("Choose accepts agent (the SwB mailbox name) and account (the Cursor Project ID).")
+        out = self.register(principal, app="cursor", project=project, agent=choose.get("agent", "cursor"),
+                            account=choose.get("account"))
+        if out["next"]:
+            args = {"what": "cursor", **({"choose": choose} if choose else {}), **({"project": project} if project else {})}
+            out["next"].append({"by": "you", "do": "Call connect again after the approval.",
+                                "call": {"tool": "connect", "arguments": args}})
+        return out
+
     async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
         app, agent, url = target["app"], target["agent"], target.get("url")
         preset = self._check(app, target["session"], target.get("account"), url, target.get("mention"),
                              target.get("workspace"), target.get("provider"))
+        name, _ = cursor_credential(target.get("account")) if app == "cursor" else _credential(preset, url, agent)
         if app == "bb" and secret:
             try:
                 async with httpx.AsyncClient(transport=self.transport, timeout=15, follow_redirects=False) as http:
@@ -192,7 +233,9 @@ class CloudSessionBlock(Block):
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
                 raise RegistrationError("Check the bb server address and request a new pairing link.") from exc
         if secret:
-            self.core.claims.save_secret(_credential(preset, url, agent)[0], secret.strip())
+            self.core.claims.save_secret(name, secret.strip())
+        elif app == "cursor" and not self.core.secret(name):
+            raise RegistrationError("Save the Cursor API key first.")
         self.save(agent, app, target["session"], target.get("account"), url, target.get("project"),
                   target.get("mention"), target.get("workspace"), target.get("provider"))
 
@@ -269,6 +312,8 @@ class CloudSessionBlock(Block):
             raise BlockError("No cloud session matches that mailbox.")
         preset, handle = PRESETS[row["app"]], record["handle"]
         call.note(target=f"session:{target}", ref=handle, title=record["title"], excerpt=item["text"])
+        if row["app"] == "cursor":
+            return self.cursor.enqueue(row, record, item)
         base = {"session": row["session"], "app": row["app"]}
         secret_name, secret_label = _credential(preset, row["url"], target)
         key = self.core.secret(secret_name)

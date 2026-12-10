@@ -32,12 +32,16 @@ test('SwB 1.1 source emits direct docs URLs with existing anchors', async ({ req
   expect(emitted).toContain('https://swb.one/docs/v1.1/updating');
   expect(emitted).toContain('https://swb.one/docs/v1.1/blocks/coding-agents#claude-code-channel');
   expect(emitted.some((link) => link.startsWith('https://swb.one/prompts/'))).toBe(true);
+  const currentAppGuides = new Set(['maestro', 'muse-code', 'orca', 'vibe-kanban']);
+  for (const app of currentAppGuides) expect(emitted).toContain(`https://swb.one/docs/setup/${app}`);
 
   const pages = new Map<string, Set<string>>();
   for (const link of emitted) {
     const { origin, pathname, search, hash } = new URL(link);
     expect(origin, link).toBe('https://swb.one');
-    const route = pathname.match(/^\/(?:([^/]+)\/)?docs\/v1\.1(?:\/|$)/);
+    const versioned = pathname.match(/^\/(?:([^/]+)\/)?docs\/v1\.1(?:\/|$)/);
+    const current = pathname.match(/^\/(?:([^/]+)\/)?docs\/setup\/([^/]+)$/);
+    const route = versioned ?? (current && currentAppGuides.has(current[2]) ? current : null);
     const prompt = pathname.startsWith('/prompts/');
     expect(Boolean(route || prompt), link).toBe(true);
     const lang = route?.[1] ?? i18n.defaultLanguage;

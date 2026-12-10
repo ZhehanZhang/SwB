@@ -79,6 +79,11 @@
     "luminance": 0.006,
     "chroma": 0.016
   },
+  "avatars/cursor.png": {
+    "tone": "dark",
+    "luminance": 0.006,
+    "chroma": 0.035
+  },
   "avatars/devin.png": {
     "tone": "dark",
     "luminance": 0.005,
@@ -213,6 +218,11 @@
     "tone": "dark",
     "luminance": 0,
     "chroma": 0
+  },
+  "avatars/vibe-kanban.png": {
+    "tone": "none",
+    "luminance": 0.28,
+    "chroma": 0.753
   },
   "marks/captain.webp": {
     "tone": "light",

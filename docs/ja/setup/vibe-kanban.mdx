@@ -1,0 +1,24 @@
+---
+title: Vibe Kanban
+description: Vibe Kanban を SwB に接続します。
+---
+
+## 設定用プロンプトをコピー [#setup-prompt]
+
+<SetupPrompt name="vibe-kanban" lang="ja" />
+
+所有者権限を持つ SwB エージェントにプロンプトを貼り付けます。
+
+接続を承認します。リンクを開いてキーを取得します。キーはエージェントの非公開 MCP 設定に保存します。
+
+## コンパニオンを接続 [#connect-agent]
+
+Vibe Kanban を使う端末に [vibe-kanban-mcp](https://github.com/BloopAI/vibe-kanban/releases) をインストールします。
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+SwB エージェントに `targets(block="local")` の実行を依頼します。
+
+送信先を選びます。`result` で返信を読みます。

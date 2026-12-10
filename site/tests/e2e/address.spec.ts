@@ -333,10 +333,14 @@ test('keeps server HTML, RSC, Markdown, llms text and all prompt files canonical
   expect(indexText).toContain('/prompts/lark.md');
   expect(indexText).toContain('/prompts/imessage.md');
   expect(indexText).toContain('/prompts/github-copilot.md');
+  expect(indexText).toContain('/prompts/cursor.md');
   const files = readdirSync(promptDirectory).filter((file) => file.endsWith('.md'));
-  expect(files).toHaveLength(52);
+  expect(files).toHaveLength(56);
+  expect(files).toContain('antigravity-cloud.md');
   expect(files).toContain('openclaw.md');
   expect(files).toContain('rex.md');
+  expect(files).toContain('muse-code.md');
+  expect(files).toContain('vibe-kanban.md');
   for (const file of files) {
     expect(indexText).toContain(`/prompts/${file}`);
     const response = await request.get(`/prompts/${file}?swb=${encodeURIComponent(origin)}`);

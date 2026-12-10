@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from ..audit import iso
 from ..auth import Principal
 from ..companion.caps.base import CapabilityError
+from ..companion.caps.muse import MUSE_AGENT, MUSE_EXEC_CLAIM, MUSE_EXEC_KEY
 from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
 from ..connect import AGENT_RE
@@ -25,7 +26,7 @@ from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, 
 if TYPE_CHECKING:
     from ..core import Switchboard
 
-CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade")
+CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "muse")
 PANE_CAPS = ("herdr", "rex")
 AGENTS = {
     "claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "gemini": "gemini", "opencode": "opencode",
@@ -107,12 +108,13 @@ class LocalBlock(Block):
         self.offline: dict[SessionKey, Reported] = {}
         self.wakes: dict[str, Pending] = {}
         self._ade_discovery = asyncio.Lock()
-        self._ade_discovered: dict[str, float] = {}
+        self._ade_discovered: dict[tuple[str, str], float] = {}
         with core.store._lock:
             core.store.db.executescript(WAKE_SCHEMA)
         for cap in CAPS:
             core.companions.register_event(f"{cap}.session", partial(self._session, cap), capability=cap)
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
+        core.companions.register_claim(MUSE_EXEC_CLAIM, self._muse_exec_key, capability="muse", action="prompt")
         core.companions.on_disconnect.append(self._disconnect)
         if self.name not in core.blocks and (core.companions.has_session_claims() or core.store.one(
             "SELECT 1 FROM companion_local_wakes WHERE early IS NOT NULL OR status = 'claimed' LIMIT 1"
@@ -131,6 +133,11 @@ class LocalBlock(Block):
             pending = Pending(row["companion"], row["cap"], row["session"], row["agent"], row["at"], confirmed=True)
             self.wakes[row["conversation"]] = pending
             self.core.spawn(self._retry_early(row["conversation"], pending, row["early"]))
+
+    async def _muse_exec_key(self, _principal: Principal, payload: dict[str, Any]) -> dict[str, str]:
+        if payload:
+            raise CompanionError("Invalid Muse Code credential request.")
+        return {"api_key": self.core.claims.secret(MUSE_EXEC_KEY) or ""}
 
     @property
     def online(self) -> bool:
@@ -151,7 +158,8 @@ class LocalBlock(Block):
             del self.wakes[key]
 
     def _disconnect(self, companion: str) -> None:
-        self._ade_discovered.pop(companion, None)
+        for cap in ("ade", "muse"):
+            self._ade_discovered.pop((companion, cap), None)
         keys = [key for key in self.sessions if key[0] == companion]
         for key in keys:
             self.offline[key] = self.sessions.pop(key)
@@ -162,7 +170,8 @@ class LocalBlock(Block):
         companion = principal.client_id.removeprefix("companion:")
         harness, session, state = (payload.get(k) for k in ("harness", "session", "state"))
         if (not isinstance(harness, str)
-                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade" else harness == cap)
+                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade"
+                        else harness == (MUSE_AGENT if cap == "muse" else cap))
                 or not isinstance(session, str) or not LOCAL_SESSION_ID.fullmatch(session) or state not in STATES):
             raise CompanionError("Invalid local session report.")
         if not self.core.companions.connected(companion):
@@ -251,16 +260,17 @@ class LocalBlock(Block):
     async def targets(self) -> list[dict[str, Any]]:
         async with self._ade_discovery:
             now = self.core.clock()
-            devices = [device["id"] for device in self.core.companions.list()
-                       if "ade" in device["capabilities"] and self.core.companions.connected(device["id"])
-                       and now >= self._ade_discovered.get(device["id"], now)]
+            devices = [(device["id"], cap) for device in self.core.companions.list()
+                       if self.core.companions.connected(device["id"])
+                       for cap in ("ade", "muse") if cap in device["capabilities"]
+                       and now >= self._ade_discovered.get((device["id"], cap), now)]
             if devices:
-                async def discover(companion: str) -> None:
-                    self._ade_discovered[companion] = now + ADE_DISCOVERY_TTL_S
+                async def discover(companion: str, cap: str) -> None:
+                    self._ade_discovered[companion, cap] = now + ADE_DISCOVERY_TTL_S
                     with suppress(CompanionError, CapabilityError):
-                        await self.core.companions.invoke(companion, "ade", "list", {}, timeout_s=5)
+                        await self.core.companions.invoke(companion, cap, "list", {}, timeout_s=5)
 
-                await asyncio.gather(*(discover(companion) for companion in devices))
+                await asyncio.gather(*(discover(companion, cap) for companion, cap in devices))
         return self._rows(framed=True)
 
     def agent_active(self, agent: str, since: float) -> bool:
@@ -349,7 +359,9 @@ class LocalBlock(Block):
         _, text = frame_sender(body, sender, principal.source, owner=principal.trust == "owner")
         text += (f'\n\n---\nSwB delivered this message from {sender}. Reply on this conversation with '
                  f'reply(conversation="{conversation}", text=<answer>, final=true) if the SwB connector is available. '
-                 'Otherwise, give your answer here.')
+                 'Otherwise, give your answer here. Read project memory with memory_search before you start. '
+                 'Save decisions and outcomes with memory_write, or pass memory on reply. '
+                 'When you save to or read your own memory, such as CLAUDE.md or AGENTS.md notes, also save to or read SwB project memory.')
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         if row.cap != initial.cap:
             self.core.store.x("UPDATE companion_local_wakes SET cap = ? WHERE conversation = ?", (row.cap, conversation))

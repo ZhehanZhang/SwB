@@ -104,7 +104,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const tools = [
     ["orca", "Orca"], ["paseo", "Paseo"], ["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"],
     ["factory", "Factory"], ["github-copilot", "GitHub Copilot"], ["paradev", "Paradev"], ["bb", "bb"],
+    ["antigravity-cloud", "Antigravity"], ["cursor", "Cursor"], ["maestro", "Maestro"], ["vibe-kanban", "Vibe Kanban"], ["muse-code", "Muse Code"],
   ] as const
+  const native = new Set(["Orca", "Maestro", "Vibe Kanban", "Muse Code"])
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
@@ -117,8 +119,8 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
-    ["Third Party Agents & ADEs", ["Amp", "Factory", "GitHub Copilot", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity", "Antigravity CLI", "Muse", "Muse Code"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "GitHub Copilot", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
@@ -133,7 +135,7 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
     await expect(card(name).getByRole("link", { name: `${name} setup guide` }))
-      .toHaveAttribute("href", new RegExp(`/docs/v1\\.0/setup/${id}#swb=`))
+      .toHaveAttribute("href", new RegExp(`/docs${native.has(name) ? "" : "/v1\\.0"}/setup/${id}#swb=`))
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
 

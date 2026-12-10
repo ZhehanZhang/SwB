@@ -1,12 +1,12 @@
 export const names = {
-  'claude-project': 'Claude Projects', 'antigravity-cli': 'Antigravity CLI', amp: 'Amp', orca: 'Orca', paseo: 'Paseo',
-  claude: 'Claude', chatgpt: 'ChatGPT', dots: 'ChatGPT dots', grok: 'Grok', muse: 'Muse', gemini: 'Gemini',
+  'claude-project': 'Claude Projects', 'antigravity-cli': 'Antigravity CLI', 'antigravity-cloud': 'Antigravity', amp: 'Amp', orca: 'Orca', paseo: 'Paseo',
+  claude: 'Claude', chatgpt: 'ChatGPT', dots: 'ChatGPT dots', grok: 'Grok', muse: 'Muse', 'muse-code': 'Muse Code', gemini: 'Gemini',
   capy: 'Capy Captains', openclaw: 'OpenClaw', 'claude-routine': 'Claude routines', 'grok-bot': 'Grok Bot', conductor: 'Conductor',
   'claude-code': 'Claude Code', codex: 'Codex', goose: 'Goose', opencode: 'OpenCode', dsh: 'DeepSeek Harness',
   local: 'Local sessions', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', wechat: 'WeChat ClawBot',
-  github: 'GitHub', webhook: 'Webhooks', swb: 'SwB', rex: 'Rex', herdr: 'Herdr', lark: 'Feishu / Lark', matrix: 'Matrix',
+  github: 'GitHub', 'github-copilot': 'GitHub Copilot', webhook: 'Webhooks', swb: 'SwB', rex: 'Rex', herdr: 'Herdr', lark: 'Feishu / Lark', matrix: 'Matrix',
   imessage: 'iMessage',
-  paradev: 'Paradev', happy: 'Happy', orchestrator: 'Orchestrator', devin: 'Devin', tembo: 'Tembo', hoplite: 'Hoplite', 'agent-of-empires': 'Agent of Empires', bb: 'bb', boxes: 'boxes.dev', 'claude-squad': 'Claude Squad', cmux: 'cmux', emdash: 'Emdash', maestro: 'Maestro', monocode: 'MonoCode', multica: 'Multica', openchamber: 'OpenChamber', traycer: 'Traycer', factory: 'Factory',
+  paradev: 'Paradev', happy: 'Happy', orchestrator: 'Orchestrator', devin: 'Devin', cursor: 'Cursor', tembo: 'Tembo', hoplite: 'Hoplite', 'agent-of-empires': 'Agent of Empires', bb: 'bb', boxes: 'boxes.dev', 'claude-squad': 'Claude Squad', cmux: 'cmux', emdash: 'Emdash', maestro: 'Maestro', 'vibe-kanban': 'Vibe Kanban', monocode: 'MonoCode', multica: 'Multica', openchamber: 'OpenChamber', traycer: 'Traycer', factory: 'Factory',
 };
 
 export const heroLines = {
@@ -138,4 +138,3 @@ export const hostLinks = {
   en: 'guide', de: 'Anleitung', es: 'Guía', fr: 'Guide', ja: 'ガイド', ko: '가이드', 'zh-Hans': '指南', 'zh-Hant': '指南',
 };
 export const hostLinkOrder = { en: 'after', de: 'after', es: 'before', fr: 'before', ja: 'after', ko: 'after', 'zh-Hans': 'after', 'zh-Hant': 'after' };
-

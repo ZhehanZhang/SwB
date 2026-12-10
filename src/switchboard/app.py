@@ -21,6 +21,7 @@ from . import credentials, pages
 from .api_about import release_version
 from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url, set_up_targets
 from .auth import COMPANION_KEY_PREFIX
+from .blocks.cloud_session.cursor import webhook as cursor_webhook
 from .claims import CLAIM_PATH, MEMORY_BACKUP_CREDENTIAL, ClaimError, ClaimInputError, ClaimUnavailable, GroupFieldError
 from .companion_routes import COMPANION_ACTIONS, companion_routes
 from .config import REQUEST_BASE
@@ -414,7 +415,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if refused is not None:
                 return refused
             actor = f"admin:{owner.label}"
-        value = core.claims.reveal(code)
+        from .registrations import LOCAL_ADE_KEY
+
+        value = core.registrations.claim_local_ade_key(code) if claim["kind"] == LOCAL_ADE_KEY else core.claims.reveal(code)
         if value is None:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
@@ -423,6 +426,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
     async def token_claim(request: Request) -> Response:
         from .chat import ChatBlock
+        from .registrations import LOCAL_ADE_KEY
 
         code = request.path_params["code"]
         owner_key = not core.cfg.owner_sign_in and bool(claim_key_actor)
@@ -442,7 +446,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                                           host=request.url.hostname or "", expires_at=claim["expires_at"],
                                           now=core.clock(), error=error, provider="matrix" if matrix else "")
 
-        if claim is not None and claim["kind"] == "reveal":
+        if claim is not None and claim["kind"] in ("reveal", LOCAL_ADE_KEY):
             return await reveal_claim(request, code, claim, owner_key)
 
         if request.method != "POST":
@@ -724,6 +728,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/connect/register/{rid}", connect_register_poll, methods=["GET"]),
             *companion_routes(core, limiter, HEARTBEAT_S),
             *hook_wake_routes(core, limiter),
+            Route("/hooks/cursor/{block}/{lane}", cursor_webhook, methods=["POST"]),
             pages.PageRoute("/pairing/code", connect_code, pages.PAIRING_TITLE, methods=["POST"]),
             pages.PageRoute("/routines/claim/{code}", routine_claim, pages.ROUTINE_CLAIM_TITLE, methods=["GET", "POST"]),
             pages.PageRoute("/routines/claim/owner/{registration}", routine_claim, pages.ROUTINE_CLAIM_TITLE, methods=["GET", "POST"]),

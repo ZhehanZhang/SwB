@@ -1,0 +1,74 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:1.00000,1.00000,1.00000,1.00000",
+          "srgb:0.89412,0.89412,0.90588,1.00000"
+        ],
+        "orientation" : {
+          "start" : { "x" : 0.5, "y" : 0.0 },
+          "stop" : { "x" : 0.5, "y" : 1.0 }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.15294,0.15294,0.16471,1.00000",
+          "srgb:0.03529,0.03529,0.04314,1.00000"
+        ],
+        "orientation" : {
+          "start" : { "x" : 0.5, "y" : 0.0 },
+          "stop" : { "x" : 0.5, "y" : 1.0 }
+        }
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "name" : "Wordmark",
+      "layers" : [
+        {
+          "name" : "SwB",
+          "image-name" : "wordmark.svg",
+          "glass" : true,
+          "position" : { "scale" : 1, "translation-in-points" : [ 0, 0 ] },
+          "fill-specializations" : [
+            { "value" : { "solid" : "srgb:0.98039,0.98039,0.98039,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "srgb:0.09412,0.09412,0.10588,1.00000" } },
+            { "appearance" : "tinted", "value" : { "solid" : "gray:1.00000,1.00000" } }
+          ]
+        }
+      ],
+      "specular" : true,
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "blur-material" : null,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "name" : "Hub",
+      "layers" : [
+        {
+          "name" : "Hub",
+          "image-name" : "hub.svg",
+          "glass" : true,
+          "position" : { "scale" : 1, "translation-in-points" : [ 0, 0 ] },
+          "fill-specializations" : [
+            { "value" : { "solid" : "srgb:0.20000,0.20000,0.21961,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "srgb:0.98039,0.98039,0.98039,1.00000" } },
+            { "appearance" : "tinted", "value" : { "solid" : "gray:0.30000,1.00000" } }
+          ]
+        }
+      ],
+      "specular" : true,
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "blur-material" : null,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}

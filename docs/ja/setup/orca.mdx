@@ -1,43 +1,32 @@
 ---
 title: Orca
-description: Orca のターミナルやボットを SwB に接続します。
+description: Orca を SwB に接続します。
 ---
 
-Orca は、エージェントのチームを実行し、指揮するアプリです。
-
-SwB は開いている Orca のターミナルに作業を送れます。
-
-このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
-
-## セットアップ用プロンプトをコピーする [#setup-prompt]
+## 設定用プロンプトをコピー [#setup-prompt]
 
 <SetupPrompt name="orca" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェントは `connect(what="orca")` で設定を取得します。
+所有者権限を持つ SwB エージェントにプロンプトを貼り付けます。
 
-ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
+接続を承認します。リンクを開いてキーを取得します。キーはエージェントの非公開 MCP 設定に保存します。
 
-<Tabs items={['ターミナル', 'ボット']}>
-<Tab value="ターミナル">
-Orca で作業を受け取るエージェントを開いてください。`orca` コマンドを使える別の Orca ターミナルでコンパニオンを起動してください。
+## コンパニオンを接続 [#local-terminal]
+
+Orca を使う端末に [Orca CLI](https://orca.dev/docs/cli/reference) をインストールします。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
+SwB エージェントに `targets(block="local")` の実行を依頼します。
 
-[ターミナルエージェント](/ja/docs/setup/coding-agent)の手順に従ってください。
+送信先を選びます。`result` で返信を読みます。
 
-オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。結果にあるセッションにテストメッセージを送ってください。`result` で返信を確認してください。
-</Tab>
-<Tab value="ボット">
-Orca のボットチャットを開いてください。返された MCP 設定を使って、SwB をボット専用のサーバーとして追加してください。ボットに固有の名前を付けるには、[アプリをペアリングする](/ja/docs/setup/agent-tool)の手順でペアリングしてください。ボットに `inbox` でメッセージを読み、`reply` で返信するよう頼んでください。
-</Tab>
-</Tabs>
+## Orca Bot [#orca-bot]
 
-## リファレンス [#reference]
+[Orca](https://orca.dev/)
 
-SwB は Orca のメッセージ機能を使って、開いているエージェントに仕事を渡します。エージェントの返信は元の会話に戻ります。
+## Orca [#reference]
 
-ボットに Webhook の URL がある場合は、[送信用 Webhook](/ja/docs/setup/webhooks#send-messages)を追加できます。ボットに、`data.conversation` の値を使って `reply` で返信するよう頼んでください。
+[Orca CLI](https://orca.dev/docs/cli/reference)

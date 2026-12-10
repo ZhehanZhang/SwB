@@ -42,9 +42,10 @@ def test_connect_schema_and_unknown_kinds(make):
     out = connect(client, "unknown")
     assert out["what"] == "unknown"
     assert out["complete"] is False
-    assert out["kinds"] == ["agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
-                            "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
+    assert out["kinds"] == ["agent-tool", "amp", "antigravity-cloud", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
+                            "conductor", "cursor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "maestro", "matrix",
+                            "mcp-client", "muse", "muse-code", "openclaw", "orca", "paseo", "slack", "telegram", "vibe-kanban",
+                            "webhook", "wechat"]
 
 
 def test_conductor_connect_offers_config_and_private_cloud_claim(make):

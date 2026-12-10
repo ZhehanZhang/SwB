@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: 將 Cursor Cloud Agents 連接到 SwB。
+---
+
+Cursor Cloud Agents 在雲端執行程式開發工作。SwB 將訊息傳給 Cursor，並接收回覆。
+
+## 連接 Cursor
+
+<SetupPrompt name="cursor" lang="zh-Hant" />
+
+把提示詞交給具有 SwB 擁有者權限的代理。代理呼叫 `connect(what="cursor")`。開啟代理提供的[認領連結](/zh-Hant/docs/credentials)。以 SwB 擁有者身分登入。在該頁面儲存 Cursor API 金鑰。
+
+## 連接 Cursor 專案
+
+Cursor 專案集中管理對話。把專案 ID 交給代理。代理呼叫 `connect` 時，把 ID 填入 `choose.account`。使用具備專案存取權的服務帳戶 API 金鑰。在認領頁面儲存金鑰。
+
+## 傳送訊息
+
+請代理傳送測試訊息給 `agent:cursor`。用 `result` 查看回覆。
+
+SwB 透過官方 [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints) 查詢工作結果。專案對話中的工作完成時，Cursor 會向 SwB 傳送含有簽章的通知。通知延遲時，SwB 會查詢 API。

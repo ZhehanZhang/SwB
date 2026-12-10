@@ -14,6 +14,7 @@ import type { Locale } from "../../i18n/locales"
 import type { Agent } from "./data"
 
 const connectionPlatforms = setupChoices.flatMap(({ id }) => isConnectionPlatform(id) ? [id] : [])
+const nativeAdeGuides = new Set(["maestro", "muse-code", "orca", "vibe-kanban"])
 const groupEntries = { firstPartyAgents: siteAppGroups.firstParty, thirdPartyAgents: siteAppGroups.thirdParty, chatPlatformsEvents: siteAppGroups.chatEvents }
 const choiceGroups = appGroups.map(group => ({
   group,
@@ -24,7 +25,8 @@ type Choice = (typeof choiceGroups)[number]["choices"][number]
 function setupDocs(prompt: string, origin: string, version: string, locale: Locale) {
   const prefix = locale === "en" ? "" : `/${locale}`
   const path = prompt === "webhook" ? "blocks/webhooks" : `setup/${prompt}`
-  return `${siteUrl}${prefix}/docs/v${version}/${path}#swb=${encodeURIComponent(origin)}`
+  const docs = nativeAdeGuides.has(prompt) ? "docs" : `docs/v${version}`
+  return `${siteUrl}${prefix}/${docs}/${path}#swb=${encodeURIComponent(origin)}`
 }
 
 export function AgentSetup({ agents }: { agents: Agent[] }) {

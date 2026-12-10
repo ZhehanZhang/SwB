@@ -1,36 +1,28 @@
 ---
 title: Maestro
-description: Verbinden Sie Agenten in Maestro mit SwB.
+description: Verbindet Maestro mit SwB.
 ---
 
-In Maestro arbeiten Sie mit einem Team aus Terminal-Agenten. Hier verbinden Sie einen davon mit SwB.
-
-Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
-
-## Einrichtungsprompt kopieren [#setup-prompt]
+## Die Vorlage kopieren [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen für Ihren Terminal-Agenten in Maestro ab.
+Fügen Sie die Vorlage in Ihren SwB-Agenten mit Besitzerzugriff ein.
 
-## Agenten verbinden [#connect-agent]
+Genehmigen Sie die Verbindung. Öffnen Sie den Link für den Schlüssel. Speichern Sie den Schlüssel in den privaten MCP-Einstellungen des Agenten.
 
-<CodingAgentSteps app="maestro" lang="de" />
+## Den Companion verbinden [#connect-agent]
 
-## Nach der Verbindung [#after-connect]
-
-Öffnen Sie eine neue Sitzung in Maestro. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.
-
-## Arbeit an eine offene Sitzung senden [#open-session]
-
-SwB kann jede Nachricht direkt in eine offene Maestro-Sitzung senden. Installieren Sie den [Maestro-Befehl](https://docs.runmaestro.ai/cli). Lassen Sie die Maestro-App geöffnet. Starten Sie den Companion auf demselben Gerät. Der Companion übergibt jede Nachricht an den Befehl `maestro-cli`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `maestro`. SwB stellt jede Nachricht für eine Sitzung von Maestro im Postfach `maestro` zu.
+Installieren Sie [maestro-cli](https://docs.runmaestro.ai/cli-reference) auf dem Computer mit Maestro.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[Koppeln Sie das Gerät](/de/docs/companion). Bitten Sie einen SwB-Agenten mit Owner-Zugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine Sitzung aus dem Ergebnis. Prüfen Sie, ob die Testnachricht in der offenen Sitzung erscheint.
+Fragen Sie Ihren SwB-Agenten nach `targets(block="local")`.
 
-## Referenz [#reference]
+Wählen Sie ein Ziel. Lesen Sie die Antwort mit `result`.
 
-Mehr über Maestro finden Sie auf [runmaestro.ai](https://runmaestro.ai).
+## Maestro [#open-session]
+
+Wählen Sie ein Ziel. Lesen Sie die Antwort mit `result`.

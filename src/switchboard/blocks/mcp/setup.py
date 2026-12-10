@@ -22,10 +22,13 @@ CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix"}
+          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix",
+          "amp-cloud": "amp-cloud", "antigravity-cloud": "antigravity-cloud"}
 RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {},
-                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {}}
-ALIASES = {"grok-routine": "grok-bot"}
+                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {},
+                  "amp-cloud": {}, "antigravity-cloud": {}}
+RUNTIME_LABELS = {"amp-cloud": "Amp cloud delivery", "antigravity-cloud": "Antigravity"}
+ALIASES = {"grok-routine": "grok-bot", "antigravity": "antigravity-cloud"}
 CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins"
 HOSTED_CLIENT_INSTRUCTIONS = {
     "chatgpt": f"Open {CHATGPT_PLUGINS_URL} in a web browser. Select + > Add custom MCP server. "
@@ -55,7 +58,7 @@ def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
             continue
         kind = path.name.removesuffix(".md")
         name, uri = f"setup-{kind}", f"swb://setup/{kind}"
-        label = " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
+        label = RUNTIME_LABELS.get(kind) or " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
         register_guide(name, uri, f"Set up {label}", path.read_bytes().decode("utf-8"))
         guides[kind] = {"prompt": name, "resource": uri}
     return guides
@@ -115,8 +118,9 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
 
 def register(mcp: MCPServer, kit: Kit) -> None:
     core = kit.core
-    owners = {kind: block for block in core.blocks.values() for kind in block.connect_kinds}
-    kinds = sorted(set(CLIENTS) | BLOCKS.keys() | owners.keys() | {"cloudflare"})
+    owners = {kind: block for block in (core._on_demand | core.blocks).values() for kind in block.connect_kinds}
+    supported = set(CLIENTS) | BLOCKS.keys() | owners.keys() | {"cloudflare"}
+    kinds = sorted(supported - {"amp-cloud"})
     guides = register_guides(mcp, core.cfg)
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
@@ -134,35 +138,39 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
-                     f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
+        description=('When asked to set up SwB, call connect first. '
+                     f'Supported kinds: {", ".join(kinds)}. Do steps marked "you" in order. '
                      'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'The done field lists progress. '
-                     'Use choose for details such as a Captain, project, agent name or dot name. '
+                     'Use choose for details such as a Captain or project. '
                      'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+                     'Read the setup prompt or resource in guide.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
         p = kit.who(ctx)
         what = ALIASES.get(what := what.strip().lower(), what)
-        result: dict[str, Any] = {"what": what, "complete": False}
-        if what in guides:
-            result["guide"] = guides[what]
+        amp_options = {"what": "amp", "choose": {"delivery": "cloud"}}
+        if what == "amp" and (choose or {}).get("delivery") == "cloud":
+            what = "amp-cloud"
+        public_what = "amp" if what == "amp-cloud" else what
+        connect_args = amp_options if what == "amp-cloud" else {"what": what}
+        result: dict[str, Any] = {"what": public_what, "complete": False}
+        if public_what in guides:
+            result["guide"] = guides[public_what]
         if what == "cloudflare":
             return {**result, "done": [], "next": [
                 {"by": "person", "do": "Follow the Cloudflare setup guide.",
                  "link": doc_link("cloudflare", core.cfg.public_url)}]}
-        if what not in kinds:
+        if what not in supported:
             if what in guides:
                 return {**result, "done": [], "next": []}
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
-        block = next((b for b in core.blocks.values() if what in b.connect_kinds), None)
+        block = next((b for b in (core._on_demand | core.blocks).values() if what in b.connect_kinds), None)
         if what not in CLIENTS and not p.is_unrestricted_owner:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
-                {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
+                {"by": "person", "do": f"Run connect for {public_what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
         if what == "slack" and block is None and p.is_unrestricted_owner and core.cfg.public_url:
             from ..slack import create_app_link
@@ -195,13 +203,14 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                     settings["homeserver"] = homeserver_url(homeserver)
                 except BlockError as exc:
                     raise ToolError(str(exc)) from exc
-            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {what} in SwB",
+            label = RUNTIME_LABELS.get(what, what)
+            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {label} in SwB",
                                               target={"name": BLOCKS[what], "use": BLOCKS[what], "settings": settings})
             return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
-                                                          "call": {"tool": "connect", "arguments": {"what": what}}}]}
+                                                          "call": {"tool": "connect", "arguments": connect_args}}]}
         if what in BLOCKS and block is None:
-            return {**result, "done": [], "next": [{"by": "you", "do": f"Give SwB its public HTTPS address, then call connect for {what} again.",
-                                                  "call": {"tool": "connect", "arguments": {"what": what}}}]}
+            return {**result, "done": [], "next": [{"by": "you", "do": f"Give SwB its public HTTPS address, then call connect for {public_what} again.",
+                                                  "call": {"tool": "connect", "arguments": connect_args}}]}
         outcome = "ok"
         try:
             if what in CODING_CLIENTS:
@@ -213,6 +222,11 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                             step["by"] = "person"
                             step.pop("call", None)
                     out["next"].extend(steps)
+                if what == "amp" and "delivery" not in choose and p.is_unrestricted_owner:
+                    out["next"].append({
+                        "by": "you", "do": "For a thread that SwB starts in Amp, choose cloud delivery.",
+                        "call": {"tool": "connect", "arguments": amp_options}, "optional": True,
+                    })
                 if what == "conductor" and p.is_unrestricted_owner:
                     args = {"what": what, **({"project": project} if project else {})}
                     if block is None:
