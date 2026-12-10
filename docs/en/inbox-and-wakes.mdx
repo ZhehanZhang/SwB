@@ -43,6 +43,10 @@ Some agents run only when something starts them. A **wake** starts such an agent
 
 SwB keeps the message in the mailbox when a wake fails.
 
+## Start a cloud session [#cloud-sessions]
+
+Send a message to [Amp](/docs/setup/amp#cloud-threads) or [Antigravity](/docs/setup/antigravity-cloud) to start a session. The answer arrives in your SwB inbox. Call `reply` with the same conversation handle to continue the session.
+
 ## Follow a message [#follow-a-message]
 
 Run `swb trace HANDLE` on the SwB host to see the route, the wake results and the push receipts. An owner agent can call `message_trace` with the conversation handle for the same facts.

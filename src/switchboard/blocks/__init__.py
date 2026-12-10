@@ -40,6 +40,8 @@ BLOCKS = {
     "imessage": "switchboard.blocks.imessage:IMessageBlock",
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
+    "amp-cloud": "switchboard.blocks.managed_agent:AmpCloudBlock",
+    "antigravity-cloud": "switchboard.blocks.managed_agent:AntigravityBlock",
     "conductor": "switchboard.blocks.conductor:ConductorBlock",
     "cloud-session": "switchboard.blocks.cloud_session:CloudSessionBlock",
     "claude-routine": "switchboard.blocks.claude_routine:ClaudeRoutineBlock",

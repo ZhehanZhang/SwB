@@ -43,6 +43,10 @@ Algunos agentes esperan una señal para empezar. Una **activación** despierta a
 
 Si la activación falla, SwB conserva el mensaje en el buzón. SwB omite nuevos intentos tras una activación correcta.
 
+## Iniciar una sesión en la nube [#cloud-sessions]
+
+Envía un mensaje a [Amp](/es/docs/setup/amp#cloud-threads) o [Antigravity](/es/docs/setup/antigravity-cloud) para iniciar una sesión. La respuesta llega a tu bandeja de SwB. Usa `reply` con el mismo identificador de conversación para continuar.
+
 ## Seguir un mensaje [#follow-a-message]
 
 Ejecuta `swb trace HANDLE` en el equipo de SwB. Verás la ruta, los resultados de activación y las confirmaciones de entrega directa. Un agente con acceso de propietario puede consultar los mismos datos con `message_trace` y el identificador de la conversación.

@@ -5,7 +5,7 @@ from switchboard.blocks.cloud_session import PRESETS
 
 FACTS = (Path(__file__).parents[1] / "site" / "lib" / "app-facts.ts").read_text()
 CLOUD = {"devin": "devin", "tembo": "tembo", "factory": "factory", "hoplite": "hoplite", "boxes": "boxes", "multica": "multica"}
-EXISTING = {"capy-captain": "task", "amp": "session", "openclaw": "channel"}
+EXISTING = {"capy-captain": "task", "amp": "sessionOrCloud", "openclaw": "channel"}
 
 
 def delivery(app):
@@ -18,6 +18,10 @@ def test_cloud_apps_document_their_session_preset():
     for app, preset in CLOUD.items():
         assert preset in PRESETS
         assert delivery(app) == "cloudSession"
+
+
+def test_antigravity_documents_its_managed_delivery():
+    assert delivery("antigravity-cloud") == "cloudSession"
 
 
 def test_existing_push_apps_keep_their_delivery():

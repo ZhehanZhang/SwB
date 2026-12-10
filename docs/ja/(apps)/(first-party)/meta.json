@@ -9,6 +9,7 @@
     "../../setup/codex",
     "../../setup/grok",
     "../../setup/grok-bot",
+    "../../setup/antigravity-cloud",
     "../../setup/antigravity-cli",
     "../../setup/muse"
   ]
