@@ -140,7 +140,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                      'The done field lists progress. '
                      'Use choose for details such as a Captain, project, agent name or dot name. '
                      'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+                     'Read the setup prompt or resource in guide.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:

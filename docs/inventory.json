@@ -3903,7 +3903,7 @@
       "name": "chat_main_set"
     },
     {
-      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Cursor, Hoplite, Multica, boxes.dev) so SwB posts each message into your running session. app is one of boxes, cursor, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). For Cursor, omit session and SwB opens the agent. An optional Cursor Project ID goes in account. The owner can set agent to the SwB mailbox name. Share any person step with the owner.",
+      "description": "Register a cloud session so SwB can deliver messages. app is one of boxes, cursor, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). For Cursor, omit session and SwB opens the agent. An optional Cursor Project ID goes in account. The owner can set agent to the SwB mailbox name. Share any person step with the owner.",
       "icon": null,
       "id": "tool:cloud_session_register",
       "input_properties": [
@@ -3976,7 +3976,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, cursor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, cursor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the setup prompt or resource in guide.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
