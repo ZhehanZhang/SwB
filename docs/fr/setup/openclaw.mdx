@@ -74,3 +74,7 @@ MCP Events envoie un avis à chaque nouveau message. Activez le [module MCP Even
 Une adresse de rappel reçoit les avis. Indiquez l'origine HTTPS publique dans `callbackOrigin`. Transférez uniquement `/plugins/mcp-events/callback/` à la passerelle. Pour passer du canal à MCP Events, donnez à `channels.swb.enabled` la valeur `false`. Redémarrez la passerelle.
 
 Choisissez `swb` comme serveur dans une automatisation OpenClaw. Le module liste les événements avec `events/list`. Sélectionnez `switchboard.message.created`. Donnez à `mailbox_id` la valeur `openclaw`. Le module s'abonne avec `events/subscribe`. Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
+
+## Utiliser Gemini 4 avec Google AI Ultra [#google-ai-ultra]
+
+Google propose un pilote du 9 décembre 2026 au 9 janvier 2027. Pendant le pilote, OpenCode, OpenChamber, OpenClaw, Amp, Pi, Hermes Agent, fx et omp peuvent utiliser Gemini 4 avec votre forfait personnel Google AI Ultra. Pour commencer, suivez [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps).

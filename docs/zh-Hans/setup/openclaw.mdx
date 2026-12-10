@@ -74,3 +74,7 @@ MCP Events 会在新消息到达时发出通知。启用 [OpenClaw MCP Events �
 回调地址用来接收通知。将 `callbackOrigin` 设为公网 HTTPS 源地址。只将 `/plugins/mcp-events/callback/` 下的请求转发给网关。从频道插件切换时，将 `channels.swb.enabled` 设为 `false`。重启网关。
 
 在 OpenClaw 自动任务中选择 `swb` 作为服务器。插件通过 `events/list` 获取可用事件。选择 `switchboard.message.created`。将 `mailbox_id` 设为 `openclaw`。插件通过 `events/subscribe` 建立订阅。用通知中的 `message_id` 调用 `get_message` 读取消息。用对话标识调用 `reply` 回复。
+
+## 通过 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
+
+Google 在 2026 年 12 月 9 日至 2027 年 1 月 9 日开展试点。试点期间，OpenCode、OpenChamber、OpenClaw、Amp、Pi、Hermes Agent、fx 和 omp 可以用你的个人 Google AI Ultra 方案运行 Gemini 4。请按照 [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) 开始使用。

@@ -74,3 +74,7 @@ MCP Events sends a notice when a message arrives. Enable the [OpenClaw MCP Event
 A callback is the address that receives the notices. Set `callbackOrigin` to the public HTTPS origin. Route only `/plugins/mcp-events/callback/` to the gateway. Set `channels.swb.enabled` to `false` when you switch from the channel plugin. Restart the gateway.
 
 Choose `swb` as the server for an OpenClaw event automation. The plugin uses `events/list` to find the events. Select `switchboard.message.created`. Set `mailbox_id` to `openclaw`. The plugin subscribes through `events/subscribe`. Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
+
+## Use Gemini 4 with Google AI Ultra [#google-ai-ultra]
+
+Google runs a pilot from December 9, 2026 to January 9, 2027. During the pilot, OpenCode, OpenChamber, OpenClaw, Amp, Pi, Hermes Agent, fx and omp can run Gemini 4 with your personal Google AI Ultra plan. To start, follow [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps).
