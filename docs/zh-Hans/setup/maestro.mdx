@@ -1,36 +1,28 @@
 ---
 title: Maestro
-description: 把 Maestro 中的智能体连接到 SwB。
+description: 将 Maestro 接入 SwB。
 ---
-
-在 Maestro 中，你可以运行一组终端智能体，并将它们接入 SwB。
-
-请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 Maestro 中使用的终端智能体的设置。
+将提示词粘贴到具有所有者权限的 SwB 智能体中。
 
-## 连接智能体 [#connect-agent]
+批准连接。打开链接获取密钥。将密钥保存在智能体的私有 MCP 设置中。
 
-<CodingAgentSteps app="maestro" lang="zh-Hans" />
+## 连接伴侣程序 [#connect-agent]
 
-## 连接之后 [#after-connect]
-
-在 Maestro 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
-
-## 向已打开的会话发送任务 [#open-session]
-
-SwB 可以把每条消息直接送入已打开的 Maestro 会话。安装 [Maestro 命令](https://docs.runmaestro.ai/cli)。保持 Maestro 应用打开。在同一台设备上启动 Companion。Companion 把每条消息交给 `maestro-cli` 命令。会话忙碌时，消息会在队列中等待。用智能体名称 `maestro` 连接会话中的智能体。SwB 把 Maestro 会话的消息送到 `maestro` 邮箱。
+在运行 Maestro 的电脑上安装 [maestro-cli](https://docs.runmaestro.ai/cli-reference)。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[配对设备](/zh-Hans/docs/companion)。请有所有者权限的 SwB 智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。确认测试消息出现在已打开的会话中。
+请 SwB 智能体调用 `targets(block="local")`。
 
-## 参考 [#reference]
+选择发送目标。使用 `result` 查看回复。
 
-要进一步了解 Maestro，请访问 [runmaestro.ai](https://runmaestro.ai)。
+## Maestro [#open-session]
+
+选择发送目标。使用 `result` 查看回复。

@@ -43,9 +43,11 @@ def test_connect_schema_and_unknown_kinds(make):
     out = connect(client, "unknown")
     assert out["what"] == "unknown"
     assert out["complete"] is False
-    assert out["kinds"] == ["agent-of-empires", "agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "cmux", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "happy", "herdr", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
-                            "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
+    assert out["kinds"] == ["agent-of-empires", "agent-tool", "amp", "antigravity-cloud", "capy-captain", "chatgpt",
+                            "claude", "claude-project", "cloudflare", "cmux", "coding-agent", "conductor", "cursor",
+                            "discord", "dots", "github", "grok", "grok-bot", "happy", "herdr", "imessage", "lark", "maestro",
+                            "matrix", "mcp-client", "muse", "muse-code", "openclaw", "orca", "paseo", "slack", "telegram",
+                            "vibe-kanban", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "cap"), [

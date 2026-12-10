@@ -13,7 +13,7 @@ AGENT_AVATARS = {
     "codex": "codex.png", "antigravity": "antigravity.png", "gemini-cli": "antigravity.png", "gemini": "gemini.png", "grok": "grok.png", "xai": "grok.png",
     "dsh": "dsh.png",
     "amp": "amp.png", "openclaw": "openclaw.png", "orca": "orca.png", "paseo": "paseo.png", "conductor": "conductor.png",
-    "muse": "muse.png", "swb": "swb.png", "switchboard": "swb.png",
+    "cursor": "cursor.png", "muse": "muse.png", "swb": "swb.png", "switchboard": "swb.png",
 }
 
 

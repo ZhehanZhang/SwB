@@ -68,6 +68,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | - | - |
 | `context_pack` | 프로젝트 브리핑을 읽습니다. `general`은 자격 증명에 접근 권한이 있을 때만 포함됩니다. 페어링 키의 Capy 섹션에는 대화 범위 안에서 그 에이전트가 한 작업이 나옵니다 |
 | `memory_write` | 권한을 받은 범위에 저장합니다. `scope`, `namespace`, `title`, `body`를 넘깁니다. 네임스페이스는 범위 안에서 항목을 묶습니다. `notes/meetings`처럼 소문자로 세 단계까지 씁니다. 프로젝트 메모리는 `project`와 `scope`에 같은 프로젝트를 넘깁니다. `general`에 쓰려면 먼저 소유자에게 확인을 요청한 뒤 `confirm_general=true`를 설정합니다 |
+| `memory_level` | 에이전트의 메모리 수준을 읽거나 정합니다. `recall`에는 `always`, `proactive`, `lazy`를 넘깁니다. `save`에는 `proactive`, `on-request`, `off`를 넘깁니다. 다른 에이전트는 소유자 로그인으로 `agent`를 넘깁니다 |
 | `memory_search` | `query`로 검색합니다. `project`를 넘기면 그 프로젝트와 권한을 받은 `general` 메모리를 검색합니다. 그 프로젝트만 검색하려면 `include_general=false`를 설정합니다. `agent:<name>` 같은 특정 권한에는 `scopes`를 사용합니다 |
 | `memory_list` | `memory_search`와 같은 범위 입력으로 항목을 나열합니다 |
 | `memory_read` | 권한을 받은 범위에서 항목 하나를 기록과 함께 읽습니다 |
@@ -140,7 +141,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `muse_hook_test` | Test the Muse hook | 내 우편함에 테스트 메시지를 넣습니다. 훅은 다음 확인 때 워커를 깨웁니다 |
 | `muse_hook_status` | Muse hook status | 링크를 만든 시각, 마지막 훅 확인 시각, 읽기 대기 중인 메시지 수를 보여 줍니다 |
 | `muse_hook_revoke` | Revoke the Muse hook link | 링크를 멈춥니다. 훅은 스스로 꺼집니다 |
-| `cloud_session_register` | Register your cloud session | Cloud sessions. Devin, Tembo, Factory, Hoplite, boxes.dev 세션을 등록합니다. SwB가 새 메시지를 그 세션으로 바로 보냅니다 |
+| `cloud_session_register` | Register your cloud session | 클라우드 세션을 등록하거나 Cursor를 연결합니다. SwB가 새 메시지를 해당 앱으로 보냅니다 |
 
 ### 컴패니언 도구
 

@@ -318,7 +318,11 @@ class MCPBlock(Block):
         await self.events.close()
 
     def instructions(self) -> str:
-        parts = [guide_bundle()["guides"]["baseline"]["text"].strip()]
+        from ...memory_levels import NEXT
+
+        parts = [guide_bundle()["guides"]["baseline"]["text"].strip(),
+                 "Shared memory comes first. " + NEXT + " Every inbox, wait and message result carries a memory field with your levels "
+                 "and, by your recall level, a digest of recent project memory."]
         parts.extend(b.manifest.instructions.strip() for b in self.core.blocks.values() if b.manifest.instructions)
         return rewrite_doc_links("\n\n".join(parts), self.core.cfg.public_url)
 

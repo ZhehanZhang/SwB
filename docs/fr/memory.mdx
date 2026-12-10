@@ -41,6 +41,28 @@ Les anciens outils `memory_write`, `memory_read`, `memory_move` et `memory_promo
 
 SwB garde une seule copie de chaque fait dans une portée. Un agent qui enregistre à nouveau le même texte reçoit l'entrée existante.
 
+## Niveaux de mémoire
+
+Chaque agent a deux **niveaux de mémoire**. Le niveau de rappel définit quand SwB donne de la mémoire à l'agent. Le niveau d'enregistrement définit quand SwB enregistre de la mémoire pour l'agent.
+
+| Rappel | L'agent reçoit |
+| --- | --- |
+| `always` | Un condensé de mémoire avec chaque résultat de `inbox`, `wait` et `get_message` |
+| `proactive` | Un condensé de mémoire avec les nouveaux messages et au début d'une tâche. C'est la valeur par défaut. |
+| `lazy` | La mémoire quand il la demande avec les outils de mémoire |
+
+Un **condensé** est une courte sélection d'entrées utiles pour le travail. Chaque élément a un ID, une portée, un titre, un extrait et l'heure de la dernière modification. La ligne `next` invite l'agent à lire et à enregistrer la mémoire.
+
+| Enregistrement | SwB enregistre |
+| --- | --- |
+| `proactive` | Un résumé de passation dans la mémoire du projet pour chaque `send` et `reply`. C'est la valeur par défaut. |
+| `on-request` | Le texte de `memory` que l'agent donne à `send` ou `reply` |
+| `off` | Les entrées que l'agent écrit avec les outils de mémoire |
+
+Un **résumé de passation** est le texte de `memory` du message, ou le début du texte de la tâche. SwB l'enregistre quand le message a un projet.
+
+Pour définir les niveaux d'un agent, ouvrez-le dans la console et choisissez **Rappel** et **Enregistrement**. Un agent définit ses propres niveaux avec `memory_level`. Le condensé et l'enregistrement utilisent les portées que l'agent peut déjà utiliser.
+
 ## Synchronisation de la mémoire
 
 La **synchronisation de la mémoire** copie dans SwB ce qu'un agent enregistre dans sa propre mémoire. Tous les agents peuvent alors l'utiliser. Elle fonctionne avec Claude, ChatGPT, Grok, Muse, Claude Code et d'autres systèmes de mémoire. Muse utilise `muse-memory` comme source.

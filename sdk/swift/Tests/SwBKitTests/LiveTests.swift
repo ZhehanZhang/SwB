@@ -78,12 +78,16 @@ final class LiveTests: XCTestCase {
         let message = try XCTUnwrap(inbox.items.first { $0.id == event.data.messageID })
         XCTAssertTrue(message.body?.contains(text) == true)
         let fetched = try await recipient.getMessage(id: event.data.messageID)
-        XCTAssertEqual(fetched, message)
+        XCTAssertNotNil(fetched.memory?.next)
+        XCTAssertEqual(fetched.id, message.id)
+        XCTAssertEqual(fetched.body, message.body)
+        XCTAssertEqual(fetched.handle, message.handle)
         let (eventIDs, feed) = AsyncStream<String>.makeStream()
         feed.yield(event.data.messageID)
         defer { feed.finish() }
         let streamedMessage = try await firstMessage(in: recipient.messages(eventMessageIDs: eventIDs))
-        XCTAssertEqual(streamedMessage, message)
+        XCTAssertEqual(streamedMessage.id, message.id)
+        XCTAssertEqual(streamedMessage.body, message.body)
 
         let outstanding = try await sender.wait(conversation: event.data.conversation, timeout: 0)
         XCTAssertTrue(outstanding.items.isEmpty)

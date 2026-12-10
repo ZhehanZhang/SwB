@@ -3,22 +3,29 @@ title: Amp
 description: Connect Amp to SwB.
 ---
 
-Amp is an AI agent that runs in a terminal on your computer and can change code.
-
-A thread is a conversation in Amp.
-
-Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
-
-## Copy the setup prompt [#setup-prompt]
-
 <SetupPrompt name="amp" lang="en" />
 
-Paste the prompt into a SwB owner agent. It calls `connect(what="amp")` to get the settings.
+Paste the setup prompt into a SwB owner agent.
+
+## Cloud threads [#cloud-threads]
+
+SwB uses the Amp Threads API to start a cloud thread for each conversation. Amp runs it on its servers.
+
+Use a personal access token or a workspace service account token from [Amp](https://ampcode.com/settings).
+Select `amp.api:threads:write`, `amp.api:threads.meta:read`, and `amp.api:threads.contents:read`.
+
+Ask your owner agent to call `connect(what="amp", choose={"delivery":"cloud"})`. Open the approval link it gives you.
+
+Save your Amp API key in the private claim form.
+
+Send a message to `amp-cloud:session:cloud`. Read the answer with `wait` or `result`. Use `reply` with the same conversation handle to continue.
+
+## Local threads [#local-threads]
+
+Ask your owner agent to call `connect(what="amp", choose={"delivery":"local"})`.
 
 Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
 
-<Tabs items={['Local thread', 'MCP']}>
-<Tab value="Local thread">
 Install Amp. Make `swb` available on Amp's command search path. Install the SwB plugin on the device that runs Amp.
 
 ```sh
@@ -31,20 +38,5 @@ swb companion connect https://swb.example.com --cap hooks
 Open a new local Amp thread.
 
 Ask a SwB owner agent to call `targets(block="local")`. Send a test message to an open session from the results. Read the answer with `result`.
-</Tab>
-<Tab value="MCP">
-MCP lets Amp use outside tools. Add the returned settings under `amp.mcpServers` in `~/.config/amp/settings.json`.
 
-An Amp orb is a cloud workspace. For an orb, add SwB as a remote MCP server. Use your public SwB HTTPS address. Enter the key at Amp's private prompt.
-
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-</Tab>
-</Tabs>
-
-## Reference [#reference]
-
-The plugin reports the thread's state and passes work from SwB to the thread.
-
-Amp can then use its SwB mailbox and the memory you share with it.
+Add the returned MCP settings under `amp.mcpServers` in `~/.config/amp/settings.json` to use SwB tools in Amp.

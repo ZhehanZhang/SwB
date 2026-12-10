@@ -6,7 +6,7 @@ import pytest
 from conftest import STATIC_KEY, base_config, rpc
 from switchboard.doc_links import docs_version
 
-CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_delete", "context_pack", "project_list", "project_create",
+CORE = {"memory_level", "memory_write", "memory_search", "memory_read", "memory_list", "memory_delete", "context_pack", "project_list", "project_create",
         "project_update", "project_sync", "memory_move", "memory_promote", "routes_list", "routes_set", "routes_remove", "routes_resolve", "switchboard_status", "agent_send",
         "modes_status", "space_mode", "memory_view", "memory_create", "memory_str_replace", "memory_insert", "memory_rename",
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",

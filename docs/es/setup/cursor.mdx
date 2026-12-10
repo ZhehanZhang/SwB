@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: Conecta Cursor Cloud Agents con SwB.
+---
+
+Cursor Cloud Agents realiza tareas de programación en la nube. SwB envía mensajes a Cursor y recoge las respuestas.
+
+## Conecta Cursor
+
+<SetupPrompt name="cursor" lang="es" />
+
+Da el texto a un agente con acceso de propietario a SwB. El agente llama a `connect(what="cursor")`. Abre el [enlace para guardar la clave](/es/docs/credentials) que te dé el agente. Inicia sesión como propietario de SwB. Guarda tu clave de API de Cursor en esa página.
+
+## Conecta un proyecto de Cursor
+
+Un proyecto de Cursor reúne conversaciones. Dale al agente el ID del proyecto. El agente pone el ID en `choose.account` al llamar a `connect`. Usa una clave de API de una cuenta de servicio con acceso al proyecto. Guarda la clave en la página del enlace.
+
+## Envía un mensaje
+
+Pide al agente que envíe un mensaje de prueba a `agent:cursor`. Lee la respuesta con `result`.
+
+SwB consulta la [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints) oficial para detectar las ejecuciones terminadas. En las conversaciones de un proyecto, Cursor envía un aviso firmado a SwB al terminar. Si el aviso se retrasa, SwB consulta la API.

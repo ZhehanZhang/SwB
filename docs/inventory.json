@@ -11,14 +11,14 @@
       "icon": "src/switchboard/slack/avatars/amp.png",
       "id": "avatar:amp.png",
       "kind": "avatar",
-      "label": "amp",
+      "label": "Amp",
       "sha256": "3e504d5122966924f0cede746a3fae7aed77677508c06717b10c5b0ff6646d00"
     },
     {
       "icon": "src/switchboard/slack/avatars/antigravity.png",
       "id": "avatar:antigravity.png",
       "kind": "avatar",
-      "label": "antigravity",
+      "label": "Antigravity",
       "sha256": "0ff9d330e99477192041ca8c467cdffd25f56b64ca0de0b8cead2d131c47d38d"
     },
     {
@@ -90,6 +90,13 @@
       "kind": "avatar",
       "label": "Conductor",
       "sha256": "9a6913a558c3a4bcafcd6f2c6be6a4c41f3de3b80add90473466b700d13816c9"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/cursor.png",
+      "id": "avatar:cursor.png",
+      "kind": "avatar",
+      "label": "Cursor",
+      "sha256": "6f030ff477fd09e23bd1bc5970a63fa1a22372fb6e17504962f09f645ab0ea10"
     },
     {
       "icon": "src/switchboard/slack/avatars/default.png",
@@ -275,6 +282,36 @@
     },
     {
       "block_kind": "sink",
+      "connect_target": "amp-cloud",
+      "credentials": [
+        {
+          "claim_label": "Amp API key",
+          "env": "AMP_API_KEY"
+        }
+      ],
+      "icon": "src/switchboard/slack/avatars/amp.png",
+      "id": "block:amp-cloud",
+      "kind": "block",
+      "label": "Amp",
+      "use": "amp-cloud"
+    },
+    {
+      "block_kind": "sink",
+      "connect_target": "antigravity-cloud",
+      "credentials": [
+        {
+          "claim_label": "Gemini API key",
+          "env": "GEMINI_API_KEY"
+        }
+      ],
+      "icon": "src/switchboard/slack/avatars/antigravity.png",
+      "id": "block:antigravity-cloud",
+      "kind": "block",
+      "label": "Antigravity",
+      "use": "antigravity-cloud"
+    },
+    {
+      "block_kind": "sink",
       "connect_target": "capy-captain",
       "credentials": [
         {
@@ -313,11 +350,15 @@
     },
     {
       "block_kind": "sink",
-      "connect_target": null,
+      "connect_target": "cursor",
       "credentials": [
         {
           "claim_label": "Token",
           "env": "BOXES_AUTOMATION_SECRET"
+        },
+        {
+          "claim_label": "Token",
+          "env": "CURSOR_API_KEY"
         },
         {
           "claim_label": "Token",
@@ -667,7 +708,6 @@
           "opencode",
           "dsh",
           "ade",
-          "happy",
           "webhook",
           "imessage"
         ]
@@ -3285,6 +3325,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-antigravity-cloud",
+      "kind": "prompt",
+      "label": "Set up Antigravity",
+      "name": "setup-antigravity-cloud"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-bb",
       "kind": "prompt",
       "label": "Set up bb",
@@ -3380,6 +3427,13 @@
       "kind": "prompt",
       "label": "Set up Coordinator",
       "name": "setup-coordinator"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-cursor",
+      "kind": "prompt",
+      "label": "Set up Cursor",
+      "name": "setup-cursor"
     },
     {
       "icon": null,
@@ -3649,6 +3703,12 @@
       "label": "Conductor"
     },
     {
+      "icon": "src/switchboard/slack/avatars/cursor.png",
+      "id": "provider:cursor",
+      "kind": "provider",
+      "label": "Cursor"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
@@ -3880,11 +3940,12 @@
       "name": "chat_main_set"
     },
     {
-      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Hoplite, Multica, boxes.dev) so SwB posts each message into your running session. app is one of boxes, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). Share any person step with the owner.",
+      "description": "Register a cloud session so SwB can deliver messages. app is one of boxes, cursor, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). For Cursor, omit session and SwB opens the agent. An optional Cursor Project ID goes in account. The owner can set agent to the SwB mailbox name. Share any person step with the owner.",
       "icon": null,
       "id": "tool:cloud_session_register",
       "input_properties": [
         "account",
+        "agent",
         "app",
         "mention",
         "project",
@@ -3952,7 +4013,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-of-empires, agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, cmux, coding-agent, conductor, discord, dots, github, grok, grok-bot, happy, herdr, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. Use choose for a Captain, project, agent or dot. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. Use choose for details such as a Captain or project. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
@@ -4397,6 +4458,19 @@
       "name": "memory_insert"
     },
     {
+      "description": "Read or set how SwB shares memory with an agent. recall is always, proactive or lazy. save is proactive, on-request or off. Leave agent empty for your own levels. Only the owner sets another agent's levels.",
+      "icon": null,
+      "id": "tool:memory_level",
+      "input_properties": [
+        "agent",
+        "recall",
+        "save"
+      ],
+      "kind": "tool",
+      "label": "Read or set memory levels",
+      "name": "memory_level"
+    },
+    {
       "description": "List memories newest first with per-namespace counts. project works as in memory_search.",
       "icon": null,
       "id": "tool:memory_list",
@@ -4699,6 +4773,7 @@
         "conversation",
         "delivery",
         "final",
+        "memory",
         "text",
         "to_owner"
       ],
@@ -4861,6 +4936,7 @@
         "files",
         "forward",
         "in_reply_to",
+        "memory",
         "new_conversation",
         "project",
         "repos",

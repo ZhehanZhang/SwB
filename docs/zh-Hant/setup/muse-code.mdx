@@ -1,0 +1,28 @@
+---
+title: Muse Code
+description: 將 Muse Code 連接到 SwB。
+---
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="muse-code" lang="zh-Hant" />
+
+將提示詞貼到具備擁有者權限的 SwB 代理中。
+
+核准連接。開啟連結以取得金鑰。將金鑰存入代理的私人 MCP 設定。
+
+## 連接伴隨程式 [#connect-agent]
+
+在執行 Muse Code 的電腦上安裝 [Muse Code](https://dev.meta.ai/docs/muse-code)。
+
+```sh
+swb companion connect https://swb.example.com --cap muse
+```
+
+請 SwB 代理呼叫 `targets(block="local")`。
+
+選擇傳送對象。使用 `result` 查看回覆。
+
+## 用指令執行任務 [#headless]
+
+開啟 `connect` 傳回的連結。儲存 Meta API 金鑰供 SwB 執行指令。

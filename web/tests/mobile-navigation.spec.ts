@@ -101,21 +101,23 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
 })
 
 test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
-  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
+  const tools = [["Orca", "orca"], ["Paseo", "paseo"], ["Amp", "amp"], ["Conductor", "conductor"], ["OpenClaw", "openclaw"],
+    ["Antigravity", "antigravity-cloud"], ["Cursor", "cursor"], ["Maestro", "maestro"], ["Vibe Kanban", "vibe-kanban"], ["Muse Code", "muse-code"]]
+  const native = new Set(["Orca", "Maestro", "Vibe Kanban", "Muse Code"])
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
   }))
   await page.route("**/api/agents/setup", route => route.fulfill({
     json: { public_origin: null, docs_version: "1.0",
-      prompts: Object.fromEntries(tools.map(name => [name.toLowerCase(), `Set up ${name}.`])) },
+      prompts: Object.fromEntries(tools.map(([name, slug]) => [slug, `Set up ${name}.`])) },
   }))
   await page.goto("/agents")
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
-    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity", "Antigravity CLI", "Muse", "Muse Code"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
@@ -123,21 +125,21 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
     await expect(group.getByRole("listitem")).toHaveCount(members.length)
     for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
   }
-  const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
+  const card = (name: string) => setup.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
-  for (const name of tools) {
+  for (const [name, slug] of tools) {
     await expect(card(name)).toHaveCount(1)
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
     await expect(card(name).getByRole("link", { name: `${name} setup guide` }))
-      .toHaveAttribute("href", new RegExp(`/docs/v1\\.0/setup/${name.toLowerCase()}#swb=`))
+      .toHaveAttribute("href", new RegExp(`/docs${native.has(name) ? "" : "/v1\\.0"}/setup/${slug}#swb=`))
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
 
   keys = [{ id: "orca-key", agent: "orca" }]
   await page.reload()
   await expect(card("Orca").getByRole("img", { name: "Registered" })).toBeVisible()
-  for (const name of tools.slice(1)) {
+  for (const [name] of tools.slice(1)) {
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }

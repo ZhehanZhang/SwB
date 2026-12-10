@@ -16,7 +16,7 @@ import { consoleIdentity } from "@/lib/console-identity"
 import { targetIdentity } from "@/lib/target-identity"
 import { useFormat, useT } from "../../i18n"
 import { auditText } from "../audit/events"
-import { agentDetailKey, agentKindLabels, agentListKey, type Agent, type AgentDetail, type AgentRoute } from "./data"
+import { agentDetailKey, agentKindLabels, agentListKey, memoryRecallLevels, memorySaveLevels, type Agent, type AgentDetail, type AgentRoute, type MemoryLevels } from "./data"
 
 const row = "grid min-h-row grid-cols-settings items-center gap-x-3 border-b py-2 text-body-sm"
 
@@ -139,7 +139,10 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
     onSuccess: async () => { setAccessDraft({}); toast.success(t("agents.settings.saved")); await accessQuery.refetch(); await refresh() },
     onError: () => toast.error(t("agents.settings.saveFailed")),
   })
-  const busy = !csrf || addAlias.isPending || removeAlias.isPending || saveAccess.isPending || mode.isPending || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
+  const memory = useMutation({
+    mutationFn: (levels: Partial<MemoryLevels>) => send("/api/agents/memory", "PATCH", { agent: agentName(agent, detail), ...levels }), ...saved,
+  })
+  const busy = !csrf || memory.isPending || addAlias.isPending || removeAlias.isPending || saveAccess.isPending || mode.isPending || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
   const target = agent.visibility_resource
   const current = typeof agent.visibility === "string" ? agent.visibility : agent.visibility ? "custom" : undefined
   const options = [
@@ -179,6 +182,18 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
             <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
           </label>
         </Row>}
+      </Section>}
+      {detail.memory && <Section title={t("agents.settings.memory")}>
+        <Row label={t("agents.memory.recall")}>
+          <Select label={t("agents.memory.recall")} value={detail.memory.recall} disabled={busy}
+            options={memoryRecallLevels.map(level => ({ value: level, label: t(`agents.memory.recall.${level}`) }))}
+            onValueChange={value => { if (value !== detail.memory?.recall) memory.mutate({ recall: value as MemoryLevels["recall"] }) }} />
+        </Row>
+        <Row label={t("agents.memory.save")}>
+          <Select label={t("agents.memory.save")} value={detail.memory.save} disabled={busy}
+            options={memorySaveLevels.map(level => ({ value: level, label: t(level === "on-request" ? "agents.memory.save.onRequest" : `agents.memory.save.${level}`) }))}
+            onValueChange={value => { if (value !== detail.memory?.save) memory.mutate({ save: value as MemoryLevels["save"] }) }} />
+        </Row>
       </Section>}
       {mailbox !== null && <Section title={t("agents.settings.name")}>
         <form className={row} onSubmit={(event: FormEvent) => { event.preventDefault(); if (name.trim() && name.trim() !== mailbox) rename.mutate() }}>

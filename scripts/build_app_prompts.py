@@ -13,7 +13,7 @@ CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli":
 KINDS = {
     "coding-agent": (
         "claude-code", "codex", "antigravity-cli", "factory", "herdr", "paradev", "happy", "orchestrator", "agent-of-empires",
-        "bb", "claude-squad", "cmux", "emdash", "maestro", "monocode", "multica", "openchamber", "traycer",
+        "bb", "claude-squad", "cmux", "emdash", "monocode", "multica", "openchamber", "traycer",
     ),
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
     "local-api": ("paseo",),
@@ -41,11 +41,6 @@ OPEN_SESSIONS = {
         "For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. "
         "SwB then sends each message into an open Orchestrator session and reads the Chat reply.",
     ),
-    "maestro": (
-        "Maestro tab", "--cap ade --cap hooks",
-        "For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. "
-        "SwB then sends each message into an open Maestro tab and queues it behind a busy turn.",
-    ),
     "bb": (
         "bb thread", "--cap ade --cap hooks",
         "For bb, install the `bb` command from Settings, General, Command line. Run the companion in a terminal of a bb thread. "
@@ -57,7 +52,7 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
-SESSION_AGENTS = ("bb", "claude-squad", "emdash", "maestro", "orchestrator", "paradev", "traycer")
+SESSION_AGENTS = ("bb", "claude-squad", "emdash", "orchestrator", "paradev", "traycer")
 LOCAL_APIS = {
     "herdr": "Open a coding agent in a Herdr pane.",
     "cmux": "Run the companion in a cmux terminal. Open a coding agent in another terminal.",
@@ -152,6 +147,7 @@ def runs_on() -> dict[str, str]:
 
 def build() -> dict[str, str]:
     bases = {kind: strip_guide((PROMPTS / f"{kind}.md").read_text()) for kind in ("coding-agent", "agent-tool")}
+    memory = next(part for part in bases["coding-agent"].split("\n\n") if part.startswith("Shared memory comes first."))
     runs = runs_on()
     built = {}
     for app, (name, kind) in apps().items():
@@ -165,6 +161,7 @@ def build() -> dict[str, str]:
                     'Read the reply with `result`.\n' if app == "happy" else
                     'Call `targets(block="local")`. Send a test message to the open session. Read the reply with `result`.\n')
             text = (
+                f"{memory}\n\n"
                 f"Help me connect {name} to SwB.\n"
                 f"Call `connect(what=\"{app}\")` from a SwB owner client.\n"
                 "Give me the approval link. Call `connect` again after I approve it.\n"

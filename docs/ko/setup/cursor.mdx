@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: Cursor Cloud Agents를 SwB에 연결합니다.
+---
+
+Cursor Cloud Agents는 클라우드에서 코딩 작업을 실행합니다. SwB는 Cursor에 메시지를 보내고 답장을 받습니다.
+
+## Cursor 연결하기
+
+<SetupPrompt name="cursor" lang="ko" />
+
+SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달하세요. 에이전트는 `connect(what="cursor")`를 호출합니다. 에이전트가 준 [키 등록 링크](/ko/docs/credentials)를 여세요. SwB 소유자로 로그인하세요. 이 페이지에서 Cursor API 키를 저장하세요.
+
+## Cursor 프로젝트 연결하기
+
+Cursor 프로젝트는 채팅을 한곳에 모읍니다. 에이전트에게 프로젝트 ID를 전달하세요. 에이전트는 `connect`를 호출할 때 `choose.account`에 이 ID를 넣습니다. 프로젝트에 접근할 수 있는 서비스 계정의 API 키를 사용하세요. 링크로 연 페이지에서 키를 저장하세요.
+
+## 메시지 보내기
+
+에이전트에게 `agent:cursor`에 테스트 메시지를 보내 달라고 요청하세요. `result`로 답장을 읽으세요.
+
+SwB는 공식 [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints)에서 작업 완료를 확인합니다. 프로젝트 채팅에서는 작업이 끝나면 Cursor가 SwB에 서명된 알림을 보냅니다. 알림이 늦으면 SwB가 API로 확인합니다.

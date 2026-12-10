@@ -13,6 +13,7 @@ from ..audit import iso
 from ..auth import Principal
 from ..companion.caps._ade_api import API_NAMES
 from ..companion.caps.base import CapabilityError
+from ..companion.caps.muse import MUSE_AGENT, MUSE_EXEC_CLAIM, MUSE_EXEC_KEY
 from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
 from ..connect import AGENT_RE
@@ -27,7 +28,7 @@ from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, 
 if TYPE_CHECKING:
     from ..core import Switchboard
 
-CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "happy")
+CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "happy", "muse")
 PANE_CAPS = ("herdr", "rex")
 NATIVE_DRIVERS = {"herdr": "Herdr", "cmux": "cmux", "agent-of-empires": "Agent of Empires", "paseo": "Paseo", "happy": "Happy"}
 DRIVER_CREDENTIALS = {"agent-of-empires": "Agent of Empires bearer token", "paseo": "Paseo daemon password"}
@@ -121,6 +122,7 @@ class LocalBlock(Block):
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
         core.companions.register_claim("ade-settings", self._driver_settings, capability="ade")
         core.companions.register_claim("herdr-settings", self._herdr_settings, capability="herdr", action="prompt")
+        core.companions.register_claim(MUSE_EXEC_CLAIM, self._muse_exec_key, capability="muse", action="prompt")
         core.companions.on_disconnect.append(self._disconnect)
         if self.name not in core.blocks and (core.companions.has_session_claims()
                 or core.store.one("SELECT 1 FROM local_driver_approvals LIMIT 1") or core.store.one(
@@ -170,6 +172,11 @@ class LocalBlock(Block):
             self.wakes[row["conversation"]] = pending
             self.core.spawn(self._retry_early(row["conversation"], pending, row["early"]))
 
+    async def _muse_exec_key(self, _principal: Principal, payload: dict[str, Any]) -> dict[str, str]:
+        if payload:
+            raise CompanionError("Invalid Muse Code credential request.")
+        return {"api_key": self.core.claims.secret(MUSE_EXEC_KEY) or ""}
+
     @property
     def online(self) -> bool:
         self._expire()
@@ -201,7 +208,8 @@ class LocalBlock(Block):
         companion = principal.client_id.removeprefix("companion:")
         harness, session, state = (payload.get(k) for k in ("harness", "session", "state"))
         if (not isinstance(harness, str)
-                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade" else harness == cap)
+                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade"
+                        else harness == (MUSE_AGENT if cap == "muse" else cap))
                 or not isinstance(session, str) or not LOCAL_SESSION_ID.fullmatch(session) or state not in STATES):
             raise CompanionError("Invalid local session report.")
         if not self.core.companions.connected(companion):
@@ -335,8 +343,9 @@ class LocalBlock(Block):
     async def targets(self) -> list[dict[str, Any]]:
         async with self._ade_discovery:
             now = self.core.clock()
-            devices = [(device["id"], cap) for device in self.core.companions.list() for cap in ("ade", "happy")
-                       if cap in device["capabilities"] and self.core.companions.connected(device["id"])
+            devices = [(device["id"], cap) for device in self.core.companions.list()
+                       if self.core.companions.connected(device["id"])
+                       for cap in ("ade", "happy", "muse") if cap in device["capabilities"]
                        and now >= self._ade_discovered.get((device["id"], cap), now)]
             if devices:
                 async def discover(companion: str, cap: str) -> None:
@@ -442,15 +451,12 @@ class LocalBlock(Block):
         _, text = frame_sender(body, sender, principal.source, owner=principal.trust == "owner")
         text += (f'\n\n---\nSwB delivered this message from {sender}. Reply on this conversation with '
                  f'reply(conversation="{conversation}", text=<answer>, final=true) if the SwB connector is available. '
-                 'Otherwise, give your answer here.')
+                 'Otherwise, give your answer here. Read project memory with memory_search before you start. '
+                 'Save decisions and outcomes with memory_write, or pass memory on reply. '
+                 'When you save to or read your own memory, such as CLAUDE.md or AGENTS.md notes, also save to or read SwB project memory.')
         if harness in NATIVE_DRIVERS:
             memory = guide_bundle()["guides"]["baseline"]["text"].split("## Shared memory\n", 1)[1]
-            text += (
-                "\n\nGive your final answer in this session. If the SwB connector is available, read project memory with "
-                "memory_search before you start. Save decisions and outcomes with memory_write, or pass memory on reply. "
-                "When you save to or read your own memory, such as CLAUDE.md or AGENTS.md notes, also save to or read SwB project memory.\n"
-                + memory.split("\n\nCall `report_issue`", 1)[0].strip()
-            )
+            text += "\n\nGive your final answer in this session.\n" + memory.split("\n\nCall `report_issue`", 1)[0].strip()
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         if row.cap != initial.cap:
             self.core.store.x("UPDATE companion_local_wakes SET cap = ? WHERE conversation = ?", (row.cap, conversation))

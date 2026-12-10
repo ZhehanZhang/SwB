@@ -1,43 +1,32 @@
 ---
 title: Orca
-description: 將 Orca 的終端機和機器人連線至 SwB。
+description: 將 Orca 連接到 SwB。
 ---
-
-Orca 是執行並指揮一組代理的應用程式。
-
-SwB 可將工作傳送到開啟的 Orca 終端機。
-
-請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="orca" lang="zh-Hant" />
 
-把提示詞貼給以 SwB 擁有者身分登入的代理。代理會呼叫 `connect(what="orca")` 取得設定。
+將提示詞貼到具備擁有者權限的 SwB 代理中。
 
-用配對碼換取[代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。SwB 就能將訊息傳給同名的本機工作階段。請將金鑰存入私人設定。
+核准連接。開啟連結以取得金鑰。將金鑰存入代理的私人 MCP 設定。
 
-<Tabs items={['終端機', '機器人']}>
-<Tab value="終端機">
-在 Orca 中開啟要接收工作的代理。在另一個可執行 `orca` 指令的 Orca 終端機中啟動 Companion。
+## 連接伴隨程式 [#local-terminal]
+
+在執行 Orca 的電腦上安裝 [Orca CLI](https://orca.dev/docs/cli/reference)。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[配對裝置](/zh-Hant/docs/companion#配對裝置)。出現提示時，輸入裝置的一次性配對碼。
+請 SwB 代理呼叫 `targets(block="local")`。
 
-依照[終端機代理](/zh-Hant/docs/setup/coding-agent)的說明操作。
+選擇傳送對象。使用 `result` 查看回覆。
 
-請具有擁有者權限的代理呼叫 `targets(block="local")`。傳送測試訊息到結果中的一個工作階段。用 `result` 讀取回覆。
-</Tab>
-<Tab value="機器人">
-開啟 Orca 的機器人聊天。使用回傳的 MCP 設定，把 SwB 加入為這個機器人的伺服器。若要給機器人專屬名稱，請依[配對應用程式](/zh-Hant/docs/setup/agent-tool)的說明配對。請機器人用 `inbox` 讀取訊息，再用 `reply` 回覆。
-</Tab>
-</Tabs>
+## Orca Bot [#orca-bot]
 
-## 參考 [#reference]
+[Orca](https://orca.dev/)
 
-SwB 透過 Orca 的訊息功能，把工作交給已開啟的代理。回覆會送回原本的對話。
+## Orca [#reference]
 
-若機器人有 Webhook 網址，可以加入[傳出 Webhook](/zh-Hant/docs/setup/webhooks#send-messages)。請機器人用 `data.conversation` 中的值呼叫 `reply`。
+[Orca CLI](https://orca.dev/docs/cli/reference)

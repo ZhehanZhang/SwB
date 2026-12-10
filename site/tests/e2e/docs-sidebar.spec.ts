@@ -28,17 +28,19 @@ test('lists every app inside Apps in three groups', async ({ page }) => {
   await page.goto('/docs/setup/claude');
   const sidebar = await openSidebar(page);
   await expect(visibleItems(sidebar)).toHaveText([
-    'Get started', 'Apps', 'First-Party Agents', 'Claude Projects', 'Claude', 'Claude Code', 'ChatGPT', 'ChatGPT dots', 'Codex', 'Grok', 'Grok Bot', 'Antigravity CLI', 'Muse',
+    'Get started', 'Apps', 'First-Party Agents', 'Claude Projects', 'Claude', 'Claude Code', 'ChatGPT', 'ChatGPT dots', 'Codex', 'Grok', 'Grok Bot', 'Antigravity', 'Antigravity CLI', 'Muse', 'Muse Code',
     'Third Party Agents & ADEs', 'Chat Platforms & Events',
     'How it works', 'Deploy', 'Reference', '', 'FAQ', 'About',
   ]);
   await expect(sidebar.getByRole('link', { name: 'Claude', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('link', { name: 'Antigravity', exact: true })).toHaveAttribute('href', '/docs/setup/antigravity-cloud');
   for (const folder of ['Third Party Agents & ADEs', 'Chat Platforms & Events']) {
     await expect(sidebar.getByRole('button', { name: folder, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
   await sidebar.getByRole('button', { name: 'Chat Platforms & Events', exact: true }).click();
   await expect(visibleItems(sidebar).filter({ hasText: /^(Slack|GitHub|Webhooks)$/ })).toHaveText(['Slack', 'GitHub', 'Webhooks']);
   await sidebar.getByRole('button', { name: 'Third Party Agents & ADEs', exact: true }).click();
+  await expect(sidebar.getByRole('link', name: 'Amp', 'href', '/docs/setup/vibe-kanban', '/docs/setup/amp');
   await expect(sidebar.getByRole('link', { name: 'MCP client', exact: true })).toHaveAttribute('href', '/docs/setup/mcp-client');
 });
 

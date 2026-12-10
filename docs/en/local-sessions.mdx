@@ -135,13 +135,13 @@ Orca and Paseo use a driver, which tells the companion how to list and message o
 
 ### Orca [#orca]
 
-Install the [Orca command](https://orca.dev/docs/cli/overview). Run the companion in an Orca terminal. Start the agent in a second Orca terminal.
+Install the [Orca command](https://orca.dev/docs/cli/reference). Run the companion on the same device as Orca.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-SwB uses Orca's message system to send work and collect replies. Ask the agent to answer on the same Orca message thread. See [Orca setup](/docs/setup/orca) to connect the agent's tools.
+SwB can start a workspace or send a message to an open chat. See [Orca setup](/docs/setup/orca) to connect the agent's tools.
 
 ### Paseo [#paseo]
 
@@ -163,3 +163,15 @@ swb companion connect https://swb.example.com --cap hooks
 ```
 
 Open a new local Amp thread. The plugin reports the thread's state and passes work from SwB to the thread. See [Amp setup](/docs/setup/amp) to connect the agent's tools.
+
+### Maestro [#maestro]
+
+SwB can start or continue a session and send work to an open tab. See [Maestro setup](/docs/setup/maestro).
+
+### Vibe Kanban [#vibe-kanban]
+
+SwB can start a workspace or send work to an open session. See [Vibe Kanban setup](/docs/setup/vibe-kanban).
+
+### Muse Code [#muse-code]
+
+SwB sends work to a Muse Code session and reads its answer. See [Muse Code setup](/docs/setup/muse-code).

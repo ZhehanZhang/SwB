@@ -37,6 +37,7 @@ test('Get started links keep known ids in order, drop unknown ids and repeats', 
 
 test('per-app links use the docs setup page in every locale', () => {
   assert.equal(setupHref('en', 'capy'), '/docs/setup/capy-captain');
+  assert.equal(setupHref('en', 'amp-cloud'), '/docs/setup/amp');
   assert.equal(setupHref('de', 'slack'), '/de/docs/setup/slack');
 });
 
