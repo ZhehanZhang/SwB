@@ -14,6 +14,7 @@ const groups = [
     ['Grok Bot', 'grok-bot', 'grok-bot.png'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
     ['Muse', 'muse', 'muse.png'],
+    ['Muse Code', 'muse-code', 'muse.png'],
   ],
   [
     ['Amp', 'amp', 'amp.png'],
@@ -38,6 +39,7 @@ const groups = [
     ['cmux', 'cmux', 'public/avatars/cmux.png'],
     ['Emdash', 'emdash', 'public/avatars/emdash.png'],
     ['Maestro', 'maestro', 'public/avatars/maestro.png'],
+    ['Vibe Kanban', 'vibe-kanban', 'public/avatars/vibe-kanban.png'],
     ['MonoCode', 'monocode', 'public/avatars/monocode.png'],
     ['Multica', 'multica', 'public/avatars/multica.png'],
     ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
