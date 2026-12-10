@@ -101,7 +101,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
 })
 
 test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
-  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
+  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw", "Cursor"]
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
@@ -115,7 +115,7 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
     ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
-    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
