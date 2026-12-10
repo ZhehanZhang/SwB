@@ -12,13 +12,13 @@ uvx twine check dist/*
 scripts/smoke-fresh-install.sh
 ```
 
-Use [the English release notes](docs/release-notes/1.1.3.md) for the GitHub Release draft.
+Use [the English release notes](docs/release-notes/1.1.4.md) for the GitHub Release draft.
 
 Set the version in the static GHCR badge in all eight README files. Use the new release version.
 
 ## Sign a guide bundle
 
-The release key signs guide bundles that SwB accepts from outside the package. It is an Ed25519 key. Keep it on the release manager's computer, outside this repository and outside CI. SwB 1.1.3 serves only its packaged guide, so this step is ready for the first release that fetches guidance.
+The release key signs guide bundles that SwB accepts from outside the package. It is an Ed25519 key. Keep it on the release manager's computer, outside this repository and outside CI. SwB 1.1.4 serves only its packaged guide, so this step is ready for the first release that fetches guidance.
 
 Make the key once. Protect it with a passphrase.
 
