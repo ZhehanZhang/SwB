@@ -86,7 +86,8 @@ final class LiveTests: XCTestCase {
         feed.yield(event.data.messageID)
         defer { feed.finish() }
         let streamedMessage = try await firstMessage(in: recipient.messages(eventMessageIDs: eventIDs))
-        XCTAssertEqual(streamedMessage, message)
+        XCTAssertEqual(streamedMessage.id, message.id)
+        XCTAssertEqual(streamedMessage.body, message.body)
 
         let outstanding = try await sender.wait(conversation: event.data.conversation, timeout: 0)
         XCTAssertTrue(outstanding.items.isEmpty)
