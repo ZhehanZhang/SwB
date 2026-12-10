@@ -113,6 +113,17 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     else:
         config = coding_snippet(guide_id, url, oauth and coding)
     use_oauth = config["auth"] == "oauth"
+    channel = []
+    if coding and agent == "claude-code":
+        pair = f"swb channel-pair --url {shlex.quote(core.base_url)}"
+        if project:
+            pair += f" --project {shlex.quote(project)}"
+        channel = [
+            {"by": "person", "do": "Add the SwB marketplace in Claude Code with /plugin marketplace add ZhehanZhang/SwB."},
+            {"by": "person", "do": "Install the channel with /plugin install swb@swb."},
+            {"by": "person", "do": f"Run `{pair}` and open the approval link."},
+            {"by": "person", "do": "Start a Claude Code session with `claude --dangerously-load-development-channels plugin:swb@swb`."},
+        ]
     instruction = config["instruction"]
     if not coding and guide_id == "other" and kind != "openclaw":
         instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
@@ -146,10 +157,11 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
                     return {"done": done, "next": [{**setup, "optional": True,
                             "do": "Keep the existing key. For another client, ask the owner to mint a separate key with connect_code."}]}
                 return {"done": done, "next": [{"by": "person",
-                        "do": f'To set up another machine or replace it, revoke it with connect_revoke(key_id="{key["id"]}"), then call connect again.'}]}
+                        "do": f'To set up another machine or replace it, revoke it with connect_revoke(key_id="{key["id"]}"), then call connect again.'}, *channel]}
             code = kit.mint_pairing(principal, agent, project, None, local_tool=local_tool)["code"]
             steps.append({"by": "you", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
     steps.append(setup)
+    steps.extend(channel)
     if kind == "openclaw":
         return {"done": done, "next": steps}
     if use_oauth:

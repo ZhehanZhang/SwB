@@ -6,9 +6,11 @@ from contextlib import closing
 
 import pytest
 import yaml
+import httpx2
 
 from conftest import CAPY_KEY, PUBLIC, STATIC_KEY, base_config, call, payload
 from switchboard.auth import Principal
+from switchboard.cli import _channel_pair
 from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
 from switchboard.store import Store
 
@@ -87,6 +89,42 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
 def test_gemini_cli_choice_returns_antigravity_cli_settings(make):
     _, client = make()
     assert connect(client, "gemini-cli") == connect(client, "antigravity-cli")
+
+
+def test_claude_code_connect_enables_the_paired_channel(make):
+    _, client = make()
+    steps = [step["do"] for step in connect(client, "claude-code")["next"]]
+    assert any("/plugin install swb@swb" in step for step in steps)
+    assert any(f"swb channel-pair --url {PUBLIC}" in step and "approval link" in step for step in steps)
+    assert any("--dangerously-load-development-channels plugin:swb@swb" in step for step in steps)
+
+
+def test_claude_code_channel_pairing_saves_only_the_redeemed_key(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    poll = f"{PUBLIC}/connect/register/ABC1"
+    approval = f"{PUBLIC}/claim/approval"
+    requests = []
+
+    def respond(request):
+        requests.append((request.method, str(request.url)))
+        if request.url.path == "/connect/register":
+            assert json.loads(request.content) == {"agent": "claude-code", "client": "SwB Claude Code channel", "project": "demo"}
+            return httpx2.Response(200, json={"poll_url": poll, "approve_link": approval, "poll_token": "poll-secret", "expires_in_s": 60})
+        if str(request.url) == poll:
+            assert request.headers["Authorization"] == "Bearer poll-secret"
+            return httpx2.Response(200, json={"code": "one-use-secret"})
+        assert json.loads(request.content) == {"code": "one-use-secret"}
+        return httpx2.Response(200, json={"agent": "claude-code", "key": "redeemed-secret"})
+
+    client = httpx2.Client(transport=httpx2.MockTransport(respond))
+    monkeypatch.setattr("switchboard.cli.httpx2.Client", lambda **kwargs: client)
+    _channel_pair(PUBLIC, "demo")
+    assert requests == [("POST", f"{PUBLIC}/connect/register"), ("GET", poll), ("POST", f"{PUBLIC}/connect")]
+    saved = tmp_path / ".claude/channels/switchboard/pairing.json"
+    assert saved.stat().st_mode & 0o777 == 0o600
+    assert json.loads(saved.read_text()) == {"url": PUBLIC, "key": "redeemed-secret"}
+    output = capsys.readouterr().out
+    assert approval in output and "secret" not in output
 
 
 @pytest.mark.parametrize("agent", AGENTS)
