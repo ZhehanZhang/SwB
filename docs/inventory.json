@@ -608,6 +608,20 @@
       "label": "swb blocks"
     },
     {
+      "arguments": [],
+      "command": "swb channel-pair",
+      "flags": [
+        "--help",
+        "--project",
+        "--url",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:channel-pair",
+      "kind": "command",
+      "label": "swb channel-pair"
+    },
+    {
       "arguments": [
         {
           "choices": [],
