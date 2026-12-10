@@ -120,3 +120,23 @@ The icon is centered on a white round tile. Colors are unchanged. OpenChamber re
 Traycer
 The Traycer mark is the official GitHub organization avatar from https://github.com/traycerai.png.
 The icon is clipped to a circle. Colors are unchanged. Traycer AI retains its trademark rights.
+
+Pi
+The Pi mark is the official site favicon from https://pi.dev/favicon.svg.
+The dark glyph is centered on a white round tile.
+
+fx
+The fx mark is the official site favicon from https://fx.sh/favicon.png.
+The artwork is scaled on its own background and clipped to a circle.
+
+omp
+The omp mark is the official site favicon from https://omp.sh/favicon.svg.
+The artwork is scaled on its own background and clipped to a circle.
+
+Kiro
+The Kiro mark is the official site icon from https://kiro.dev/icon.svg.
+The artwork is scaled on its own background and clipped to a circle.
+
+Cline
+The Cline mark is the light circle avatar from the official brand guidelines at https://cline.bot/brand.
+The artwork is scaled on its own background and clipped to a circle.

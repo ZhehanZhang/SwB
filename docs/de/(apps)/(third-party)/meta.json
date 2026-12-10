@@ -30,6 +30,11 @@
     "../../setup/multica",
     "../../setup/openchamber",
     "../../setup/traycer",
+    "../../setup/pi",
+    "../../setup/fx",
+    "../../setup/omp",
+    "../../setup/kiro",
+    "../../setup/cline",
     "../../setup/mcp-client"
   ]
 }

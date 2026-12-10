@@ -4,7 +4,26 @@ Connect to my SwB server first. Then call `swb_guide` and follow it. Follow my i
 
 Shared memory comes first. Read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write during and after the task. Pass memory on send and reply to save each handoff. When you save to your own memory, such as CLAUDE.md or AGENTS.md notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
 
-Help me connect GitHub Copilot cloud agent to SwB.
+Help me connect GitHub Copilot to SwB. Ask me to choose between the cloud agent and Copilot CLI.
+
+## Connect Copilot CLI
+
+Use this setup when I choose Copilot CLI on my device.
+
+Ask me to install GitHub Copilot CLI and sign in on the device that runs the SwB companion.
+Get a private companion pairing code. Ask me to run this command in my project folder.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+I enter the pairing code at the private prompt and leave the companion running.
+Call `connect(what="github-copilot", choose={"delivery":"local"})` from my SwB owner connection. Give me the approval link and follow the steps SwB returns.
+Send a test message to `agent:copilot`. Read the reply with `result` and the conversation ID.
+
+## Connect Copilot cloud agent
+
+Use this setup when I choose the cloud agent.
 Ask me for the repository in `owner/repo` form.
 SwB starts a new Copilot task for each message.
 

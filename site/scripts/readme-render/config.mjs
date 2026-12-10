@@ -96,13 +96,13 @@ export const apps = {
   nameGap: 9,
   rowGap: 20,
   groupGap: 20.5,
-  names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain', mcp: 'MCP client' },
+  names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain', mcp: 'MCP client', pi: 'Pi', fx: 'fx', omp: 'omp', kiro: 'Kiro', cline: 'Cline' },
   groups: {
     'apps-first-party': [
       { id: 'firstPartyAgents', items: ['claude-project', 'claude', 'claude-code', 'chatgpt', 'dots', 'codex', 'grok', 'grok-bot', 'antigravity-cloud', 'antigravity-cli', 'muse', 'muse-code'] },
     ],
     'apps-third-party': [
-      { id: 'thirdPartyAgents', items: ['amp', 'factory', 'github-copilot', 'devin', 'cursor', 'capy', 'openclaw', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'vibe-kanban', 'monocode', 'multica', 'openchamber', 'traycer', 'mcp'] },
+      { id: 'thirdPartyAgents', items: ['amp', 'factory', 'github-copilot', 'devin', 'cursor', 'capy', 'openclaw', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'vibe-kanban', 'monocode', 'multica', 'openchamber', 'traycer', 'pi', 'fx', 'omp', 'kiro', 'cline', 'mcp'] },
     ],
     'apps-chat': [
       { id: 'chatPlatformsEvents', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage', 'github', 'webhook'] },

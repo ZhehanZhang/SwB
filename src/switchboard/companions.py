@@ -227,6 +227,13 @@ class Job:
     webhook_route: tuple[str, str] | None = None
 
 
+def session_routes(store: Store) -> dict[str, str]:
+    return {row["key"].removeprefix("session.route."): row["value"] for row in store.q(
+        "SELECT key, value FROM settings WHERE key GLOB 'session.route.*' AND value IN "
+        "(SELECT id FROM companions WHERE revoked_at IS NULL)"
+    )}
+
+
 class Companions:
     def __init__(self, store: Store, audit: Audit, core: Switchboard):
         self.store, self.audit = store, audit
@@ -492,7 +499,9 @@ class Companions:
         if route is None:
             return
         companion, key_id = route
-        if (row := self.core.inbox.handle(handle)) and row["meta"].get("local_wake_companion") == companion:
+        if (row := self.core.inbox.handle(handle)) and (
+            row["meta"].get("local_wake_companion") == companion or row["meta"].get("session_app_wake")
+        ):
             return
 
         def dropped(detail: str) -> None:
@@ -546,6 +555,25 @@ class Companions:
 
     def has_session_claims(self) -> bool:
         return self.store.one("SELECT 1 FROM companion_session_owners WHERE expires_at > ? LIMIT 1", (self.store.clock(),)) is not None
+
+    def session_routes(self) -> dict[str, str]:
+        return session_routes(self.store)
+
+    def bind_session_app(self, agent: str, companion_id: str, *, source: str) -> None:
+        from .companion.caps._session_apps import APP_CAPS
+
+        capability = APP_CAPS.get(agent)
+        if capability is None or not any(
+            device["id"] == companion_id and capability in (*device["capabilities"], *device.get("pending_capabilities", []))
+            for device in self.list()
+        ):
+            raise CompanionError("Choose a paired device with the agent's capability.")
+        if "prompt" not in (self.actions(companion_id, capability) or ()):
+            self.grant(companion_id, [capability], origin="approval", source=source, client="owner")
+        self.store.x("INSERT INTO settings(key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) "
+                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, "
+                     "updated_by = excluded.updated_by", (f"session.route.{agent}", companion_id, self.store.clock(), source))
+        self.core.changed()
 
     def session_owner(self, harness: str, session: str) -> str | None:
         row = self.store.one("SELECT companion FROM companion_session_owners WHERE harness = ? AND session = ? AND expires_at > ?",

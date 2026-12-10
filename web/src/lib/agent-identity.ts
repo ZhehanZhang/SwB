@@ -2,6 +2,7 @@ import { connectorKind } from "./connector-kind.js"
 
 const clientNames: Record<string, string> = {
   claude: "Claude", "claude-code": "Claude Code", codex: "Codex", chatgpt: "ChatGPT", gemini: "Gemini",
+  cline: "Cline", copilot: "GitHub Copilot CLI", fx: "fx", kiro: "Kiro", omp: "omp", pi: "Pi",
   "antigravity-cli": "Antigravity CLI", "gemini-cli": "Antigravity CLI",
   grok: "Grok", xai: "xAI",
   "github-copilot": "GitHub Copilot",

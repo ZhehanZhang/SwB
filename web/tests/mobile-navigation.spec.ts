@@ -105,6 +105,7 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
     ["orca", "Orca"], ["paseo", "Paseo"], ["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"],
     ["factory", "Factory"], ["github-copilot", "GitHub Copilot"], ["paradev", "Paradev"], ["bb", "bb"],
     ["antigravity-cloud", "Antigravity"], ["cursor", "Cursor"], ["maestro", "Maestro"], ["vibe-kanban", "Vibe Kanban"], ["muse-code", "Muse Code"],
+    ["pi", "Pi"], ["fx", "fx"], ["omp", "omp"], ["kiro", "Kiro"], ["cline", "Cline"],
   ] as const
   const native = new Set(["Orca", "Maestro", "Vibe Kanban", "Muse Code"])
   let keys: { id: string; agent: string }[] = []
@@ -120,15 +121,19 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
     ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity", "Antigravity CLI", "Muse", "Muse Code"]],
-    ["Third Party Agents & ADEs", ["Amp", "Factory", "GitHub Copilot", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "GitHub Copilot", "Devin", "Cursor", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "Vibe Kanban", "MonoCode", "Multica", "OpenChamber", "Traycer", "Pi", "fx", "omp", "Kiro", "Cline", "MCP client"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
     const group = setup.getByRole("region", { name: heading, exact: true })
     await expect(group.getByRole("listitem")).toHaveCount(members.length)
+    expect(await group.getByRole("button").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label"))))
+      .toEqual(members.map(name => `Copy ${name} setup prompt`))
     for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
   }
-  const card = (name: string) => setup.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })
+  const card = (name: string) => setup.getByRole("listitem").filter({
+    has: page.getByRole("button", { name: `Copy ${name} setup prompt`, exact: true }),
+  })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const [id, name] of tools) {
     await expect(card(name)).toHaveCount(1)

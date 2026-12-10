@@ -23,6 +23,20 @@ Añade SwB a la configuración de servidores MCP del repositorio. MCP permite a 
 
 Envía un mensaje de prueba a `agent:github-copilot`. Comprueba la tarea nueva en GitHub. Lee la respuesta en SwB.
 
+## Conectar Copilot CLI [#copilot-cli]
+
+Instala GitHub Copilot CLI e inicia sesión en el dispositivo con el compañero de SwB.
+
+Ejecuta este comando en la carpeta del proyecto. Introduce el código de vinculación en la entrada privada.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Pide a un agente con acceso de propietario que llame a `connect(what="github-copilot", choose={"delivery":"local"})`. Abre el enlace y aprueba la conexión.
+
+Envía un mensaje de prueba a `agent:copilot`. Lee la respuesta con `result` y el identificador de conversación.
+
 ## Referencia [#reference]
 
 Consulta los requisitos de cuenta en la [guía de la API de Copilot](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api).

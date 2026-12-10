@@ -1,5 +1,8 @@
 Read the setup guide at https://swb.one/docs/deploy.
 
+Shared memory comes first. After SwB runs, read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write. When you save to your own memory, such as your own memory notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
+
+
 Help me run SwB. Use your terminal for commands you can run. Ask me to make choices and to take actions that need my account.
 
 Send a `User-Agent` header that names your app in each HTTP request to SwB.

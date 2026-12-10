@@ -1,0 +1,34 @@
+---
+title: fx
+description: fx を SwB に接続します。
+---
+
+SwB Companion を使う端末に [fx をインストール](https://fx.sh/docs/getting-started/installation)します。fx でモデルの提供元にサインインします。
+
+## 設定プロンプトをコピー [#setup-prompt]
+
+<SetupPrompt name="fx" lang="ja" />
+
+## SwB に接続 [#sign-in]
+
+SwB のオーナーとしてサインインしたエージェントに、次の呼び出しを依頼します。
+
+```text
+connect(what="fx")
+```
+
+SwB の設定でペアリングコードを取得します。プロジェクトのフォルダーでこのコマンドを実行します。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+非公開の入力欄にコードを入力します。承認リンクを開いて接続を承認します。Companion は起動したままにします。
+
+## 接続を確認 [#check-connection]
+
+`agent:fx` にテストメッセージを送ります。`result` に会話 ID を指定して返信を読みます。
+
+## Google AI Ultra で Gemini 4 を使う [#google-ai-ultra]
+
+Google は 2026 年 12 月 9 日から 2027 年 1 月 9 日までパイロットを実施します。パイロット期間中、OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx、omp は個人の Google AI Ultra プランで Gemini 4 を実行できます。始めるには [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) に従ってください。

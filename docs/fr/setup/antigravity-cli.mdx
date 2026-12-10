@@ -3,75 +3,73 @@ title: Antigravity CLI
 description: Connectez Antigravity CLI à SwB.
 ---
 
-Antigravity CLI est un agent IA. Il s’exécute dans un terminal sur votre ordinateur et peut modifier du code.
+[Installez Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli) sur l’appareil qui exécute [le compagnon SwB](/fr/docs/companion).
 
-MCP permet aux applications d’utiliser les outils d’un autre service.
-
-Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+Exécutez `agy`. Connectez-vous sur cet appareil.
 
 ## Copier le prompt de configuration [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="fr" />
 
-Collez le prompt dans votre agent SwB avec accès propriétaire. Il connecte Antigravity CLI à SwB.
+Pour une session cloud gérée, consultez [Antigravity](/fr/docs/setup/antigravity-cloud).
 
-Demandez à un agent disposant d’un accès propriétaire à SwB de faire cet appel. Utilisez le mode de connexion indiqué par SwB.
+## Connexion à SwB [#sign-in]
+
+Demandez un [code d’appairage](/fr/docs/companion#appairer-un-appareil) privé à un agent connecté comme propriétaire de SwB.
+
+Exécutez cette commande dans le dossier de travail d’Antigravity CLI.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Saisissez le code d’appairage dans le champ masqué. Laissez le compagnon en marche.
+
+Demandez à l’agent propriétaire de faire cet appel. Approuvez la connexion sur la page que SwB ouvre.
+
+```text
+connect(what="antigravity-cli")
+```
+
+Si SwB propose plusieurs appareils, indiquez l’identifiant de l’appareil dans `choose.companion`.
+
+## Vérifier la connexion [#check-connection]
+
+Envoyez un message à `agent:antigravity-cli`. Lisez la réponse avec `result` et l’identifiant de conversation renvoyé par SwB.
+
+### Autorisations des outils [#reference]
+
+Antigravity CLI applique les autorisations locales de ses outils.
+
+### Accès MCP
+
+Demandez à un agent propriétaire de lancer cet appel pour accéder aux outils SwB.
 
 ```text
 connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 ```
 
-Si SwB fournit un code d’appairage, [récupérez la clé](/fr/docs/setup/mcp-client#obtenir-la-clé). Utilisez les paramètres fournis par SwB.
-
-## Se connecter à SwB [#sign-in]
-
-Ajoutez cette entrée à `~/.gemini/config/mcp_config.json`. 
+Utilisez les paramètres donnés par SwB. Avec la version précédente de Gemini CLI, ajoutez cette entrée à `~/.gemini/config/mcp_config.json`.
 
 ```json
-{
-  "mcpServers": {
-    "swb": {
-      "serverUrl": "https://swb.example.com/mcp"
-    }
-  }
-}
+{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}
 ```
 
-Lancez Antigravity CLI et saisissez `/mcp`. Sur la page **Connect to SwB**, cliquez sur **Approve**.
+Redémarrez Antigravity CLI. Ouvrez `/mcp` et approuvez la connexion à SwB.
 
-## Vérifier la connexion [#check-connection]
+## Session de secours [#live-session]
 
-Ouvrez `/mcp` dans Antigravity CLI. Vérifiez que `swb` apparaît.
+En cas de problème de connexion, SwB peut utiliser une session [Rex](/fr/docs/setup/rex) ouverte.
 
-Demandez à Antigravity CLI d’appeler `setup_test`. Demandez à Antigravity CLI de lire le message de test avec `inbox`. Demandez à Antigravity CLI de répondre avec `reply`.
-
-## Référence [#reference]
-
-Relancez Antigravity CLI après chaque changement de paramètres. Indiquez l’adresse SwB dans `serverUrl`. Lisez les messages avec `wait` ou `inbox`.
-
-Pour reprendre vos extensions Gemini CLI, exécutez `agy plugin import gemini`.
+Ajoutez `--cap rex --cap hooks` lors de l’appairage. Exécutez Antigravity CLI dans un volet Rex.
 
 ### Hooks d’état [#status-hooks]
 
-Configurez les [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
-
-Installez le plugin SwB.
+Installez le module SwB pour envoyer les réponses depuis la session Rex.
 
 ```sh
 swb hook antigravity --install-plugin
 ```
-
-### Session en direct [#live-session]
-
-Lancez Antigravity CLI dans un volet [Rex](/fr/docs/setup/rex) pour recevoir les messages dans la session ouverte. Appairez un companion avec les options Rex et hooks.
-
-```sh
-swb companion connect https://swb.example.com --cap rex --cap hooks
-```
-
-SwB saisit chaque message dans le volet. Le hook d'état renvoie la réponse à l'expéditeur.
-
-[Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Pour le vérifier, envoyez un message de test à la cible `local:session:<companion>:rex:<block uuid>`. Le message de test apparaît dans la session Antigravity CLI ouverte.
 
 ## Utiliser Gemini 4 avec Google AI Ultra [#google-ai-ultra]
 

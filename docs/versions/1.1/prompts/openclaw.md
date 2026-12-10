@@ -1,5 +1,7 @@
 Read the setup guide at https://swb.one/docs/setup/openclaw.
 
+Shared memory comes first. Read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write during and after the task. Pass memory on send and reply to save each handoff. When you save to your own memory, such as MEMORY.md and the OpenClaw memory tools, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
+
 Help me connect OpenClaw to SwB.
 Run `openclaw channels status` to check the existing chat channels.
 When setup runs on another device, ask me to run the command there.

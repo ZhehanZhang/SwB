@@ -1,0 +1,36 @@
+---
+title: Cline
+description: Conecta Cline a SwB.
+---
+
+[Instala Cline CLI](https://docs.cline.bot/cline-cli/acp-editor-integrations). Usa el dispositivo donde se ejecuta [SwB Companion](/es/docs/companion). Inicia sesión en Cline en ese dispositivo.
+
+## Copia el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="cline" lang="es" />
+
+## Conecta con SwB [#sign-in]
+
+Obtén un código privado de emparejamiento en los ajustes de SwB. Ejecuta este comando en la carpeta del proyecto. Sustituye `https://swb.example.com` por tu dirección de SwB.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Introduce el código en el campo privado. Deja SwB Companion en marcha.
+
+Pide a un agente con acceso de propietario de SwB que haga esta llamada.
+
+```text
+connect(what="cline")
+```
+
+Abre el enlace que devuelve SwB. Aprueba la conexión.
+
+## Comprueba la conexión [#check-connection]
+
+Envía un mensaje de prueba a `agent:cline`. Usa `result` con el ID de la conversación para leer la respuesta.
+
+## Sesión de respaldo [#live-session]
+
+Si falla la conexión directa, SwB puede usar un panel abierto en [Rex](/es/docs/setup/rex). Añade `--cap rex --cap hooks` al emparejar el dispositivo. Abre Cline en un panel de Rex.

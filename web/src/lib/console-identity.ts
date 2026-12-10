@@ -19,6 +19,8 @@ const marks: Record<string, readonly [label: string, mark: string]> = {
   capy: ["Capy", "capy"],
   chatgpt: ["ChatGPT", "chatgpt"], claude: ["Claude", "claude"], "claude-code": ["Claude Code", "claude-code"],
   codex: ["Codex", "codex"], discord: ["Discord", "discord"], dots: ["Dots", "dots"], dsh: ["DeepSeek", "dsh"], gemini: ["Gemini", "gemini"],
+  cline: ["Cline", "cline"], copilot: ["GitHub Copilot CLI", "github"], fx: ["fx", "fx"],
+  kiro: ["Kiro", "kiro"], omp: ["omp", "omp"], pi: ["Pi", "pi"],
   "antigravity-cli": ["Antigravity CLI", "antigravity"], "gemini-cli": ["Antigravity CLI", "antigravity"], github: ["GitHub", "github"], goose: ["Goose", "goose"], grok: ["Grok", "grok"],
   "grok-bot": ["Grok Bot", "grok-bot"], "grok-routine": ["Grok Bot", "grok-bot"], muse: ["Muse", "muse"],
   opencode: ["OpenCode", "opencode"], slack: ["Slack", "slack"], swb: ["SwB", "swb"], telegram: ["Telegram", "telegram"],

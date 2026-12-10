@@ -51,6 +51,8 @@ const avatars = {
   telegram: 'site/public/avatars/telegram.png',
   imessage: 'site/public/avatars/imessage.png',
   github: 'site/public/avatars/github.png',
+  pi: 'site/public/avatars/pi.png', fx: 'site/public/avatars/fx.png', omp: 'site/public/avatars/omp.png',
+  kiro: 'site/public/avatars/kiro.png', cline: 'site/public/avatars/cline.png',
   'github-copilot': 'site/public/avatars/github.png',
 };
 const masked = {
@@ -98,7 +100,7 @@ export function mark(kind, size, theme, { radius = Math.round(size * 0.22), bare
   if (glyphs[kind]) {
     return '<span class="' + shell + '" style="' + style + '"><img class="glyph" src="' + file(glyphs[kind](theme)) + '" alt=""></span>';
   }
-  if (!['webhook', 'local', 'docker'].includes(kind)) throw new Error('No canonical mark for ' + kind);
+  if (!['webhook', 'local', 'docker', 'mcp'].includes(kind)) throw new Error('No canonical mark for ' + kind);
   return '<span class="' + shell + '" style="' + style + '">' + icon(kind, Math.round(size * 0.5), p.foreground) + '</span>';
 }
 

@@ -1,5 +1,7 @@
 Read the setup guide at https://swb.one/docs/setup/lark.
 
+Shared memory comes first. Read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write during and after the task. Pass memory on send and reply to save each handoff. When you save to your own memory, such as your own memory notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
+
 Help me connect Feishu / Lark to SwB. Use a SwB client with owner access. If the SwB tools are missing, ask me to add SwB as a custom MCP server. Follow https://swb.one/docs/connect to add the client.
 
 Ask which Open Platform I use. Open the Feishu Developer Console at https://open.feishu.cn/app for Feishu or the Lark Developer Console at https://open.larksuite.com/app for Lark. Ask me to select Create Custom App. Have me enter a name, description and icon. Ask me to use Add Features → Bot.

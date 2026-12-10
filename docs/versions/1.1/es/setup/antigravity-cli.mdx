@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: Conecta Antigravity CLI a SwB.
+---
+
+[Instala Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli) en el dispositivo que ejecuta [Companion de SwB](/es/docs/companion).
+
+Ejecuta `agy`. Inicia sesión en ese dispositivo.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="es" />
+
+## Conectar a SwB [#sign-in]
+
+Pide un [código de emparejamiento](/es/docs/companion#emparejar-un-dispositivo) privado a un agente con acceso de propietario de SwB.
+
+Ejecuta este comando en el espacio de trabajo de Antigravity CLI.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Introduce el código de emparejamiento en el campo oculto. Deja Companion en ejecución.
+
+Pide al agente propietario que haga esta llamada. Aprueba la conexión en la página que abre SwB.
+
+```text
+connect(what="antigravity-cli")
+```
+
+Si SwB ofrece varios dispositivos, indica el ID del dispositivo en `choose.companion`.
+
+## Comprobar la conexión [#check-connection]
+
+Envía un mensaje a `agent:antigravity-cli`. Lee la respuesta con `result` y el ID de conversación que devuelve SwB.
+
+### Permisos de las herramientas [#reference]
+
+Antigravity CLI aplica los permisos locales de sus herramientas.
+
+## Sesión alternativa [#live-session]
+
+Si falla la conexión, SwB puede usar una sesión de [Rex](/es/docs/setup/rex) que esté abierta.
+
+Añade `--cap rex --cap hooks` al emparejar el dispositivo. Ejecuta Antigravity CLI en un panel de Rex.
+
+### Hooks de estado [#status-hooks]
+
+Instala el complemento de SwB para enviar respuestas desde la sesión de Rex.
+
+```sh
+swb hook antigravity --install-plugin
+```

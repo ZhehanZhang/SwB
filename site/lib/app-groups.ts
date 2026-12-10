@@ -48,6 +48,11 @@ export const appGroups = {
     ['Multica', 'multica', 'multica', 'multica'],
     ['OpenChamber', 'openchamber', 'openchamber', 'openchamber'],
     ['Traycer', 'traycer', 'traycer', 'traycer'],
+    ['Pi', 'pi', 'pi', 'pi'],
+    ['fx', 'fx', 'fx', 'fx'],
+    ['omp', 'omp', 'omp', 'omp'],
+    ['Kiro', 'kiro', 'kiro', 'kiro'],
+    ['Cline', 'cline', 'cline', 'cline'],
     ['MCP client', 'mcp-client', 'mcp', 'mcp-client'],
   ],
   chatEvents: [

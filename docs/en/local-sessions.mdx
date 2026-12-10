@@ -27,6 +27,20 @@ For a blocked session, respond to the request in the session. SwB keeps the mess
 
 The companion reports session status to your SwB server. It can also report the session name and folder name. The companion can send back one answer to each message it delivers directly. The rest of the session stays on the device.
 
+## Start a session from SwB [#acp]
+
+Agent Client Protocol connects SwB to a terminal agent on your device. SwB starts a session when you send a message.
+
+Pair the companion on that device. Use `--cap acp` when you pair it.
+
+Connect [Antigravity CLI](/docs/setup/antigravity-cli), [Kiro](/docs/setup/kiro) or [Cline](/docs/setup/cline).
+
+For the other local agents, use the guide for [fx](/docs/setup/fx), [omp](/docs/setup/omp) or [Pi](/docs/setup/pi).
+
+Send a message to the agent address. Use `result` with the returned conversation ID to read the reply.
+
+Use `reply` with the same ID to continue in the session.
+
 ## Status hooks
 
 A hook runs a command when an agent reports a change. Status hooks work on macOS and Linux.

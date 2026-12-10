@@ -93,6 +93,9 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | **Terminal agents** | | |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`, `inbox` or push through the plugin |
 | Codex, Antigravity CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| [Pi](https://swb.one/docs/setup/pi) | SwB Companion with a pairing code | Messages to `agent:pi` and replies through `result` |
+| [fx](https://swb.one/docs/setup/fx) | SwB Companion with a pairing code | Messages to `agent:fx` and replies through `result` |
+| [omp](https://swb.one/docs/setup/omp) | SwB Companion with a pairing code | Messages to `agent:omp` and replies through `result` |
 | Factory (Droid CLI) | MCP over HTTP with an authorization header | `wait`, `inbox` or MCP events with a compatible client |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | **Agent workspaces** | | |

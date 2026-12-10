@@ -23,6 +23,20 @@ SwB의 비공개 링크를 여세요. **Agent tasks** 읽기 및 쓰기 권한�
 
 `agent:github-copilot`에 테스트 메시지를 보내세요. GitHub에서 새 작업을 확인하세요. SwB에서 답장을 확인하세요.
 
+## Copilot CLI 연결 [#copilot-cli]
+
+SwB 컴패니언을 실행하는 기기에 GitHub Copilot CLI를 설치하고 로그인하세요.
+
+프로젝트 폴더에서 다음 명령을 실행하세요. 비공개 입력란에 페어링 코드를 입력하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+SwB 소유자 권한이 있는 에이전트에게 `connect(what="github-copilot", choose={"delivery":"local"})` 호출을 요청하세요. 승인 링크를 열고 연결을 승인하세요.
+
+`agent:copilot`에 테스트 메시지를 보내세요. `result`와 대화 ID로 답변을 읽으세요.
+
 ## 참고 [#reference]
 
 계정 요건은 [Copilot API 안내](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api)를 참고하세요.

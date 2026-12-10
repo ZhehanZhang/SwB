@@ -23,6 +23,20 @@ SwB 會為每則訊息啟動一項新的 Copilot 工作。你可以在 GitHub �
 
 傳送測試訊息到 `agent:github-copilot`。在 GitHub 查看新工作。在 SwB 查看回覆。
 
+## 連線至 Copilot CLI [#copilot-cli]
+
+在執行 SwB 伴隨程式的裝置上安裝 GitHub Copilot CLI 並登入。
+
+在專案資料夾執行以下命令。在私人提示中輸入配對碼。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+請有 SwB 擁有者權限的代理呼叫 `connect(what="github-copilot", choose={"delivery":"local"})`。開啟核准連結並核准連線。
+
+傳送測試訊息給 `agent:copilot`。使用 `result` 和對話識別碼讀取回覆。
+
 ## 參考 [#reference]
 
 帳號需求請見 [Copilot API 指南](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api)。

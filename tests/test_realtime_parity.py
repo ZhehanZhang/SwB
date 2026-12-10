@@ -20,6 +20,8 @@ HOOKS = "switchboard.companion.caps.hooks:HooksCapability"
 ADE = "switchboard.companion.caps.ade:AdeCapability"
 CLOUD = "switchboard.blocks.cloud_session:CloudSessionBlock"
 OPENCODE = "switchboard.companion.caps.opencode:OpenCodeCapability"
+ACP = "switchboard.companion.caps.acp:AcpCapability"
+PI = "switchboard.companion.caps.pi:PiCapability"
 
 DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "claude-project": ("wake", ("switchboard.blocks.claude_routine:ClaudeRoutineBlock",)),
@@ -31,14 +33,21 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "grok": ("inbox", FALLBACK),
     "grok-bot": ("wake", ("switchboard.blocks.grok_routine:GrokRoutineBlock",)),
     "antigravity-cloud": ("cloudSession", ("switchboard.blocks.managed_agent:AntigravityBlock", "switchboard.blocks.antigravity.api:AntigravityAPI")),
-    "antigravity-cli": ("session", ("switchboard.companion.caps.rex:RexCapability", "integrations/antigravity/hooks.json", HOOKS)),
+    "antigravity-cli": ("session", (ACP, "switchboard.companion.caps.antigravity:headless",
+                                   "switchboard.companion.caps.rex:RexCapability", "integrations/antigravity/hooks.json", HOOKS)),
+    "kiro": ("session", (ACP,)),
+    "cline": ("session", (ACP,)),
+    "fx": ("session", (ACP, "switchboard.companion.caps.fx:headless")),
+    "pi": ("session", (PI,)),
+    "omp": ("session", (PI, "switchboard.companion.caps.pi:PROFILES")),
     "muse": ("wake", ("switchboard.hook_wake:HookWake",)),
     "muse-code": ("session", ("switchboard.companion.caps.muse:MuseCapability",)),
     "mcp-client": ("mcpPush", (PUSH, EVENTS)),
     "amp": ("sessionOrCloud", ("src/switchboard/companion/amp/swb.ts", HOOKS, "switchboard.blocks.managed_agent:AmpCloudBlock",
                               "switchboard.blocks.amp.api:AmpAPI")),
     "factory": ("cloudSession", (CLOUD, "switchboard.blocks.cloud_session.factory:start_turn")),
-    "github-copilot": ("cloudSession", (CLOUD, "switchboard.blocks.cloud_session.copilot:deliver")),
+    "github-copilot": ("sessionOrCloud", (CLOUD, "switchboard.blocks.cloud_session.copilot:deliver", ACP,
+                                         "switchboard.companion.caps.copilot:COMMAND")),
     "devin": ("cloudSession", (CLOUD,)),
     "cursor": ("cloudRun", (CLOUD,)),
     "capy-captain": ("task", ("switchboard.blocks.capy:CapyBlock",)),

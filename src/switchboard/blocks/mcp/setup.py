@@ -11,16 +11,17 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat_setup import main_setup_step, wechat_binding_step
+from ...companion.caps._session_apps import APP_CAPS, APP_NAMES
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
 from .. import BlockError
 from ..local import DRIVER_CREDENTIALS, NATIVE_DRIVERS, LocalBlock
-from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
+from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps, session_app_steps
 from .kit import Kit
 
-CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
+CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS, *APP_CAPS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
@@ -122,7 +123,9 @@ def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
             continue
         kind = path.name.removesuffix(".md")
         name, uri = f"setup-{kind}", f"swb://setup/{kind}"
-        label = RUNTIME_LABELS.get(kind) or " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
+        label = APP_NAMES.get(kind) or RUNTIME_LABELS.get(kind) or " ".join(
+            GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-")
+        )
         register_guide(name, uri, f"Set up {label}", path.read_bytes().decode("utf-8"))
         guides[kind] = {"prompt": name, "resource": uri}
     return guides
@@ -184,7 +187,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
     core = kit.core
     owners = {kind: block for block in (core._on_demand | core.blocks).values() for kind in block.connect_kinds}
     supported = set(CLIENTS) | BLOCKS.keys() | owners.keys() | NATIVE_DRIVERS.keys() | {"cloudflare"}
-    kinds = sorted(supported - {"amp-cloud"})
+    kinds = sorted((supported - {"amp-cloud", "copilot"}) | {"github-copilot"})
     guides = register_guides(mcp, core.cfg)
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
@@ -202,12 +205,10 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When asked to set up SwB, call connect first. '
-                     f'Supported kinds: {", ".join(kinds)}. Do steps marked "you" in order. '
-                     'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'Use choose to select a target. '
-                     'Use private links for credentials. '
-                     'Read the setup prompt or resource in guide.'),
+        description=('For SwB setup, call connect first. '
+                     f'Kinds include {", ".join(kinds)}. '
+                     'Follow next until complete is true. Do "you" steps and share "person" steps with the owner. '
+                     'Use choose for details and private links for credentials. Read the guide for more.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -216,7 +217,9 @@ def register(mcp: MCPServer, kit: Kit) -> None:
         amp_options = {"what": "amp", "choose": {"delivery": "cloud"}}
         if what == "amp" and (choose or {}).get("delivery") == "cloud":
             what = "amp-cloud"
-        public_what = "amp" if what == "amp-cloud" else what
+        if what == "github-copilot" and (choose or {}).get("delivery") == "local":
+            what = "copilot"
+        public_what = {"amp-cloud": "amp", "copilot": "github-copilot"}.get(what, what)
         connect_args = amp_options if what == "amp-cloud" else {"what": what}
         result: dict[str, Any] = {"what": public_what, "complete": False}
         if public_what in guides:
@@ -278,7 +281,9 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                                                   "call": {"tool": "connect", "arguments": connect_args}}]}
         outcome = "ok"
         try:
-            if what in NATIVE_DRIVERS:
+            if what in APP_CAPS:
+                out = session_app_steps(kit, p, what, choose)
+            elif what in NATIVE_DRIVERS:
                 out = await local_driver_steps(kit, what, p, choose)
             elif what in CODING_CLIENTS:
                 out = coding_steps(kit, what, p, project, choose)

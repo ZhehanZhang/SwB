@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: Antigravity CLI を SwB に接続します。
+---
+
+[SwB コンパニオン](/ja/docs/companion)を実行するデバイスに、[Antigravity CLI をインストールしてください](https://antigravity.google/docs/getting-started?tab=cli)。
+
+`agy` を実行してください。そのデバイスでサインインしてください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="ja" />
+
+## SwB に接続する [#sign-in]
+
+SwB のオーナーとしてサインインしたエージェントから、自分専用の[ペアリングコード](/ja/docs/companion#デバイスをペアリングする)を受け取ってください。
+
+Antigravity CLI の作業フォルダーで次のコマンドを実行してください。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+非表示の入力欄にペアリングコードを入力してください。コンパニオンは起動したままにしてください。
+
+オーナー権限を持つエージェントに次の呼び出しを頼んでください。SwB が開くページで接続を承認してください。
+
+```text
+connect(what="antigravity-cli")
+```
+
+SwB が複数のデバイスを表示したら、`choose.companion` にデバイス ID を指定してください。
+
+## 接続を確認する [#check-connection]
+
+`agent:antigravity-cli` にメッセージを送ってください。返された会話 ID を指定し、`result` で返信を読んでください。
+
+### ツールの権限 [#reference]
+
+Antigravity CLI は、デバイス上で設定されたツールの権限を適用します。
+
+## 予備のセッション [#live-session]
+
+直接接続に失敗したときは、SwB は開いている [Rex](/ja/docs/setup/rex) セッションを使えます。
+
+デバイスのペアリング時に `--cap rex --cap hooks` を追加してください。Rex のペインで Antigravity CLI を実行してください。
+
+### ステータスフック [#status-hooks]
+
+Rex セッションから返信を送るには、SwB プラグインをインストールしてください。
+
+```sh
+swb hook antigravity --install-plugin
+```
