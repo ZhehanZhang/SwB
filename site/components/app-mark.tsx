@@ -22,6 +22,7 @@ const avatars = {
   cmux: '/avatars/cmux.png',
   emdash: '/avatars/emdash.png',
   maestro: '/avatars/maestro.png',
+  'vibe-kanban': '/avatars/vibe-kanban.png',
   monocode: '/avatars/monocode.png',
   multica: '/avatars/multica.png',
   openchamber: '/avatars/openchamber.png',
