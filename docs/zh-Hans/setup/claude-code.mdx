@@ -9,6 +9,37 @@ Claude Code 是在你电脑的终端中运行、可以修改代码的 AI 智能�
 
 请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
+## Claude Code 频道 [#claude-code-channel]
+
+频道把 `claude-code` 邮箱中的消息发送到打开的 Claude Code 会话。
+
+安装 [Bun](https://bun.sh)。在 Claude Code 中添加 SwB 插件。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+退出 Claude Code。在终端中配对频道。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+打开批准链接。
+
+启动 Claude Code 时启用频道。保持这个会话打开，即可接收消息。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+首次运行时，频道从新消息开始接收。之后每次运行，它从保存的位置继续。用频道的 `reply` 工具回复。要检查连接，请从 SwB 所有者智能体向 `agent:claude-code` 发送一条测试消息。测试消息会出现在已打开的 Claude Code 会话中。
+
+## 其他接收方式 [#other-delivery-paths]
+
+用 [Rex](/zh-Hans/docs/setup/rex) 向本地终端发送任务。用 [Claude Project 例程](/zh-Hans/docs/setup/claude-project) 启动云端会话。
+
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="claude-code" lang="zh-Hans" />
@@ -42,31 +73,6 @@ claude mcp list
 ```
 
 请 Claude Code 调用 `setup_test`。请 Claude Code 用 `inbox` 读取测试消息。请 Claude Code 用 `reply` 回复。
-
-## Claude Code 频道 [#claude-code-channel]
-
-频道把 `claude-code` 邮箱中的消息发送到打开的 Claude Code 会话。Claude Code 频道目前是研究预览版。
-
-安装 [Bun](https://bun.sh)。在 Claude Code 中添加 SwB 插件。
-
-```text
-/plugin marketplace add ZhehanZhang/SwB
-/plugin install swb@swb
-```
-
-退出 Claude Code。在终端中配对频道。
-
-```bash
-swb channel-pair --url https://swb.example.com
-```
-
-启动 Claude Code 时启用频道。保持这个会话打开，即可接收消息。
-
-```bash
-claude --dangerously-load-development-channels plugin:swb@swb
-```
-
-首次运行时，频道从新消息开始接收。之后每次运行，它从保存的位置继续。要通过 SwB 回复，使用另一条 MCP 连接中的 `reply`。要检查连接，请从 SwB 所有者智能体向 `agent:claude-code` 发送一条测试消息。测试消息会出现在已打开的 Claude Code 会话中。
 
 ## 参考 [#reference]
 

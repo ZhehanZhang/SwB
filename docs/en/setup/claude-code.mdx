@@ -28,6 +28,8 @@ Exit Claude Code. Pair the channel in your terminal.
 swb channel-pair --url https://swb.example.com
 ```
 
+Open the approval link.
+
 Start Claude Code with the channel. Confirm the channel when Claude Code asks.
 
 ```bash
@@ -52,12 +54,6 @@ Ask a SwB owner agent to make this call. Choose the authorization method that Sw
 
 ```text
 connect(what="coding-agent", choose={"agent":"claude-code"})
-```
-
-To use the same setup in your terminal, run this command.
-
-```bash
-swb connect coding-agent --choose agent=claude-code
 ```
 
 If SwB returns a pairing code, [get the key](/docs/setup/mcp-client#get-the-key). Use the settings SwB returns.

@@ -9,6 +9,37 @@ Claude Code 是在你電腦的終端機中執行、可以修改程式碼的 AI �
 
 請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
+## Claude Code 頻道 [#claude-code-channel]
+
+這個頻道把 `claude-code` 信箱中的訊息傳送到開啟中的 Claude Code 工作階段。
+
+安裝 [Bun](https://bun.sh)。在 Claude Code 中加入 SwB 外掛。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+關閉 Claude Code。在終端機配對頻道。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+開啟核准連結。
+
+啟動 Claude Code 時開啟頻道。保持這個工作階段開啟，即可接收訊息。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+頻道第一次執行時，從新訊息開始。之後每次執行，都從上次儲存的位置繼續。用頻道的 `reply` 工具回覆。要檢查連線，請從 SwB 擁有者代理向 `agent:claude-code` 傳送一則測試訊息。測試訊息會出現在已開啟的 Claude Code 工作階段中。
+
+## 其他接收方式 [#other-delivery-paths]
+
+用 [Rex](/zh-Hant/docs/setup/rex) 向本機終端機傳送工作。用 [Claude Project 例行程序](/zh-Hant/docs/setup/claude-project) 啟動雲端工作階段。
+
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="claude-code" lang="zh-Hant" />
@@ -42,31 +73,6 @@ claude mcp list
 ```
 
 請 Claude Code 呼叫 `setup_test`。請 Claude Code 用 `inbox` 讀取測試訊息。請 Claude Code 用 `reply` 回覆。
-
-## Claude Code 頻道 [#claude-code-channel]
-
-這個頻道把 `claude-code` 信箱中的訊息傳送到開啟中的 Claude Code 工作階段。Claude Code 頻道目前是研究預覽功能。
-
-安裝 [Bun](https://bun.sh)。在 Claude Code 中加入 SwB 外掛。
-
-```text
-/plugin marketplace add ZhehanZhang/SwB
-/plugin install swb@swb
-```
-
-關閉 Claude Code。在終端機配對頻道。
-
-```bash
-swb channel-pair --url https://swb.example.com
-```
-
-啟動 Claude Code 時開啟頻道。保持這個工作階段開啟，即可接收訊息。
-
-```bash
-claude --dangerously-load-development-channels plugin:swb@swb
-```
-
-頻道第一次執行時，從新訊息開始。之後每次執行，都從上次儲存的位置繼續。如果要經由 SwB 回覆，使用另一條 MCP 連線提供的 `reply`。要檢查連線，請從 SwB 擁有者代理向 `agent:claude-code` 傳送一則測試訊息。測試訊息會出現在已開啟的 Claude Code 工作階段中。
 
 ## 參考 [#reference]
 
