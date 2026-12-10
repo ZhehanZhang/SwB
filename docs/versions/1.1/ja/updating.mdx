@@ -135,7 +135,7 @@ GitHub Container Registry（GHCR）は、すぐに実行できるイメージを
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.3
+    image: ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 イメージを取得してください。そのイメージで SwB を起動してください。
@@ -150,12 +150,12 @@ docker compose up -d --no-deps switchboard
 [Docker のインストールコマンド](/ja/docs/install)を使った場合は、既存のコンテナーを置き換えてください。`.env` ファイルがあるフォルダーで、次のコマンドを実行してください。SwB 用のデータを保存する Docker の `swb-data` ボリュームは、そのまま使ってください。
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.3
+docker pull ghcr.io/zhehanzhang/swb:1.1.4
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.3
+  ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 1.0.0 に戻すには、イメージを指定する両方のコマンドで `ghcr.io/zhehanzhang/swb:1.0.0` を使ってください。

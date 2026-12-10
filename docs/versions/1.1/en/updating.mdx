@@ -135,7 +135,7 @@ To use the published image with the repo's Compose file, add this to `compose.ov
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.3
+    image: ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 Pull the image. Start SwB with that image.
@@ -150,12 +150,12 @@ To return to 1.0.0, set `image` to `ghcr.io/zhehanzhang/swb:1.0.0`. Run the same
 If you used the [Docker install command](/docs/install), replace that container. Run these commands from the folder with its `.env` file. Use the same `swb-data` volume, which is the disk Docker keeps for SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.3
+docker pull ghcr.io/zhehanzhang/swb:1.1.4
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.3
+  ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.

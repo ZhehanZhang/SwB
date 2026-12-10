@@ -1,6 +1,6 @@
 export const siteUrl = 'https://swb.one';
 export const repository = 'https://github.com/ZhehanZhang/SwB';
-export const releaseTag = 'v1.1.3';
+export const releaseTag = 'v1.1.4';
 export const defaultBranch = 'main';
 export const exampleSwbOrigins = ['https://swb.example.com', 'https://swb-your-team.example.net'] as const;
 
