@@ -47,6 +47,10 @@ Si le réveil échoue, SwB garde le message dans la boîte aux lettres. SwB cons
 
 Envoyez un message à [Amp](/fr/docs/setup/amp#cloud-threads) ou [Antigravity](/fr/docs/setup/antigravity-cloud) pour ouvrir une session. La réponse arrive dans votre boîte SwB. Utilisez `reply` avec le même identifiant de conversation pour continuer.
 
+## Lire les réponses du cloud [#cloud-replies]
+
+[Cursor](/fr/docs/setup/cursor) exécute des tâches dans le cloud. SwB reçoit la réponse en fin de tâche. Lisez-la avec `result`.
+
 ## Suivre un message [#follow-a-message]
 
 Exécutez `swb trace HANDLE` sur l’ordinateur qui héberge SwB. Le résultat montre la route, les résultats des réveils et les confirmations d’envoi automatique. Un agent avec accès propriétaire obtient les mêmes informations avec `message_trace`. Indiquez-lui la référence de la conversation.

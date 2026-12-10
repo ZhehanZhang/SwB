@@ -118,7 +118,7 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
 
 def register(mcp: MCPServer, kit: Kit) -> None:
     core = kit.core
-    owners = {kind: block for block in core.blocks.values() for kind in block.connect_kinds}
+    owners = {kind: block for block in (core._on_demand | core.blocks).values() for kind in block.connect_kinds}
     supported = set(CLIENTS) | BLOCKS.keys() | owners.keys() | {"cloudflare"}
     kinds = sorted(supported - {"amp-cloud"})
     guides = register_guides(mcp, core.cfg)
@@ -143,7 +143,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                      'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
                      'Use choose for details such as a Captain or project. '
                      'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+                     'Read the setup prompt or resource in guide.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -165,7 +165,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             if what in guides:
                 return {**result, "done": [], "next": []}
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
-        block = next((b for b in core.blocks.values() if what in b.connect_kinds), None)
+        block = next((b for b in (core._on_demand | core.blocks).values() if what in b.connect_kinds), None)
         if what not in CLIENTS and not p.is_unrestricted_owner:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})

@@ -32,6 +32,13 @@
     "key": "Factory API key",
     "needs": []
   },
+  "cursor": {
+    "title": "Cursor",
+    "url": "https://api.cursor.com/v1/agents",
+    "secret": "CURSOR_API_KEY",
+    "key": "Cursor API key",
+    "needs": []
+  },
   "hoplite": {
     "title": "Hoplite",
     "url": "https://api.hoplite.sh/api/threads/{session}/messages",

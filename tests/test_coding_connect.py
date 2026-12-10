@@ -145,6 +145,7 @@ def test_limited_coding_agent_has_person_steps_only(make, monkeypatch, agent):
     ("amp", "amp", {}, "--cap hooks"),
     ("conductor", "conductor", {}, "--cap hooks"),
     ("agent-tool", "my-tool", {"agent": " My-Tool "}, "--cap ade"),
+    ("agent-tool", "cursor", {"agent": "cursor"}, "--cap ade"),
 ])
 def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, agent, choices, caps):
     core, client = make(base_config(version=2, blocks={"mcp": {}}))

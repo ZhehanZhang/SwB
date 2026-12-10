@@ -92,6 +92,13 @@
       "sha256": "9a6913a558c3a4bcafcd6f2c6be6a4c41f3de3b80add90473466b700d13816c9"
     },
     {
+      "icon": "src/switchboard/slack/avatars/cursor.png",
+      "id": "avatar:cursor.png",
+      "kind": "avatar",
+      "label": "Cursor",
+      "sha256": "6f030ff477fd09e23bd1bc5970a63fa1a22372fb6e17504962f09f645ab0ea10"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/default.png",
       "id": "avatar:default.png",
       "kind": "avatar",
@@ -343,11 +350,15 @@
     },
     {
       "block_kind": "sink",
-      "connect_target": null,
+      "connect_target": "cursor",
       "credentials": [
         {
           "claim_label": "Token",
           "env": "BOXES_AUTOMATION_SECRET"
+        },
+        {
+          "claim_label": "Token",
+          "env": "CURSOR_API_KEY"
         },
         {
           "claim_label": "Token",
@@ -3419,6 +3430,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-cursor",
+      "kind": "prompt",
+      "label": "Set up Cursor",
+      "name": "setup-cursor"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-deploy",
       "kind": "prompt",
       "label": "Set up Deploy",
@@ -3685,6 +3703,12 @@
       "label": "Conductor"
     },
     {
+      "icon": "src/switchboard/slack/avatars/cursor.png",
+      "id": "provider:cursor",
+      "kind": "provider",
+      "label": "Cursor"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
@@ -3916,11 +3940,12 @@
       "name": "chat_main_set"
     },
     {
-      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Hoplite, Multica, boxes.dev) so SwB posts each message into your running session. app is one of boxes, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). Share any person step with the owner.",
+      "description": "Register a cloud session so SwB can deliver messages. app is one of boxes, cursor, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). For Cursor, omit session and SwB opens the agent. An optional Cursor Project ID goes in account. The owner can set agent to the SwB mailbox name. Share any person step with the owner.",
       "icon": null,
       "id": "tool:cloud_session_register",
       "input_properties": [
         "account",
+        "agent",
         "app",
         "mention",
         "project",

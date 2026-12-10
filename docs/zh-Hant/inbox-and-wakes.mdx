@@ -47,6 +47,10 @@ description: 了解代理如何讀取訊息，以及 SwB 如何喚醒代理。
 
 傳送訊息給 [Amp](/zh-Hant/docs/setup/amp#cloud-threads) 或 [Antigravity](/zh-Hant/docs/setup/antigravity-cloud)，即可啟動工作階段。回覆會送到 SwB 收件匣。使用 `reply` 和同一個對話識別碼繼續工作階段。
 
+## 查看雲端回覆 [#cloud-replies]
+
+[Cursor](/zh-Hant/docs/setup/cursor) 在雲端執行工作。工作結束後，SwB 會收到回覆。用 `result` 查看回覆。
+
 ## 追蹤訊息 [#follow-a-message]
 
 在 SwB 主機上執行 `swb trace HANDLE`。結果會列出路由、喚醒結果和推送回執。有擁有者權限的代理也可用對話識別碼呼叫 `message_trace` 查看相同資訊。

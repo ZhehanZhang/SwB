@@ -61,13 +61,21 @@ test('links no generic setup page from any prompt', () => {
 });
 
 test('links each selected app’s own page from the combined prompt', () => {
-  const mixed = ['claude', 'codex', 'cmux', 'slack', 'devin', 'github'];
+  const mixed = ['claude', 'codex', 'cmux', 'slack', 'devin', 'cursor', 'github'];
   const prompt = combineSetupPrompts(sources, mixed, apps);
   for (const id of mixed) {
     const { name } = apps.find((app) => app.id === id);
     assert.ok(prompt.includes(`### ${name}`), name);
     assert.ok(prompt.includes(`https://swb.one/docs/setup/${id}`), id);
   }
+});
+
+test('uses the Cursor claim link and keeps the Project key on that page', () => {
+  const prompt = combineSetupPrompts(sources, ['cursor'], apps);
+  assert.match(prompt, /connect\(what="cursor"\)/);
+  assert.match(prompt, /choose\.account/);
+  assert.match(prompt, /save the API key on the claim page/);
+  assert.match(prompt, /agent:cursor/);
 });
 
 test('gives each selected terminal agent its own named section and guide', () => {

@@ -43,7 +43,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["agent-tool", "amp", "antigravity-cloud", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
+                            "conductor", "cursor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
                             "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
 
 

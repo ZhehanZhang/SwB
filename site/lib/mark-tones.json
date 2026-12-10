@@ -79,6 +79,11 @@
     "luminance": 0.006,
     "chroma": 0.016
   },
+  "avatars/cursor.png": {
+    "tone": "dark",
+    "luminance": 0.006,
+    "chroma": 0.035
+  },
   "avatars/devin.png": {
     "tone": "dark",
     "luminance": 0.005,

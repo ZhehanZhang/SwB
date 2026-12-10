@@ -332,6 +332,7 @@ test('keeps server HTML, RSC, Markdown, llms text and all prompt files canonical
   expect(indexText).toContain('/prompts/wechat.md');
   expect(indexText).toContain('/prompts/lark.md');
   expect(indexText).toContain('/prompts/imessage.md');
+  expect(indexText).toContain('/prompts/cursor.md');
   const files = readdirSync(promptDirectory).filter((file) => file.endsWith('.md'));
   expect(files).toHaveLength(52);
   expect(files).toContain('antigravity-cloud.md');

@@ -47,6 +47,10 @@ Wenn ein Weckvorgang scheitert, bleibt die Nachricht im Postfach. Wenn eine Rout
 
 Sende eine Nachricht an [Amp](/de/docs/setup/amp#cloud-threads) oder [Antigravity](/de/docs/setup/antigravity-cloud), um eine Sitzung zu starten. Die Antwort erscheint in deinem SwB-Posteingang. Verwende `reply` mit derselben Unterhaltungskennung.
 
+## Cloud-Antworten lesen [#cloud-replies]
+
+[Cursor](/de/docs/setup/cursor) führt Aufgaben in der Cloud aus. SwB erhält die Antwort am Ende der Aufgabe. Lies sie mit `result`.
+
 ## Eine Nachricht verfolgen [#follow-a-message]
 
 Führen Sie `swb trace HANDLE` auf dem Rechner aus, auf dem SwB läuft. Der Befehl zeigt die Route, die Ergebnisse der Weckvorgänge und die Bestätigungen der Push-Zustellung. Ein Agent mit Inhaberzugriff erhält dieselben Angaben über `message_trace` mit dem Handle der Unterhaltung.

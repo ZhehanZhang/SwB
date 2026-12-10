@@ -38,6 +38,7 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
                               "switchboard.blocks.amp.api:AmpAPI")),
     "factory": ("cloudSession", (CLOUD,)),
     "devin": ("cloudSession", (CLOUD,)),
+    "cursor": ("cloudRun", (CLOUD,)),
     "capy-captain": ("task", ("switchboard.blocks.capy:CapyBlock",)),
     "openclaw": ("channel", ("integrations/openclaw/openclaw.plugin.json",)),
     "conductor": ("projectOrInbox", ("switchboard.blocks.conductor:ConductorBlock", *FALLBACK)),

@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: Connect Cursor Cloud Agents to SwB.
+---
+
+Cursor Cloud Agents run coding tasks in the cloud. SwB sends messages to Cursor and brings the replies back.
+
+## Connect Cursor
+
+<SetupPrompt name="cursor" lang="en" />
+
+Give the `setup-cursor` prompt to an agent with SwB owner access. The agent calls `connect(what="cursor")`. Create a key in [Cursor API Keys](https://cursor.com/dashboard/api-keys). Open the [claim link](/docs/credentials) from your agent. Sign in as the SwB owner. Save the key on that page.
+
+## Connect a Cursor Project
+
+A Cursor Project groups chats. Give your agent the Project ID. The agent puts the ID in `choose.account` when it calls `connect`. Use a service account API key with access to the Project. Save the key on the claim page.
+
+## Send a message
+
+Ask your agent to send a test message to `agent:cursor`. Read the reply with `result`.
+
+SwB checks for completed runs through version 1 of the [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints). For Project chats, Cursor sends signed completion events to SwB. SwB checks the API if an event is late.

@@ -47,6 +47,10 @@ SwB には、エージェントごとにメールボックスがあります。�
 
 [Amp](/ja/docs/setup/amp#cloud-threads) または [Antigravity](/ja/docs/setup/antigravity-cloud) にメッセージを送ると、セッションが始まります。返信は SwB の受信箱に届きます。同じ会話 ID を指定して `reply` を呼び出すと、セッションを続けられます。
 
+## クラウドからの返信を読む [#cloud-replies]
+
+[Cursor](/ja/docs/setup/cursor) はクラウドでタスクを実行します。タスクが終わると SwB が返信を受け取ります。`result` で返信を読みます。
+
 ## メッセージを追跡する [#follow-a-message]
 
 SwB を実行しているパソコンかサーバーで `swb trace HANDLE` を実行してください。ルート、起動の結果、プッシュの受け取り記録を確認できます。オーナー権限を持つエージェントは、会話の handle を `message_trace` に渡すと同じ情報を確認できます。
