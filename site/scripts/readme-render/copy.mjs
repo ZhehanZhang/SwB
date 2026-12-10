@@ -1,5 +1,5 @@
 export const names = {
-  'claude-project': 'Claude Projects', 'antigravity-cli': 'Antigravity CLI', 'antigravity-cloud': 'Antigravity', amp: 'Amp', 'amp-cloud': 'Amp Cloud', orca: 'Orca', paseo: 'Paseo',
+  'claude-project': 'Claude Projects', 'antigravity-cli': 'Antigravity CLI', 'antigravity-cloud': 'Antigravity', amp: 'Amp', orca: 'Orca', paseo: 'Paseo',
   claude: 'Claude', chatgpt: 'ChatGPT', dots: 'ChatGPT dots', grok: 'Grok', muse: 'Muse', gemini: 'Gemini',
   capy: 'Capy Captains', openclaw: 'OpenClaw', 'claude-routine': 'Claude routines', 'grok-bot': 'Grok Bot', conductor: 'Conductor',
   'claude-code': 'Claude Code', codex: 'Codex', goose: 'Goose', opencode: 'OpenCode', dsh: 'DeepSeek Harness',

@@ -285,7 +285,7 @@
       "icon": "src/switchboard/slack/avatars/amp.png",
       "id": "block:amp-cloud",
       "kind": "block",
-      "label": "Amp Cloud",
+      "label": "Amp",
       "use": "amp-cloud"
     },
     {
@@ -3307,13 +3307,6 @@
     },
     {
       "icon": null,
-      "id": "prompt:setup-amp-cloud",
-      "kind": "prompt",
-      "label": "Set up Amp Cloud",
-      "name": "setup-amp-cloud"
-    },
-    {
-      "icon": null,
       "id": "prompt:setup-antigravity-cli",
       "kind": "prompt",
       "label": "Set up Antigravity CLI",
@@ -3995,7 +3988,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, amp-cloud, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. Use choose for details such as a Captain or project. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. Use choose for details such as a Captain or project. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [

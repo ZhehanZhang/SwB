@@ -18,17 +18,27 @@ TOKEN = "test-managed-agent-token"
 )
 def test_managed_agent_approval_claim_and_conversation(make, monkeypatch, what, key_label):
     core, client = make(config=minimal())
-    first = connect(client, what)
+    if what == "amp-cloud":
+        options = {"what": "amp", "choose": {"delivery": "cloud"}}
+        default = connect(client, "amp")
+        assert any(step.get("optional") and step.get("call", {}).get("arguments") == options for step in default["next"])
+        assert what not in core.blocks
+    else:
+        options = {"what": what}
+    first = connect(client, **options)
+    if what == "amp-cloud":
+        assert first["what"] == "amp" and first["guide"]["prompt"] == "setup-amp"
+        assert first["next"][-1]["call"]["arguments"] == options
     assert not first["complete"]
     assert what not in core.blocks
     assert approve(client, first["next"][0]["link"]).status_code == 200
     block = core.blocks[what]
     assert not block.online
-    second = connect(client, what)
+    second = connect(client, **options)
     step = second["next"][0]
     assert key_label in step["do"]
     claim(client, step["link"], TOKEN)
-    assert connect(client, what)["complete"]
+    assert connect(client, **options)["complete"]
     assert core.blocks[what] is block and block.online
 
     seen = []

@@ -42,8 +42,12 @@ class ManagedAgentBlock(Block):
     def problems(self) -> list[str]:
         return [] if self.online else [f"Connect the {self.key_label}."]
 
+    @property
+    def setup_call(self) -> str:
+        return f'connect(what="{self.manifest.id}")'
+
     def next_step(self) -> str | None:
-        return None if self.online else f"Call connect(what='{self.name}') to save your {self.key_label}."
+        return None if self.online else f"Call {self.setup_call} to save your {self.key_label}."
 
     async def connect_steps(self, kind: str, principal: Any, project: str | None,
                             choose: dict[str, Any] | None) -> dict[str, Any]:
@@ -88,7 +92,7 @@ class ManagedAgentBlock(Block):
             raise BlockRefused(TARGET_REQUIRED, f"Access to {self.title} is restricted.")
         token = self.core.secret(self.key_name)
         if not token:
-            raise BlockError(f"Save your {self.key_label} through connect(what='{self.name}').")
+            raise BlockError(f"Save your {self.key_label} through {self.setup_call}.")
         if not text.strip():
             raise BlockError("Text is empty.")
         if token in text:
@@ -209,7 +213,11 @@ class AmpCloudBlock(ManagedAgentBlock):
     key_name = "AMP_API_KEY"
     key_label = "Amp API key"
     key_url = "https://ampcode.com/settings"
-    manifest = managed_manifest("amp-cloud", "Amp Cloud", key_name, "ampcode.com")
+    manifest = managed_manifest("amp-cloud", "Amp", key_name, "ampcode.com")
+
+    @property
+    def setup_call(self) -> str:
+        return 'connect(what="amp", choose={"delivery":"cloud"})'
 
     def driver(self, key: str) -> Any:
         from .amp.api import AmpAPI

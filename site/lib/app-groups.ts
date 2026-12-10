@@ -19,7 +19,6 @@ export const appGroups = {
   ],
   thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],
-    ['Amp Cloud', 'amp-cloud', 'amp', 'amp-cloud'],
     ['Factory', 'factory', 'factory', 'factory'],
     ['Devin', 'devin', 'devin', 'devin'],
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],

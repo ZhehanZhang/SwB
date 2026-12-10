@@ -165,8 +165,8 @@ test('personal agent setup keeps the same delivery settings in every locale', ()
 test('Amp local setup and its prompt use the packaged plugin installer', () => {
   for (const lang of locales) {
     const page = read(lang, 'setup/amp.mdx');
-    const localTab = page.match(/<Tab value="[^"]+">([\s\S]*?)<\/Tab>/)?.[1] ?? '';
-    assert.match(localTab, /^swb hook amp --install-plugin$/m, lang);
+    const local = page.split('[#local-threads]')[1] ?? '';
+    assert.match(local, /^swb hook amp --install-plugin$/m, lang);
     assert.match(read(lang, 'local-sessions.mdx'), /^swb hook amp --install-plugin$/m, lang);
   }
   assert.match(read('prompts', 'amp.md'), /^swb hook amp --install-plugin$/m);

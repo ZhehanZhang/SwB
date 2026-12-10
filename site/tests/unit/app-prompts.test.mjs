@@ -19,8 +19,8 @@ function count(text, phrase) {
 }
 
 test('lists every app id', () => {
-  assert.equal(apps.length, 48);
-  assert.equal(new Set(apps.map(({ id }) => id)).size, 48);
+  assert.equal(apps.length, 47);
+  assert.equal(new Set(apps.map(({ id }) => id)).size, 47);
 });
 
 test('gives every app a page and a sidebar entry in each locale', () => {

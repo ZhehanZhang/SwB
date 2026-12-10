@@ -89,7 +89,7 @@ def provider_and_avatar_items(block_types):
         path.name: block.manifest.title for use, block in block_types.items() if (path := avatar_path(use))
     }
     brand = product_name()
-    labels.update({"amp.png": "Amp", "swb.png": brand, "switchboard.png": brand})
+    labels.update({"swb.png": brand, "switchboard.png": brand})
     labels.update({f"{name}.png": label for name in AGENT_TOOLS if (label := GUIDE_TITLE_WORDS.get(name))})
     for provider in providers.values():
         path = avatar_path(provider.id)

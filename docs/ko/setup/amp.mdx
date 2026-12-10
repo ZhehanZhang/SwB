@@ -3,22 +3,26 @@ title: Amp
 description: Amp를 SwB에 연결해 메시지를 받습니다.
 ---
 
-Amp는 컴퓨터의 터미널에서 실행되는 AI 에이전트입니다. 코드를 변경할 수 있습니다.
-
-Amp에서 대화 하나를 스레드라고 부릅니다.
-
-SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
-
-## 설정 프롬프트 복사 [#setup-prompt]
-
 <SetupPrompt name="amp" lang="ko" />
 
-이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 `connect(what="amp")`를 호출해 설정을 가져옵니다.
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요.
+
+## 클라우드 스레드 [#cloud-threads]
+
+SwB는 Amp Threads API로 대화마다 클라우드 스레드를 시작합니다. 스레드는 Amp 서버에서 실행됩니다.
+
+SwB 소유자 에이전트에 `connect(what="amp", choose={"delivery":"cloud"})` 호출을 요청하세요. 에이전트가 보낸 승인 링크를 여세요.
+
+비공개 양식에서 Amp API 키를 저장하세요.
+
+`amp-cloud:session:cloud`에 메시지를 보내세요. `wait` 또는 `result`로 답변을 읽으세요. 같은 대화 ID와 `reply`로 대화를 이어 가세요.
+
+## 로컬 스레드 [#local-threads]
+
+SwB 소유자 에이전트에 `connect(what="amp", choose={"delivery":"local"})` 호출을 요청하세요.
 
 페어링 코드로 [에이전트 키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. 키가 발급되면 해당 이름으로 로컬 세션에 메시지를 보낼 수 있습니다. 키는 비공개 설정에 보관하세요.
 
-<Tabs items={['로컬 스레드', '클라우드 스레드']}>
-<Tab value="로컬 스레드">
 Amp를 설치하세요. Amp가 명령을 찾는 경로에 `swb`를 추가하세요. 같은 기기에 SwB 플러그인을 설치하세요. 그 기기에서 컴패니언을 시작하세요.
 
 ```sh
@@ -33,19 +37,3 @@ swb companion connect https://swb.example.com --cap hooks
 Amp에서 새 로컬 스레드를 여세요.
 
 소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. 결과에 나온 열린 세션에 테스트 메시지를 보내세요. `result`로 답장을 읽으세요.
-</Tab>
-<Tab value="클라우드 스레드">
-
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-
-Amp가 키를 묻는 창에 키를 입력하세요.
-
-`inbox`로 메시지를 읽고 `reply`로 답장하세요.
-</Tab>
-</Tabs>
-
-## 참고 [#reference]
-
-플러그인은 스레드의 상태를 알리고 SwB 작업을 스레드로 전달합니다. 답장은 원래 대화에 표시됩니다. Amp는 SwB 우편함과 공유한 메모리를 사용할 수 있습니다.

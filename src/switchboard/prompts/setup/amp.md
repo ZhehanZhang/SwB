@@ -5,8 +5,24 @@ Connect to my SwB server first. Then call `swb_guide` and follow it. Follow my i
 Help me connect Amp to SwB.
 SwB carries messages and stores shared memory.
 
+Ask whether I want a cloud thread or a local thread. Follow the section I choose.
+
+## Cloud threads
+
+Use my SwB owner sign-in. Call `connect(what="amp", choose={"delivery":"cloud"})`.
+Give me each approval or claim link as SwB returns it.
+I save my Amp API key in the private claim form.
+Call `connect` again with the same choice after I complete each request.
+
+Send a test message to `amp-cloud:session:cloud`.
+Read the answer with `wait` or `result`.
+Call `reply` with the same conversation handle to send a follow-up.
+Show me both answers.
+
+## Local setup
+
 Use a SwB client with owner access for setup.
-Call `connect(what="amp")`.
+Call `connect(what="amp", choose={"delivery":"local"})`.
 Alternatively, run this command in my SwB folder.
 
 ```sh

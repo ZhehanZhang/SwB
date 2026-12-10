@@ -26,7 +26,7 @@ const avatars = {
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'site/scripts/readme-render/marks/conductor.png',
   'claude-project': 'site/public/avatars/claude.png', 'antigravity-cli': 'site/public/avatars/antigravity.png', 'antigravity-cloud': 'site/public/avatars/antigravity.png',
   rex: 'site/public/avatars/rex.png', herdr: 'site/public/avatars/herdr.png',
-  openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', 'amp-cloud': 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
+  openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
   factory: 'site/public/avatars/factory.png',
   paradev: 'site/public/avatars/paradev.png',
   happy: 'site/public/avatars/happy.png',

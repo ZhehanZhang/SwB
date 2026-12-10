@@ -2,7 +2,6 @@
   "title": "第三方智能体与 ADE",
   "pages": [
     "../../setup/amp",
-    "../../setup/amp-cloud",
     "../../setup/factory",
     "../../setup/devin",
     "../../setup/capy-captain",
