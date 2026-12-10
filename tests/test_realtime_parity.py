@@ -44,7 +44,7 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "herdr": ("session", ("switchboard.companion.caps.herdr:HerdrCapability",)),
     "rex": ("session", ("switchboard.companion.caps.rex:RexCapability",)),
     "paradev": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/paradev.json")),
-    "happy": ("inbox", FALLBACK),
+    "happy": ("session", ("switchboard.companion.caps.happy:HappyCapability", *FALLBACK)),
     "orchestrator": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/orchestrator.json")),
     "tembo": ("cloudSession", (CLOUD,)),
     "hoplite": ("cloudSession", (CLOUD,)),

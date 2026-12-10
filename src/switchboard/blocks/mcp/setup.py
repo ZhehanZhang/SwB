@@ -55,7 +55,7 @@ async def local_driver_steps(kit: Kit, kind: str, principal: Principal, choose: 
         )
         return {"done": [], "next": [step, {"by": "you", "do": "Call connect after approval.",
                                            "call": {"tool": "connect", "arguments": {"what": kind}}}]}
-    cap = "herdr" if kind == "herdr" else "ade"
+    cap = kind if kind in {"herdr", "happy"} else "ade"
     devices = [row["id"] for row in core.companions.list() if cap in row["capabilities"]]
     device = choose.get("companion")
     if device is not None and device not in devices:
@@ -69,8 +69,16 @@ async def local_driver_steps(kit: Kit, kind: str, principal: Principal, choose: 
         label = DRIVER_CREDENTIALS[kind]
         step = local.token_step(principal, local.driver_secret(kind, device), f"Save the {label}.", label=label)
         return {"done": done, "next": [step]}
+    if kind == "happy" and (session := choose.get("session")) is not None:
+        if not isinstance(session, str):
+            raise ToolError("Choose a Happy session from local targets.")
+        try:
+            target = local.bind_happy(session)
+        except BlockError as exc:
+            raise ToolError(str(exc)) from exc
+        return {"done": [*done, f"Happy mailbox sends wake {target}."], "next": []}
     if "cwd" in choose or "provider" in choose:
-        if kind == "herdr" or not device or not all(isinstance(choose.get(k), str) for k in ("cwd", "provider")):
+        if cap != "ade" or not device or not all(isinstance(choose.get(k), str) for k in ("cwd", "provider")):
             raise ToolError("Choose a companion, an absolute folder path, and an agent provider.")
         session = await kit.run(core.companions.invoke(device, "ade", "create", {
             "harness": kind, "cwd": choose["cwd"], "provider": choose["provider"],
@@ -92,6 +100,9 @@ async def local_driver_steps(kit: Kit, kind: str, principal: Principal, choose: 
                            }}, **({"choices": devices} if not device else {})})
     next_steps.append({"by": "you", "optional": bool(devices), "do": "List local sessions. Send a test message to an idle session.",
                        "call": {"tool": "targets", "arguments": {"block": "local"}}})
+    if kind == "happy" and devices and local.happy_binding() is None:
+        next_steps.append({"by": "you", "do": "Choose the Happy session that receives mailbox messages.",
+                           "call": {"tool": "connect", "arguments": {"what": kind, "choose": {"session": "<local target>"}}}})
     return {"done": done, "next": next_steps}
 
 
@@ -190,8 +201,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
         description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
                      f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
                      'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'The done field lists progress. '
-                     'Use choose for details such as a Captain, project, agent name or dot name. '
+                     'Use choose for a Captain, project, agent or dot. '
                      'Use private links for credentials. '
                      'Read the prompt or resource in guide for detailed setup instructions.'),
         annotations=kit.SEND,

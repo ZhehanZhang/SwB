@@ -709,6 +709,8 @@ class Switchboard:
         """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
         names = set(self.agents.ids()) | set(self.cfg.source_names.values()) | set(self.cfg.inbox_keys.values()) | self.mailbox_credentials()
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
+        if (local := self._on_demand.get("local")) and local.driver_approved("happy"):
+            names.add("happy")
         return sorted(names)
 
     def mailbox_offline(self, agent: str, *, recipient_only: bool = False, local_sessions: bool = True) -> bool:
@@ -867,6 +869,17 @@ class Switchboard:
         address = next((candidate for candidate in (intended, address) if candidate
                         and (block := self.blocks.get(candidate.block)) and block.routine_agent(candidate) == record["owner"]),
                        None) or self.wake_target(record["owner"], project)
+        if (address is None and chat_item is None and record["owner"] == "happy" and not record["meta"].get("for_owner")
+                and (local := self._on_demand.get("local")) and local.happy_binding()
+                and principal.allows_routing_scope(f"project:{project}" if project else GENERAL)
+                and (not project or self.owner_delivery.can_read("happy", project))
+                and (item := self._mailbox_message(record["handle"])) and isinstance(text := item.get("text"), str)):
+            try:
+                body = text if item.get("trust") == "owner" else FramedText(text)
+                return await self.invoke(principal, local.name, replace(local.verb("send"), handler=local.wake_happy_mailbox),
+                                         {"text": body}, handle=record["handle"])
+            except DestinationError:
+                return {"woke": False}
         if address is None or (action := self.destination(address.block).verb("send")) is None:
             return {}
         handle = record["handle"]

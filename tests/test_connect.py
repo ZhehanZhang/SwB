@@ -44,12 +44,12 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["agent-of-empires", "agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "cmux", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "herdr", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
+                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "happy", "herdr", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
                             "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "cap"), [
-    ("herdr", "herdr"), ("cmux", "ade"), ("agent-of-empires", "ade"), ("paseo", "ade"),
+    ("herdr", "herdr"), ("cmux", "ade"), ("agent-of-empires", "ade"), ("paseo", "ade"), ("happy", "happy"),
 ])
 def test_connect_local_api_approval_turns_on_driver(make, kind, cap):
     core, client = make(config=base_config(version=2, blocks={"mcp": {}}))

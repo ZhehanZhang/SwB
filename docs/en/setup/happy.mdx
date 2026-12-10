@@ -11,7 +11,7 @@ Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/ge
 
 <SetupPrompt name="happy" lang="en" />
 
-Paste the prompt into an agent with SwB owner access. It gets the settings for each terminal agent you run in Happy.
+Paste the prompt into a SwB owner agent. Open the approval link from the agent.
 
 ## Connect an agent [#connect-agent]
 
@@ -19,11 +19,19 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 ## After you connect [#after-connect]
 
-Open a new session in Happy. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+Run the Happy daemon on the same device as the companion. Open an agent in Happy.
+
+```sh
+swb companion connect https://swb.example.com --cap happy
+```
+
+[Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
 
 ## New messages [#new-messages]
 
-SwB keeps each new message in the agent's mailbox. A mailbox holds the messages for one agent. The agent reads new messages with `wait` or `inbox` in its open Happy session. To check it, ask the agent to call `setup_test`. The test appears when the agent calls `inbox`.
+Ask a SwB owner agent to call `targets(block="local")`. Choose the Happy agent for your mailbox. Send a test message to `agent:happy`. Read the reply with `result`.
+
+You can also send to the SwB mailbox. The agent reads the mailbox with `inbox`.
 
 ## Reference [#reference]
 

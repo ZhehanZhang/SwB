@@ -63,6 +63,7 @@ LOCAL_APIS = {
     "cmux": "Run the companion in a cmux terminal. Open a coding agent in another terminal.",
     "agent-of-empires": "Run the Agent of Empires daemon. Open a session in Agent of Empires.",
     "paseo": "Run the Paseo daemon. Open a session in Paseo.",
+    "happy": "Run the Happy daemon. Open a Happy agent on the device that runs the companion.",
 }
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
@@ -158,7 +159,11 @@ def build() -> dict[str, str]:
             credential = (" Give me the private credential link when the app requires a credential."
                           if app in {"agent-of-empires", "paseo"} else "")
             create = (f'For a new session, ask me for a folder and an agent provider. Pass `cwd` and `provider` in `choose` '
-                      f'when you call `connect(what="{app}")`.\n' if app != "herdr" else "")
+                      f'when you call `connect(what="{app}")`.\n' if app not in {"herdr", "happy"} else "")
+            test = ('Call `targets(block="local")`. Ask me which Happy agent receives mailbox messages. Pass its target as '
+                    '`choose.session` when you call `connect(what="happy")`. Send a test message to `agent:happy`. '
+                    'Read the reply with `result`.\n' if app == "happy" else
+                    'Call `targets(block="local")`. Send a test message to the open session. Read the reply with `result`.\n')
             text = (
                 f"Help me connect {name} to SwB.\n"
                 f"Call `connect(what=\"{app}\")` from a SwB owner client.\n"
@@ -166,7 +171,7 @@ def build() -> dict[str, str]:
                 f"Follow the companion setup from SwB.{credential}\n"
                 f"{LOCAL_APIS[app]}\n"
                 f"{create}"
-                "Call `targets(block=\"local\")`. Send a test message to the open session. Read the reply with `result`.\n"
+                f"{test}"
             )
         else:
             text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
