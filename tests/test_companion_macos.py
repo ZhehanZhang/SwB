@@ -40,6 +40,8 @@ def test_native_bundle_metadata():
     assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == server_version()
     assert info["SwBCompanionServiceVersion"] == "1"
     assert info["NSAppleEventsUsageDescription"]
+    assert info["CFBundleIconName"] == info["CFBundleIconFile"] == "AppIcon"
+    assert (source.with_name("AppIcon.icon") / "icon.json").is_file()
     entitlements = plistlib.loads(source.with_name("Entitlements.plist").read_bytes())
     assert entitlements == {"com.apple.security.automation.apple-events": True}
     assert not any(key.startswith("NSBluetooth") for key in info)
@@ -50,6 +52,7 @@ def test_native_launcher_links_only_libsystem(native_app):
     info = plistlib.loads((native_app / "Contents" / "Info.plist").read_bytes())
     assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == server_version()
     assert not any(key.startswith("NSBluetooth") for key in info)
+    assert all((native_app / "Contents" / "Resources" / name).stat().st_size for name in ("Assets.car", "AppIcon.icns"))
     executable = native_app / "Contents" / "MacOS" / info["CFBundleExecutable"]
     output = subprocess.check_output(["/usr/bin/otool", "-arch", "all", "-L", executable], text=True, timeout=10)
     assert {line.split()[0] for line in output.splitlines() if line.startswith("\t")} == {"/usr/lib/libSystem.B.dylib"}

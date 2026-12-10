@@ -8,6 +8,10 @@
     <string>SwB Companion</string>
     <key>CFBundleName</key>
     <string>SwB Companion</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>SwBCompanion</string>
     <key>CFBundleInfoDictionaryVersion</key>
