@@ -1,0 +1,28 @@
+---
+title: Muse Code
+description: Muse Code 앱을 SwB에 연결합니다.
+---
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="muse-code" lang="ko" />
+
+소유자 권한이 있는 SwB 에이전트에 프롬프트를 붙여 넣습니다.
+
+연결을 승인합니다. 링크를 열어 키를 받습니다. 키를 에이전트의 비공개 MCP 설정에 저장합니다.
+
+## 컴패니언 연결 [#connect-agent]
+
+Muse Code 앱을 사용하는 컴퓨터에 [Muse Code](https://dev.meta.ai/docs/muse-code)을 설치합니다.
+
+```sh
+swb companion connect https://swb.example.com --cap muse
+```
+
+SwB 에이전트에 `targets(block="local")` 호출을 요청합니다.
+
+대상을 선택합니다. `result`로 답변을 읽습니다.
+
+## 명령으로 작업 실행 [#headless]
+
+`connect`가 제공하는 링크에서 Meta API 키를 저장합니다. SwB는 이 키로 명령을 실행할 수 있습니다.

@@ -15,6 +15,7 @@ import happy from "../../../src/switchboard/slack/avatars/happy.png?no-inline"
 import herdr from "../../../src/switchboard/slack/avatars/herdr.png?no-inline"
 import hoplite from "../../../src/switchboard/slack/avatars/hoplite.png?no-inline"
 import maestro from "../../../src/switchboard/slack/avatars/maestro.png?no-inline"
+import vibeKanban from "../../../src/switchboard/slack/avatars/vibe-kanban.png?no-inline"
 import monocode from "../../../src/switchboard/slack/avatars/monocode.png?no-inline"
 import multica from "../../../src/switchboard/slack/avatars/multica.png?no-inline"
 import openchamber from "../../../src/switchboard/slack/avatars/openchamber.png?no-inline"
@@ -67,7 +68,7 @@ const ring = (mark?: string) => cn("@mark-tile:outline @mark-tile:-outline-offse
 const glyphScale = (mark?: string) => `${((mark && (margins.platform.scale as Record<string, number>)[mark]) || margins.platform.default) * 100}%`
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
-  muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
+  muse, "muse-code": muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, "vibe-kanban": vibeKanban, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
 }
 const aliases = [
   ["agent-of-empires", "agent-of-empires"], ["bb", "bb"], ["boxes", "boxes"], ["claude-squad", "claude-squad"], ["cmux", "cmux"], ["devin", "devin"], ["emdash", "emdash"], ["factory", "factory"], ["happy", "happy"], ["herdr", "herdr"], ["hoplite", "hoplite"], ["maestro", "maestro"], ["monocode", "monocode"], ["multica", "multica"], ["openchamber", "openchamber"], ["orchestrator", "orchestrator"], ["paradev", "paradev"], ["rex", "rex"], ["tembo", "tembo"], ["traycer", "traycer"],

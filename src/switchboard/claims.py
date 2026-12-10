@@ -333,15 +333,18 @@ class Claims:
 
     def reveal(self, code: str) -> str | None:
         """Close a reveal link and return the secret it shows, once."""
+        name = self.take_reveal(code, "reveal")
+        return None if name is None else self.secret(name)
+
+    def take_reveal(self, code: str, kind: str) -> str | None:
         digest = _digest(code)
 
         def take(db: Any) -> str | None:
-            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = 'reveal' RETURNING name",
-                             (digest, self.store.clock())).fetchone()
+            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = ? RETURNING name",
+                             (digest, self.store.clock(), kind)).fetchone()
             return None if row is None else row["name"]
 
-        name = self.store.tx(take)
-        return None if name is None else self.secret(name)
+        return self.store.tx(take)
 
     def mint_group(self, title: str, fields: list[Field], public_url: str | None, provider: str = "") -> str:
         """One link whose form saves every field together, after each one is checked."""

@@ -138,8 +138,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
-                     f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
+        description=('When asked to set up SwB, call connect first. '
+                     f'Supported kinds: {", ".join(kinds)}. Do steps marked "you" in order. '
                      'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
                      'Use choose for details such as a Captain or project. '
                      'Use private links for credentials. '

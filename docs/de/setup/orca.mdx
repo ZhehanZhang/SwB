@@ -1,45 +1,32 @@
 ---
 title: Orca
-description: Verbinden Sie Agenten in Orca mit SwB.
+description: Verbindet Orca mit SwB.
 ---
 
-Orca ist eine App, in der Sie ein Team aus Agenten starten und steuern.
-
-SwB kann Aufgaben an ein offenes Orca-Terminal senden.
-
-Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
-
-## Einrichtungsprompt kopieren [#setup-prompt]
+## Die Vorlage kopieren [#setup-prompt]
 
 <SetupPrompt name="orca" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit einem SwB-Agenten ein, der Inhaberzugriff hat. Er ruft die Einstellungen mit `connect(what="orca")` ab.
+Fügen Sie die Vorlage in Ihren SwB-Agenten mit Besitzerzugriff ein.
 
-Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
+Genehmigen Sie die Verbindung. Öffnen Sie den Link für den Schlüssel. Speichern Sie den Schlüssel in den privaten MCP-Einstellungen des Agenten.
 
-<Tabs items={['Lokales Terminal', 'Orca-Bot']}>
-<Tab value="Lokales Terminal">
-Installieren Sie den [Orca-Befehl](https://orca.dev/docs/cli/overview). Führen Sie den Companion in einem Orca-Terminal aus. Starten Sie den Agenten in einem zweiten Orca-Terminal.
+## Den Companion verbinden [#local-terminal]
+
+Installieren Sie [Orca CLI](https://orca.dev/docs/cli/reference) auf dem Computer mit Orca.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
+Fragen Sie Ihren SwB-Agenten nach `targets(block="local")`.
 
-Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine offene Sitzung aus dem Ergebnis. Lesen Sie die Antwort mit `result`.
+Wählen Sie ein Ziel. Lesen Sie die Antwort mit `result`.
 
-Folgen Sie für einen Agenten im Terminal der Anleitung für [Terminal-Agenten](/de/docs/setup/coding-agent).
-</Tab>
-<Tab value="Orca-Bot">
-Mit MCP kann ein Agent externe Tools nutzen. Bitten Sie den Orca-Bot in seinem Chat, SwB als eigenen MCP-Server hinzuzufügen. Verwenden Sie die Einstellungen aus `connect`. Bestätigen Sie die Verbindung auf der Karte **Connect**.
+## Orca Bot [#orca-bot]
 
-Ihr Agent kann jetzt auf sein SwB-Postfach und das Gedächtnis zugreifen, das Sie mit ihm teilen.
-</Tab>
-</Tabs>
+[Orca](https://orca.dev/)
 
-## Referenz [#reference]
+## Orca [#reference]
 
-SwB nutzt das Nachrichtensystem von Orca, um Aufgaben zu senden und Antworten zu lesen. Bitten Sie den Agenten, in derselben Orca-Unterhaltung zu antworten.
-
-Bitten Sie den Bot um einen Webhook, um ihn aus SwB zu starten. Ein Webhook startet den Bot bei einer Webanfrage von SwB. Richten Sie einen [ausgehenden Webhook](/de/docs/setup/webhooks#send-messages) mit der URL des Bots ein. Bitten Sie den Bot, mit `reply` und der Kennung aus `data.conversation` zu antworten.
+[Orca CLI](https://orca.dev/docs/cli/reference)

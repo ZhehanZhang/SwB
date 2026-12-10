@@ -16,6 +16,7 @@ export const appGroups = {
     ['Antigravity', 'antigravity-cloud', 'antigravity', 'antigravity-cloud'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity', 'antigravity-cli'],
     ['Muse', 'muse', 'muse', 'muse'],
+    ['Muse Code', 'muse-code', 'muse', 'muse-code'],
   ],
   thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],
@@ -41,6 +42,7 @@ export const appGroups = {
     ['cmux', 'cmux', 'cmux', 'cmux'],
     ['Emdash', 'emdash', 'emdash', 'emdash'],
     ['Maestro', 'maestro', 'maestro', 'maestro'],
+    ['Vibe Kanban', 'vibe-kanban', 'vibe-kanban', 'vibe-kanban'],
     ['MonoCode', 'monocode', 'monocode', 'monocode'],
     ['Multica', 'multica', 'multica', 'multica'],
     ['OpenChamber', 'openchamber', 'openchamber', 'openchamber'],

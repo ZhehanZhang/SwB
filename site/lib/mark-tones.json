@@ -219,6 +219,11 @@
     "luminance": 0,
     "chroma": 0
   },
+  "avatars/vibe-kanban.png": {
+    "tone": "none",
+    "luminance": 0.28,
+    "chroma": 0.753
+  },
   "marks/captain.webp": {
     "tone": "light",
     "luminance": 0.913,

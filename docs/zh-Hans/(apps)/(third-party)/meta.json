@@ -24,6 +24,7 @@
     "../../setup/cmux",
     "../../setup/emdash",
     "../../setup/maestro",
+    "../../setup/vibe-kanban",
     "../../setup/monocode",
     "../../setup/multica",
     "../../setup/openchamber",

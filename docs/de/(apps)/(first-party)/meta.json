@@ -11,6 +11,7 @@
     "../../setup/grok-bot",
     "../../setup/antigravity-cloud",
     "../../setup/antigravity-cli",
-    "../../setup/muse"
+    "../../setup/muse",
+    "../../setup/muse-code"
   ]
 }
