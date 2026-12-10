@@ -13,23 +13,21 @@ Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB berei
 
 <SetupPrompt name="herdr" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er liest die Anleitung und die Einstellungen für lokale Sitzungen in Herdr.
+Gib den Prompt einem Agenten mit SwB-Inhaberzugriff. Öffne den Freigabelink des Agenten.
 
 ## Pane verbinden [#connect-pane]
 
-Öffnen Sie einen Terminal-Agenten in einem Herdr-Pane. Ein Pane ist ein Bereich im Terminal. Führen Sie den Companion auf demselben Gerät aus. Er liest Sitzungsereignisse aus dem [Herdr-TUI-Socket](https://herdr.dev/tui/) unter `~/.config/herdr/herdr.sock`. Ein Socket ist eine Verbindung zwischen Programmen auf demselben Gerät.
+Öffne einen Agenten in Herdr. Starte den Companion auf demselben Gerät.
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
 
 ## Nach der Verbindung [#after-connect]
 
-Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Suchen Sie das Ziel `local:session:<companion>:herdr:<session>`. Senden Sie eine kurze Testnachricht an das Ziel. Die Nachricht erscheint im Pane.
-
-Ein [Status-Hook](/de/docs/local-sessions#status-hooks) sendet die Antwort aus dem Pane an SwB zurück. Lesen Sie die Antwort mit `result`.
+Bitte den SwB-Inhaberagenten um `targets(block="local")`. Sende eine Testnachricht an eine Sitzung. Ruf die Antwort mit `result` ab.
 
 ## Referenz [#reference]
 

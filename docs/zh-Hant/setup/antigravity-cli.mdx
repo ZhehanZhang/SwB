@@ -3,72 +3,74 @@ title: Antigravity CLI
 description: 將 Antigravity CLI 連線至 SwB。
 ---
 
-Antigravity CLI 是可修改程式碼的 AI 代理。你可以在電腦的終端機執行 Antigravity CLI。
+在執行 [SwB Companion](/zh-Hant/docs/companion) 的裝置上[安裝 Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli)。
 
-應用程式可以透過 MCP 使用其他服務的工具。
-
-請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
+執行 `agy`。在該裝置上登入。
 
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="zh-Hant" />
 
-將提示詞貼給以 SwB 擁有者身分登入的代理。它會將 Antigravity CLI 連接到 SwB。
+若要使用代管的雲端工作階段，請參閱 [Antigravity](/zh-Hant/docs/setup/antigravity-cloud)。
 
-請有 SwB 擁有者權限的代理執行下方的呼叫。依照 SwB 回傳的設定方式連線。
+## 連線至 SwB [#sign-in]
+
+向以 SwB 擁有者身分登入的代理取得專用[配對碼](/zh-Hant/docs/companion#配對裝置)。
+
+在 Antigravity CLI 的工作資料夾執行這個指令。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+在隱藏輸入欄位輸入配對碼。讓 Companion 保持運作。
+
+請擁有者代理進行下列呼叫。在 SwB 開啟的頁面上核准連線。
+
+```text
+connect(what="antigravity-cli")
+```
+
+如果 SwB 顯示多部裝置，請在 `choose.companion` 指定裝置 ID。
+
+## 檢查連線 [#check-connection]
+
+向 `agent:antigravity-cli` 傳送訊息。用傳回的對話 ID 呼叫 `result` 讀取回覆。
+
+### 工具權限 [#reference]
+
+Antigravity CLI 依照裝置上的工具權限執行。
+
+### 透過 MCP 使用工具
+
+請有 SwB 擁有者權限的代理發出以下呼叫，以直接使用 SwB 工具。
 
 ```text
 connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 ```
 
-如果 SwB 回傳配對碼，請用它[換取金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。套用 SwB 回傳的設定。
-
-## 登入 SwB [#sign-in]
-
-將這段設定合併到 `~/.gemini/config/mcp_config.json`。
+使用 SwB 傳回的設定。使用舊版 Gemini CLI 時，請將以下設定加入 `~/.gemini/config/mcp_config.json`。
 
 ```json
-{
-  "mcpServers": {
-    "swb": {
-      "serverUrl": "https://swb.example.com/mcp"
-    }
-  }
-}
+{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}
 ```
 
-啟動 Antigravity CLI。輸入 `/mcp`。在 **Connect to SwB** 頁面選取 **Approve**。
+重新啟動 Antigravity CLI。開啟 `/mcp` 並核准連線至 SwB。
 
-## 檢查連線 [#check-connection]
+## 備用工作階段 [#live-session]
 
-在 Antigravity CLI 中開啟 `/mcp`。確認清單中有 `swb`。
+直接連線失敗時，SwB 可以使用已開啟的 [Rex](/zh-Hant/docs/setup/rex) 工作階段。
 
-請 Antigravity CLI 呼叫 `setup_test`。請 Antigravity CLI 用 `inbox` 讀取測試訊息。請 Antigravity CLI 用 `reply` 回覆。
-
-## 參考 [#reference]
-
-變更設定後，重新啟動 Antigravity CLI。將 SwB 網址填入 `serverUrl`。用 `wait` 或 `inbox` 讀取訊息。
-
-要移轉 Gemini CLI 的擴充功能，請執行 `agy plugin import gemini`。
+配對裝置時加上 `--cap rex --cap hooks`。在 Rex 窗格執行 Antigravity CLI。
 
 ### 狀態掛鉤 [#status-hooks]
 
-設定[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中查看工作階段狀態。
-
-安裝 SwB 外掛程式。
+安裝 SwB 外掛程式，以便從 Rex 工作階段送出回覆。
 
 ```sh
 swb hook antigravity --install-plugin
 ```
 
-### 即時工作階段 [#live-session]
+## 透過 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
 
-在 [Rex](/zh-Hant/docs/setup/rex) 窗格中執行 Antigravity CLI，即可在已開啟的工作階段中接收訊息。使用 Rex 和 hooks 選項配對 Companion。
-
-```sh
-swb companion connect https://swb.example.com --cap rex --cap hooks
-```
-
-SwB 把每則訊息輸入窗格。狀態 hook 把回覆送回寄件者。
-
-[配對裝置](/zh-Hant/docs/companion#配對裝置)。要檢查連線，請向 `local:session:<companion>:rex:<block uuid>` 目標傳送一則測試訊息。測試訊息會出現在已開啟的 Antigravity CLI 工作階段中。
+Google 在 2026 年 12 月 9 日至 2027 年 1 月 9 日進行試行計畫。試行期間，OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx 和 omp 可以用你的個人 Google AI Ultra 方案執行 Gemini 4。請依照 [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) 開始使用。

@@ -1,0 +1,44 @@
+---
+title: GitHub Copilot cloud agent
+description: 通过 SwB 消息启动 Copilot 任务。
+---
+
+SwB 会为每条消息启动一个新的 Copilot 任务。你可以在 GitHub 查看任务状态。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="zh-Hans" />
+
+将提示词粘贴到具有 SwB 所有者权限的智能体中。
+
+## 连接仓库 [#connect-repository]
+
+请智能体使用 `cloud_session_register` 登记仓库。仓库格式为 `owner/repo`。
+
+打开 SwB 的私密认领链接。粘贴具有 **Agent tasks** 读写权限的 GitHub 用户令牌。批准访问。
+
+## 接收回复 [#replies]
+
+在仓库的 MCP 服务器设置中添加 SwB。MCP 让 Copilot 调用 SwB 工具。使用设置时获得的 SwB 配对密钥。允许使用 `reply`、`memory_search` 和 `memory_write`。
+
+向 `agent:github-copilot` 发送测试消息。在 GitHub 查看新任务。在 SwB 查看回复。
+
+## 连接 Copilot CLI [#copilot-cli]
+
+在运行 SwB 伴侣程序的设备上安装 GitHub Copilot CLI 并登录。
+
+在项目文件夹中运行以下命令。在私密提示中输入配对码。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+请有 SwB 所有者权限的智能体调用 `connect(what="github-copilot", choose={"delivery":"local"})`。打开审批链接并批准连接。
+
+向 `agent:copilot` 发送测试消息。用 `result` 和对话标识读取回复。
+
+## 参考 [#reference]
+
+账号要求见 [Copilot API 指南](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api)。
+
+GitHub 设置见 [MCP 服务器指南](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers)。

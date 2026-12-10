@@ -11,7 +11,7 @@ description: 將 Happy 的終端機代理連線至 SwB。
 
 <SetupPrompt name="happy" lang="zh-Hant" />
 
-將提示詞貼給以 SwB 擁有者身分登入的代理。它會取得你在 Happy 使用的終端機代理設定。
+把提示詞交給以 SwB 擁有者身分登入的代理。開啟代理提供的核准連結。
 
 ## 連接代理 [#connect-agent]
 
@@ -19,11 +19,19 @@ description: 將 Happy 的終端機代理連線至 SwB。
 
 ## 連接之後 [#after-connect]
 
-在 Happy 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
+在伴隨程式所在的裝置上啟動 Happy 背景服務。開啟一個代理。
+
+```sh
+swb companion connect https://swb.example.com --cap happy
+```
+
+依提示輸入裝置配對碼。
 
 ## 新訊息 [#new-messages]
 
-SwB 把每則新訊息存入代理的信箱。信箱會為單一代理保存訊息。代理在開啟中的 Happy 工作階段裡用 `wait` 或 `inbox` 讀取新訊息。要檢查連線，請代理呼叫 `setup_test`。代理呼叫 `inbox` 時，測試訊息就會出現。
+請 SwB 擁有者代理呼叫 `targets(block="local")`。向 Happy 代理傳送測試訊息。用 `result` 讀取回覆。
+
+你也可以將訊息傳到 SwB 收件匣。代理用 `inbox` 讀取。
 
 ## 參考 [#reference]
 

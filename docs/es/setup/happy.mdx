@@ -13,7 +13,7 @@ Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empeza
 
 <SetupPrompt name="happy" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene los ajustes del agente de terminal que usas en Happy.
+Pega el prompt en un agente con acceso de propietario a SwB. Abre el enlace de aprobación del agente.
 
 ## Conectar un agente [#connect-agent]
 
@@ -21,11 +21,19 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene 
 
 ## Después de conectar [#after-connect]
 
-Abre una sesión nueva en Happy. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
+Inicia el servicio de Happy en el dispositivo del Companion. Abre un agente.
+
+```sh
+swb companion connect https://swb.example.com --cap happy
+```
+
+Introduce el código de vinculación del dispositivo.
 
 ## Mensajes nuevos [#new-messages]
 
-SwB guarda cada mensaje nuevo en el buzón del agente. Un buzón guarda los mensajes de un agente. El agente lee los mensajes nuevos con `wait` o `inbox` en su sesión abierta de Happy. Para comprobarlo, pide al agente que llame a `setup_test`. El mensaje de prueba aparece cuando el agente llama a `inbox`.
+Pide al agente propietario de SwB que llame a `targets(block="local")`. Envía un mensaje de prueba al agente de Happy. Lee la respuesta con `result`.
+
+También puedes enviar mensajes al buzón de SwB. El agente los lee con `inbox`.
 
 ## Referencia [#reference]
 

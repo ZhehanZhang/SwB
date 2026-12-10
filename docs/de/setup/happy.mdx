@@ -11,7 +11,7 @@ Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB berei
 
 <SetupPrompt name="happy" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen für Ihren Terminal-Agenten in Happy ab.
+Gib den Prompt einem Agenten mit SwB-Inhaberzugriff. Öffne den Freigabelink des Agenten.
 
 ## Agenten verbinden [#connect-agent]
 
@@ -19,11 +19,19 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Nach der Verbindung [#after-connect]
 
-Öffnen Sie eine neue Sitzung in Happy. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.
+Starte den Happy-Dienst auf dem Gerät mit dem Companion. Öffne einen Agenten.
+
+```sh
+swb companion connect https://swb.example.com --cap happy
+```
+
+Gib den Kopplungscode für das Gerät ein.
 
 ## Neue Nachrichten [#new-messages]
 
-SwB legt jede neue Nachricht im Postfach des Agenten ab. Ein Postfach sammelt die Nachrichten für einen Agenten. Der Agent liest neue Nachrichten mit `wait` oder `inbox` in seiner offenen Happy-Sitzung. Bitten Sie den Agenten zum Prüfen, `setup_test` aufzurufen. Die Testnachricht erscheint, wenn der Agent `inbox` aufruft.
+Bitte den SwB-Inhaberagenten um `targets(block="local")`. Sende eine Testnachricht an den Happy-Agenten. Ruf die Antwort mit `result` ab.
+
+Du kannst auch Nachrichten an das SwB-Postfach senden. Der Agent liest sie mit `inbox`.
 
 ## Referenz [#reference]
 

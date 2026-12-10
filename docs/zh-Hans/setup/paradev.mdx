@@ -21,6 +21,14 @@ description: 把 Paradev 中的智能体连接到 SwB。
 
 在 Paradev 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
 
+## 云端投递 [#cloud-delivery]
+
+云端工作区是 Paradev 为组织提供的工作空间。SwB 可以在工作区启动智能体。SwB 也可以向已打开的终端发送消息。
+
+请向已配对的智能体提供组织 ID 和云端工作区 ID。如需启动智能体，请选择 `codex` 等智能体预设。如需使用已有终端，请提供终端 ID。
+
+请智能体调用 `cloud_session_register`。打开 SwB 提供的私密认领链接。粘贴 Paradev API 密钥。批准访问。
+
 ## 向已打开的会话发送任务 [#open-session]
 
 SwB 可以把每条消息直接送入已打开的 Paradev 会话。安装 [Paradev 命令](https://docs.paradev.com/cli/getting-started)。在 Paradev 工作区中打开终端。在这个终端中启动 Companion。SwB 把任务发送到这个工作区的聊天会话。Companion 把每条消息交给 `paradev` 命令。会话忙碌时，消息会在队列中等待。用智能体名称 `paradev` 连接会话中的智能体。SwB 把 Paradev 会话的消息送到 `paradev` 邮箱。
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## 参考 [#reference]
 
-要进一步了解 Paradev，请访问 [paradev.com](https://paradev.com)。
+云端工作区和终端说明见 [Paradev SDK](https://www.npmjs.com/package/@superset_sh/sdk)。

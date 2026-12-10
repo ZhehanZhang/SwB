@@ -9,6 +9,37 @@ MCP permet aux applications d’utiliser les outils d’un autre service.
 
 Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
+## Canal Claude Code [#claude-code-channel]
+
+Le canal transmet les messages de la boîte aux lettres `claude-code` à une session Claude Code ouverte.
+
+Installez [Bun](https://bun.sh). Ajoutez le plugin SwB dans Claude Code.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Quittez Claude Code. Associez le canal dans le terminal.
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+Ouvrez le lien d’approbation.
+
+Lancez Claude Code avec le canal. Gardez la session ouverte pour recevoir les messages.
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+Au premier lancement, le canal commence par les nouveaux messages. Aux lancements suivants, il reprend à partir de sa position enregistrée. Répondez avec l’outil `reply` du canal. Pour le vérifier, envoyez un message de test à `agent:claude-code` depuis un agent propriétaire SwB. Le message de test apparaît dans la session Claude Code ouverte.
+
+## Autres modes de réception [#other-delivery-paths]
+
+Utilisez [Rex](/fr/docs/setup/rex) pour envoyer une tâche à un terminal local. Utilisez une [routine Claude Project](/fr/docs/setup/claude-project) pour lancer une session dans le cloud.
+
 ## Copier le prompt de configuration [#setup-prompt]
 
 <SetupPrompt name="claude-code" lang="fr" />
@@ -42,25 +73,6 @@ claude mcp list
 ```
 
 Demandez à Claude Code d’appeler `setup_test`. Demandez à Claude Code de lire le message de test avec `inbox`. Demandez à Claude Code de répondre avec `reply`.
-
-## Canal Claude Code [#claude-code-channel]
-
-Le canal transmet les messages de la boîte aux lettres `claude-code` à une session Claude Code ouverte. Les canaux Claude Code sont en préversion de recherche.
-
-Générez une clé aléatoire d'au moins 24 caractères. Enregistrez-la sous `SWB_KEY_CHANNEL` dans le fichier `.env` privé du serveur. Redémarrez SwB pour charger la clé. Cette clé donne un accès en lecture à la boîte aux lettres `claude-code`. Installez [Bun](https://bun.sh). Ajoutez le plugin dans Claude Code.
-
-```text
-/plugin marketplace add ZhehanZhang/SwB
-/plugin install swb@swb
-```
-
-Saisissez l'URL de base de SwB dans **SwB URL**. Saisissez la valeur de `SWB_KEY_CHANNEL` dans **Channel key**. Lancez Claude Code avec le canal.
-
-```bash
-claude --dangerously-load-development-channels plugin:swb@swb
-```
-
-Au premier lancement, le canal commence par les nouveaux messages. Aux lancements suivants, il reprend à partir de sa position enregistrée. Pour répondre via SwB, utilisez `reply` depuis la connexion MCP distincte. Pour le vérifier, envoyez un message de test à `agent:claude-code` depuis un agent propriétaire SwB. Le message de test apparaît dans la session Claude Code ouverte.
 
 ## Référence [#reference]
 

@@ -1,0 +1,36 @@
+---
+title: Cline
+description: Cline을 SwB에 연결하세요.
+---
+
+[Cline CLI를 설치하세요](https://docs.cline.bot/cline-cli/acp-editor-integrations). [SwB 컴패니언](/ko/docs/companion)을 실행하는 기기를 사용하세요. 같은 기기에서 Cline의 계정 설정을 마치세요.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="cline" lang="ko" />
+
+## SwB에 연결 [#sign-in]
+
+SwB 설정에서 비공개 페어링 코드를 받으세요. 프로젝트 폴더에서 다음 명령을 실행하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+비공개 입력란에 코드를 입력하세요. 컴패니언을 계속 실행하세요.
+
+SwB 소유자 권한을 가진 에이전트에 다음 호출을 요청하세요.
+
+```text
+connect(what="cline")
+```
+
+SwB가 반환한 링크를 여세요. 연결을 승인하세요.
+
+## 연결 확인 [#check-connection]
+
+`agent:cline`에 테스트 메시지를 보내세요. 대화 ID를 넣어 `result`로 답변을 읽으세요.
+
+## 예비 세션 [#live-session]
+
+직접 연결에 실패하면 SwB는 열린 [Rex](/ko/docs/setup/rex) 창을 사용할 수 있습니다. 기기를 페어링할 때 `--cap rex --cap hooks`를 추가하세요. Rex 창 하나에서 Cline을 실행하세요.

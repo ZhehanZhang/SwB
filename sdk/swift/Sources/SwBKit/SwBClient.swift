@@ -75,11 +75,13 @@ public actor SwBClient {
         to agent: String,
         body: String,
         project: String? = nil,
-        title: String? = nil
+        title: String? = nil,
+        memory: String? = nil
     ) async throws -> SwBSendReceipt {
         try await tool("send", [
             "to": .string(try Self.mailboxAddress(agent)), "task": .string(body),
             "project": project.map(Value.string), "title": title.map(Value.string),
+            "memory": memory.map(Value.string),
         ])
     }
 
@@ -105,10 +107,12 @@ public actor SwBClient {
     public func reply(
         conversation: String,
         body: String,
-        final: Bool = true
+        final: Bool = true,
+        memory: String? = nil
     ) async throws -> SwBSendReceipt {
         try await tool("reply", [
             "conversation": .string(conversation), "text": .string(body), "final": .bool(final),
+            "memory": memory.map(Value.string),
         ])
     }
 
@@ -159,6 +163,17 @@ public actor SwBClient {
             "body": .string(body), "key": key.map(Value.string), "tags": tags.map { .array($0.map(Value.string)) },
             "id": id.map(Value.string), "mode": .string(mode.rawValue), "project": project.map(Value.string),
             "confirm_general": .bool(confirmGeneral),
+        ])
+    }
+
+    public func memoryLevel(
+        agent: String? = nil,
+        recall: SwBMemoryRecall? = nil,
+        save: SwBMemorySave? = nil
+    ) async throws -> SwBMemoryLevel {
+        try await tool("memory_level", [
+            "agent": agent.map(Value.string), "recall": recall.map { .string($0.rawValue) },
+            "save": save.map { .string($0.rawValue) },
         ])
     }
 

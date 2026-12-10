@@ -1,0 +1,28 @@
+---
+title: Muse Code
+description: Conecta Muse Code con SwB.
+---
+
+## Copiar el mensaje de configuración [#setup-prompt]
+
+<SetupPrompt name="muse-code" lang="es" />
+
+Pega el mensaje en tu agente de SwB con acceso de propietario.
+
+Aprueba la conexión. Abre el enlace de la clave. Guarda la clave en los ajustes privados de MCP del agente.
+
+## Conectar el asistente local [#connect-agent]
+
+Instala [Muse Code](https://dev.meta.ai/docs/muse-code) en el equipo donde usas Muse Code.
+
+```sh
+swb companion connect https://swb.example.com --cap muse
+```
+
+Pide a tu agente de SwB que llame a `targets(block="local")`.
+
+Elige un destino. Lee la respuesta con `result`.
+
+## Ejecutar una tarea con el comando [#headless]
+
+Guarda la clave de la API de Meta con el enlace de `connect`. SwB puede usarla para ejecutar el comando.

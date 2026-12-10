@@ -7,9 +7,9 @@ import { locales } from '../../lib/i18n.ts';
 const groups = readFileSync(new URL('../../lib/app-groups.ts', import.meta.url), 'utf8');
 const slugs = [...groups.matchAll(/^\s+\['[^']+', '([a-z0-9-]+)', '[a-z0-9-]+', '[a-z0-9-]+'\],$/gm)].map(([, slug]) => slug);
 
-test('lists all 46 apps once', () => {
-  assert.equal(slugs.length, 46);
-  assert.equal(new Set(slugs).size, 46);
+test('lists all 56 apps once', () => {
+  assert.equal(slugs.length, 56);
+  assert.equal(new Set(slugs).size, 56);
 });
 
 test('gives every app a full row of facts', () => {

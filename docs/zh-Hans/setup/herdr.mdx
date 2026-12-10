@@ -13,23 +13,21 @@ SwB 可以向打开的 Herdr 窗格发送任务。
 
 <SetupPrompt name="herdr" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会读取设置指南和 Herdr 的本地会话设置。
+把提示词交给以 SwB 所有者身份登录的智能体。打开智能体发来的批准链接。
 
 ## 连接窗格 [#connect-pane]
 
-在 Herdr 窗格中打开终端智能体。窗格是终端中的一块区域。在同一台设备上启动 Companion。Companion 从位于 `~/.config/herdr/herdr.sock` 的 [Herdr TUI 套接字](https://herdr.dev/tui/)读取会话事件。套接字是同一台设备上的程序之间使用的连接。
+在 Herdr 窗格中打开智能体。在同一台设备上运行伴侣程序。
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
 
 ## 连接之后 [#after-connect]
 
-请具有所有者权限的智能体调用 `targets(block="local")`。找到 `local:session:<companion>:herdr:<session>` 目标。向这个目标发送一条简短的测试消息。消息会出现在窗格中。
-
-[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)会把窗格中的回复送回 SwB。用 `result` 读取回复。
+请 SwB 所有者智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。用 `result` 读取回复。
 
 ## 参考 [#reference]
 

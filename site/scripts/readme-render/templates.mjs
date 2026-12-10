@@ -24,7 +24,7 @@ const avatars = {
   gemini: 'site/public/avatars/gemini.png', grok: 'site/public/avatars/grok.png', 'grok-bot': 'site/public/avatars/grok-bot.png',
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'site/scripts/readme-render/marks/conductor.png',
-  'claude-project': 'site/public/avatars/claude.png', 'antigravity-cli': 'site/public/avatars/antigravity.png',
+  'claude-project': 'site/public/avatars/claude.png', 'antigravity-cli': 'site/public/avatars/antigravity.png', 'antigravity-cloud': 'site/public/avatars/antigravity.png',
   rex: 'site/public/avatars/rex.png', herdr: 'site/public/avatars/herdr.png',
   openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
   factory: 'site/public/avatars/factory.png',
@@ -32,6 +32,7 @@ const avatars = {
   happy: 'site/public/avatars/happy.png',
   orchestrator: 'site/public/avatars/orchestrator.png',
   devin: 'site/public/avatars/devin.png',
+  cursor: 'site/public/avatars/cursor.png',
   tembo: 'site/public/avatars/tembo.png',
   hoplite: 'site/public/avatars/hoplite.png',
   'agent-of-empires': 'site/public/avatars/agent-of-empires.png',
@@ -41,6 +42,8 @@ const avatars = {
   cmux: 'site/public/avatars/cmux.png',
   emdash: 'site/public/avatars/emdash.png',
   maestro: 'site/public/avatars/maestro.png',
+  'muse-code': 'site/public/avatars/muse.png',
+  'vibe-kanban': 'site/public/avatars/vibe-kanban.png',
   monocode: 'site/public/avatars/monocode.png',
   multica: 'site/public/avatars/multica.png',
   openchamber: 'site/public/avatars/openchamber.png',
@@ -48,6 +51,9 @@ const avatars = {
   telegram: 'site/public/avatars/telegram.png',
   imessage: 'site/public/avatars/imessage.png',
   github: 'site/public/avatars/github.png',
+  pi: 'site/public/avatars/pi.png', fx: 'site/public/avatars/fx.png', omp: 'site/public/avatars/omp.png',
+  kiro: 'site/public/avatars/kiro.png', cline: 'site/public/avatars/cline.png',
+  'github-copilot': 'site/public/avatars/github.png',
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'],
@@ -94,7 +100,7 @@ export function mark(kind, size, theme, { radius = Math.round(size * 0.22), bare
   if (glyphs[kind]) {
     return '<span class="' + shell + '" style="' + style + '"><img class="glyph" src="' + file(glyphs[kind](theme)) + '" alt=""></span>';
   }
-  if (!['webhook', 'local', 'docker'].includes(kind)) throw new Error('No canonical mark for ' + kind);
+  if (!['webhook', 'local', 'docker', 'mcp'].includes(kind)) throw new Error('No canonical mark for ' + kind);
   return '<span class="' + shell + '" style="' + style + '">' + icon(kind, Math.round(size * 0.5), p.foreground) + '</span>';
 }
 

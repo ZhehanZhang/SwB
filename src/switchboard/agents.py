@@ -31,6 +31,7 @@ PRESETS: dict[str, AgentSpec] = {
                   redirect_hosts=("oauth-redirect.googleusercontent.com",)),
         AgentSpec("claude-code", "Claude Code", cimd_patterns=(r"https://claude\.ai/oauth/claude-code-client-metadata",), guide_role="coding-agent"),
         AgentSpec("codex", "Codex", cimd_patterns=(r"https://chatgpt\.com/oauth/codex/(?:[A-Za-z0-9_-]+/)?client\.json",), guide_role="coding-agent"),
+        AgentSpec("cursor", "Cursor"),
         AgentSpec("goose", "Goose", cimd_patterns=(r"https://goose-docs\.ai/oauth/client-metadata\.json",), guide_role="coding-agent"),
         AgentSpec("opencode", "OpenCode", cimd_patterns=(r"https://opencode\.ai/oauth/opencode/client\.json",), guide_role="coding-agent"),
         AgentSpec("dsh", "DeepSeek", guide_role="coding-agent"),

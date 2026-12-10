@@ -31,9 +31,15 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## 即時訊息 [#live-messages]
+## 雲端傳送 [#live-messages]
 
-SwB 會把每則新訊息直接送入執行中的 Factory 工作階段。代理用 `cloud_session_register` 登記工作階段。SwB 隨後給你一個私密連結。在連結中貼上你的 Factory API 金鑰，然後核准。之後，訊息會立即送達工作階段。SwB 透過 Factory API 送達每則訊息。要檢查連線，請從擁有者代理向 `agent:factory` 傳送一則測試訊息。測試訊息會出現在執行中的 Factory 工作階段裡。
+SwB 可以在收到第一則訊息時啟動 Droid 工作階段。SwB 也可以將訊息送到已開啟的工作階段。
+
+環境是儲存在 Factory 的設定。Droid Computer 是由 Factory 託管的電腦。
+
+請已配對的代理呼叫 `cloud_session_register`。若要開啟工作階段，請提供環境 ID 或電腦 ID。若要使用現有的工作階段，請提供工作階段 ID。
+
+開啟 SwB 提供的私密認領連結。貼上 Factory API 金鑰。核准存取。
 
 ## 連接之後 [#after-connect]
 
@@ -41,4 +47,4 @@ SwB 會把每則新訊息直接送入執行中的 Factory 工作階段。代理�
 
 ## 參考 [#reference]
 
-若要進一步了解 Factory，請造訪 [factory.ai](https://factory.ai)。
+工作階段說明請見 [Droid Sessions API](https://docs.factory.com/api-reference/sessions)。

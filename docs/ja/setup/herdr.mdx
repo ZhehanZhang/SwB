@@ -13,23 +13,21 @@ SwB は開いている Herdr のペインに作業を送れます。
 
 <SetupPrompt name="herdr" lang="ja" />
 
-プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントは、セットアップガイドと Herdr 用のローカルセッション設定を読み取ります。
+SwB のオーナー権限を持つエージェントにプロンプトを貼り付けます。エージェントから届いた承認リンクを開きます。
 
 ## ペインを接続する [#connect-pane]
 
-Herdr のペインでターミナルエージェントを開いてください。ペインとは、ターミナル内の 1 つの領域です。同じデバイスでコンパニオンを起動してください。コンパニオンは、`~/.config/herdr/herdr.sock` の [Herdr TUI のソケット](https://herdr.dev/tui/)からセッションのイベントを読み取ります。ソケットとは、同じデバイス上のプログラム同士が使う接続です。
+Herdr でエージェントを開きます。同じ端末で Companion を起動します。
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
 
 ## 接続したあと [#after-connect]
 
-オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:herdr:<session>` の送信先を探してください。その送信先に短いテストメッセージを送ってください。メッセージがペインに表示されます。
-
-[ステータスフック](/ja/docs/local-sessions#ステータスフック)が、ペインの返信を SwB に返します。`result` で返信を確認してください。
+SwB のオーナーエージェントに `targets(block="local")` の呼び出しを依頼します。セッションにテストメッセージを送ります。`result` で返信を読みます。
 
 ## リファレンス [#reference]
 

@@ -8,7 +8,7 @@ import margins from '@/lib/mark-margins.json';
 export type AppMark =
   | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp' | 'factory' | 'paradev' | 'happy' | 'orchestrator' | 'devin'
   | 'tembo' | 'hoplite' | 'agent-of-empires' | 'bb' | 'boxes' | 'claude-squad' | 'cmux' | 'emdash' | 'maestro' | 'monocode'
-  | 'multica' | 'openchamber' | 'traycer';
+  | 'multica' | 'openchamber' | 'traycer' | 'vibe-kanban' | 'cursor';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
@@ -42,6 +42,7 @@ const avatar: Partial<Record<MarkKind, string>> = {
   happy: '/avatars/happy.png',
   orchestrator: '/avatars/orchestrator.png',
   devin: '/avatars/devin.png',
+  cursor: '/avatars/cursor.png',
   tembo: '/avatars/tembo.png',
   hoplite: '/avatars/hoplite.png',
   'agent-of-empires': '/avatars/agent-of-empires.png',
@@ -51,6 +52,7 @@ const avatar: Partial<Record<MarkKind, string>> = {
   cmux: '/avatars/cmux.png',
   emdash: '/avatars/emdash.png',
   maestro: '/avatars/maestro.png',
+  'vibe-kanban': '/avatars/vibe-kanban.png',
   monocode: '/avatars/monocode.png',
   multica: '/avatars/multica.png',
   openchamber: '/avatars/openchamber.png',

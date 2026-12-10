@@ -12,13 +12,17 @@ const groups = [
     ['Codex', 'codex', 'codex.png'],
     ['Grok', 'grok', 'grok.png'],
     ['Grok Bot', 'grok-bot', 'grok-bot.png'],
+    ['Antigravity', 'antigravity-cloud', 'antigravity.png'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
     ['Muse', 'muse', 'muse.png'],
+    ['Muse Code', 'muse-code', 'muse.png'],
   ],
   [
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
+    ['GitHub Copilot', 'github-copilot', 'public/avatars/github.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
+    ['Cursor', 'cursor', 'public/avatars/cursor.png'],
     ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
     ['OpenClaw', 'openclaw', 'openclaw.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
@@ -38,10 +42,16 @@ const groups = [
     ['cmux', 'cmux', 'public/avatars/cmux.png'],
     ['Emdash', 'emdash', 'public/avatars/emdash.png'],
     ['Maestro', 'maestro', 'public/avatars/maestro.png'],
+    ['Vibe Kanban', 'vibe-kanban', 'public/avatars/vibe-kanban.png'],
     ['MonoCode', 'monocode', 'public/avatars/monocode.png'],
     ['Multica', 'multica', 'public/avatars/multica.png'],
     ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
     ['Traycer', 'traycer', 'public/avatars/traycer.png'],
+    ['Pi', 'pi', 'pi.png'],
+    ['fx', 'fx', 'fx.png'],
+    ['omp', 'omp', 'omp.png'],
+    ['Kiro', 'kiro', 'kiro.png'],
+    ['Cline', 'cline', 'cline.png'],
     ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
   [
@@ -127,7 +137,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = page.locator('[data-app-setup-picker]');
     const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
-    await expect(picker.getByRole('checkbox')).toHaveCount(46);
+    await expect(picker.getByRole('checkbox')).toHaveCount(groups.flat().length);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('group', { name: labels[index], exact: true });

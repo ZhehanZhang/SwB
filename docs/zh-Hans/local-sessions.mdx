@@ -27,6 +27,20 @@ description: 向运行在已配对设备上的终端智能体发送消息。
 
 Companion 向你的 SwB 服务器报告会话状态，也可以报告会话名称和文件夹名称。Companion 每直接投递一条消息，可以送回一条回复。会话的其余内容留在设备上。
 
+## 从 SwB 启动会话 [#acp]
+
+Agent Client Protocol 将 SwB 连接到设备上的终端智能体。发送消息后，SwB 会启动会话。
+
+在该设备上配对 Companion。配对时加上 `--cap acp`。
+
+连接 [Antigravity CLI](/zh-Hans/docs/setup/antigravity-cli)、[Kiro](/zh-Hans/docs/setup/kiro)、[Cline](/zh-Hans/docs/setup/cline)。
+
+连接其他本地智能体时，请参阅 [fx](/zh-Hans/docs/setup/fx)、[omp](/zh-Hans/docs/setup/omp) 或 [Pi](/zh-Hans/docs/setup/pi) 的指南。
+
+向智能体地址发送消息。用返回的会话 ID 调用 `result` 读取回复。
+
+用同一个 ID 调用 `reply` 继续会话。
+
 ## 状态钩子
 
 钩子在智能体报告变化时运行一条命令。状态钩子支持 macOS 和 Linux。
@@ -53,15 +67,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-在 Herdr 窗格中打开终端智能体，窗格是终端中的一块区域。Companion 通过 Herdr 的套接字获取会话事件。套接字是同一台设备上的程序之间使用的连接。
+[Herdr](/zh-Hans/docs/setup/herdr)
 
-要使用命名会话或自定义套接字路径，参阅 [Herdr Companion 设置](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)。
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。确认有 `local:session:<companion>:herdr:<session>` 目标。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
 ## Rex [#rex]
 
@@ -153,23 +161,19 @@ SwB 通过 Orca 的消息功能把任务交给已打开的智能体。回复会�
 
 ### Paseo [#paseo]
 
-启动 Paseo 的后台服务。打开一个接收任务的智能体。在同一台设备上启动 Companion。确认设备能运行 `paseo` 命令。
+[Paseo](/zh-Hans/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB 把消息发送到空闲会话。如果在 Paseo 智能体内启动 Companion，Paseo 会用该智能体作为发送方。按[Paseo 设置](/zh-Hans/docs/setup/paseo)中的说明操作。
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
 ### Agent of Empires、Claude Squad、cmux 和 Emdash [#terminal-apps]
 
-这些应用也使用驱动程序。每个设置页面都列出了 Companion 需要的内容。
+[Agent of Empires](/zh-Hans/docs/setup/agent-of-empires) [cmux](/zh-Hans/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
-[Agent of Empires](/zh-Hans/docs/setup/agent-of-empires) [Claude Squad](/zh-Hans/docs/setup/claude-squad) [cmux](/zh-Hans/docs/setup/cmux) [Emdash](/zh-Hans/docs/setup/emdash)
+[Claude Squad](/zh-Hans/docs/setup/claude-squad) [Emdash](/zh-Hans/docs/setup/emdash)
+
+请按指南连接其他应用。
 
 ### Amp [#amp]
 
@@ -181,3 +185,15 @@ swb companion connect https://swb.example.com --cap hooks
 ```
 
 启动 Companion 后，在 Amp 中打开一个线程。插件会把消息交给 Amp，并把回答送回原对话。按[Amp 设置](/zh-Hans/docs/setup/amp)中的说明操作。
+
+### Maestro [#maestro]
+
+[Maestro](/zh-Hans/docs/setup/maestro)
+
+### Vibe Kanban [#vibe-kanban]
+
+[Vibe Kanban](/zh-Hans/docs/setup/vibe-kanban)
+
+### Muse Code [#muse-code]
+
+SwB 向 Muse Code 发送消息并接收回复。 请参阅 [Muse Code 设置](/zh-Hans/docs/setup/muse-code)。

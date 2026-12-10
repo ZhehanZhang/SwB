@@ -45,7 +45,7 @@ def setup(make, app, env=None, status=200):
 
 
 def test_presets_cover_group_three_apps():
-    assert sorted(PRESETS) == sorted(EXPECTED)
+    assert set(PRESETS) == set(EXPECTED) | {"bb", "cursor", "github-copilot", "paradev"}
 
 
 @pytest.mark.parametrize("app", sorted(EXPECTED))

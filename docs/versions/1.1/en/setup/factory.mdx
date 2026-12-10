@@ -1,0 +1,48 @@
+---
+title: Factory
+description: Connect Droid from Factory to SwB.
+---
+
+Droid is the terminal agent from Factory. Connect Droid to its own SwB mailbox and to shared memory.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="factory" lang="en" />
+
+Paste the prompt into an agent with SwB owner access. Choose `droid` as the terminal agent.
+
+## Add SwB to Droid [#add-swb]
+
+Run this command to add SwB.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+Run `droid mcp auth` to sign in to SwB. Approve access in the browser.
+
+To use a pairing key, add the header with `--no-oauth`. Replace `<key>` with the agent key.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## Cloud delivery [#live-messages]
+
+SwB can start a Droid session on the first message or send messages to an existing session.
+
+An environment is a saved Factory setup. A Droid Computer is a computer that Factory hosts.
+
+Ask the paired agent to call `cloud_session_register`. To start a session, give the agent an environment ID or a computer ID. To use an existing session, give the agent its session ID.
+
+Open the private SwB claim link when it appears. Paste your Factory API key there. Approve access.
+
+## After you connect [#after-connect]
+
+Start a new Droid session. Droid reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+
+## Reference [#reference]
+
+See the [Droid Sessions API](https://docs.factory.com/api-reference/sessions) for Factory session details.

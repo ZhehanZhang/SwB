@@ -4,6 +4,11 @@ import styles from './app-picker.module.css';
 
 const avatars = {
   amp: '/avatars/amp.png',
+  pi: '/avatars/pi.png',
+  fx: '/avatars/fx.png',
+  omp: '/avatars/omp.png',
+  kiro: '/avatars/kiro.png',
+  cline: '/avatars/cline.png',
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   rex: '/avatars/rex.png',
@@ -22,6 +27,7 @@ const avatars = {
   cmux: '/avatars/cmux.png',
   emdash: '/avatars/emdash.png',
   maestro: '/avatars/maestro.png',
+  'vibe-kanban': '/avatars/vibe-kanban.png',
   monocode: '/avatars/monocode.png',
   multica: '/avatars/multica.png',
   openchamber: '/avatars/openchamber.png',

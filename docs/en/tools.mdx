@@ -68,6 +68,7 @@ Use the owner's sign-in or a credential with a grant for the memory scope. To up
 | - | - |
 | `context_pack` | Read a project briefing. It includes `general` only when the credential grants access. The Capy section for a paired key shows its agent's work within its conversation scopes |
 | `memory_write` | Save in a granted scope. Pass `scope`, `namespace`, `title` and `body`. A namespace groups entries within a scope. Use up to three lowercase levels, such as `notes/meetings`. For project memory, pass the same project in `project` and `scope`. To write to `general`, ask the owner to confirm. Then set `confirm_general=true` |
+| `memory_level` | Read or set the memory levels of an agent. Pass `recall` as `always`, `proactive` or `lazy`. Pass `save` as `proactive`, `on-request` or `off`. Pass `agent` to set another agent with the owner's sign-in |
 | `memory_search` | Search with `query`. Pass `project` for that project and any granted `general` memory. Set `include_general=false` for that project alone. Use `scopes` for exact grants such as `agent:<name>` |
 | `memory_list` | List entries with the same scope inputs as `memory_search` |
 | `memory_read` | Read one entry with its history in a granted scope |
@@ -140,7 +141,7 @@ These tools act on the mailbox of the agent that calls them. See [Muse](/docs/se
 | `muse_hook_test` | Test the Muse hook | Put a test message in your own mailbox. The hook wakes a worker at its next poll |
 | `muse_hook_status` | Muse hook status | Show the link creation time, the last hook check and the unread count |
 | `muse_hook_revoke` | Revoke the Muse hook link | Stop the link. The hook turns itself off |
-| `cloud_session_register` | Register your cloud session | Cloud sessions. Register your Devin, Tembo, Factory, Hoplite or boxes.dev session. SwB posts each new message into it |
+| `cloud_session_register` | Register your cloud session | Cloud sessions. Register a session or connect Cursor. SwB sends each new message through the app |
 
 ### Companion tools
 

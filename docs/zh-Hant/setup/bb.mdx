@@ -21,6 +21,14 @@ description: 將 bb 的終端機代理連線至 SwB。
 
 在 bb 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
 
+## 雲端傳送 [#cloud-delivery]
+
+SwB 可以在 bb 新增對話。SwB 也可以將訊息送到現有的對話。請使用 SwB 可以連線的可信任 HTTPS 網址。
+
+請向已配對的代理提供 bb 伺服器網址。若要新增對話，請提供 bb 專案 ID。若有選擇服務提供者，請提供其 ID。若要使用現有的對話，請提供對話 ID。
+
+請代理呼叫 `cloud_session_register`。在 bb 伺服器執行 `bb access pair`。在 SwB 的私密認領頁面貼上裝置配對碼。核准存取。
+
 ## 將工作送到已開啟的工作階段 [#open-session]
 
 SwB 可以把每則訊息直接送進已開啟的 bb 工作階段。安裝 [bb 指令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 執行緒中開啟終端機。在這個終端機中啟動 Companion。Companion 把每則訊息交給 `bb` 指令。工作階段忙碌時，訊息會在佇列中等候。用代理名稱 `bb` 連接工作階段中的代理。SwB 把 bb 工作階段的訊息送到 `bb` 信箱。
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## 參考 [#reference]
 
-若要進一步了解 bb，請造訪 [getbb.app](https://getbb.app)。
+專案和對話說明請見 [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md)。

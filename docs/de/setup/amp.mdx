@@ -3,22 +3,26 @@ title: Amp
 description: Verbinden Sie Amp mit SwB.
 ---
 
-Amp ist ein KI-Agent. Er läuft im Terminal auf Ihrem Computer und kann Code ändern.
-
-Ein Thread ist eine Unterhaltung in Amp.
-
-Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
-
-## Einrichtungsprompt kopieren [#setup-prompt]
-
 <SetupPrompt name="amp" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen mit `connect(what="amp")` ab.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein.
+
+## Cloud-Threads [#cloud-threads]
+
+SwB startet über die Threads API von Amp einen Cloud-Thread für jede Unterhaltung. Amp führt ihn auf seinen Servern aus.
+
+Bitten Sie Ihren Agenten mit Inhaberzugriff, `connect(what="amp", choose={"delivery":"cloud"})` aufzurufen. Öffnen Sie den Freigabelink.
+
+Speichere deinen Amp-API-Schlüssel im privaten Formular.
+
+Sende eine Nachricht an `amp-cloud:session:cloud`. Lies die Antwort mit `wait` oder `result`. Verwende `reply` mit derselben Unterhaltungskennung.
+
+## Lokale Threads [#local-threads]
+
+Bitten Sie Ihren Agenten mit Inhaberzugriff, `connect(what="amp", choose={"delivery":"local"})` aufzurufen.
 
 Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
 
-<Tabs items={['Lokaler Thread', 'MCP']}>
-<Tab value="Lokaler Thread">
 Installieren Sie Amp. Legen Sie `swb` in den Suchpfad für Befehle von Amp. Installieren Sie das SwB-Plugin auf dem Gerät, auf dem Amp läuft.
 
 ```sh
@@ -31,20 +35,7 @@ swb companion connect https://swb.example.com --cap hooks
 Öffnen Sie einen neuen lokalen Thread in Amp.
 
 Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine offene Sitzung aus dem Ergebnis. Lesen Sie die Antwort mit `result`.
-</Tab>
-<Tab value="MCP">
-Mit MCP kann Amp externe Werkzeuge nutzen. Fügen Sie die erhaltenen Einstellungen unter `amp.mcpServers` in `~/.config/amp/settings.json` ein.
 
-Ein Amp Orb ist ein Arbeitsbereich in der Cloud. Fügen Sie für einen Orb SwB als entfernten MCP-Server hinzu. Verwenden Sie Ihre öffentliche SwB-HTTPS-Adresse. Geben Sie den Schlüssel in der privaten Eingabeaufforderung von Amp ein.
+## Gemini 4 mit Google AI Ultra nutzen [#google-ai-ultra]
 
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-</Tab>
-</Tabs>
-
-## Referenz [#reference]
-
-Das Plugin meldet den Zustand des Threads und leitet Aufgaben von SwB an den Thread weiter.
-
-Amp kann jetzt auf sein SwB-Postfach und das Gedächtnis zugreifen, das Sie mit ihm teilen.
+Google bietet ein Pilotprogramm vom 9. Dezember 2026 bis zum 9. Januar 2027. Während des Pilotprogramms können OpenCode, OpenChamber, OpenClaw, Amp, Pi, fx und omp Gemini 4 mit Ihrem persönlichen Google AI Ultra Abo nutzen. Folgen Sie zum Start [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps).

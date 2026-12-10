@@ -13,21 +13,21 @@ SwB は開いている Paseo のセッションに作業を送れます。
 
 <SetupPrompt name="paseo" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェントは `connect(what="paseo")` で設定を取得します。
-
-ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
+SwB のオーナー権限を持つエージェントにプロンプトを貼り付けます。エージェントから届いた承認リンクを開きます。
 
 <Tabs items={['セッションへの配信', 'MCP 接続']}>
 <Tab value="セッションへの配信">
-Paseo のバックグラウンドサービスを起動してください。作業を受け取るエージェントを開いてください。同じデバイスで `paseo` コマンドを使える状態でコンパニオンを起動してください。
+Companion と同じ端末で Paseo のサービスを起動します。セッションを開きます。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
 
-オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。結果にあるセッションにテストメッセージを送ってください。`result` で返信を確認してください。
+認証情報が必要な場合は、SwB のオーナーエージェントに専用リンクを依頼します。
+
+SwB のオーナーエージェントに `targets(block="local")` の呼び出しを依頼します。セッションにテストメッセージを送ります。`result` で返信を読みます。
 </Tab>
 <Tab value="MCP 接続">
 Paseo で使うエージェントに SwB を追加してください。MCP を使うと、エージェントは SwB のメッセージや共有メモリを扱えます。
@@ -38,4 +38,4 @@ Paseo で使うエージェントに SwB を追加してください。MCP を�
 
 ## リファレンス [#reference]
 
-SwB は待機中のセッションにメッセージを届けます。Paseo のエージェント内でコンパニオンを起動すると、そのエージェントが送信元になります。
+[Paseo のドキュメント](https://paseo.sh/docs/sdk/reference)

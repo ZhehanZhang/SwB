@@ -1,0 +1,36 @@
+---
+title: Kiro
+description: Verbinden Sie Kiro mit SwB.
+---
+
+[Kiro CLI ab Version 3.9 installieren](https://kiro.dev/docs/cli/acp/). Verwenden Sie das Gerät mit dem [SwB Companion](/de/docs/companion). Melden Sie sich dort bei Kiro an.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="kiro" lang="de" />
+
+## Mit SwB verbinden [#sign-in]
+
+Holen Sie einen privaten Kopplungscode aus den SwB-Einstellungen. Führen Sie diesen Befehl in Ihrem Projektordner aus. Ersetzen Sie `https://swb.example.com` durch Ihre SwB-Adresse.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Geben Sie den Code an der geschützten Eingabeaufforderung ein. Lassen Sie den Companion laufen.
+
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf.
+
+```text
+connect(what="kiro")
+```
+
+Öffnen Sie den Link von SwB. Bestätigen Sie die Verbindung.
+
+## Verbindung prüfen [#check-connection]
+
+Senden Sie eine Testnachricht an `agent:kiro`. Rufen Sie die Antwort mit `result` und der Gesprächs-ID ab.
+
+## Ersatzsitzung [#live-session]
+
+Bei einer Verbindungsstörung kann SwB ein offenes Terminal in [Rex](/de/docs/setup/rex) verwenden. Fügen Sie beim Koppeln `--cap rex --cap hooks` hinzu. Öffnen Sie Kiro in einem Rex-Terminal.

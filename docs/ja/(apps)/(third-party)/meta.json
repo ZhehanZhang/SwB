@@ -3,7 +3,9 @@
   "pages": [
     "../../setup/amp",
     "../../setup/factory",
+    "../../setup/github-copilot",
     "../../setup/devin",
+    "../../setup/cursor",
     "../../setup/capy-captain",
     "../../setup/openclaw",
     "../../setup/conductor",
@@ -23,10 +25,16 @@
     "../../setup/cmux",
     "../../setup/emdash",
     "../../setup/maestro",
+    "../../setup/vibe-kanban",
     "../../setup/monocode",
     "../../setup/multica",
     "../../setup/openchamber",
     "../../setup/traycer",
+    "../../setup/pi",
+    "../../setup/fx",
+    "../../setup/omp",
+    "../../setup/kiro",
+    "../../setup/cline",
     "../../setup/mcp-client"
   ]
 }

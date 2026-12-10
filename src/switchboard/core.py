@@ -36,7 +36,7 @@ from .access_store import AccessStore
 from .registrations import Registrations
 from .claims import ClaimError, Claims
 from .chat_routing import RoutingStore
-from .companions import GRANT_CAPABILITIES_STEP, Companions
+from .companions import GRANT_CAPABILITIES_STEP, Companions, session_routes
 from .config import Config, migrate_instance_db, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
@@ -48,6 +48,7 @@ from .inbox import PENDING_OWNER_ROUTE, Inbox
 from .memory import (GENERAL, MAX_TITLE, SYNC_SOURCE_LABELS, SYNC_SOURCES, Memory, MemoryError_, MemoryNotFound, MemoryPath,
                      MemoryRefused, frame_entry, missing_path)
 from .memory_git import MemoryGit
+from .memory_levels import MemoryLevels
 from .modes import ChannelModes
 from .notice_title import NoticeTitle
 from .owner_delivery import OWNER_DELIVERY_PROBLEM, OwnerDelivery
@@ -150,12 +151,14 @@ class Switchboard:
         self.inbox = Inbox(self.store)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
+        self.claude_channels: dict[object, Principal] = {}
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
         self.agents = Agents.build(self.cfg.agents, [a for t in types.values() for a in t.manifest.agents])
         self.projects.link_keys = tuple(dict.fromkeys([*self.agents.link_keys(), *(k for t in types.values() for k in t.manifest.link_keys)]))
         self.access = AccessStore(self.store, self.cfg)
+        self.memory_levels = MemoryLevels(self.store)
         self.connections = Connections(self.store, self.cfg.key_scopes)
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
@@ -708,7 +711,10 @@ class Switchboard:
     def known_agents(self) -> list[str]:
         """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
         names = set(self.agents.ids()) | set(self.cfg.source_names.values()) | set(self.cfg.inbox_keys.values()) | self.mailbox_credentials()
+        names.update(session_routes(self.store))
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
+        if (local := self._on_demand.get("local")) and local.driver_approved("happy"):
+            names.add("happy")
         return sorted(names)
 
     def mailbox_offline(self, agent: str, *, recipient_only: bool = False, local_sessions: bool = True) -> bool:
@@ -778,6 +784,11 @@ class Switchboard:
                   "trust": trust}
         delivery_subject = mailbox_subject(title, label, text, trust=trust, reply=bool(in_reply_to))
         meta = {**(handle_meta or {}), "from": sender, **({"in_reply_to": in_reply_to, "final": final, "root": root} if in_reply_to else {})}
+        if (_wake and not for_owner and not _session_target and _wake_address is None
+                and not self.wake_target(to, project_slug) and self.owner_delivery.can_read(to, project_slug)
+                and principal.allows_routing_scope(f"project:{project_slug}" if project_slug else GENERAL)
+                and (companion := session_routes(self.store).get(to))):
+            meta["session_app_wake"] = companion
         title = (meta.pop("display_subject") if "display_subject" in meta else display_subject(title, text, "")) or None
         data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust,
                 **({"in_reply_to": in_reply_to, "final": final} if in_reply_to else {})}
@@ -863,11 +874,38 @@ class Switchboard:
             if record["status"] != "answered" and (record["state"].get("routine_wake") or record["state"].get("routine")):
                 return {}
         project = record["project"]
+        scope = f"project:{project}" if project else GENERAL
+        if not retry_failed and record["owner"] == "claude-code" and any(
+            channel.project == project and channel.allows_routing_scope(scope) for channel in self.claude_channels.values()
+        ):
+            return {"channel": "claude-code"}
         intended = tgt.parse(record["state"].get("routine_wake_target", ""), self.blocks) if retry_failed else None
         address = next((candidate for candidate in (intended, address) if candidate
                         and (block := self.blocks.get(candidate.block)) and block.routine_agent(candidate) == record["owner"]),
                        None) or self.wake_target(record["owner"], project)
-        if address is None or (action := self.destination(address.block).verb("send")) is None:
+        if address is None:
+            if (chat_item is None and record["meta"].get("session_app_wake")
+                    and principal.allows_routing_scope(f"project:{project}" if project else GENERAL)
+                    and self.owner_delivery.can_read(record["owner"], project)
+                    and (item := self._mailbox_message(record["handle"]))):
+                from .blocks.local import LocalBlock
+
+                local = next((block for block in (self._on_demand | self.blocks).values() if isinstance(block, LocalBlock)), None)
+                if local is not None:
+                    return await local.wake_session_mailbox(Call(principal, self, local.name, "wake"), record, item)
+            if (chat_item is None and record["owner"] == "happy" and not record["meta"].get("for_owner")
+                    and (local := self._on_demand.get("local")) and local.happy_binding()
+                    and principal.allows_routing_scope(f"project:{project}" if project else GENERAL)
+                    and (not project or self.owner_delivery.can_read("happy", project))
+                    and (item := self._mailbox_message(record["handle"])) and isinstance(text := item.get("text"), str)):
+                try:
+                    body = text if item.get("trust") == "owner" else FramedText(text)
+                    return await self.invoke(principal, local.name, replace(local.verb("send"), handler=local.wake_happy_mailbox),
+                                             {"text": body}, handle=record["handle"])
+                except DestinationError:
+                    return {"woke": False}
+            return {}
+        if (action := self.destination(address.block).verb("send")) is None:
             return {}
         handle = record["handle"]
         if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL) or not self._routine_can_read(address, record["owner"], project):
@@ -1606,6 +1644,20 @@ class Switchboard:
             raise CoreRefused(CONVERSATION_REQUIRED, "Choose a mailbox conversation you sent.")
         if verb == "reply" and h is not None and h["destination"] == "mailbox":
             if h["owner"] != principal.source:
+                if (h["ref"] == principal.source and not to_owner and not h["meta"].get("channel_mode")
+                        and (device := h["meta"].get("session_app_wake")) is not None
+                        and session_routes(self.store).get(h["owner"]) == device):
+                    if h["status"] != "answered" and not (h["owner"] in ("pi", "omp") and h["status"] == "delivered"):
+                        raise CoreError("Wait for the agent's answer before sending a follow-up.")
+                    target, project = f"agent:{h['owner']}", h["project"]
+                    if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+                        raise CoreRefused(SCOPE_REQUIRED, "This caller cannot send to that SwB scope.")
+                    if principal.targets is not None:
+                        await self.check_target(principal, target, project)
+                    root = h["meta"].get("root") or h["handle"]
+                    self.turn(root, principal)
+                    return await self.agent_send(principal, to=target, text=kw.get("text") or "", project=project,
+                                                 handle_meta={"root": root, "continuation_of": h["handle"]})
                 raise CoreRefused(CONVERSATION_REQUIRED, "that conversation is one you sent; replies to it come from the other side (see result)")
             if h["status"] == "cancelled":
                 return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
@@ -2031,6 +2083,54 @@ class Switchboard:
             requested.append(f"agent:{principal.source}")
         granted = [s for s in dict.fromkeys(requested) if self.allows_memory(principal, s)]
         return self.memory.metadata_summary(granted, limit_chars, self.memory_sync_status())
+
+    def memory_digest(self, principal: Principal, project: str | None, limit: int = 5) -> list[dict[str, Any]]:
+        """Recent memory the principal may already read: the project, general and its own agent scope."""
+        slug = (project or "").strip().lower().removeprefix("project:")
+        if slug:
+            requested = [f"project:{slug}", GENERAL]
+        elif principal.kind == "connect":
+            requested = [s for s in principal.memory_grants if not s.startswith("agent:")]
+        else:
+            requested = [GENERAL]
+        if AGENT_RE.fullmatch(principal.source):
+            requested.append(f"agent:{principal.source}")
+        scopes = [s for s in dict.fromkeys(requested) if self.allows_memory(principal, s)]
+        if not scopes:
+            return []
+        rows = self.memory.recent(scopes=scopes, limit=limit, body_limit=240)
+        return [{"id": r.get("id"), "scope": r.get("scope"), "title": r.get("title"), "snippet": r.get("body") or r.get("summary") or "",
+                 "updated_at": r.get("updated_at")} for r in rows]
+
+    def attach_memory(self, principal: Principal, out: dict[str, Any], *, project: str | None, has_news: bool) -> dict[str, Any]:
+        levels = self.memory_levels.get(principal.source)
+        digest = None
+        if levels["recall"] == "always" or (levels["recall"] == "proactive" and has_news):
+            try:
+                digest = self.memory_digest(principal, project)
+            except MemoryError_:
+                digest = None
+        return self.memory_levels.attach(out, levels, digest)
+
+    def save_handoff(self, principal: Principal, *, project: str | None, handle: str | None, task: str, memory: str | None,
+                     title: str | None) -> dict[str, Any] | None:
+        levels = self.memory_levels.get(principal.source)
+        body = (memory or "").strip()
+        if levels["save"] == "off" or (not body and levels["save"] != "proactive"):
+            return None
+        slug = (project or "").strip().lower().removeprefix("project:")
+        if not slug or slug == GENERAL:
+            return None
+        body = body or task.strip()[:600]
+        if not body:
+            return None
+        try:
+            saved = self.write_memory(principal, scope=f"project:{slug}", namespace="handoffs", title=(title or body.splitlines()[0])[:80],
+                                      body=body, key=handle or None, tags=["handoff"], id=None, mode="replace", confirm_general=False,
+                                      project=slug)
+        except Exception:
+            return None
+        return {"id": saved.get("id"), "scope": saved.get("scope")}
 
     def sync_memory(self, principal: Principal, source: str, items: list[dict[str, Any]], project: str | None = None,
                     scope: str | None = None) -> dict[str, Any]:

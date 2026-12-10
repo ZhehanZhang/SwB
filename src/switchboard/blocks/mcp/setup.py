@@ -1,6 +1,7 @@
 """Live setup directions for MCP clients and enabled blocks."""
 
 import json
+import shlex
 from importlib.resources import files
 from typing import Any
 from urllib.parse import urlsplit
@@ -10,22 +11,27 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat_setup import main_setup_step, wechat_binding_step
+from ...companion.caps._session_apps import APP_CAPS, APP_NAMES
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
 from .. import BlockError
-from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
+from ..local import DRIVER_CREDENTIALS, NATIVE_DRIVERS, LocalBlock
+from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps, session_app_steps
 from .kit import Kit
 
-CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
+CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS, *APP_CAPS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix"}
+          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix",
+          "amp-cloud": "amp-cloud", "antigravity-cloud": "antigravity-cloud"}
 RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {},
-                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {}}
-ALIASES = {"grok-routine": "grok-bot"}
+                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {},
+                  "amp-cloud": {}, "antigravity-cloud": {}}
+RUNTIME_LABELS = {"amp-cloud": "Amp cloud delivery", "antigravity-cloud": "Antigravity"}
+ALIASES = {"grok-routine": "grok-bot", "antigravity": "antigravity-cloud"}
 CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins"
 HOSTED_CLIENT_INSTRUCTIONS = {
     "chatgpt": f"Open {CHATGPT_PLUGINS_URL} in a web browser. Select + > Add custom MCP server. "
@@ -42,6 +48,68 @@ GUIDE_TITLE_WORDS = {
 CHAT_BLOCKS = {"slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage"}
 
 
+async def local_driver_steps(kit: Kit, kind: str, principal: Principal, choose: dict[str, Any]) -> dict[str, Any]:
+    core = kit.core
+    local = core._on_demand.get("local") or core.blocks.get("local")
+    assert isinstance(local, LocalBlock)
+    title = NATIVE_DRIVERS[kind]
+    if not local.driver_approved(kind):
+        step = core.registrations.request(
+            principal, block=local.name, kind="local-driver", target={"provider": kind}, label=title,
+        )
+        return {"done": [], "next": [step, {"by": "you", "do": "Call connect after approval.",
+                                           "call": {"tool": "connect", "arguments": {"what": kind}}}]}
+    cap = kind if kind in {"herdr", "happy"} else "ade"
+    devices = [row["id"] for row in core.companions.list() if cap in row["capabilities"]]
+    device = choose.get("companion")
+    if device is not None and device not in devices:
+        raise ToolError("Choose a paired companion with the app capability.")
+    if device is None and len(devices) == 1:
+        device = devices[0]
+    done = [f"{title} is approved."]
+    if choose.get("credential") is True:
+        if kind not in DRIVER_CREDENTIALS or not device:
+            raise ToolError("Choose a paired companion for the app credential.")
+        label = DRIVER_CREDENTIALS[kind]
+        step = local.token_step(principal, local.driver_secret(kind, device), f"Save the {label}.", label=label)
+        return {"done": done, "next": [step]}
+    if kind == "happy" and (session := choose.get("session")) is not None:
+        if not isinstance(session, str):
+            raise ToolError("Choose a Happy session from local targets.")
+        try:
+            target = local.bind_happy(session)
+        except BlockError as exc:
+            raise ToolError(str(exc)) from exc
+        return {"done": [*done, f"Happy mailbox sends wake {target}."], "next": []}
+    if "cwd" in choose or "provider" in choose:
+        if cap != "ade" or not device or not all(isinstance(choose.get(k), str) for k in ("cwd", "provider")):
+            raise ToolError("Choose a companion, an absolute folder path, and an agent provider.")
+        session = await kit.run(core.companions.invoke(device, "ade", "create", {
+            "harness": kind, "cwd": choose["cwd"], "provider": choose["provider"],
+        }, timeout_s=150, principal=principal))
+        done.append(f"Created session {session['session']}.")
+    next_steps = []
+    if not devices:
+        command = f"swb companion connect {shlex.quote(core.base_url)} --cap {cap}"
+        where = "in a cmux terminal" if kind == "cmux" else f"on the device that runs {title}"
+        next_steps.extend([
+            {"by": "you", "do": "Get a private companion pairing code.",
+             "call": {"tool": "companion_code", "arguments": {}}},
+            {"by": "person", "do": f"Run this command {where}. Enter the pairing code at the private prompt.", "snippet": command},
+        ])
+    if kind in DRIVER_CREDENTIALS and devices:
+        next_steps.append({"by": "you", "optional": True, "do": f"If the app requires a credential, request a private link for {title}.",
+                           "call": {"tool": "connect", "arguments": {
+                               "what": kind, "choose": {"credential": True, "companion": device or "<companion id>"},
+                           }}, **({"choices": devices} if not device else {})})
+    next_steps.append({"by": "you", "optional": bool(devices), "do": "List local sessions. Send a test message to an idle session.",
+                       "call": {"tool": "targets", "arguments": {"block": "local"}}})
+    if kind == "happy" and devices and local.happy_binding() is None:
+        next_steps.append({"by": "you", "do": "Choose the Happy session that receives mailbox messages.",
+                           "call": {"tool": "connect", "arguments": {"what": kind, "choose": {"session": "<local target>"}}}})
+    return {"done": done, "next": next_steps}
+
+
 def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
     def register_guide(name: str, uri: str, title: str, text: str) -> None:
         @mcp.prompt(name=name, title=title)
@@ -55,7 +123,9 @@ def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
             continue
         kind = path.name.removesuffix(".md")
         name, uri = f"setup-{kind}", f"swb://setup/{kind}"
-        label = " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
+        label = APP_NAMES.get(kind) or RUNTIME_LABELS.get(kind) or " ".join(
+            GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-")
+        )
         register_guide(name, uri, f"Set up {label}", path.read_bytes().decode("utf-8"))
         guides[kind] = {"prompt": name, "resource": uri}
     return guides
@@ -115,8 +185,9 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
 
 def register(mcp: MCPServer, kit: Kit) -> None:
     core = kit.core
-    owners = {kind: block for block in core.blocks.values() for kind in block.connect_kinds}
-    kinds = sorted(set(CLIENTS) | BLOCKS.keys() | owners.keys() | {"cloudflare"})
+    owners = {kind: block for block in (core._on_demand | core.blocks).values() for kind in block.connect_kinds}
+    supported = set(CLIENTS) | BLOCKS.keys() | owners.keys() | NATIVE_DRIVERS.keys() | {"cloudflare"}
+    kinds = sorted((supported - {"amp-cloud", "copilot"}) | {"github-copilot"})
     guides = register_guides(mcp, core.cfg)
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
@@ -134,35 +205,40 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
-                     f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
-                     'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'The done field lists progress. '
-                     'Use choose for details such as a Captain, project, agent name or dot name. '
-                     'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+        description=('For SwB setup, call connect first. '
+                     f'Kinds include {", ".join(kinds)}. '
+                     'Follow next until complete is true. Do "you" steps and share "person" steps with the owner. '
+                     'Use choose for details and private links for credentials. Read the guide for more.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
         p = kit.who(ctx)
         what = ALIASES.get(what := what.strip().lower(), what)
-        result: dict[str, Any] = {"what": what, "complete": False}
-        if what in guides:
-            result["guide"] = guides[what]
+        amp_options = {"what": "amp", "choose": {"delivery": "cloud"}}
+        if what == "amp" and (choose or {}).get("delivery") == "cloud":
+            what = "amp-cloud"
+        if what == "github-copilot" and (choose or {}).get("delivery") == "local":
+            what = "copilot"
+        public_what = {"amp-cloud": "amp", "copilot": "github-copilot"}.get(what, what)
+        connect_args = amp_options if what == "amp-cloud" else {"what": what}
+        result: dict[str, Any] = {"what": public_what, "complete": False}
+        if public_what in guides:
+            result["guide"] = guides[public_what]
         if what == "cloudflare":
             return {**result, "done": [], "next": [
                 {"by": "person", "do": "Follow the Cloudflare setup guide.",
                  "link": doc_link("cloudflare", core.cfg.public_url)}]}
-        if what not in kinds:
+        if what not in supported:
             if what in guides:
                 return {**result, "done": [], "next": []}
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
-        block = next((b for b in core.blocks.values() if what in b.connect_kinds), None)
-        if what not in CLIENTS and not p.is_unrestricted_owner:
+        block = next((b for b in (core._on_demand | core.blocks).values() if what in b.connect_kinds), None)
+        if (what not in CLIENTS or what in NATIVE_DRIVERS) and not p.is_unrestricted_owner:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
-                {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
+                {"by": "person", "do": (f"Ask the owner to run connect for {public_what}." if what in NATIVE_DRIVERS
+                                         else f"Run connect for {public_what} from the owner's sign-in.")}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
         if what == "slack" and block is None and p.is_unrestricted_owner and core.cfg.public_url:
             from ..slack import create_app_link
@@ -195,16 +271,21 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                     settings["homeserver"] = homeserver_url(homeserver)
                 except BlockError as exc:
                     raise ToolError(str(exc)) from exc
-            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {what} in SwB",
+            label = RUNTIME_LABELS.get(what, what)
+            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {label} in SwB",
                                               target={"name": BLOCKS[what], "use": BLOCKS[what], "settings": settings})
             return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
-                                                          "call": {"tool": "connect", "arguments": {"what": what}}}]}
+                                                          "call": {"tool": "connect", "arguments": connect_args}}]}
         if what in BLOCKS and block is None:
-            return {**result, "done": [], "next": [{"by": "you", "do": f"Give SwB its public HTTPS address, then call connect for {what} again.",
-                                                  "call": {"tool": "connect", "arguments": {"what": what}}}]}
+            return {**result, "done": [], "next": [{"by": "you", "do": f"Give SwB its public HTTPS address, then call connect for {public_what} again.",
+                                                  "call": {"tool": "connect", "arguments": connect_args}}]}
         outcome = "ok"
         try:
-            if what in CODING_CLIENTS:
+            if what in APP_CAPS:
+                out = session_app_steps(kit, p, what, choose)
+            elif what in NATIVE_DRIVERS:
+                out = await local_driver_steps(kit, what, p, choose)
+            elif what in CODING_CLIENTS:
                 out = coding_steps(kit, what, p, project, choose)
                 if what in AGENT_TOOLS:
                     steps = agent_tool_steps(what, core.base_url)
@@ -213,6 +294,11 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                             step["by"] = "person"
                             step.pop("call", None)
                     out["next"].extend(steps)
+                if what == "amp" and "delivery" not in choose and p.is_unrestricted_owner:
+                    out["next"].append({
+                        "by": "you", "do": "For a thread that SwB starts in Amp, choose cloud delivery.",
+                        "call": {"tool": "connect", "arguments": amp_options}, "optional": True,
+                    })
                 if what == "conductor" and p.is_unrestricted_owner:
                     args = {"what": what, **({"project": project} if project else {})}
                     if block is None:

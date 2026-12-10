@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: Cursor Cloud Agents を SwB に接続します。
+---
+
+Cursor Cloud Agents はクラウドでプログラミング作業を実行します。SwB は Cursor にメッセージを送り、返信を受け取ります。
+
+## Cursor を接続する
+
+<SetupPrompt name="cursor" lang="ja" />
+
+このプロンプトを SwB の所有者権限を持つエージェントに渡します。エージェントは `connect(what="cursor")` を呼び出します。エージェントから届く[キー登録リンク](/ja/docs/credentials)を開きます。SwB の所有者としてログインします。そのページで Cursor の API キーを保存します。
+
+## Cursor プロジェクトを接続する
+
+Cursor プロジェクトはチャットをまとめます。エージェントにプロジェクト ID を渡します。エージェントは `connect` の `choose.account` にその ID を指定します。プロジェクトにアクセスできるサービスアカウントの API キーを使います。リンク先のページでキーを保存します。
+
+## メッセージを送る
+
+エージェントに `agent:cursor` へテストメッセージを送るよう頼みます。`result` で返信を読みます。
+
+SwB は公式の [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints) で処理の完了を確認します。プロジェクトのチャットでは、処理が終わると Cursor が署名付きの通知を SwB に送ります。通知が遅れた場合、SwB は API で確認します。

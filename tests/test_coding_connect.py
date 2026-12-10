@@ -6,9 +6,11 @@ from contextlib import closing
 
 import pytest
 import yaml
+import httpx2
 
 from conftest import CAPY_KEY, PUBLIC, STATIC_KEY, base_config, call, payload
 from switchboard.auth import Principal
+from switchboard.cli import _channel_pair
 from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
 from switchboard.store import Store
 
@@ -89,6 +91,42 @@ def test_gemini_cli_choice_returns_antigravity_cli_settings(make):
     assert connect(client, "gemini-cli") == connect(client, "antigravity-cli")
 
 
+def test_claude_code_connect_enables_the_paired_channel(make):
+    _, client = make()
+    steps = [step["do"] for step in connect(client, "claude-code")["next"]]
+    assert any("/plugin install swb@swb" in step for step in steps)
+    assert any(f"swb channel-pair --url {PUBLIC}" in step and "approval link" in step for step in steps)
+    assert any("--dangerously-load-development-channels plugin:swb@swb" in step for step in steps)
+
+
+def test_claude_code_channel_pairing_saves_only_the_redeemed_key(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    poll = f"{PUBLIC}/connect/register/ABC1"
+    approval = f"{PUBLIC}/claim/approval"
+    requests = []
+
+    def respond(request):
+        requests.append((request.method, str(request.url)))
+        if request.url.path == "/connect/register":
+            assert json.loads(request.content) == {"agent": "claude-code", "client": "SwB Claude Code channel", "project": "demo"}
+            return httpx2.Response(200, json={"poll_url": poll, "approve_link": approval, "poll_token": "poll-secret", "expires_in_s": 60})
+        if str(request.url) == poll:
+            assert request.headers["Authorization"] == "Bearer poll-secret"
+            return httpx2.Response(200, json={"code": "one-use-secret"})
+        assert json.loads(request.content) == {"code": "one-use-secret"}
+        return httpx2.Response(200, json={"agent": "claude-code", "key": "redeemed-secret"})
+
+    client = httpx2.Client(transport=httpx2.MockTransport(respond))
+    monkeypatch.setattr("switchboard.cli.httpx2.Client", lambda **kwargs: client)
+    _channel_pair(PUBLIC, "demo")
+    assert requests == [("POST", f"{PUBLIC}/connect/register"), ("GET", poll), ("POST", f"{PUBLIC}/connect")]
+    saved = tmp_path / ".claude/channels/switchboard/pairing.json"
+    assert saved.stat().st_mode & 0o777 == 0o600
+    assert json.loads(saved.read_text()) == {"url": PUBLIC, "key": "redeemed-secret"}
+    output = capsys.readouterr().out
+    assert approval in output and "secret" not in output
+
+
 @pytest.mark.parametrize("agent", AGENTS)
 def test_coding_agent_bearer_configuration_without_oauth(make, agent):
     core, client = make(base_config(auth={}, public_url=None))
@@ -140,11 +178,10 @@ def test_limited_coding_agent_has_person_steps_only(make, monkeypatch, agent):
 
 
 @pytest.mark.parametrize(("kind", "agent", "choices", "caps"), [
-    ("orca", "orca", {}, "--cap ade --cap hooks"),
-    ("paseo", "paseo", {}, "--cap ade --cap hooks"),
     ("amp", "amp", {}, "--cap hooks"),
     ("conductor", "conductor", {}, "--cap hooks"),
     ("agent-tool", "my-tool", {"agent": " My-Tool "}, "--cap ade"),
+    ("agent-tool", "cursor", {"agent": "cursor"}, "--cap ade"),
 ])
 def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, agent, choices, caps):
     core, client = make(base_config(version=2, blocks={"mcp": {}}))
@@ -243,7 +280,7 @@ def test_agent_tool_rejects_invalid_or_mismatched_names(make, kind, name):
     assert not core.store.q("SELECT 1 FROM connect_codes")
 
 
-@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "openclaw", "orca", "paseo"])
+@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "openclaw", "orca", "paseo", "maestro", "vibe-kanban"])
 def test_limited_agent_tool_cannot_mint_codes_or_claim_links(make, monkeypatch, kind):
     core, client = make(base_config(version=2, blocks={"mcp": {}, "conductor": {}}))
     principal = Principal("limited", "key:limited", "key", scopes=("*",))

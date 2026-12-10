@@ -82,6 +82,8 @@ async def test_traycer_declines_read_only_caller(traycer, monkeypatch):
         assert "traycer" in found["unavailable"]
 
 
-def test_traycer_requires_agent_context(traycer, monkeypatch):
+async def test_traycer_requires_agent_context(traycer, monkeypatch):
     monkeypatch.delenv("TRAYCER_AGENT_ID")
-    assert AdeCapability().available() == "Run the companion in a Traycer agent terminal in the same Task."
+    async with connected(cap := AdeCapability()):
+        out = await cap.invoke("list", {}, None)
+    assert out["unavailable"]["traycer"] == "Run the companion in a Traycer agent terminal in the same Task."

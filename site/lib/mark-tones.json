@@ -59,6 +59,11 @@
     "luminance": 0.286,
     "chroma": 0.51
   },
+  "avatars/cline.png": {
+    "tone": "light",
+    "luminance": 0.975,
+    "chroma": 0.004
+  },
   "avatars/cmux.png": {
     "tone": "light",
     "luminance": 1,
@@ -79,6 +84,11 @@
     "luminance": 0.006,
     "chroma": 0.016
   },
+  "avatars/cursor.png": {
+    "tone": "dark",
+    "luminance": 0.006,
+    "chroma": 0.035
+  },
   "avatars/devin.png": {
     "tone": "dark",
     "luminance": 0.005,
@@ -97,6 +107,11 @@
   "avatars/factory.png": {
     "tone": "dark",
     "luminance": 0.001,
+    "chroma": 0
+  },
+  "avatars/fx.png": {
+    "tone": "dark",
+    "luminance": 0,
     "chroma": 0
   },
   "avatars/gemini.png": {
@@ -139,6 +154,11 @@
     "luminance": 0.453,
     "chroma": 0.509
   },
+  "avatars/kiro.png": {
+    "tone": "none",
+    "luminance": 0.175,
+    "chroma": 0.725
+  },
   "avatars/maestro.png": {
     "tone": "none",
     "luminance": 0.189,
@@ -158,6 +178,11 @@
     "tone": "light",
     "luminance": 1,
     "chroma": 0
+  },
+  "avatars/omp.png": {
+    "tone": "dark",
+    "luminance": 0.004,
+    "chroma": 0.039
   },
   "avatars/openchamber.png": {
     "tone": "light",
@@ -189,6 +214,11 @@
     "luminance": 0,
     "chroma": 0
   },
+  "avatars/pi.png": {
+    "tone": "light",
+    "luminance": 1,
+    "chroma": 0
+  },
   "avatars/rex.png": {
     "tone": "none",
     "luminance": 0.38,
@@ -213,6 +243,11 @@
     "tone": "dark",
     "luminance": 0,
     "chroma": 0
+  },
+  "avatars/vibe-kanban.png": {
+    "tone": "none",
+    "luminance": 0.28,
+    "chroma": 0.753
   },
   "marks/captain.webp": {
     "tone": "light",

@@ -21,6 +21,14 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 Öffnen Sie eine neue Sitzung in Paradev. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.
 
+## Zustellung über die Cloud [#cloud-delivery]
+
+Ein Cloud-Arbeitsbereich läuft bei Paradev für Ihre Organisation. SwB startet dort einen Agenten oder sendet Nachrichten an ein laufendes Terminal.
+
+Geben Sie dem gekoppelten Agenten die ID der Organisation und des Cloud-Arbeitsbereichs. Wählen Sie für einen neuen Agenten eine Vorlage wie `codex`. Geben Sie ihm für ein laufendes Terminal dessen ID.
+
+Bitten Sie den Agenten, `cloud_session_register` aufzurufen. Öffnen Sie den privaten SwB-Link, sobald er erscheint. Fügen Sie dort Ihren Paradev-API-Schlüssel ein. Bestätigen Sie den Zugriff.
+
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
 SwB kann jede Nachricht direkt in eine offene Paradev-Sitzung senden. Installieren Sie den [Paradev-Befehl](https://docs.paradev.com/cli/getting-started). Öffnen Sie ein Terminal in einem Paradev-Workspace. Starten Sie den Companion in diesem Terminal. SwB sendet Arbeit an die Chat-Sitzungen dieses Workspace. Der Companion übergibt jede Nachricht an den Befehl `paradev`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `paradev`. SwB stellt jede Nachricht für eine Sitzung von Paradev im Postfach `paradev` zu.
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## Referenz [#reference]
 
-Mehr über Paradev finden Sie auf [paradev.com](https://paradev.com).
+Details zu Cloud-Arbeitsbereichen und Terminals finden Sie im [Paradev SDK](https://www.npmjs.com/package/@superset_sh/sdk).

@@ -1,0 +1,34 @@
+---
+title: Pi
+description: Pi mit SwB verbinden.
+---
+
+[Installieren Sie Pi](https://pi.dev/) auf dem Gerät mit dem SwB Companion. Melden Sie sich in Pi bei Ihrem Modellanbieter an.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="pi" lang="de" />
+
+## Mit SwB verbinden [#sign-in]
+
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf.
+
+```text
+connect(what="pi")
+```
+
+Erstellen Sie einen privaten Kopplungscode in den SwB-Einstellungen. Führen Sie diesen Befehl im Projektordner aus.
+
+```sh
+swb companion connect https://swb.example.com --cap pi
+```
+
+Geben Sie den Code an der privaten Eingabeaufforderung ein. Öffnen Sie den Freigabelink und bestätigen Sie die Verbindung. Lassen Sie den Companion laufen.
+
+## Verbindung prüfen [#check-connection]
+
+Senden Sie eine Testnachricht an `agent:pi`. Lesen Sie die Antwort mit `result` und der Konversations-ID.
+
+## Gemini 4 mit Google AI Ultra nutzen [#google-ai-ultra]
+
+Google bietet ein Pilotprogramm vom 9. Dezember 2026 bis zum 9. Januar 2027. Während des Pilotprogramms können OpenCode, OpenChamber, OpenClaw, Amp, Pi, fx und omp Gemini 4 mit Ihrem persönlichen Google AI Ultra Abo nutzen. Folgen Sie zum Start [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps).

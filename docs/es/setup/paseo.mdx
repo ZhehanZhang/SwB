@@ -13,21 +13,21 @@ Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empeza
 
 <SetupPrompt name="paseo" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="paseo")` para obtener los ajustes.
-
-Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). Esto permite a SwB entregar tareas locales a ese agente. Guarda la clave en los ajustes privados.
+Pega el prompt en un agente con acceso de propietario a SwB. Abre el enlace de aprobación del agente.
 
 <Tabs items={['Sesión local', 'MCP']}>
 <Tab value="Sesión local">
-Inicia el servicio en segundo plano de Paseo en el dispositivo. Abre una sesión de agente. Ejecuta Companion con los mismos ajustes de Paseo.
+Inicia el servicio de Paseo en el dispositivo del Companion. Abre una sesión.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo). Introduce el código de un solo uso cuando se solicite.
 
-Pide a un agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión abierta del resultado. Lee la respuesta con `result`.
+Si el servicio requiere credenciales, pide el enlace privado al agente propietario de SwB.
+
+Pide al agente propietario de SwB que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión. Lee la respuesta con `result`.
 </Tab>
 <Tab value="MCP">
 MCP permite a un agente usar herramientas externas. Sigue la guía de [agentes de terminal](/es/docs/setup/coding-agent) para añadir SwB al agente que usas en Paseo.
@@ -36,6 +36,4 @@ MCP permite a un agente usar herramientas externas. Sigue la guía de [agentes d
 
 ## Referencia [#reference]
 
-SwB envía tareas a una sesión que esté lista. SwB lee la respuesta en Paseo.
-
-El agente puede usar su bandeja de entrada de SwB y la memoria que compartas.
+[Documentación de Paseo](https://paseo.sh/docs/sdk/reference)

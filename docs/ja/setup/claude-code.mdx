@@ -9,6 +9,37 @@ Claude Code は、パソコンのターミナルでコードを変更できる A
 
 このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
+## Claude Code のチャンネル [#claude-code-channel]
+
+チャンネルは、`claude-code` のメールボックスにあるメッセージを、開いている Claude Code のセッションに送ります。
+
+[Bun](https://bun.sh) をインストールしてください。Claude Code で SwB プラグインを追加してください。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Claude Code を終了してください。ターミナルでチャンネルを設定してください。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+承認リンクを開いてください。
+
+チャンネルを有効にして Claude Code を起動してください。メッセージを受け取る間は、セッションを開いたままにしてください。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+初回の実行では、チャンネルは新しいメッセージから始まります。2 回目以降は、保存済みの位置から再開します。チャンネルの `reply` ツールで返信してください。確認するには、SwB のオーナーのエージェントから `agent:claude-code` にテストメッセージを送ってください。テストメッセージが開いている Claude Code のセッションに表示されます。
+
+## ほかの受信方法 [#other-delivery-paths]
+
+[Rex](/ja/docs/setup/rex) でローカル端末に作業を送れます。[Claude Project のルーチン](/ja/docs/setup/claude-project) でクラウドセッションを開始できます。
+
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
 <SetupPrompt name="claude-code" lang="ja" />
@@ -42,25 +73,6 @@ claude mcp list
 ```
 
 Claude Code に `setup_test` の呼び出しを頼んでください。`inbox` でテストメッセージを読むよう Claude Code に頼んでください。Claude Code に `reply` での返信を頼んでください。
-
-## Claude Code のチャンネル [#claude-code-channel]
-
-チャンネルは、`claude-code` のメールボックスにあるメッセージを、開いている Claude Code のセッションに送ります。Claude Code のチャンネルはリサーチプレビューです。
-
-24 文字以上のランダムなキーを生成してください。そのキーを、サーバーの非公開の `.env` ファイルに `SWB_KEY_CHANNEL` として保存してください。キーを読み込むために SwB を再起動してください。このキーで、`claude-code` のメールボックスを読めます。[Bun](https://bun.sh) をインストールしてください。Claude Code でプラグインを追加してください。
-
-```text
-/plugin marketplace add ZhehanZhang/SwB
-/plugin install swb@swb
-```
-
-**SwB URL** に SwB のベース URL を入力してください。**Channel key** に `SWB_KEY_CHANNEL` の値を入力してください。チャンネルを付けて Claude Code を起動してください。
-
-```bash
-claude --dangerously-load-development-channels plugin:swb@swb
-```
-
-初回の実行では、チャンネルは新しいメッセージから始まります。2 回目以降は、保存済みの位置から再開します。SwB を通じて回答するときは、別の MCP 接続から `reply` を使ってください。確認するには、SwB のオーナーのエージェントから `agent:claude-code` にテストメッセージを送ってください。テストメッセージが開いている Claude Code のセッションに表示されます。
 
 ## リファレンス [#reference]
 

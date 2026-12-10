@@ -27,6 +27,20 @@ For a blocked session, respond to the request in the session. SwB keeps the mess
 
 The companion reports session status to your SwB server. It can also report the session name and folder name. The companion can send back one answer to each message it delivers directly. The rest of the session stays on the device.
 
+## Start a session from SwB [#acp]
+
+Agent Client Protocol connects SwB to a terminal agent on your device. SwB starts a session when you send a message.
+
+Pair the companion on that device. Use `--cap acp` when you pair it.
+
+Connect [Antigravity CLI](/docs/setup/antigravity-cli), [Kiro](/docs/setup/kiro) or [Cline](/docs/setup/cline).
+
+For the other local agents, use the guide for [fx](/docs/setup/fx), [omp](/docs/setup/omp) or [Pi](/docs/setup/pi).
+
+Send a message to the agent address. Use `result` with the returned conversation ID to read the reply.
+
+Use `reply` with the same ID to continue in the session.
+
 ## Status hooks
 
 A hook runs a command when an agent reports a change. Status hooks work on macOS and Linux.
@@ -55,13 +69,7 @@ Open a new session after you set up the hook. Check for its address in `targets(
 
 Open a terminal agent in a Herdr pane, an area in the terminal. The companion gets session events through Herdr's socket. A socket is a connection that programs use on the same device.
 
-For a named session or a custom socket path, see the [Herdr companion settings](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-For replies from the pane, set up the applicable [status hook](#status-hooks). Check for a `local:session:<companion>:herdr:<session>` target. Send a short test message to the target. Check that it appears in the pane. If you set up a status hook, check the reply with `result`.
+Follow [Herdr setup](/docs/setup/herdr) to approve the connection. Send a test message to a Herdr session from `targets(block="local")`. SwB reads the answer from the same pane.
 
 ## Rex [#rex]
 
@@ -141,33 +149,23 @@ Orca and Paseo use a driver, which tells the companion how to list and message o
 
 ### Orca [#orca]
 
-Install the [Orca command](https://orca.dev/docs/cli/overview). Run the companion in an Orca terminal. Start the agent in a second Orca terminal.
+Install the [Orca command](https://orca.dev/docs/cli/reference). Run the companion on the same device as Orca.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-SwB uses Orca's message system to send work and collect replies. Ask the agent to answer on the same Orca message thread. See [Orca setup](/docs/setup/orca) to connect the agent's tools.
+SwB can start a workspace or send a message to an open chat. See [Orca setup](/docs/setup/orca) to connect the agent's tools.
 
 ### Paseo [#paseo]
 
-Start the Paseo background service on the device. Open an agent session. Run the companion with the same Paseo settings.
-
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB sends work to a session that is ready. It reads the reply from Paseo. See [Paseo setup](/docs/setup/paseo) to connect the agent's tools.
+Follow [Paseo setup](/docs/setup/paseo) to approve the connection. SwB sends the message to the Paseo daemon and reads the agent's answer from the same session.
 
 ### Agent of Empires, Claude Squad, cmux and Emdash [#terminal-apps]
 
-These apps use a driver too. Each setup page shows what the companion needs.
+Follow [Agent of Empires setup](/docs/setup/agent-of-empires) or [cmux setup](/docs/setup/cmux) to approve the connection. SwB sends messages through the app and reads the answers from the same session.
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-[Agent of Empires](/docs/setup/agent-of-empires) [Claude Squad](/docs/setup/claude-squad) [cmux](/docs/setup/cmux) [Emdash](/docs/setup/emdash)
+Follow [Claude Squad setup](/docs/setup/claude-squad) or [Emdash setup](/docs/setup/emdash) to connect those apps.
 
 ### Amp [#amp]
 
@@ -179,3 +177,15 @@ swb companion connect https://swb.example.com --cap hooks
 ```
 
 Open a new local Amp thread. The plugin reports the thread's state and passes work from SwB to the thread. See [Amp setup](/docs/setup/amp) to connect the agent's tools.
+
+### Maestro [#maestro]
+
+SwB can start or continue a session and send work to an open tab. See [Maestro setup](/docs/setup/maestro).
+
+### Vibe Kanban [#vibe-kanban]
+
+SwB can start a workspace or send work to an open session. See [Vibe Kanban setup](/docs/setup/vibe-kanban).
+
+### Muse Code [#muse-code]
+
+SwB sends work to a Muse Code session and reads its answer. See [Muse Code setup](/docs/setup/muse-code).

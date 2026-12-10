@@ -68,6 +68,7 @@ Usa el inicio de sesión del propietario o una credencial con una concesión par
 | - | - |
 | `context_pack` | Lee un informe de contexto de un proyecto. Incluye `general` solo cuando la credencial da acceso. Para una clave emparejada, la sección de Capy muestra el trabajo de su agente dentro de sus ámbitos de conversación |
 | `memory_write` | Guarda en un ámbito concedido. Pasa `scope`, `namespace`, `title` y `body`. Un namespace agrupa entradas dentro de un ámbito. Usa hasta tres niveles en minúscula, como `notes/meetings`. Para la memoria de un proyecto, pasa el mismo proyecto en `project` y en `scope`. Para escribir en `general`, pide confirmación al propietario. Después usa `confirm_general=true` |
+| `memory_level` | Lee o define los niveles de memoria de un agente. Pasa `recall` como `always`, `proactive` o `lazy`. Pasa `save` como `proactive`, `on-request` u `off`. Pasa `agent` con el inicio de sesión del propietario para otro agente |
 | `memory_search` | Busca con `query`. Pasa `project` para ese proyecto y la memoria `general` concedida. Usa `include_general=false` para buscar solo en ese proyecto. Usa `scopes` para concesiones exactas como `agent:<name>` |
 | `memory_list` | Lista entradas con los mismos parámetros de ámbito que `memory_search` |
 | `memory_read` | Lee una entrada con su historial en un ámbito concedido |
@@ -140,7 +141,7 @@ Estas herramientas actúan sobre el buzón del agente que las llama. Consulta [M
 | `muse_hook_test` | Test the Muse hook | Pone un mensaje de prueba en tu propio buzón. El hook despierta a un worker en su siguiente consulta |
 | `muse_hook_status` | Muse hook status | Muestra la hora de creación del enlace, la última consulta del hook y el número de mensajes por leer |
 | `muse_hook_revoke` | Revoke the Muse hook link | Anula el enlace. El hook se desactiva por sí solo |
-| `cloud_session_register` | Register your cloud session | Cloud sessions. Registra tu sesión de Devin, Tembo, Factory, Hoplite o boxes.dev. SwB envía cada mensaje nuevo a esa sesión |
+| `cloud_session_register` | Register your cloud session | Registra una sesión en la nube o conecta Cursor. SwB envía cada mensaje nuevo por la aplicación |
 
 ### Herramientas de companion
 

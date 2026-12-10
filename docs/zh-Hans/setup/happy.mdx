@@ -11,7 +11,7 @@ description: 把 Happy 中的智能体连接到 SwB。
 
 <SetupPrompt name="happy" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 Happy 中使用的终端智能体的设置。
+把提示词交给以 SwB 所有者身份登录的智能体。打开智能体发来的批准链接。
 
 ## 连接智能体 [#connect-agent]
 
@@ -19,11 +19,19 @@ description: 把 Happy 中的智能体连接到 SwB。
 
 ## 连接之后 [#after-connect]
 
-在 Happy 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
+在伴侣程序所在的设备上启动 Happy 后台服务。打开一个智能体。
+
+```sh
+swb companion connect https://swb.example.com --cap happy
+```
+
+按提示输入设备配对码。
 
 ## 新消息 [#new-messages]
 
-SwB 把每条新消息存入智能体的邮箱。每个邮箱存放发给某一个智能体的消息。智能体在打开的 Happy 会话中用 `wait` 或 `inbox` 读取新消息。要检查连接，请让智能体调用 `setup_test`。智能体调用 `inbox` 时，测试消息就会出现。
+请 SwB 所有者智能体调用 `targets(block="local")`。向 Happy 智能体发送测试消息。用 `result` 读取回复。
+
+你也可以把消息发到 SwB 收件箱。智能体用 `inbox` 读取。
 
 ## 参考 [#reference]
 

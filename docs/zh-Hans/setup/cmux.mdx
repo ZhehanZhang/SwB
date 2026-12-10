@@ -11,7 +11,7 @@ description: 把 cmux 中的智能体连接到 SwB。
 
 <SetupPrompt name="cmux" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 cmux 中使用的终端智能体的设置。
+把提示词交给以 SwB 所有者身份登录的智能体。打开智能体发来的批准链接。
 
 ## 连接智能体 [#connect-agent]
 
@@ -19,17 +19,17 @@ description: 把 cmux 中的智能体连接到 SwB。
 
 ## 向已打开的会话发送消息 [#open-session]
 
-SwB 可以把消息直接送入已打开的 cmux 会话。在 cmux 终端中启动 Companion。在同一个 cmux 工作区中打开智能体。Companion 把每条消息粘贴到智能体的 cmux 终端中并提交。用智能体名称 `cmux` 连接会话中的智能体。SwB 把 cmux 会话的消息送到 `cmux` 邮箱。
+在 cmux 终端中运行伴侣程序。将套接字访问设为仅限 cmux 进程。在另一个终端中打开智能体。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
 
 ## 连接之后 [#after-connect]
 
-在 cmux 中打开新会话。请具有所有者权限的智能体调用 `targets(block="local")`。向 `local:session:<companion>:cmux:<session>` 目标发送一条简短的测试消息。消息会出现在会话中。智能体用 `reply` 回答。用 `result` 读取回答。智能体也可以使用你共享的记忆。
+请 SwB 所有者智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。用 `result` 读取回复。
 
 ## 参考 [#reference]
 

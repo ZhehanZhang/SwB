@@ -21,6 +21,7 @@ from . import credentials, pages
 from .api_about import release_version
 from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url, set_up_targets
 from .auth import COMPANION_KEY_PREFIX
+from .blocks.cloud_session.cursor import webhook as cursor_webhook
 from .claims import CLAIM_PATH, MEMORY_BACKUP_CREDENTIAL, ClaimError, ClaimInputError, ClaimUnavailable, GroupFieldError
 from .companion_routes import COMPANION_ACTIONS, companion_routes
 from .config import REQUEST_BASE
@@ -414,7 +415,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if refused is not None:
                 return refused
             actor = f"admin:{owner.label}"
-        value = core.claims.reveal(code)
+        from .registrations import LOCAL_ADE_KEY
+
+        value = core.registrations.claim_local_ade_key(code) if claim["kind"] == LOCAL_ADE_KEY else core.claims.reveal(code)
         if value is None:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
@@ -423,6 +426,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
     async def token_claim(request: Request) -> Response:
         from .chat import ChatBlock
+        from .registrations import LOCAL_ADE_KEY
 
         code = request.path_params["code"]
         owner_key = not core.cfg.owner_sign_in and bool(claim_key_actor)
@@ -442,7 +446,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                                           host=request.url.hostname or "", expires_at=claim["expires_at"],
                                           now=core.clock(), error=error, provider="matrix" if matrix else "")
 
-        if claim is not None and claim["kind"] == "reveal":
+        if claim is not None and claim["kind"] in ("reveal", LOCAL_ADE_KEY):
             return await reveal_claim(request, code, claim, owner_key)
 
         if request.method != "POST":
@@ -487,7 +491,13 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="token_claim",
                           outcome="ok", target=name)
         if core.registrations.owns(name):
-            await core.registrations.approved(name)
+            from .registrations import RegistrationError
+
+            try:
+                await core.registrations.approved(name)
+            except RegistrationError as exc:
+                core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+                return claim_error(request, 400, "claim_input", str(exc))
             return pages.claim_message_page(t("pages.claim.labelSaved", label=credentials.claim_label(claim["label"] or "SwB")), 200)
         if name == MEMORY_BACKUP_CREDENTIAL:
             core.memory_git.credential_saved()
@@ -666,13 +676,34 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         agent = p.source
         start = _cursor(request)
         core.owner_delivery.record_activity(p)
+        channel = (
+            agent == "claude-code" and p.kind == "connect" and start is not None
+            and request.query_params.get("channel") == "claude-code"
+        )
+        scopes = None if p.kind == "inbox_key" else p.scopes
+        if channel:
+            scope = f"project:{p.project}" if p.project else "general"
+            scopes = (scope,) if p.allows_routing_scope(scope) else ()
 
         async def frames() -> AsyncIterator[bytes]:
+            lease = object()
+            if channel:
+                core.claude_channels[lease] = p
+            try:
+                async for frame in inbox_frames():
+                    yield frame
+            finally:
+                core.claude_channels.pop(lease, None)
+
+        async def inbox_frames() -> AsyncIterator[bytes]:
             cursor = start if start is not None else core.inbox.head()
-            yield f"retry: 3000\nevent: ready\ndata: {json.dumps({'cursor': cursor, 'agent': agent})}\n\n".encode()
+            greeting = {"cursor": cursor, "agent": agent}
+            yield f"retry: 3000\nevent: ready\ndata: {json.dumps(greeting)}\n\n".encode()
             while True:
                 got = await core.inbox.wait(owner=agent, since=cursor, timeout=HEARTBEAT_S, reader=f"channel:{p.source}",
-                                            advance=False, scopes=None if p.kind == "inbox_key" else p.scopes)
+                                            advance=False, scopes=scopes)
+                if channel and not core.auth.grant_active(source=agent, kind=p.kind, client_id=p.client_id, credential=p.credential):
+                    return
                 for item in got["items"]:
                     if item["kind"] in ("watch_digest", "context"):
                         continue
@@ -718,6 +749,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/connect/register/{rid}", connect_register_poll, methods=["GET"]),
             *companion_routes(core, limiter, HEARTBEAT_S),
             *hook_wake_routes(core, limiter),
+            Route("/hooks/cursor/{block}/{lane}", cursor_webhook, methods=["POST"]),
             pages.PageRoute("/pairing/code", connect_code, pages.PAIRING_TITLE, methods=["POST"]),
             pages.PageRoute("/routines/claim/{code}", routine_claim, pages.ROUTINE_CLAIM_TITLE, methods=["GET", "POST"]),
             pages.PageRoute("/routines/claim/owner/{registration}", routine_claim, pages.ROUTINE_CLAIM_TITLE, methods=["GET", "POST"]),

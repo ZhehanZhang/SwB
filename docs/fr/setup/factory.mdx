@@ -17,7 +17,7 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Choisissez `dro
 
 ## Ajouter SwB à Droid [#add-swb]
 
-Lancez cette commande pour ajouter SwB. 
+Lancez cette commande pour ajouter SwB.
 
 ```sh
 droid mcp add swb https://swb.example.com/mcp --type http
@@ -31,9 +31,15 @@ Pour utiliser une clé appairée, ajoutez l’en-tête avec `--no-oauth`. Rempla
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## Messages en direct [#live-messages]
+## Livraison dans le cloud [#live-messages]
 
-SwB envoie chaque nouveau message dans votre session Factory active. L’agent enregistre sa session avec `cloud_session_register`. SwB vous donne ensuite un lien privé. Collez-y votre clé d’API Factory et approuvez-la. Vos messages arrivent alors tout de suite dans la session. SwB utilise l’API Factory pour chaque message. Pour le vérifier, envoyez un message de test à `agent:factory` depuis l’agent propriétaire. Le message de test apparaît dans votre session Factory active.
+SwB peut ouvrir une session Droid au premier message. Il peut aussi envoyer des messages à une session ouverte.
+
+Un environnement est une configuration enregistrée dans Factory. Un Droid Computer est un ordinateur hébergé par Factory.
+
+Demandez à l’agent associé d’appeler `cloud_session_register`. Pour ouvrir une session, donnez-lui l’identifiant de l’environnement ou de l’ordinateur. Pour utiliser une session ouverte, donnez-lui son identifiant.
+
+Ouvrez le lien privé SwB quand il apparaît. Collez votre clé d’API Factory dans la page. Approuvez l’accès.
 
 ## Après la connexion [#after-connect]
 
@@ -41,4 +47,4 @@ Lancez une nouvelle session Droid. Droid lit sa boîte de réception SwB et rép
 
 ## Référence [#reference]
 
-Visitez [factory.ai](https://factory.ai) pour en savoir plus sur Factory.
+Consultez l’[API des sessions Droid](https://docs.factory.com/api-reference/sessions) pour les données de session.

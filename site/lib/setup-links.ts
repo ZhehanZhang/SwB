@@ -5,6 +5,7 @@ import { siteUrl } from './urls';
 export const setupAliases: ReadonlyMap<string, string> = new Map([
   ['chatgpt-dots', 'dots'],
   ['capy', 'capy-captain'],
+  ['amp-cloud', 'amp'],
   ['antigravity', 'antigravity-cli'],
   ['gemini', 'antigravity-cli'],
   ['gemini-cli', 'antigravity-cli'],

@@ -43,6 +43,14 @@ description: 了解智能体怎样读取消息，以及 SwB 怎样唤醒休眠�
 
 唤醒失败时，SwB 将消息保留在邮箱中。某条消息的 routine 唤醒成功后，SwB 将这次唤醒记为已完成。
 
+## 启动云端会话 [#cloud-sessions]
+
+向 [Amp](/zh-Hans/docs/setup/amp#cloud-threads) 或 [Antigravity](/zh-Hans/docs/setup/antigravity-cloud) 发送消息，即可启动会话。回复会进入 SwB 收件箱。用 `reply` 和同一个对话标识继续会话。
+
+## 查看云端回复 [#cloud-replies]
+
+[Cursor](/zh-Hans/docs/setup/cursor) 在云端执行任务。任务结束后，SwB 会接收回复。用 `result` 查看回复。
+
 ## 跟踪消息 [#follow-a-message]
 
 在运行 SwB 的主机上执行 `swb trace HANDLE`。结果会列出路由、唤醒结果和推送回执。你也可以让具有所有者权限的智能体用对话标识调用 `message_trace`。

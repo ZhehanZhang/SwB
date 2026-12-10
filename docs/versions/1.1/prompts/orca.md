@@ -1,5 +1,7 @@
 Read the setup guide at https://swb.one/docs/setup/orca.
 
+Shared memory comes first. Read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write during and after the task. Pass memory on send and reply to save each handoff. When you save to your own memory, such as your own memory notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
+
 Help me connect Orca to SwB.
 SwB carries messages and stores shared memory.
 

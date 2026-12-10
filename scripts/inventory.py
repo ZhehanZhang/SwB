@@ -15,11 +15,13 @@ from switchboard import pages
 from switchboard.agents import Agents
 from switchboard.app import create_app
 from switchboard.blocks import BLOCKS, load
+from switchboard.blocks.managed_agent import ManagedAgentBlock
 from switchboard.blocks.github.api import INSTALLATION_ID_ENV, github_app
 from switchboard.blocks.mcp.coding import AGENT_TOOLS
 from switchboard.blocks.mcp.setup import CLIENTS, GUIDE_TITLE_WORDS
 from switchboard.blocks.slack.credentials import slack_workspace
 from switchboard.cli import build_parser as client_parser
+from switchboard.companion.caps._session_apps import APP_NAMES
 from switchboard.core import Switchboard
 from switchboard.credentials import MARKS
 from switchboard.modes import ACTIONS, MODES
@@ -56,6 +58,8 @@ def block_items(core):
         elif use == "slack":
             names = {env.split("_")[-2].lower(): env for env in manifest.secrets}
             labels = {field.name: field.label for field in slack_workspace("<workspace>", names)[2]}
+        elif isinstance(block, ManagedAgentBlock):
+            labels = {block.key_name: block.key_label}
         elif use == "lark":
             labels = dict(zip(manifest.secrets, ("App ID", "App Secret", "Verification Token", "Encrypt Key"), strict=True))
         for env in manifest.secrets:
@@ -88,6 +92,7 @@ def provider_and_avatar_items(block_types):
     brand = product_name()
     labels.update({"swb.png": brand, "switchboard.png": brand})
     labels.update({f"{name}.png": label for name in AGENT_TOOLS if (label := GUIDE_TITLE_WORDS.get(name))})
+    labels.update({f"{name}.png": label for name, label in APP_NAMES.items()})
     for provider in providers.values():
         path = avatar_path(provider.id)
         if path is not None:

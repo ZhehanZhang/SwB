@@ -1,0 +1,28 @@
+---
+title: Vibe Kanban
+description: Connect Vibe Kanban workspaces to SwB.
+---
+
+SwB can start a workspace in Vibe Kanban or send a message to an open session.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="vibe-kanban" lang="en" />
+
+Paste the prompt into a SwB owner agent. It gets the approval link.
+
+Approve the connection. Open the claim link to get the agent key. Save it in the agent's private MCP settings.
+
+## Connect the companion [#connect-agent]
+
+Get `vibe-kanban-mcp` for your computer from the [Vibe Kanban releases](https://github.com/BloopAI/vibe-kanban/releases). Put it on your command path.
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`.
+
+Select a repository to start Claude Code on `main`. Select an open session to continue its work.
+
+The agent uses `reply` to answer in the same SwB conversation. Read the answer with `result`.

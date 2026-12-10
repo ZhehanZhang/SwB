@@ -2,11 +2,13 @@ import { connectorKind } from "./connector-kind.js"
 
 const clientNames: Record<string, string> = {
   claude: "Claude", "claude-code": "Claude Code", codex: "Codex", chatgpt: "ChatGPT", gemini: "Gemini",
+  cline: "Cline", copilot: "GitHub Copilot CLI", fx: "fx", kiro: "Kiro", omp: "omp", pi: "Pi",
   "antigravity-cli": "Antigravity CLI", "gemini-cli": "Antigravity CLI",
   grok: "Grok", xai: "xAI",
+  "github-copilot": "GitHub Copilot",
 }
 
-export const agentToolNames = { amp: "Amp", conductor: "Conductor", openclaw: "OpenClaw", orca: "Orca", paseo: "Paseo" } as const
+export const agentToolNames = { amp: "Amp", conductor: "Conductor", maestro: "Maestro", "muse-code": "Muse Code", openclaw: "OpenClaw", orca: "Orca", paseo: "Paseo", "vibe-kanban": "Vibe Kanban" } as const
 export type AgentTool = keyof typeof agentToolNames
 
 function exactAgentTool(value?: string | null): AgentTool | undefined {
@@ -14,7 +16,8 @@ function exactAgentTool(value?: string | null): AgentTool | undefined {
 }
 
 export function agentToolKind(value?: string | null) {
-  return exactAgentTool(value?.toLowerCase().split(/[-_: ]/, 1)[0])
+  const name = value?.toLowerCase()
+  return exactAgentTool(name) ?? exactAgentTool(name?.split(/[-_: ]/, 1)[0])
 }
 
 export function agentToolLabel(value: string) {

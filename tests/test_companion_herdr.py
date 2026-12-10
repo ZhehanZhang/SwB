@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -40,6 +41,7 @@ class Peer:
         self.subscriptions = asyncio.Queue()
         self.prompt = AsyncMock(return_value={"result": {"type": "agent_prompted", "agent": _agent()}})
         self.list = AsyncMock(side_effect=lambda: self.agents)
+        self.read = AsyncMock(return_value="")
         self.handlers = set()
 
     async def handle(self, reader, writer):
@@ -60,6 +62,10 @@ class Peer:
                 await _send(writer, {"id": request_id, "result": {"type": "agent_list", "agents": await self.list()}})
             elif method == "agent.prompt":
                 await _send(writer, {"id": request_id, **await self.prompt(request)})
+            elif method == "pane.read":
+                await _send(writer, {"id": request_id, "result": {"type": "pane_read", "read": {
+                    "pane_id": request["params"]["pane_id"], "text": await self.read(request),
+                }}})
         finally:
             writer.close()
             with suppress(OSError):
@@ -95,7 +101,7 @@ def runtime(monkeypatch):
 
 @pytest.fixture
 def job():
-    return JobContext("job", AsyncMock(), AsyncMock())
+    return JobContext("job", AsyncMock(), AsyncMock(return_value={}))
 
 
 @asynccontextmanager
@@ -165,7 +171,7 @@ async def test_list_returns_only_session_metadata(peer, job):
 
 async def test_method_allowlist_blocks_other_rpc_calls(peer, job):
     assert herdr.HERDR_METHODS == {
-        "ping", "agent.list", "agent.get", "agent.prompt", "events.subscribe", "session.snapshot",
+        "ping", "agent.list", "agent.get", "agent.prompt", "events.subscribe", "session.snapshot", "pane.read",
     }
     for method in ("agent.start", "agent.send_keys", "agent.read", "pane.send_keys", "server.stop"):
         with pytest.raises(CapabilityError):
@@ -174,6 +180,46 @@ async def test_method_allowlist_blocks_other_rpc_calls(peer, job):
     with pytest.raises(CapabilityError):
         await herdr.HerdrCapability().invoke("agent.start", {}, job)
     assert not peer.calls
+
+
+async def test_approved_herdr_reads_the_correlated_reply_on_pane_lifecycle(peer, runtime):
+    cap = herdr.HerdrCapability()
+    replies = asyncio.Queue()
+    job = JobContext("job", AsyncMock(), AsyncMock(return_value={"approved": True}))
+
+    async def emit(kind, payload):
+        if kind == "herdr.reply":
+            await replies.put(payload)
+        return {}
+
+    async def read(request):
+        assert request["params"]["pane_id"] == "w1:p1"
+        assert request["params"]["source"] == "recent_unwrapped"
+        return f"Prior reply\n{markers[0]}\nCurrent reply\n{markers[1]}"
+
+    peer.read.side_effect = read
+    run = asyncio.create_task(cap.run(CompanionContext("device", emit)))
+    try:
+        await peer.subscription()
+        prompt = asyncio.create_task(cap.invoke("prompt", _PROMPT, job))
+        request, writer = await asyncio.wait_for(peer.subscriptions.get(), 2)
+        assert request["params"]["subscriptions"] == [
+            {"type": "pane.agent_status_changed", "pane_id": "w1:p1"}, {"type": "pane.exited"},
+        ]
+        assert await prompt == {"delivered": True}
+        sent = peer.prompt.await_args.args[0]["params"]["text"]
+        markers = re.findall(r"SWB-[0-9a-f]+-(?:START|END)", sent)
+        assert len(markers) == 2
+        for pane in ("w1:p2", "w1:p1"):
+            await _send(writer, {"event": "pane.agent_status_changed", "data": {"pane_id": pane, "agent_status": "done"}})
+        assert await asyncio.wait_for(replies.get(), 2) == {
+            "agent": "local", "session": "w1:p1", "conversation": "conv", "text": "Current reply",
+        }
+        peer.read.assert_awaited_once()
+    finally:
+        run.cancel()
+        with suppress(asyncio.CancelledError):
+            await run
 
 
 async def test_prompt_delivers_before_recording_wake(peer, runtime, job, caplog, capsys):

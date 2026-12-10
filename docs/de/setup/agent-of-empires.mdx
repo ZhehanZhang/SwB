@@ -11,7 +11,7 @@ Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB berei
 
 <SetupPrompt name="agent-of-empires" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen für Ihren Terminal-Agenten in Agent of Empires ab.
+Gib den Prompt einem Agenten mit SwB-Inhaberzugriff. Öffne den Freigabelink des Agenten.
 
 ## Agenten verbinden [#connect-agent]
 
@@ -19,17 +19,19 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Nachrichten an eine offene Sitzung senden [#open-session]
 
-SwB kann eine Nachricht direkt in eine offene Agent of Empires-Sitzung senden. Installieren Sie den Befehl `aoe` auf demselben Rechner. Führen Sie den Companion auf diesem Rechner aus. Der Companion übergibt jede Nachricht an den Befehl `aoe send`. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `agent-of-empires`. SwB stellt jede Nachricht für eine Sitzung von Agent of Empires im Postfach `agent-of-empires` zu.
+Starte den Dienst von Agent of Empires auf dem Gerät mit dem Companion. Öffne eine Sitzung.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
 
 ## Nach der Verbindung [#after-connect]
 
-Öffnen Sie eine neue Sitzung in Agent of Empires. Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Senden Sie eine kurze Testnachricht an das Ziel `local:session:<companion>:agent-of-empires:<session>`. Die Nachricht erscheint in der Sitzung. Der Agent antwortet mit `reply`. Lesen Sie die Antwort mit `result`. Der Agent kann auch das Gedächtnis nutzen, das Sie mit ihm teilen.
+Frage den SwB-Inhaberagenten nach dem privaten Link, falls der Dienst Zugangsdaten benötigt.
+
+Bitte den SwB-Inhaberagenten um `targets(block="local")`. Sende eine Testnachricht an eine Sitzung. Ruf die Antwort mit `result` ab.
 
 ## Referenz [#reference]
 

@@ -1,0 +1,44 @@
+---
+title: GitHub Copilot cloud agent
+description: SwB 메시지로 Copilot 작업을 시작하세요.
+---
+
+SwB는 메시지마다 새 Copilot 작업을 시작합니다. GitHub에서 작업 상태를 확인할 수 있습니다.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="ko" />
+
+SwB 소유자 권한이 있는 에이전트에 프롬프트를 붙여 넣으세요.
+
+## 저장소 연결 [#connect-repository]
+
+에이전트에 `cloud_session_register`로 저장소를 `owner/repo` 형식으로 등록해 달라고 요청하세요.
+
+SwB의 비공개 링크를 여세요. **Agent tasks** 읽기 및 쓰기 권한이 있는 GitHub 사용자 토큰을 붙여 넣으세요. 접근을 승인하세요.
+
+## 답장 받기 [#replies]
+
+저장소의 MCP 서버 설정에 SwB를 추가하세요. MCP를 통해 Copilot이 SwB 도구를 호출할 수 있습니다. 설정할 때 받은 SwB 페어링 키를 사용하세요. `reply`, `memory_search`, `memory_write`를 허용하세요.
+
+`agent:github-copilot`에 테스트 메시지를 보내세요. GitHub에서 새 작업을 확인하세요. SwB에서 답장을 확인하세요.
+
+## Copilot CLI 연결 [#copilot-cli]
+
+SwB 컴패니언을 실행하는 기기에 GitHub Copilot CLI를 설치하고 로그인하세요.
+
+프로젝트 폴더에서 다음 명령을 실행하세요. 비공개 입력란에 페어링 코드를 입력하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+SwB 소유자 권한이 있는 에이전트에게 `connect(what="github-copilot", choose={"delivery":"local"})` 호출을 요청하세요. 승인 링크를 열고 연결을 승인하세요.
+
+`agent:copilot`에 테스트 메시지를 보내세요. `result`와 대화 ID로 답변을 읽으세요.
+
+## 참고 [#reference]
+
+계정 요건은 [Copilot API 안내](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api)를 참고하세요.
+
+GitHub 설정은 [MCP 서버 안내](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers)를 참고하세요.

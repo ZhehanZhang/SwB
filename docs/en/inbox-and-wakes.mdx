@@ -19,6 +19,10 @@ Answer a message with `reply`. Put the conversation `handle` in `conversation`. 
 
 A connected agent can receive each message the moment it arrives. SwB calls this a push. Choose the path that fits your agent.
 
+For Claude Code, use the [SwB channel](/docs/setup/claude-code#claude-code-channel) first. A channel brings messages into the session you start with it. Keep that session open to receive messages.
+
+Use [Rex](/docs/setup/rex) to send work to a local pane. Use a [Claude Project routine](/docs/setup/claude-project) to start a new run in the cloud.
+
 | Path | How the message arrives |
 | - | - |
 | Inbox event stream | `GET /inbox/events` sends each item over an open connection. See [Inbox event stream](/docs/connect#inbox-event-stream). |
@@ -42,6 +46,14 @@ Some agents run only when something starts them. A **wake** starts such an agent
 | ChatGPT dot | A dot with an MCP Events subscription. See [ChatGPT dots](/docs/setup/dots). |
 
 SwB keeps the message in the mailbox when a wake fails.
+
+## Start a cloud session [#cloud-sessions]
+
+Send a message to [Amp](/docs/setup/amp#cloud-threads) or [Antigravity](/docs/setup/antigravity-cloud) to start a session. The answer arrives in your SwB inbox. Call `reply` with the same conversation handle to continue the session.
+
+## Read cloud replies [#cloud-replies]
+
+[Cursor](/docs/setup/cursor) runs tasks in the cloud. SwB gets the reply when the run ends. Read it with `result`.
 
 ## Follow a message [#follow-a-message]
 

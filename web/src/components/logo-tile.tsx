@@ -15,6 +15,7 @@ import happy from "../../../src/switchboard/slack/avatars/happy.png?no-inline"
 import herdr from "../../../src/switchboard/slack/avatars/herdr.png?no-inline"
 import hoplite from "../../../src/switchboard/slack/avatars/hoplite.png?no-inline"
 import maestro from "../../../src/switchboard/slack/avatars/maestro.png?no-inline"
+import vibeKanban from "../../../src/switchboard/slack/avatars/vibe-kanban.png?no-inline"
 import monocode from "../../../src/switchboard/slack/avatars/monocode.png?no-inline"
 import multica from "../../../src/switchboard/slack/avatars/multica.png?no-inline"
 import openchamber from "../../../src/switchboard/slack/avatars/openchamber.png?no-inline"
@@ -24,6 +25,11 @@ import rex from "../../../src/switchboard/slack/avatars/rex.png?no-inline"
 import tembo from "../../../src/switchboard/slack/avatars/tembo.png?no-inline"
 import traycer from "../../../src/switchboard/slack/avatars/traycer.png?no-inline"
 import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
+import cline from "../../../src/switchboard/slack/avatars/cline.png?no-inline"
+import fx from "../../../src/switchboard/slack/avatars/fx.png?no-inline"
+import kiro from "../../../src/switchboard/slack/avatars/kiro.png?no-inline"
+import omp from "../../../src/switchboard/slack/avatars/omp.png?no-inline"
+import pi from "../../../src/switchboard/slack/avatars/pi.png?no-inline"
 import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
 import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inline"
@@ -67,16 +73,18 @@ const ring = (mark?: string) => cn("@mark-tile:outline @mark-tile:-outline-offse
 const glyphScale = (mark?: string) => `${((mark && (margins.platform.scale as Record<string, number>)[mark]) || margins.platform.default) * 100}%`
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
-  muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
+  cline, fx, kiro, omp, pi,
+  muse, "muse-code": muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, "vibe-kanban": vibeKanban, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
 }
 const aliases = [
   ["agent-of-empires", "agent-of-empires"], ["bb", "bb"], ["boxes", "boxes"], ["claude-squad", "claude-squad"], ["cmux", "cmux"], ["devin", "devin"], ["emdash", "emdash"], ["factory", "factory"], ["happy", "happy"], ["herdr", "herdr"], ["hoplite", "hoplite"], ["maestro", "maestro"], ["monocode", "monocode"], ["multica", "multica"], ["openchamber", "openchamber"], ["orchestrator", "orchestrator"], ["paradev", "paradev"], ["rex", "rex"], ["tembo", "tembo"], ["traycer", "traycer"],
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
-  ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"], ["imessage", "imessage"],
+  ["copilot", "github"], ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"], ["imessage", "imessage"],
   ["antigravity", "antigravity"], ["gemini-cli", "antigravity"], ["gemini", "gemini"], ["codex", "codex"], ["muse", "muse"], ["swb", "swb"], ["switchboard", "swb"], ["mcp", "mcp"],
   ["goose", "goose"], ["opencode", "opencode"], ["dsh", "dsh"],
+  ["cline", "cline"], ["fx", "fx"], ["kiro", "kiro"], ["omp", "omp"], ["pi", "pi"],
 ] as const
 
 const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)(?:\?v=[0-9]{1,20})?$/

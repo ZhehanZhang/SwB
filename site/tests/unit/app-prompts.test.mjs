@@ -13,14 +13,15 @@ const genericLink = /\/docs(?:\/v[\d.]+)?\/setup\/(?:coding-agent|agent-tool)(?!
 const promptDirs = ['docs/prompts', 'src/switchboard/prompts/setup'];
 const sources = Object.fromEntries(readdirSync(new URL('docs/prompts/', root)).map((file) => [file.replace(/\.md$/, ''), read(`docs/prompts/${file}`)]));
 const groupFolders = ['first-party', 'third-party', 'chat-events'];
+const newThirdPartyApps = ['pi', 'fx', 'omp', 'kiro', 'cline'];
 
 function count(text, phrase) {
   return text.split(phrase).length - 1;
 }
 
 test('lists every app id', () => {
-  assert.equal(apps.length, 46);
-  assert.equal(new Set(apps.map(({ id }) => id)).size, 46);
+  assert.equal(apps.length, 56);
+  assert.equal(new Set(apps.map(({ id }) => id)).size, 56);
 });
 
 test('gives every app a page and a sidebar entry in each locale', () => {
@@ -29,6 +30,26 @@ test('gives every app a page and a sidebar entry in each locale', () => {
     for (const { id } of apps) {
       assert.ok(existsSync(new URL(`docs/${lang}/setup/${id}.mdx`, root)), `${lang} page ${id}`);
       assert.ok(sidebar.includes(`/setup/${id}"`), `${lang} sidebar ${id}`);
+    }
+  }
+});
+
+test('keeps the third-party setup sidebar in catalog order and includes the new guides in 1.1', () => {
+  const group = read('site/lib/app-groups.ts').match(/^  thirdParty: \[\n([\s\S]*?)^  \],/m)[1];
+  const catalog = [...group.matchAll(/\['[^']+', '([a-z0-9-]+)'/g)].map(([, id]) => id);
+  const expectedTail = [...newThirdPartyApps, 'mcp-client'];
+  assert.deepEqual(catalog.slice(-expectedTail.length), expectedTail);
+  for (const lang of locales) {
+    const sidebar = JSON.parse(read(`docs/${lang}/(apps)/(third-party)/meta.json`));
+    assert.deepEqual(sidebar.pages, catalog.map((id) => `../../setup/${id}`), lang);
+    const version = `docs/versions/1.1/${lang}/setup`;
+    const pinned = JSON.parse(read(`${version}/meta.json`));
+    assert.equal(new Set(pinned.pages).size, pinned.pages.length, lang);
+    const catchAll = pinned.pages.indexOf('mcp-client');
+    assert.deepEqual(pinned.pages.slice(catchAll - newThirdPartyApps.length, catchAll + 1), expectedTail, lang);
+    for (const id of newThirdPartyApps) {
+      assert.equal(read(`${version}/${id}.mdx`), read(`docs/${lang}/setup/${id}.mdx`), `${lang} ${id} guide`);
+      assert.equal(read(`docs/versions/1.1/prompts/${id}.md`), sources[id], `${id} prompt`);
     }
   }
 });
@@ -47,6 +68,26 @@ test('gives every app its own prompt that names the app and links its own page',
   }
 });
 
+test('keeps the pilot setup and Ultra section in current and 1.1 docs', () => {
+  const caps = { pi: 'pi', fx: 'acp', omp: 'pi' };
+  for (const lang of locales) {
+    const sections = new Set();
+    for (const [id, cap] of Object.entries(caps)) {
+      const page = read(`docs/${lang}/setup/${id}.mdx`);
+      const section = page.match(/^## .+ \[#google-ai-ultra\]\n\n[^\n]+\n$/m)?.[0];
+      assert.ok(section && page.endsWith(section), `${lang} ${id} ends with the Ultra section`);
+      sections.add(section);
+      assert.ok(page.includes(`connect(what="${id}")`), `${lang} ${id} setup call`);
+      assert.ok(page.includes(`--cap ${cap}\n`), `${lang} ${id} companion capability`);
+      assert.equal(read(`docs/versions/1.1/${lang}/setup/${id}.mdx`), page, `${lang} ${id} 1.1 page`);
+      const nav = JSON.parse(read(`docs/versions/1.1/${lang}/setup/meta.json`));
+      assert.ok(nav.pages.includes(id), `${lang} ${id} 1.1 sidebar`);
+      assert.equal(read(`docs/versions/1.1/prompts/${id}.md`), sources[id], `${id} 1.1 prompt`);
+    }
+    assert.equal(sections.size, 1, `${lang} shared copy`);
+  }
+});
+
 test('links no generic setup page from any prompt', () => {
   for (const dir of promptDirs) {
     for (const file of readdirSync(new URL(`${dir}/`, root))) {
@@ -61,12 +102,38 @@ test('links no generic setup page from any prompt', () => {
 });
 
 test('links each selected app’s own page from the combined prompt', () => {
-  const mixed = ['claude', 'codex', 'cmux', 'slack', 'devin', 'github'];
+  const mixed = ['claude', 'codex', 'cmux', 'slack', 'devin', 'cursor', 'github'];
   const prompt = combineSetupPrompts(sources, mixed, apps);
   for (const id of mixed) {
     const { name } = apps.find((app) => app.id === id);
     assert.ok(prompt.includes(`### ${name}`), name);
     assert.ok(prompt.includes(`https://swb.one/docs/setup/${id}`), id);
+  }
+});
+
+test('uses the Cursor claim link and keeps the Project key on that page', () => {
+  const prompt = combineSetupPrompts(sources, ['cursor'], apps);
+  assert.match(prompt, /connect\(what="cursor"\)/);
+  assert.match(prompt, /choose\.account/);
+  assert.match(prompt, /save the API key on the claim page/);
+  assert.match(prompt, /agent:cursor/);
+});
+
+test('offers cloud and CLI setup from one GitHub Copilot choice', () => {
+  assert.equal(apps.filter(({ id }) => id === 'github-copilot').length, 1);
+  const prompt = sources['github-copilot'];
+  const localConnect = 'connect(what="github-copilot", choose={"delivery":"local"})';
+  assert.ok(prompt.includes(localConnect));
+  assert.ok(prompt.includes('cloud_session_register(app="github-copilot"'));
+  assert.ok(prompt.includes('agent:github-copilot'));
+  assert.ok(prompt.includes('agent:copilot'));
+  assert.equal(read('docs/versions/1.1/prompts/github-copilot.md'), prompt);
+  for (const prefix of ['docs', 'docs/versions/1.1']) {
+    for (const lang of locales) {
+      const page = read(`${prefix}/${lang}/setup/github-copilot.mdx`);
+      assert.ok(page.includes('[#copilot-cli]') && page.includes(localConnect), `${prefix} ${lang}`);
+      assert.ok(page.includes('--cap acp') && page.includes('agent:copilot'), `${prefix} ${lang}`);
+    }
   }
 });
 

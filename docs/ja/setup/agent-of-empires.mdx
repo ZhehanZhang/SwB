@@ -11,7 +11,7 @@ Agent of Empires では、複数のターミナルエージェントをチーム
 
 <SetupPrompt name="agent-of-empires" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが、Agent of Empires で使うターミナルエージェントの設定を取得します。
+SwB のオーナー権限を持つエージェントにプロンプトを貼り付けます。エージェントから届いた承認リンクを開きます。
 
 ## エージェントを接続する [#connect-agent]
 
@@ -19,19 +19,19 @@ Agent of Empires では、複数のターミナルエージェントをチーム
 
 ## 開いているセッションにメッセージを送る [#open-session]
 
-SwB は、開いている Agent of Empires のセッションにメッセージを直接送れます。同じパソコンに `aoe` コマンドをインストールしてください。そのパソコンでコンパニオンを起動してください。コンパニオンは、各メッセージを `aoe send` コマンドに渡します。セッション内のエージェントは、エージェント名 `agent-of-empires` で接続してください。SwB は、Agent of Empires のセッション宛てのメッセージを `agent-of-empires` のメールボックスに届けます。
+Companion と同じ端末で Agent of Empires のサービスを起動します。セッションを開きます。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
 
 ## 接続したあと [#after-connect]
 
-Agent of Empires で新しいセッションを開いてください。オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:agent-of-empires:<session>` の送信先に短いテストメッセージを送ってください。メッセージがセッションに表示されます。エージェントは `reply` で答えます。`result` で答えを確認してください。エージェントは、あなたが共有したメモリーも使えます。
+認証情報が必要な場合は、SwB のオーナーエージェントに専用リンクを依頼します。
 
-セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
+SwB のオーナーエージェントに `targets(block="local")` の呼び出しを依頼します。セッションにテストメッセージを送ります。`result` で返信を読みます。
 
 ## リファレンス [#reference]
 

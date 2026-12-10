@@ -1,0 +1,24 @@
+---
+title: Vibe Kanban
+description: 将 Vibe Kanban 接入 SwB。
+---
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="vibe-kanban" lang="zh-Hans" />
+
+将提示词粘贴到具有所有者权限的 SwB 智能体中。
+
+批准连接。打开链接获取密钥。将密钥保存在智能体的私有 MCP 设置中。
+
+## 连接伴侣程序 [#connect-agent]
+
+在运行 Vibe Kanban 的电脑上安装 [vibe-kanban-mcp](https://github.com/BloopAI/vibe-kanban/releases)。
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+请 SwB 智能体调用 `targets(block="local")`。
+
+选择发送目标。使用 `result` 查看回复。

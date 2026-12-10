@@ -1,0 +1,36 @@
+---
+title: Kiro
+description: 將 Kiro 連線至 SwB。
+---
+
+[安裝 Kiro CLI 3.9 或更新版本](https://kiro.dev/docs/cli/acp/)。 請在執行 [SwB 伴侶程式](/zh-Hant/docs/companion)的裝置上安裝。在同一部裝置上登入 Kiro。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="kiro" lang="zh-Hant" />
+
+## 連線至 SwB [#sign-in]
+
+從 SwB 設定取得私密配對碼。在專案資料夾中執行下列指令。將 `https://swb.example.com` 換成你的 SwB 網址。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+在隱藏的輸入提示中輸入配對碼。讓伴侶程式繼續執行。
+
+請以 SwB 擁有者身分登入的代理執行下列呼叫。
+
+```text
+connect(what="kiro")
+```
+
+開啟 SwB 傳回的連結。核准連線。
+
+## 檢查連線 [#check-connection]
+
+傳送測試訊息到 `agent:kiro`。用對話識別碼呼叫 `result` 讀取回覆。
+
+## 備用工作階段 [#live-session]
+
+直接連線失敗時，SwB 可以使用已開啟的 [Rex](/zh-Hant/docs/setup/rex) 窗格。配對裝置時加入 `--cap rex --cap hooks`。在一個 Rex 窗格中開啟 Kiro。

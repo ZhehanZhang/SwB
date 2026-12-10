@@ -11,7 +11,7 @@ description: 把 Agent of Empires 中的智能体连接到 SwB。
 
 <SetupPrompt name="agent-of-empires" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 Agent of Empires 中使用的终端智能体的设置。
+把提示词交给以 SwB 所有者身份登录的智能体。打开智能体发来的批准链接。
 
 ## 连接智能体 [#connect-agent]
 
@@ -19,17 +19,19 @@ description: 把 Agent of Empires 中的智能体连接到 SwB。
 
 ## 向已打开的会话发送消息 [#open-session]
 
-SwB 可以把消息直接送入已打开的 Agent of Empires 会话。在同一台电脑上安装 `aoe` 命令。在这台电脑上启动 Companion。Companion 把每条消息交给 `aoe send` 命令。用智能体名称 `agent-of-empires` 连接会话中的智能体。SwB 把 Agent of Empires 会话的消息送到 `agent-of-empires` 邮箱。
+在伴侣程序所在的设备上启动 Agent of Empires 后台服务。打开一个会话。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
 
 ## 连接之后 [#after-connect]
 
-在 Agent of Empires 中打开新会话。请具有所有者权限的智能体调用 `targets(block="local")`。向 `local:session:<companion>:agent-of-empires:<session>` 目标发送一条简短的测试消息。消息会出现在会话中。智能体用 `reply` 回答。用 `result` 读取回答。智能体也可以使用你共享的记忆。
+如果服务需要凭据，请向 SwB 所有者智能体索取私密链接。
+
+请 SwB 所有者智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。用 `result` 读取回复。
 
 ## 参考 [#reference]
 
