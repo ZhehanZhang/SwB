@@ -17,7 +17,8 @@ def delivery(app):
 def test_cloud_apps_document_their_session_preset():
     assert CLOUD | {"cursor"} == set(PRESETS)
     for app in CLOUD:
-        assert delivery(app) == "cloudSession"
+        expected = "sessionOrCloud" if app == "github-copilot" else "cloudSession"
+        assert delivery(app) == expected, app
 
 
 def test_antigravity_documents_its_managed_delivery():
