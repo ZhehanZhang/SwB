@@ -47,14 +47,20 @@ Demandez à Claude Code d’appeler `setup_test`. Demandez à Claude Code de lir
 
 Le canal transmet les messages de la boîte aux lettres `claude-code` à une session Claude Code ouverte. Les canaux Claude Code sont en préversion de recherche.
 
-Générez une clé aléatoire d'au moins 24 caractères. Enregistrez-la sous `SWB_KEY_CHANNEL` dans le fichier `.env` privé du serveur. Redémarrez SwB pour charger la clé. Cette clé donne un accès en lecture à la boîte aux lettres `claude-code`. Installez [Bun](https://bun.sh). Ajoutez le plugin dans Claude Code.
+Installez [Bun](https://bun.sh). Ajoutez le plugin SwB dans Claude Code.
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
 /plugin install swb@swb
 ```
 
-Saisissez l'URL de base de SwB dans **SwB URL**. Saisissez la valeur de `SWB_KEY_CHANNEL` dans **Channel key**. Lancez Claude Code avec le canal.
+Quittez Claude Code. Associez le canal dans le terminal.
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+Lancez Claude Code avec le canal. Gardez la session ouverte pour recevoir les messages.
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb

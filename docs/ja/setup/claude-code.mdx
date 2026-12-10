@@ -47,14 +47,20 @@ Claude Code に `setup_test` の呼び出しを頼んでください。`inbox` �
 
 チャンネルは、`claude-code` のメールボックスにあるメッセージを、開いている Claude Code のセッションに送ります。Claude Code のチャンネルはリサーチプレビューです。
 
-24 文字以上のランダムなキーを生成してください。そのキーを、サーバーの非公開の `.env` ファイルに `SWB_KEY_CHANNEL` として保存してください。キーを読み込むために SwB を再起動してください。このキーで、`claude-code` のメールボックスを読めます。[Bun](https://bun.sh) をインストールしてください。Claude Code でプラグインを追加してください。
+[Bun](https://bun.sh) をインストールしてください。Claude Code で SwB プラグインを追加してください。
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
 /plugin install swb@swb
 ```
 
-**SwB URL** に SwB のベース URL を入力してください。**Channel key** に `SWB_KEY_CHANNEL` の値を入力してください。チャンネルを付けて Claude Code を起動してください。
+Claude Code を終了してください。ターミナルでチャンネルを設定してください。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+チャンネルを有効にして Claude Code を起動してください。メッセージを受け取る間は、セッションを開いたままにしてください。
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb

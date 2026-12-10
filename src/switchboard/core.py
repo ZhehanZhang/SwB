@@ -150,6 +150,7 @@ class Switchboard:
         self.inbox = Inbox(self.store)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
+        self.claude_channels: dict[object, Principal] = {}
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
@@ -863,6 +864,11 @@ class Switchboard:
             if record["status"] != "answered" and (record["state"].get("routine_wake") or record["state"].get("routine")):
                 return {}
         project = record["project"]
+        scope = f"project:{project}" if project else GENERAL
+        if not retry_failed and record["owner"] == "claude-code" and any(
+            channel.project == project and channel.allows_routing_scope(scope) for channel in self.claude_channels.values()
+        ):
+            return {"channel": "claude-code"}
         intended = tgt.parse(record["state"].get("routine_wake_target", ""), self.blocks) if retry_failed else None
         address = next((candidate for candidate in (intended, address) if candidate
                         and (block := self.blocks.get(candidate.block)) and block.routine_agent(candidate) == record["owner"]),

@@ -6,6 +6,8 @@ Help me connect Claude Code to SwB. SwB carries messages and stores shared memor
 
 Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
+Use the SwB channel first to receive messages in an open Claude Code session. Follow https://swb.one/docs/setup/claude-code#claude-code-channel. Help me install the SwB plugin. Ask me to exit Claude Code. Pair the channel in my terminal with `swb channel-pair --url https://swb.example.com`. Use my SwB base URL. Keep channel credentials out of chat. Ask me to start `claude --dangerously-load-development-channels plugin:swb@swb` and keep the session open. Use Rex for a local pane or a Claude Project routine for a new run in the cloud.
+
 Use a SwB client with owner access to get the settings for Claude Code. If the SwB tools are missing, ask me to run `swb connect coding-agent` from my SwB folder. If I run SwB with uvx, use `uvx swb.one` in place of `swb`. Ask me to keep its output in my private terminal.
 
 Call connect(what="coding-agent"). Call `connect` again with `choose={"agent":"claude-code"}`. In my terminal, use `swb connect coding-agent --choose agent=claude-code` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
@@ -47,5 +49,3 @@ For Codex status hooks, add `--cap hooks`. Set up `swb hook codex` from `integra
 Help me get a companion pairing code in private. The code works once and expires after 10 minutes. Ask me to enter it at the hidden prompt. Ask me to keep the companion running.
 
 From an owner session, call `targets(block="local")`. Check that my session appears. Send a test message to the session address. For a session with status hooks alone, check its mailbox for the message. For a direct delivery, check the reply with `result`.
-
-For the Claude Code channel, read https://swb.one/docs/blocks/coding-agents#claude-code-channel.

@@ -89,6 +89,14 @@ def test_gemini_cli_choice_returns_antigravity_cli_settings(make):
     assert connect(client, "gemini-cli") == connect(client, "antigravity-cli")
 
 
+def test_claude_code_connect_enables_the_paired_channel(make):
+    _, client = make()
+    steps = [step["do"] for step in connect(client, "claude-code")["next"]]
+    assert any("/plugin install swb@swb" in step for step in steps)
+    assert any(f"swb channel-pair --url {PUBLIC}" in step and "approval link" in step for step in steps)
+    assert any("--dangerously-load-development-channels plugin:swb@swb" in step for step in steps)
+
+
 @pytest.mark.parametrize("agent", AGENTS)
 def test_coding_agent_bearer_configuration_without_oauth(make, agent):
     core, client = make(base_config(auth={}, public_url=None))

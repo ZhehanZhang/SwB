@@ -47,14 +47,20 @@ claude mcp list
 
 频道把 `claude-code` 邮箱中的消息发送到打开的 Claude Code 会话。Claude Code 频道目前是研究预览版。
 
-生成一个至少 24 个字符的随机密钥，以 `SWB_KEY_CHANNEL` 为名保存到服务器的私有 `.env` 文件中。重启 SwB 以加载密钥。这个密钥拥有 `claude-code` 邮箱的读取权限。然后安装 [Bun](https://bun.sh)，并在 Claude Code 中添加插件。
+安装 [Bun](https://bun.sh)。在 Claude Code 中添加 SwB 插件。
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
 /plugin install swb@swb
 ```
 
-在 **SwB URL** 中填你的 SwB 基础地址。在 **Channel key** 中填 `SWB_KEY_CHANNEL` 的值。用下面的命令启动 Claude Code 并加载频道。
+退出 Claude Code。在终端中配对频道。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+启动 Claude Code 时启用频道。保持这个会话打开，即可接收消息。
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb

@@ -47,14 +47,20 @@ claude mcp list
 
 這個頻道把 `claude-code` 信箱中的訊息傳送到開啟中的 Claude Code 工作階段。Claude Code 頻道目前是研究預覽功能。
 
-產生一把長度至少 24 個字元的隨機金鑰，在伺服器的私有 `.env` 檔案中存為 `SWB_KEY_CHANNEL`。重新啟動 SwB 來載入金鑰。這把金鑰提供 `claude-code` 信箱的讀取權限。安裝 [Bun](https://bun.sh)，再到 Claude Code 中加入外掛程式。
+安裝 [Bun](https://bun.sh)。在 Claude Code 中加入 SwB 外掛。
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
 /plugin install swb@swb
 ```
 
-在 **SwB URL** 輸入你的 SwB 基底網址。在 **Channel key** 輸入 `SWB_KEY_CHANNEL` 的值。啟動 Claude Code 以載入頻道。
+關閉 Claude Code。在終端機配對頻道。
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+啟動 Claude Code 時開啟頻道。保持這個工作階段開啟，即可接收訊息。
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb

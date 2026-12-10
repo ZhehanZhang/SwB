@@ -1,7 +1,7 @@
 {
   "name": "swb",
   "displayName": "SwB",
-  "description": "Use SwB skills and receive Capy's replies in Claude Code",
+  "description": "Use SwB skills and answer SwB messages in Claude Code",
   "author": {
     "name": "SwB"
   },
@@ -27,14 +27,14 @@
           "type": "string",
           "title": "SwB URL",
           "description": "Base URL of your SwB server",
-          "required": true
+          "required": false
         },
         "key": {
           "type": "string",
           "title": "Channel key",
-          "description": "The value of SWB_KEY_CHANNEL in the server's .env",
+          "description": "Key from a previous SwB channel setup",
           "sensitive": true,
-          "required": true
+          "required": false
         }
       }
     }

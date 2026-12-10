@@ -110,6 +110,17 @@ def coding_agent(base: str, app: str, name: str) -> str:
         others = [other for other in CLI_AGENTS.values() if other != name]
         text = "\n\n".join(p for p in text.split("\n\n") if not any(p.startswith(f"For {other}, ") for other in others))
         text = text.replace("Ask me to name the agent I use. ", "").replace("<name>", app)
+        if app == "claude-code":
+            text = text.replace("\nFor the Claude Code channel, read https://swb.one/docs/blocks/coding-agents#claude-code-channel.\n", "")
+            text = text.replace("\nUse a SwB client with owner access", (
+                "\nUse the SwB channel first to receive messages in an open Claude Code session. "
+                "Follow https://swb.one/docs/setup/claude-code#claude-code-channel. Help me install the SwB plugin. "
+                "Ask me to exit Claude Code. Pair the channel in my terminal with `swb channel-pair --url https://swb.example.com`. "
+                "Use my SwB base URL. Keep channel credentials out of chat. "
+                "Ask me to start `claude --dangerously-load-development-channels plugin:swb@swb` and keep the session open. "
+                "Use Rex for a local pane or a Claude Project routine for a new run in the cloud.\n\n"
+                "Use a SwB client with owner access"
+            ), 1)
     else:
         text = text.replace("Ask me to name the agent I use. ", f"Find the terminal agents that run in {name}. Use the name of each one in turn. ")
     if app in OPEN_SESSIONS:

@@ -8,7 +8,39 @@ import type { Notification } from "@modelcontextprotocol/sdk/types.js"
 import marketplace from "../.claude-plugin/marketplace.json"
 import plugin from "./.claude-plugin/plugin.json"
 import pkg from "./package.json"
-import { cursorPath, sseFrames, toEvent } from "./switchboard-channel.ts"
+import { cursorPath, postReply, replyable, sseFrames, toEvent } from "./switchboard-channel.ts"
+
+test("routes a channel answer to the original SwB conversation", async () => {
+  const item = { cursor: 1, handle: "h_original", owner: "claude-code", kind: "message", text: "Question" }
+  expect(replyable(item)).toBe(true)
+  expect(replyable({ ...item, in_reply_to: "h_other" })).toBe(false)
+  expect(toEvent(item).meta.handle).toBe("h_original")
+  expect(toEvent(item).content).toContain("memory_search")
+  let answer: unknown
+  const server = Bun.serve({
+    hostname: "127.0.0.1", port: 0,
+    async fetch(req) {
+      expect(new URL(req.url).pathname).toBe("/mcp")
+      expect(req.headers.get("authorization")).toBe("Bearer fixture-key")
+      if (req.method === "GET") return new Response(null, { status: 405 })
+      const { id, method, params } = await req.json()
+      if (id === undefined) return new Response(null, { status: 202 })
+      if (method === "initialize") return Response.json({ jsonrpc: "2.0", id, result: {
+        protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "mock", version: "1" },
+      } })
+      expect(method).toBe("tools/call")
+      answer = params
+      return Response.json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "sent" }] } })
+    },
+  })
+  try {
+    const result = await postReply(server.url.origin, "fixture-key", item.handle, "Answer")
+    expect(result.isError).toBeUndefined()
+    expect(answer).toMatchObject({ name: "reply", arguments: { conversation: item.handle, text: "Answer", final: true } })
+  } finally {
+    server.stop(true)
+  }
+})
 
 const command = [process.execPath, "--no-env-file", "./switchboard-channel.ts"]
 

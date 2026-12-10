@@ -11,6 +11,7 @@ import secrets
 import shlex
 import sqlite3
 import tempfile
+import time
 import warnings
 from pathlib import Path
 from typing import Any
@@ -211,6 +212,43 @@ def _claim(url: str, key: str, *, routine: bool) -> None:
     print("Routine saved." if routine else "Token saved. Run swb connect again to check the next step.")
 
 
+def _channel_pair(url: str, project: str | None) -> None:
+    url = _url(url, public=True)
+    path = Path.home() / ".claude" / "channels" / "switchboard" / "pairing.json"
+    try:
+        with httpx2.Client(headers={"User-Agent": USER_AGENT}, timeout=15, follow_redirects=False, trust_env=False) as client:
+            request = client.post(f"{url}/connect/register", json={"agent": "claude-code", "client": "SwB Claude Code channel",
+                                                                  "project": project})
+            if not request.is_success:
+                raise CliError(f"SwB could not start channel pairing ({request.status_code}).")
+            pairing = request.json()
+            poll_url = pairing["poll_url"]
+            if not re.fullmatch(re.escape(f"{url}/connect/register/") + r"[A-F0-9]+", poll_url):
+                raise CliError("Use the public SwB address to pair Claude Code.")
+            print(f"Open this link to approve Claude Code:\n{pairing['approve_link']}", flush=True)
+            end = time.monotonic() + min(900, int(pairing["expires_in_s"]))
+            while time.monotonic() < end:
+                response = client.get(poll_url, headers={"Authorization": f"Bearer {pairing['poll_token']}"})
+                if response.status_code == 202:
+                    time.sleep(2)
+                    continue
+                response.raise_for_status()
+                redeemed = client.post(f"{url}/connect", json={"code": response.json()["code"]})
+                redeemed.raise_for_status()
+                credential = redeemed.json()
+                if credential["agent"] != "claude-code" or not credential["key"]:
+                    raise CliError("SwB returned the wrong channel credential.")
+                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                _write_file(path, json.dumps({"url": url, "key": credential["key"]}), force=True, mode=0o600)
+                print("Claude Code channel paired.")
+                return
+    except CliError:
+        raise
+    except (httpx2.HTTPError, ValueError, KeyError, TypeError):
+        raise CliError("Channel pairing failed. Check the SwB address and try again.") from None
+    raise CliError("Channel approval expired. Run the command again.")
+
+
 def _hidden_input(prompt: str) -> str:
     try:
         with warnings.catch_warnings():
@@ -361,6 +399,9 @@ def build_parser() -> argparse.ArgumentParser:
     connect = commands.add_parser("connect", help="get or advance connection steps")
     connect.add_argument("what", help="connection kind, for example mcp-client")
     connect.add_argument("--choose", action="append", nargs="+", default=[], metavar="KEY=VALUE")
+    channel_pair = commands.add_parser("channel-pair", help="pair the Claude Code channel")
+    channel_pair.add_argument("--url", required=True, help="public SwB address")
+    channel_pair.add_argument("--project", help="project for this Claude Code session")
     status = commands.add_parser("status", help="show server status and next steps")
     backup = commands.add_parser("backup", help="save a private backup archive")
     backup.add_argument("--out", type=Path, help="set the archive path")
@@ -405,6 +446,9 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
         server(argv)
         return
     try:
+        if args.command == "channel-pair":
+            _channel_pair(args.url, args.project)
+            return
         if args.command == "companion":
             companion_commands.run(args, _hidden_input)
             return

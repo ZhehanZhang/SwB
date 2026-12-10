@@ -47,14 +47,20 @@ Claude Code에 `setup_test` 호출을 요청하세요. Claude Code에 `inbox`로
 
 이 채널은 `claude-code` 우편함의 메시지를 열린 Claude Code 세션으로 보냅니다. Claude Code 채널은 연구 프리뷰 기능입니다.
 
-24자 이상의 임의 키를 만드세요. 서버의 비공개 `.env` 파일에 `SWB_KEY_CHANNEL`로 저장하세요. 키를 불러오려면 SwB을 다시 시작하세요. 이 키로 `claude-code` 우편함을 읽을 수 있습니다. [Bun](https://bun.sh)을 설치하세요. Claude Code에서 플러그인을 추가하세요.
+[Bun](https://bun.sh)을 설치하세요. Claude Code에서 SwB 플러그인을 추가하세요.
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
 /plugin install swb@swb
 ```
 
-**SwB URL**에 SwB 기본 URL을 입력하세요. **Channel key**에 `SWB_KEY_CHANNEL` 값을 입력하세요. 채널을 켜고 Claude Code를 시작하세요.
+Claude Code를 종료하세요. 터미널에서 채널을 연결하세요.
+
+```bash
+swb channel-pair --url https://swb.example.com
+```
+
+채널을 켜고 Claude Code를 시작하세요. 메시지를 받으려면 세션을 열어 두세요.
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb
