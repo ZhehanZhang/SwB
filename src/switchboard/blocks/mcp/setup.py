@@ -10,15 +10,16 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat_setup import main_setup_step, wechat_binding_step
+from ...companion.caps._session_apps import APP_CAPS, APP_NAMES
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
 from .. import BlockError
-from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
+from .coding import AGENT_TOOLS, session_app_steps, agent_tool_steps, coding_steps
 from .kit import Kit
 
-CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
+CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS, *APP_CAPS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
@@ -55,7 +56,7 @@ def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
             continue
         kind = path.name.removesuffix(".md")
         name, uri = f"setup-{kind}", f"swb://setup/{kind}"
-        label = " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
+        label = APP_NAMES.get(kind) or " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
         register_guide(name, uri, f"Set up {label}", path.read_bytes().decode("utf-8"))
         guides[kind] = {"prompt": name, "resource": uri}
     return guides
@@ -134,13 +135,10 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
-                     f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
-                     'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'The done field lists progress. '
-                     'Use choose for details such as a Captain, project, agent name or dot name. '
-                     'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+        description=('For SwB setup, call connect first. '
+                     f'Kinds include {", ".join(kinds)}. '
+                     'Follow next until complete is true. Do "you" steps and share "person" steps with the owner. '
+                     'Use choose for details and private links for credentials. Read the guide for more.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -204,7 +202,9 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                                                   "call": {"tool": "connect", "arguments": {"what": what}}}]}
         outcome = "ok"
         try:
-            if what in CODING_CLIENTS:
+            if what in APP_CAPS:
+                out = session_app_steps(kit, p, what, choose)
+            elif what in CODING_CLIENTS:
                 out = coding_steps(kit, what, p, project, choose)
                 if what in AGENT_TOOLS:
                     steps = agent_tool_steps(what, core.base_url)

@@ -27,6 +27,20 @@ description: 把訊息傳送給在已配對裝置上執行的終端機代理。
 
 Companion 會把工作階段狀態回報給你的 SwB 伺服器，也可以回報工作階段名稱和資料夾名稱。Companion 直接傳遞的每則訊息，都可以送回一則回覆。工作階段的其餘內容都留在裝置上。
 
+## 從 SwB 啟動工作階段 [#acp]
+
+Agent Client Protocol 將 SwB 連到裝置上的終端機代理。傳送訊息後，SwB 會啟動工作階段。
+
+在該裝置上配對 Companion。配對時加上 `--cap acp`。
+
+連接 [Antigravity CLI](/zh-Hant/docs/setup/antigravity-cli)、[Kiro](/zh-Hant/docs/setup/kiro)、[Cline](/zh-Hant/docs/setup/cline) 或 [GitHub Copilot CLI](/zh-Hant/docs/setup/copilot)。
+
+連接其他本機代理時，請參閱 [fx](/zh-Hant/docs/setup/fx)、[omp](/zh-Hant/docs/setup/omp) 或 [Pi](/zh-Hant/docs/setup/pi) 的指南。
+
+向代理位址傳送訊息。用傳回的對話 ID 呼叫 `result` 讀取回覆。
+
+用同一個 ID 呼叫 `reply` 繼續工作階段。
+
 ## 狀態掛鉤
 
 掛鉤（hook）會在代理回報變更時執行一個指令。狀態掛鉤可在 macOS 和 Linux 上使用。

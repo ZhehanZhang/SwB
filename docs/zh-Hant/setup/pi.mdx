@@ -1,0 +1,34 @@
+---
+title: Pi
+description: 將 Pi 連接到 SwB。
+---
+
+在執行 SwB Companion 的裝置上[安裝 Pi](https://pi.dev/)。在 Pi 中登入你的模型服務。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="pi" lang="zh-Hant" />
+
+## 連接到 SwB [#sign-in]
+
+請以 SwB 擁有者身分登入的代理執行以下呼叫。
+
+```text
+connect(what="pi")
+```
+
+在 SwB 設定中取得私人配對碼。在專案資料夾中執行這道指令。
+
+```sh
+swb companion connect https://swb.example.com --cap pi
+```
+
+在私人輸入提示中輸入配對碼。開啟核准連結並核准連線。讓 Companion 繼續執行。
+
+## 檢查連線 [#check-connection]
+
+向 `agent:pi` 傳送測試訊息。使用 `result` 和對話 ID 讀取回覆。
+
+## 透過 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
+
+Google 在 2026 年 12 月 9 日至 2027 年 1 月 9 日進行試行計畫。試行期間，OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx 和 omp 可以用你的個人 Google AI Ultra 方案執行 Gemini 4。請依照 [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) 開始使用。

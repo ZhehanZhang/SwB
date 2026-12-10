@@ -27,6 +27,20 @@ Bei einer blockierten Sitzung beantworten Sie die Anfrage in der Sitzung. SwB be
 
 Der Companion meldet den Sitzungsstatus an Ihren SwB-Server. Er kann auch den Sitzungsnamen und den Ordnernamen melden. Auf jede direkt zugestellte Nachricht kann der Companion eine Antwort zurücksenden. Der übrige Inhalt der Sitzung bleibt auf dem Gerät.
 
+## Sitzung über SwB starten [#acp]
+
+Agent Client Protocol verbindet SwB mit einem Terminal-Agenten auf Ihrem Gerät. SwB startet eine Sitzung, wenn Sie eine Nachricht senden.
+
+Koppeln Sie den Companion auf diesem Gerät. Verwenden Sie dabei `--cap acp`.
+
+Verbinden Sie [Antigravity CLI](/de/docs/setup/antigravity-cli), [Kiro](/de/docs/setup/kiro), [Cline](/de/docs/setup/cline) oder [GitHub Copilot CLI](/de/docs/setup/copilot).
+
+Für weitere lokale Agenten folgen Sie der Anleitung für [fx](/de/docs/setup/fx), [omp](/de/docs/setup/omp) oder [Pi](/de/docs/setup/pi).
+
+Senden Sie eine Nachricht an die Adresse des Agenten. Lesen Sie die Antwort mit `result` und der zurückgegebenen Gesprächs-ID.
+
+Setzen Sie die Sitzung mit `reply` und derselben ID fort.
+
 ## Status-Hooks
 
 Ein Hook führt einen Befehl aus, wenn ein Agent eine Änderung meldet. Status-Hooks funktionieren unter macOS und Linux.

@@ -1,0 +1,56 @@
+---
+title: Antigravity CLI
+description: Connect Antigravity CLI to SwB.
+---
+
+[Install Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli) on the device that runs the [SwB companion](/docs/companion).
+
+Run `agy`. Sign in on that device.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="en" />
+
+## Connect to SwB [#sign-in]
+
+Get a private [pairing code](/docs/companion#pair-a-device) from an agent signed in as the SwB owner.
+
+Run this command in the workspace for Antigravity CLI.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Enter the pairing code at the hidden prompt. Leave the companion running.
+
+Ask the owner agent to make this call. Approve the connection on the page that SwB opens.
+
+```text
+connect(what="antigravity-cli")
+```
+
+If SwB offers multiple devices, set `choose.companion` to the device ID.
+
+## Check the connection [#check-connection]
+
+Send a message to `agent:antigravity-cli`. Use `result` with the returned conversation ID to read the reply.
+
+### Tool permissions [#reference]
+
+Antigravity CLI applies its local tool permissions.
+
+The companion uses the earlier Gemini binary with `gemini --acp` when `agy` is absent.
+
+## Fallback session [#live-session]
+
+SwB can use an open [Rex](/docs/setup/rex) session when the Antigravity CLI connection is unavailable.
+
+To enable this option, add `--cap rex --cap hooks` when you pair the device. Run Antigravity CLI in a Rex pane.
+
+### Status hooks [#status-hooks]
+
+Install the SwB plugin to send replies from the Rex session.
+
+```sh
+swb hook antigravity --install-plugin
+```

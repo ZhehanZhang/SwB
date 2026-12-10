@@ -17,6 +17,12 @@ export const appGroups = {
     ['Muse', 'muse', 'muse', 'muse'],
   ],
   thirdParty: [
+    ['Pi', 'pi', 'mcp', 'pi'],
+    ['fx', 'fx', 'mcp', 'fx'],
+    ['omp', 'omp', 'mcp', 'omp'],
+    ['Kiro', 'kiro', 'mcp', 'kiro'],
+    ['Cline', 'cline', 'mcp', 'cline'],
+    ['GitHub Copilot CLI', 'copilot', 'github', 'copilot'],
     ['Amp', 'amp', 'amp', 'amp'],
     ['Factory', 'factory', 'factory', 'factory'],
     ['Devin', 'devin', 'devin', 'devin'],

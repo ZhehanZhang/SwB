@@ -1,0 +1,32 @@
+---
+title: GitHub Copilot CLI
+description: GitHub Copilot CLI を SwB に接続します。
+---
+
+[GitHub Copilot CLI をインストールします](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)。 [SwB コンパニオン](/ja/docs/companion)を実行する端末を使ってください。その端末で GitHub Copilot CLI にサインインしてください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="copilot" lang="ja" />
+
+## SwB に接続する [#sign-in]
+
+SwB の設定からペアリングコードを取得してください。プロジェクトのフォルダーで次のコマンドを実行してください。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+非表示の入力欄にコードを入力してください。コンパニオンは起動したままにしてください。
+
+SwB のオーナー権限を持つエージェントに、次の呼び出しを頼んでください。
+
+```text
+connect(what="copilot")
+```
+
+SwB が返すリンクを開いてください。接続を承認してください。
+
+## 接続を確認する [#check-connection]
+
+`agent:copilot` にテストメッセージを送ってください。会話 ID を指定して `result` で返信を読んでください。

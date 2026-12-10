@@ -27,6 +27,20 @@ Si una sesión está bloqueada, responde a la solicitud en la sesión. SwB conse
 
 Companion informa del estado de la sesión a tu servidor SwB. También puede enviar el nombre de la sesión y el nombre de la carpeta. Companion puede devolver una respuesta a cada mensaje que entrega directamente. El resto de la sesión se queda en el dispositivo.
 
+## Iniciar una sesión desde SwB [#acp]
+
+Agent Client Protocol conecta SwB con un agente de terminal en tu dispositivo. SwB inicia una sesión cuando envías un mensaje.
+
+Empareja Companion en ese dispositivo. Usa `--cap acp` al emparejarlo.
+
+Conecta [Antigravity CLI](/es/docs/setup/antigravity-cli), [Kiro](/es/docs/setup/kiro), [Cline](/es/docs/setup/cline) o [GitHub Copilot CLI](/es/docs/setup/copilot).
+
+Para otros agentes locales, consulta la guía de [fx](/es/docs/setup/fx), [omp](/es/docs/setup/omp) u [Pi](/es/docs/setup/pi).
+
+Envía un mensaje a la dirección del agente. Lee la respuesta con `result` y el ID de conversación que devuelve SwB.
+
+Continúa la sesión con `reply` y el mismo ID.
+
 ## Hooks de estado
 
 Un hook ejecuta un comando cuando un agente informa de un cambio. Los hooks de estado funcionan en macOS y Linux.

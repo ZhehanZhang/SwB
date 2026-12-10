@@ -20,6 +20,8 @@ HOOKS = "switchboard.companion.caps.hooks:HooksCapability"
 ADE = "switchboard.companion.caps.ade:AdeCapability"
 CLOUD = "switchboard.blocks.cloud_session:CloudSessionBlock"
 OPENCODE = "switchboard.companion.caps.opencode:OpenCodeCapability"
+ACP = "switchboard.companion.caps.acp:AcpCapability"
+PI = "switchboard.companion.caps.pi:PiCapability"
 
 DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "claude-project": ("wake", ("switchboard.blocks.claude_routine:ClaudeRoutineBlock",)),
@@ -30,7 +32,14 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "codex": ("session", ("switchboard.companion.caps.codex:CodexCapability", "integrations/codex/hooks.json")),
     "grok": ("inbox", FALLBACK),
     "grok-bot": ("wake", ("switchboard.blocks.grok_routine:GrokRoutineBlock",)),
-    "antigravity-cli": ("session", ("switchboard.companion.caps.rex:RexCapability", "integrations/antigravity/hooks.json", HOOKS)),
+    "antigravity-cli": ("session", (ACP, "switchboard.companion.caps.antigravity:headless",
+                                   "switchboard.companion.caps.rex:RexCapability")),
+    "kiro": ("session", (ACP,)),
+    "cline": ("session", (ACP,)),
+    "copilot": ("session", (ACP, "switchboard.companion.caps.copilot:COMMAND")),
+    "fx": ("session", (ACP, "switchboard.companion.caps.fx:headless")),
+    "pi": ("session", (PI,)),
+    "omp": ("session", (PI, "switchboard.companion.caps.pi:PROFILES")),
     "muse": ("wake", ("switchboard.hook_wake:HookWake",)),
     "mcp-client": ("mcpPush", (PUSH, EVENTS)),
     "amp": ("session", ("src/switchboard/companion/amp/swb.ts", HOOKS)),

@@ -1,6 +1,12 @@
 {
   "title": "Drittanbieter-Agenten & ADEs",
   "pages": [
+    "../../setup/pi",
+    "../../setup/fx",
+    "../../setup/omp",
+    "../../setup/kiro",
+    "../../setup/cline",
+    "../../setup/copilot",
     "../../setup/amp",
     "../../setup/factory",
     "../../setup/devin",

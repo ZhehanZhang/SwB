@@ -19,8 +19,8 @@ function count(text, phrase) {
 }
 
 test('lists every app id', () => {
-  assert.equal(apps.length, 46);
-  assert.equal(new Set(apps.map(({ id }) => id)).size, 46);
+  assert.equal(apps.length, 52);
+  assert.equal(new Set(apps.map(({ id }) => id)).size, 52);
 });
 
 test('gives every app a page and a sidebar entry in each locale', () => {
@@ -44,6 +44,26 @@ test('gives every app its own prompt that names the app and links its own page',
       const page = read(`docs/${lang}/setup/${id}.mdx`);
       assert.ok(page.includes(`<SetupPrompt name="${prompt}"`), `${lang} page ${id} uses its own prompt`);
     }
+  }
+});
+
+test('keeps the pilot setup and Ultra section in current and 1.1 docs', () => {
+  const caps = { pi: 'pi', fx: 'acp', omp: 'pi' };
+  for (const lang of locales) {
+    const sections = new Set();
+    for (const [id, cap] of Object.entries(caps)) {
+      const page = read(`docs/${lang}/setup/${id}.mdx`);
+      const section = page.match(/^## .+ \[#google-ai-ultra\]\n\n[^\n]+\n$/m)?.[0];
+      assert.ok(section && page.endsWith(section), `${lang} ${id} ends with the Ultra section`);
+      sections.add(section);
+      assert.ok(page.includes(`connect(what="${id}")`), `${lang} ${id} setup call`);
+      assert.ok(page.includes(`--cap ${cap}\n`), `${lang} ${id} companion capability`);
+      assert.equal(read(`docs/versions/1.1/${lang}/setup/${id}.mdx`), page, `${lang} ${id} 1.1 page`);
+      const nav = JSON.parse(read(`docs/versions/1.1/${lang}/setup/meta.json`));
+      assert.ok(nav.pages.includes(id), `${lang} ${id} 1.1 sidebar`);
+      assert.equal(read(`docs/versions/1.1/prompts/${id}.md`), sources[id], `${id} 1.1 prompt`);
+    }
+    assert.equal(sections.size, 1, `${lang} shared copy`);
   }
 });
 

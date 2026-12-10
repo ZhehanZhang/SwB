@@ -3,72 +3,52 @@ title: Antigravity CLI
 description: Verbinden Sie Antigravity CLI mit SwB.
 ---
 
-Antigravity CLI ist ein KI-Agent. Er läuft im Terminal auf Ihrem Computer und kann Code ändern.
+[Installieren Sie Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli) auf dem Gerät mit dem [SwB Companion](/de/docs/companion).
 
-Mit MCP können Apps Tools eines anderen Dienstes nutzen.
-
-Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+Führen Sie `agy` aus. Melden Sie sich auf diesem Gerät an.
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er verbindet Antigravity CLI mit SwB.
+## Mit SwB verbinden [#sign-in]
 
-Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf. Verwenden Sie die von SwB angegebene Anmeldemethode.
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um einen privaten [Kopplungscode](/de/docs/companion#gerät-koppeln).
+
+Führen Sie diesen Befehl im Arbeitsordner von Antigravity CLI aus.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Geben Sie den Kopplungscode an der geschützten Eingabeaufforderung ein. Lassen Sie den Companion laufen.
+
+Bitten Sie den Inhaber-Agenten um diesen Aufruf. Bestätigen Sie die Verbindung auf der Seite, die SwB öffnet.
 
 ```text
-connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+connect(what="antigravity-cli")
 ```
 
-Wenn SwB einen Kopplungscode ausgibt, [rufen Sie den Schlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Verwenden Sie die Einstellungen von SwB.
-
-## Bei SwB anmelden [#sign-in]
-
-Fügen Sie diesen Eintrag in `~/.gemini/config/mcp_config.json` ein. 
-
-```json
-{
-  "mcpServers": {
-    "swb": {
-      "serverUrl": "https://swb.example.com/mcp"
-    }
-  }
-}
-```
-
-Starten Sie Antigravity CLI. Geben Sie `/mcp` ein. Klicken Sie auf der Seite **Connect to SwB** auf **Approve**.
+Wenn SwB mehrere Geräte anbietet, geben Sie die Geräte-ID unter `choose.companion` an.
 
 ## Verbindung prüfen [#check-connection]
 
-Öffnen Sie `/mcp` in Antigravity CLI. Prüfen Sie, ob die Liste `swb` enthält.
+Senden Sie eine Nachricht an `agent:antigravity-cli`. Lesen Sie die Antwort mit `result` und der zurückgegebenen Gesprächs-ID.
 
-Bitten Sie Antigravity CLI um einen Aufruf von `setup_test`. Bitten Sie Antigravity CLI, den Test mit `inbox` zu lesen. Bitten Sie Antigravity CLI um eine Antwort mit `reply`.
+### Tool-Berechtigungen [#reference]
 
-## Referenz [#reference]
+Antigravity CLI verwendet seine lokalen Tool-Berechtigungen.
 
-Starten Sie Antigravity CLI nach einer Änderung der Einstellungen neu. Tragen Sie die SwB-Adresse in `serverUrl` ein. Lesen Sie Nachrichten mit `wait` oder `inbox`.
+## Ersatzsitzung [#live-session]
 
-Mit `agy plugin import gemini` übernehmen Sie Ihre Erweiterungen aus Gemini CLI.
+Bei einer Verbindungsstörung kann SwB eine offene [Rex](/de/docs/setup/rex)-Sitzung verwenden.
+
+Fügen Sie beim Koppeln `--cap rex --cap hooks` hinzu. Starten Sie Antigravity CLI in einem Rex-Terminal.
 
 ### Status-Hooks [#status-hooks]
 
-Richten Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) ein, damit SwB den Status der Sitzung anzeigt.
-
-Installieren Sie das SwB-Plugin.
+Installieren Sie das SwB-Plugin, damit die Rex-Sitzung Antworten sendet.
 
 ```sh
 swb hook antigravity --install-plugin
 ```
-
-### Live-Sitzung [#live-session]
-
-Starten Sie Antigravity CLI in einem [Rex](/de/docs/setup/rex)-Pane, um Nachrichten in der offenen Sitzung zu erhalten. Koppeln Sie einen Companion mit den Optionen für Rex und Hooks.
-
-```sh
-swb companion connect https://swb.example.com --cap rex --cap hooks
-```
-
-SwB gibt jede Nachricht in das Pane ein. Der Status-Hook sendet die Antwort an den Absender zurück.
-
-[Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Senden Sie zum Prüfen eine Testnachricht an das Ziel `local:session:<companion>:rex:<block uuid>`. Die Testnachricht erscheint in der offenen Antigravity-CLI-Sitzung.

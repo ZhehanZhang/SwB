@@ -9,12 +9,12 @@ const fragment = `swb=${encodeURIComponent(origin)}`;
 const docs = resolve(__dirname, '../../../docs');
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem('swb-address'));
 
-test('Connect lists all 46 apps with a full row and a link to each guide in every language', async ({ page }) => {
+test('Connect lists all 52 apps with a full row and a link to each guide in every language', async ({ page }) => {
   for (const lang of locales) {
     await page.goto(localize(lang, '/docs/connect'));
     const rows = page.locator('[data-app-row]');
-    await expect(rows).toHaveCount(46);
-    expect(await rows.evaluateAll((nodes) => new Set(nodes.map((node) => node.getAttribute('data-app-row'))).size)).toBe(46);
+    await expect(rows).toHaveCount(52);
+    expect(await rows.evaluateAll((nodes) => new Set(nodes.map((node) => node.getAttribute('data-app-row'))).size)).toBe(52);
     for (const row of await rows.all()) {
       const id = (await row.getAttribute('data-app-row'))!;
       await expect(row.locator('a')).toHaveAttribute('href', localize(lang, `/docs/setup/${id}`));

@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: 將 Antigravity CLI 連線至 SwB。
+---
+
+在執行 [SwB Companion](/zh-Hant/docs/companion) 的裝置上[安裝 Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli)。
+
+執行 `agy`。在該裝置上登入。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="zh-Hant" />
+
+## 連線至 SwB [#sign-in]
+
+向以 SwB 擁有者身分登入的代理取得專用[配對碼](/zh-Hant/docs/companion#配對裝置)。
+
+在 Antigravity CLI 的工作資料夾執行這個指令。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+在隱藏輸入欄位輸入配對碼。讓 Companion 保持運作。
+
+請擁有者代理進行下列呼叫。在 SwB 開啟的頁面上核准連線。
+
+```text
+connect(what="antigravity-cli")
+```
+
+如果 SwB 顯示多部裝置，請在 `choose.companion` 指定裝置 ID。
+
+## 檢查連線 [#check-connection]
+
+向 `agent:antigravity-cli` 傳送訊息。用傳回的對話 ID 呼叫 `result` 讀取回覆。
+
+### 工具權限 [#reference]
+
+Antigravity CLI 依照裝置上的工具權限執行。
+
+## 備用工作階段 [#live-session]
+
+直接連線失敗時，SwB 可以使用已開啟的 [Rex](/zh-Hant/docs/setup/rex) 工作階段。
+
+配對裝置時加上 `--cap rex --cap hooks`。在 Rex 窗格執行 Antigravity CLI。
+
+### 狀態掛鉤 [#status-hooks]
+
+安裝 SwB 外掛程式，以便從 Rex 工作階段送出回覆。
+
+```sh
+swb hook antigravity --install-plugin
+```

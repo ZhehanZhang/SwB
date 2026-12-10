@@ -1,0 +1,34 @@
+---
+title: fx
+description: Connectez fx à SwB.
+---
+
+[Installez fx](https://fx.sh/docs/getting-started/installation) sur l’appareil qui exécute SwB Companion. Connectez-vous à votre fournisseur de modèles dans fx.
+
+## Copier le texte de configuration [#setup-prompt]
+
+<SetupPrompt name="fx" lang="fr" />
+
+## Connecter à SwB [#sign-in]
+
+Demandez à un agent connecté en tant que propriétaire de SwB de faire cet appel.
+
+```text
+connect(what="fx")
+```
+
+Créez un code d’appairage privé dans les paramètres de SwB. Exécutez cette commande dans le dossier de votre projet.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+Saisissez le code dans l’invite privée. Ouvrez le lien d’approbation et approuvez la connexion. Laissez Companion en cours d’exécution.
+
+## Vérifier la connexion [#check-connection]
+
+Envoyez un message de test à `agent:fx`. Utilisez `result` avec l’identifiant de la conversation pour lire la réponse.
+
+## Utiliser Gemini 4 avec Google AI Ultra [#google-ai-ultra]
+
+Google propose un pilote du 9 décembre 2026 au 9 janvier 2027. Pendant le pilote, OpenCode, OpenChamber, OpenClaw, Amp, Pi, fx et omp peuvent utiliser Gemini 4 avec votre forfait personnel Google AI Ultra. Pour commencer, suivez [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps).

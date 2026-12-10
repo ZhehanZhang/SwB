@@ -1,0 +1,34 @@
+---
+title: omp
+description: 将 omp 连接到 SwB。
+---
+
+在运行 SwB Companion 的设备上[安装 omp](https://omp.sh/docs/install)。在 omp 中登录你的模型服务。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="omp" lang="zh-Hans" />
+
+## 连接到 SwB [#sign-in]
+
+请以 SwB 所有者身份登录的智能体执行以下调用。
+
+```text
+connect(what="omp")
+```
+
+在 SwB 设置中获取私密配对码。在项目文件夹中运行这条命令。
+
+```sh
+swb companion connect https://swb.example.com --cap pi
+```
+
+在私密提示框中输入配对码。打开审批链接并批准连接。保持 Companion 运行。
+
+## 检查连接 [#check-connection]
+
+向 `agent:omp` 发送测试消息。使用 `result` 和对话 ID 读取回复。
+
+## 通过 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
+
+Google 在 2026 年 12 月 9 日至 2027 年 1 月 9 日开展试点。试点期间，OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx 和 omp 可以用你的个人 Google AI Ultra 方案运行 Gemini 4。请按照 [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) 开始使用。

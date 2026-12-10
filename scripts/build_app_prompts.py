@@ -10,6 +10,8 @@ PROMPTS = ROOT / "docs/prompts"
 GROUPS = ROOT / "site/lib/app-groups.ts"
 FACTS = ROOT / "site/lib/app-facts.ts"
 CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli": "Antigravity CLI"}
+ACP_AGENTS = {"antigravity-cli": "Antigravity CLI", "kiro": "Kiro", "cline": "Cline", "copilot": "GitHub Copilot CLI"}
+PILOT_AGENTS = {"fx": ("fx", "acp"), "omp": ("omp", "pi")}
 KINDS = {
     "coding-agent": (
         "claude-code", "codex", "antigravity-cli", "factory", "herdr", "paradev", "happy", "orchestrator", "agent-of-empires",
@@ -149,6 +151,30 @@ def build() -> dict[str, str]:
     for app, (name, kind) in apps().items():
         text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
         built[f"{app}.md"] = GUIDE.format(id=app) + (live_messages(text, app, name) if app in LIVE else text)
+    for app, name in ACP_AGENTS.items():
+        text = (
+            f"Help me connect {name} to my SwB server at https://swb.example.com/mcp.\n\n"
+            f"Call `connect(what=\"{app}\")` from my SwB owner connection. Follow the steps SwB returns.\n"
+            "Help me pair the companion on the device that runs the agent. I enter the pairing code at the private prompt.\n"
+            "Share the approval link with me. I approve the device in SwB.\n\n"
+            f"Send a short message to `agent:{app}`. Read the answer with `result` and the conversation ID.\n"
+        )
+        if app == "antigravity-cli":
+            text += ('\nFor the optional MCP connector, use `connect(what="coding-agent", choose={"agent":"antigravity-cli"})`. '
+                     'Use `~/.gemini/config/mcp_config.json` for the legacy CLI binary.\n\n'
+                     '```json\n{"mcpServers":{"swb":{"serverUrl": "https://swb.example.com/mcp"}}}\n```\n')
+        built[f"{app}.md"] = GUIDE.format(id=app) + text
+    for app, (name, capability) in PILOT_AGENTS.items():
+        built[f"{app}.md"] = GUIDE.format(id=app) + (
+            f"Help me connect {name} to my SwB server at https://swb.example.com/mcp.\n\n"
+            f"Call `connect(what=\"{app}\")` from my SwB owner connection. Follow the steps SwB returns.\n"
+            f"Help me install {name} and set up its model provider on the device that runs the companion.\n\n"
+            f"Ask me to run `swb companion connect https://swb.example.com --cap {capability}` in my project folder.\n"
+            "I enter the pairing code at the private prompt.\n"
+            "Share the approval link with me so I can approve the connection.\n"
+            "Ask me to leave the companion running.\n\n"
+            f"Send a short message to `agent:{app}`. Read the reply with `result` and the conversation ID.\n"
+        )
     return built
 
 

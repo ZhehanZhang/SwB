@@ -3,72 +3,52 @@ title: Antigravity CLI
 description: Antigravity CLI를 SwB에 연결하세요.
 ---
 
-Antigravity CLI는 컴퓨터의 터미널에서 실행되는 AI 에이전트입니다. 코드를 변경할 수 있습니다.
+[SwB Companion](/ko/docs/companion)을 실행하는 기기에 [Antigravity CLI를 설치하세요](https://antigravity.google/docs/getting-started?tab=cli).
 
-앱은 MCP로 다른 서비스의 도구를 사용할 수 있습니다.
-
-SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
+`agy`를 실행하세요. 해당 기기에서 로그인하세요.
 
 ## 설정 프롬프트 복사 [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="ko" />
 
-복사한 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 Antigravity CLI를 SwB에 연결합니다.
+## SwB에 연결 [#sign-in]
 
-SwB 소유자 권한을 가진 에이전트에 다음 호출을 요청하세요. SwB에서 안내한 방식으로 연결하세요.
+SwB 소유자로 로그인한 에이전트에게 비공개 [페어링 코드](/ko/docs/companion#기기-페어링)를 받으세요.
+
+Antigravity CLI 작업 폴더에서 다음 명령을 실행하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+숨김 입력란에 페어링 코드를 입력하세요. Companion을 계속 실행해 두세요.
+
+소유자 에이전트에게 다음 호출을 요청하세요. SwB가 여는 페이지에서 연결을 승인하세요.
 
 ```text
-connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+connect(what="antigravity-cli")
 ```
 
-SwB에서 페어링 코드를 받으면 [키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. SwB에서 받은 설정을 사용하세요.
-
-## SwB에 로그인 [#sign-in]
-
-이 항목을 `~/.gemini/config/mcp_config.json`에 추가하세요. 
-
-```json
-{
-  "mcpServers": {
-    "swb": {
-      "serverUrl": "https://swb.example.com/mcp"
-    }
-  }
-}
-```
-
-Antigravity CLI를 시작하세요. `/mcp`를 입력하세요. **Connect to SwB** 화면에서 **Approve**를 선택하세요.
+SwB가 여러 기기를 표시하면 `choose.companion`에 기기 ID를 지정하세요.
 
 ## 연결 확인 [#check-connection]
 
-Antigravity CLI에서 `/mcp`를 여세요. 목록에 `swb`가 있는지 확인하세요.
+`agent:antigravity-cli`에 메시지를 보내세요. 반환된 대화 ID를 `result`에 넣어 응답을 읽으세요.
 
-Antigravity CLI에 `setup_test` 호출을 요청하세요. Antigravity CLI에 `inbox`로 테스트 메시지를 읽어 달라고 요청하세요. Antigravity CLI에 `reply`로 답장을 요청하세요.
+### 도구 권한 [#reference]
 
-## 참고 [#reference]
+Antigravity CLI는 기기에 설정된 도구 권한을 적용합니다.
 
-설정을 바꾼 뒤 Antigravity CLI를 다시 시작하세요. `serverUrl`에 SwB 주소를 입력하세요. `wait` 또는 `inbox`로 메시지를 읽으세요.
+## 대체 세션 [#live-session]
 
-Gemini CLI 확장을 가져오려면 `agy plugin import gemini`를 실행하세요.
+직접 연결에 실패하면 SwB는 열려 있는 [Rex](/ko/docs/setup/rex) 세션을 사용할 수 있습니다.
+
+기기를 페어링할 때 `--cap rex --cap hooks`를 추가하세요. Rex 창에서 Antigravity CLI를 실행하세요.
 
 ### 상태 훅 [#status-hooks]
 
-SwB에 세션 상태를 표시하려면 [상태 훅](/ko/docs/local-sessions#상태-훅)을 설정하세요.
-
-SwB 플러그인을 설치하세요.
+Rex 세션에서 응답을 보내려면 SwB 플러그인을 설치하세요.
 
 ```sh
 swb hook antigravity --install-plugin
 ```
-
-### 실시간 세션 [#live-session]
-
-Antigravity CLI를 [Rex](/ko/docs/setup/rex) 창에서 실행하면 열린 세션에서 메시지를 받습니다. Rex와 훅 옵션으로 컴패니언을 페어링하세요.
-
-```sh
-swb companion connect https://swb.example.com --cap rex --cap hooks
-```
-
-SwB이 각 메시지를 창에 입력합니다. 상태 훅이 답장을 보낸 사람에게 돌려보냅니다.
-
-[기기를 페어링하세요](/ko/docs/companion#기기-페어링). 확인하려면 `local:session:<companion>:rex:<block uuid>` 대상으로 테스트 메시지를 보내세요. 테스트 메시지가 열린 Antigravity CLI 세션에 나타납니다.

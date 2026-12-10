@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: Antigravity CLI를 SwB에 연결하세요.
+---
+
+[SwB Companion](/ko/docs/companion)을 실행하는 기기에 [Antigravity CLI를 설치하세요](https://antigravity.google/docs/getting-started?tab=cli).
+
+`agy`를 실행하세요. 해당 기기에서 로그인하세요.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="ko" />
+
+## SwB에 연결 [#sign-in]
+
+SwB 소유자로 로그인한 에이전트에게 비공개 [페어링 코드](/ko/docs/companion#기기-페어링)를 받으세요.
+
+Antigravity CLI 작업 폴더에서 다음 명령을 실행하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+숨김 입력란에 페어링 코드를 입력하세요. Companion을 계속 실행해 두세요.
+
+소유자 에이전트에게 다음 호출을 요청하세요. SwB가 여는 페이지에서 연결을 승인하세요.
+
+```text
+connect(what="antigravity-cli")
+```
+
+SwB가 여러 기기를 표시하면 `choose.companion`에 기기 ID를 지정하세요.
+
+## 연결 확인 [#check-connection]
+
+`agent:antigravity-cli`에 메시지를 보내세요. 반환된 대화 ID를 `result`에 넣어 응답을 읽으세요.
+
+### 도구 권한 [#reference]
+
+Antigravity CLI는 기기에 설정된 도구 권한을 적용합니다.
+
+## 대체 세션 [#live-session]
+
+직접 연결에 실패하면 SwB는 열려 있는 [Rex](/ko/docs/setup/rex) 세션을 사용할 수 있습니다.
+
+기기를 페어링할 때 `--cap rex --cap hooks`를 추가하세요. Rex 창에서 Antigravity CLI를 실행하세요.
+
+### 상태 훅 [#status-hooks]
+
+Rex 세션에서 응답을 보내려면 SwB 플러그인을 설치하세요.
+
+```sh
+swb hook antigravity --install-plugin
+```

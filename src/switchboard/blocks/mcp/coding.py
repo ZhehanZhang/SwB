@@ -7,7 +7,8 @@ from typing import Any, NamedTuple
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
-from ...connect import AGENT_RE, RESERVED
+from ...companion.caps._session_apps import APP_CAPS, APP_NAMES
+from ...connect import AGENT_RE, RESERVED, public_https_prerequisite
 from .kit import Kit
 
 
@@ -52,6 +53,41 @@ AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "orca", "paseo")
 LOCAL_TOOLS = frozenset({"agent-tool", "amp", "orca", "paseo"})
 
 
+def session_app_steps(kit: Kit, principal: Principal, agent: str, choose: dict[str, Any]) -> dict[str, Any]:
+    core = kit.core
+    label, capability = APP_NAMES[agent], APP_CAPS[agent]
+    if not principal.is_unrestricted_owner:
+        return {"done": [], "next": [{"by": "person", "do": f"Run connect for {label} from the owner's SwB sign-in."}]}
+    if not core.cfg.public_url:
+        return {"done": [], "next": [{"by": "person", "do": public_https_prerequisite(core.cfg.owner_sign_in)}]}
+    devices = [row["id"] for row in core.companions.list()
+               if capability in (*row["capabilities"], *row.get("pending_capabilities", []))]
+    selected = choose.get("companion")
+    previous = core.companions.session_routes().get(agent)
+    if previous and previous in devices and (selected is None or selected == previous):
+        return {"done": [f"{label} can receive messages at agent:{agent}."], "next": []}
+    retry = {"by": "you", "do": f"Call connect for {label} again.",
+             "call": {"tool": "connect", "arguments": {"what": agent}}}
+    if not devices:
+        return {"done": [], "next": [
+            {"by": "person", "do": f"Sign in to {label} on the device. Get a private companion pairing code from SwB settings."},
+            {"by": "person", "do": "Run this command on that device. Enter the code at the private prompt.",
+             "snippet": f"swb companion connect {shlex.quote(core.base_url)} --cap {capability}"},
+            retry,
+        ]}
+    if selected is None and len(devices) == 1:
+        selected = devices[0]
+    if not isinstance(selected, str) or selected not in devices:
+        return {"done": [], "next": [{
+            "by": "you", "do": "Call companion_list and pick the device with the agent. Set choose.companion to its ID.",
+            "call": {"tool": "companion_list", "arguments": {}},
+        }]}
+    approval = core.registrations.request(principal, block="core", kind="session-app", label=label,
+                                          target={"agent": agent, "companion": selected})
+    retry["call"]["arguments"]["choose"] = {"companion": selected}
+    return {"done": [], "next": [approval, retry]}
+
+
 def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
     guide = GUIDES[agent]
     use_oauth = oauth and guide.oauth is not None
@@ -80,7 +116,8 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     selected = choose.get("agent")
     agent = selected if coding or kind == "agent-tool" else kind
     if agent is None:
-        instruction = f"Choose a coding agent: {', '.join(GUIDES)}." if coding else "Choose an agent name."
+        choices = ", ".join(dict.fromkeys((*GUIDES, *APP_CAPS)))
+        instruction = f"Choose a coding agent: {choices}." if coding else "Choose an agent name."
         step: dict[str, Any] = {"by": "person", "do": instruction}
         if principal.is_unrestricted_owner:
             args = {"what": kind, "choose": {"agent": "<coding agent>" if coding else "<agent name>"}}
@@ -91,6 +128,8 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     agent = agent.strip().lower() if isinstance(agent, str) else ""
     if coding:
         agent = GUIDE_ALIASES.get(agent, agent)
+        if agent in APP_CAPS and (choose.get("delivery") == "acp" or agent not in GUIDES):
+            return session_app_steps(kit, principal, agent, choose)
         if agent not in GUIDES:
             raise ToolError(f"Choose one of these coding agents: {', '.join(GUIDES)}.")
         guide_id = agent

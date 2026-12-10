@@ -27,6 +27,20 @@ description: ペアリング済みのデバイスで動くターミナルエー�
 
 コンパニオンは、セッションの状態を SwB サーバーに報告します。セッション名とフォルダー名も報告できます。コンパニオンが直接届けたメッセージには、それぞれ 1 つの回答を返せます。セッションのそれ以外の内容は、デバイスの中にとどまります。
 
+## SwB からセッションを開始する [#acp]
+
+Agent Client Protocol は、SwB とデバイス上のターミナルエージェントをつなぎます。メッセージを送ると、SwB がセッションを開始します。
+
+そのデバイスでコンパニオンをペアリングしてください。ペアリング時に `--cap acp` を指定してください。
+
+[Antigravity CLI](/ja/docs/setup/antigravity-cli)、[Kiro](/ja/docs/setup/kiro)、[Cline](/ja/docs/setup/cline)、[GitHub Copilot CLI](/ja/docs/setup/copilot) のいずれかを接続してください。
+
+ほかのローカルエージェントを接続するには、[fx](/ja/docs/setup/fx)、[omp](/ja/docs/setup/omp)、[Pi](/ja/docs/setup/pi) のガイドを参照してください。
+
+エージェントのアドレスにメッセージを送ってください。返された会話 ID を指定し、`result` で返信を読んでください。
+
+同じ ID を指定し、`reply` でセッションを続けてください。
+
 ## ステータスフック
 
 フックは、エージェントが変化を報告したときにコマンドを実行するしくみです。ステータスフックは macOS と Linux で動きます。

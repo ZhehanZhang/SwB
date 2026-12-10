@@ -74,7 +74,7 @@ const aliases = [
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
-  ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"], ["imessage", "imessage"],
+  ["copilot", "github"], ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"], ["imessage", "imessage"],
   ["antigravity", "antigravity"], ["gemini-cli", "antigravity"], ["gemini", "gemini"], ["codex", "codex"], ["muse", "muse"], ["swb", "swb"], ["switchboard", "swb"], ["mcp", "mcp"],
   ["goose", "goose"], ["opencode", "opencode"], ["dsh", "dsh"],
 ] as const

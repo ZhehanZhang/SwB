@@ -3,72 +3,52 @@ title: Antigravity CLI
 description: Antigravity CLI を SwB に接続します。
 ---
 
-Antigravity CLI は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
+[SwB コンパニオン](/ja/docs/companion)を実行するデバイスに、[Antigravity CLI をインストールしてください](https://antigravity.google/docs/getting-started?tab=cli)。
 
-アプリは MCP を使って別のサービスのツールを利用できます。
-
-このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+`agy` を実行してください。そのデバイスでサインインしてください。
 
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが Antigravity CLI を SwB に接続します。
+## SwB に接続する [#sign-in]
 
-SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。 SwB が案内する方法で接続してください。
+SwB のオーナーとしてサインインしたエージェントから、自分専用の[ペアリングコード](/ja/docs/companion#デバイスをペアリングする)を受け取ってください。
+
+Antigravity CLI の作業フォルダーで次のコマンドを実行してください。
+
+```sh
+swb companion connect https://swb.example.com --cap acp
+```
+
+非表示の入力欄にペアリングコードを入力してください。コンパニオンは起動したままにしてください。
+
+オーナー権限を持つエージェントに次の呼び出しを頼んでください。SwB が開くページで接続を承認してください。
 
 ```text
-connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+connect(what="antigravity-cli")
 ```
 
-ペアリングコードが表示されたら、[キーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。SwB が返す設定を使ってください。
-
-## SwB にサインインする [#sign-in]
-
-この項目を `~/.gemini/config/mcp_config.json` に追加してください。
-
-```json
-{
-  "mcpServers": {
-    "swb": {
-      "serverUrl": "https://swb.example.com/mcp"
-    }
-  }
-}
-```
-
-Antigravity CLI を起動してください。`/mcp` と入力してください。**Connect to SwB** の画面で **Approve** を選んでください。
+SwB が複数のデバイスを表示したら、`choose.companion` にデバイス ID を指定してください。
 
 ## 接続を確認する [#check-connection]
 
-Antigravity CLI で `/mcp` を開いてください。`swb` が一覧にあることを確認してください。
+`agent:antigravity-cli` にメッセージを送ってください。返された会話 ID を指定し、`result` で返信を読んでください。
 
-Antigravity CLI に `setup_test` の呼び出しを頼んでください。`inbox` でテストメッセージを読むよう Antigravity CLI に頼んでください。Antigravity CLI に `reply` での返信を頼んでください。
+### ツールの権限 [#reference]
 
-## リファレンス [#reference]
+Antigravity CLI は、デバイス上で設定されたツールの権限を適用します。
 
-設定を変えたら Antigravity CLI を再起動してください。`serverUrl` に SwB のアドレスを設定してください。メッセージは `wait` または `inbox` で読めます。
+## 予備のセッション [#live-session]
 
-Gemini CLI の拡張機能を移すには、`agy plugin import gemini` を実行してください。
+直接接続に失敗したときは、SwB は開いている [Rex](/ja/docs/setup/rex) セッションを使えます。
+
+デバイスのペアリング時に `--cap rex --cap hooks` を追加してください。Rex のペインで Antigravity CLI を実行してください。
 
 ### ステータスフック [#status-hooks]
 
-SwB にセッションの状態を表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を設定してください。
-
-SwB プラグインをインストールしてください。
+Rex セッションから返信を送るには、SwB プラグインをインストールしてください。
 
 ```sh
 swb hook antigravity --install-plugin
 ```
-
-### ライブセッション [#live-session]
-
-Antigravity CLI を [Rex](/ja/docs/setup/rex) のペインで実行すると、開いているセッションでメッセージを受け取れます。Rex とフックのオプションでコンパニオンをペアリングしてください。
-
-```sh
-swb companion connect https://swb.example.com --cap rex --cap hooks
-```
-
-SwB は各メッセージをペインに入力します。ステータスフックが返信を送信者に返します。
-
-[デバイスをペアリングしてください](/ja/docs/companion#デバイスをペアリングする)。確認するには、`local:session:<companion>:rex:<block uuid>` 宛てにテストメッセージを送ってください。テストメッセージが開いている Antigravity CLI のセッションに表示されます。

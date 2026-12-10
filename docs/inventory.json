@@ -667,6 +667,8 @@
           "opencode",
           "dsh",
           "ade",
+          "acp",
+          "pi",
           "webhook",
           "imessage"
         ]
@@ -3340,6 +3342,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-cline",
+      "kind": "prompt",
+      "label": "Set up Cline",
+      "name": "setup-cline"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-cmux",
       "kind": "prompt",
       "label": "Set up cmux",
@@ -3382,6 +3391,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-copilot",
+      "kind": "prompt",
+      "label": "Set up GitHub Copilot CLI",
+      "name": "setup-copilot"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-deploy",
       "kind": "prompt",
       "label": "Set up Deploy",
@@ -3421,6 +3437,13 @@
       "kind": "prompt",
       "label": "Set up Factory",
       "name": "setup-factory"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-fx",
+      "kind": "prompt",
+      "label": "Set up fx",
+      "name": "setup-fx"
     },
     {
       "icon": null,
@@ -3473,6 +3496,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-kiro",
+      "kind": "prompt",
+      "label": "Set up Kiro",
+      "name": "setup-kiro"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-lark",
       "kind": "prompt",
       "label": "Set up Feishu / Lark",
@@ -3522,6 +3552,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-omp",
+      "kind": "prompt",
+      "label": "Set up omp",
+      "name": "setup-omp"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-openchamber",
       "kind": "prompt",
       "label": "Set up OpenChamber",
@@ -3561,6 +3598,13 @@
       "kind": "prompt",
       "label": "Set up Paseo",
       "name": "setup-paseo"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-pi",
+      "kind": "prompt",
+      "label": "Set up Pi",
+      "name": "setup-pi"
     },
     {
       "icon": null,
@@ -3951,7 +3995,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "For SwB setup, call connect first. Kinds include agent-tool, amp, antigravity-cli, capy-captain, chatgpt, claude, claude-project, cline, cloudflare, coding-agent, conductor, copilot, discord, dots, fx, github, grok, grok-bot, imessage, kiro, lark, matrix, mcp-client, muse, omp, openclaw, orca, paseo, pi, slack, telegram, webhook, wechat. Follow next until complete is true. Do \"you\" steps and share \"person\" steps with the owner. Use choose for details and private links for credentials. Read the guide for more.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [

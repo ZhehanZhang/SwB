@@ -16,6 +16,9 @@ const groups = [
     ['Muse', 'muse', 'muse.png'],
   ],
   [
+    ['Kiro', 'kiro', '.lucide-terminal'],
+    ['Cline', 'cline', '.lucide-terminal'],
+    ['GitHub Copilot CLI', 'copilot', 'public/avatars/github.png'],
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
@@ -127,7 +130,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = page.locator('[data-app-setup-picker]');
     const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
-    await expect(picker.getByRole('checkbox')).toHaveCount(46);
+    await expect(picker.getByRole('checkbox')).toHaveCount(52);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('group', { name: labels[index], exact: true });

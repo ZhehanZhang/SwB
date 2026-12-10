@@ -146,6 +146,12 @@ class Registrations:
             self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
+        if row["block"] == "core" and row["kind"] == "session-app":
+            target = json.loads(row["target"])
+            self.core.companions.bind_session_app(target["agent"], target["companion"], source=row["created_by"])
+            self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
+            self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+            return
         if row["block"] == "core" and row["kind"] == "pairing":
             target = json.loads(row["target"])
             code = self.core.connections.mint(agent=target["agent"], project=target["project"], client=target["client"],
