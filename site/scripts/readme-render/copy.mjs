@@ -6,7 +6,7 @@ export const names = {
   local: 'Local sessions', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', wechat: 'WeChat ClawBot',
   github: 'GitHub', webhook: 'Webhooks', swb: 'SwB', rex: 'Rex', herdr: 'Herdr', lark: 'Feishu / Lark', matrix: 'Matrix',
   imessage: 'iMessage',
-  paradev: 'Paradev', happy: 'Happy', orchestrator: 'Orchestrator', devin: 'Devin', tembo: 'Tembo', hoplite: 'Hoplite', 'agent-of-empires': 'Agent of Empires', bb: 'bb', boxes: 'boxes.dev', 'claude-squad': 'Claude Squad', cmux: 'cmux', emdash: 'Emdash', maestro: 'Maestro', monocode: 'MonoCode', multica: 'Multica', openchamber: 'OpenChamber', traycer: 'Traycer', factory: 'Factory',
+  paradev: 'Paradev', happy: 'Happy', orchestrator: 'Orchestrator', devin: 'Devin', cursor: 'Cursor', tembo: 'Tembo', hoplite: 'Hoplite', 'agent-of-empires': 'Agent of Empires', bb: 'bb', boxes: 'boxes.dev', 'claude-squad': 'Claude Squad', cmux: 'cmux', emdash: 'Emdash', maestro: 'Maestro', monocode: 'MonoCode', multica: 'Multica', openchamber: 'OpenChamber', traycer: 'Traycer', factory: 'Factory',
 };
 
 export const heroLines = {

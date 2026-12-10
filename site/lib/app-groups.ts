@@ -20,6 +20,7 @@ export const appGroups = {
     ['Amp', 'amp', 'amp', 'amp'],
     ['Factory', 'factory', 'factory', 'factory'],
     ['Devin', 'devin', 'devin', 'devin'],
+    ['Cursor', 'cursor', 'cursor', 'cursor'],
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],
     ['OpenClaw', 'openclaw', 'openclaw', 'openclaw'],
     ['Conductor', 'conductor', 'conductor', 'conductor'],

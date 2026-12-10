@@ -1,0 +1,22 @@
+---
+title: Cursor
+description: 将 Cursor Cloud Agents 接入 SwB。
+---
+
+Cursor Cloud Agents 在云端执行编程任务。SwB 向 Cursor 发送消息并接收回复。
+
+## 连接 Cursor
+
+<SetupPrompt name="cursor" lang="zh-Hans" />
+
+将提示词交给拥有 SwB 所有者权限的智能体。智能体调用 `connect(what="cursor")`。打开智能体给出的[认领链接](/zh-Hans/docs/credentials)。以 SwB 所有者身份登录。在此页面保存 Cursor API 密钥。
+
+## 连接 Cursor 项目
+
+Cursor 项目将对话集中在一起。将项目 ID 交给智能体。智能体调用 `connect` 时把 ID 填入 `choose.account`。使用有项目访问权限的服务账号 API 密钥。在认领页面保存密钥。
+
+## 发送消息
+
+请智能体向 `agent:cursor` 发送测试消息。用 `result` 查看回复。
+
+SwB 通过官方 [Cloud Agents API](https://cursor.com/docs/cloud-agent/api/endpoints) 查询任务结果。项目对话中的任务完成时，Cursor 向 SwB 发送带签名的通知。通知延迟时，SwB 会查询 API。

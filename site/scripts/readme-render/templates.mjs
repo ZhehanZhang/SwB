@@ -32,6 +32,7 @@ const avatars = {
   happy: 'site/public/avatars/happy.png',
   orchestrator: 'site/public/avatars/orchestrator.png',
   devin: 'site/public/avatars/devin.png',
+  cursor: 'site/public/avatars/cursor.png',
   tembo: 'site/public/avatars/tembo.png',
   hoplite: 'site/public/avatars/hoplite.png',
   'agent-of-empires': 'site/public/avatars/agent-of-empires.png',

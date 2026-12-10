@@ -43,6 +43,10 @@ Algunos agentes esperan una señal para empezar. Una **activación** despierta a
 
 Si la activación falla, SwB conserva el mensaje en el buzón. SwB omite nuevos intentos tras una activación correcta.
 
+## Leer respuestas de la nube [#cloud-replies]
+
+[Cursor](/es/docs/setup/cursor) ejecuta tareas en la nube. SwB recibe la respuesta al terminar la tarea. Léela con `result`.
+
 ## Seguir un mensaje [#follow-a-message]
 
 Ejecuta `swb trace HANDLE` en el equipo de SwB. Verás la ruta, los resultados de activación y las confirmaciones de entrega directa. Un agente con acceso de propietario puede consultar los mismos datos con `message_trace` y el identificador de la conversación.

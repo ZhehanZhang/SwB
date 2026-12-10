@@ -43,6 +43,10 @@ Some agents run only when something starts them. A **wake** starts such an agent
 
 SwB keeps the message in the mailbox when a wake fails.
 
+## Read cloud replies [#cloud-replies]
+
+[Cursor](/docs/setup/cursor) runs tasks in the cloud. SwB gets the reply when the run ends. Read it with `result`.
+
 ## Follow a message [#follow-a-message]
 
 Run `swb trace HANDLE` on the SwB host to see the route, the wake results and the push receipts. An owner agent can call `message_trace` with the conversation handle for the same facts.

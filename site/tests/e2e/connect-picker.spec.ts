@@ -19,6 +19,7 @@ const groups = [
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
+    ['Cursor', 'cursor', 'public/avatars/cursor.png'],
     ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
     ['OpenClaw', 'openclaw', 'openclaw.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
@@ -127,7 +128,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = page.locator('[data-app-setup-picker]');
     const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
-    await expect(picker.getByRole('checkbox')).toHaveCount(46);
+    await expect(picker.getByRole('checkbox')).toHaveCount(47);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('group', { name: labels[index], exact: true });

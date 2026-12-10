@@ -43,6 +43,10 @@ Certains agents attendent un signal pour commencer. Le **réveil** lance un agen
 
 Si le réveil échoue, SwB garde le message dans la boîte aux lettres. SwB considère un réveil réussi comme terminé.
 
+## Lire les réponses du cloud [#cloud-replies]
+
+[Cursor](/fr/docs/setup/cursor) exécute des tâches dans le cloud. SwB reçoit la réponse en fin de tâche. Lisez-la avec `result`.
+
 ## Suivre un message [#follow-a-message]
 
 Exécutez `swb trace HANDLE` sur l’ordinateur qui héberge SwB. Le résultat montre la route, les résultats des réveils et les confirmations d’envoi automatique. Un agent avec accès propriétaire obtient les mêmes informations avec `message_trace`. Indiquez-lui la référence de la conversation.
