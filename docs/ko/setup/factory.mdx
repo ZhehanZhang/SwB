@@ -31,9 +31,15 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## 실시간 메시지 [#live-messages]
+## 클라우드 전달 [#live-messages]
 
-SwB는 새 메시지를 실행 중인 Factory 세션으로 바로 보냅니다. 에이전트가 `cloud_session_register`로 세션을 등록합니다. SwB가 비공개 링크를 드립니다. 그 링크에 Factory API 키를 붙여 넣고 승인하세요. 이후 메시지가 세션에 바로 도착합니다. SwB는 Factory API로 메시지를 보냅니다. 확인하려면 소유자 에이전트에서 `agent:factory`로 테스트 메시지를 보내세요. 테스트 메시지가 실행 중인 Factory 세션에 나타납니다.
+SwB는 첫 메시지로 Droid 세션을 시작할 수 있습니다. 열려 있는 세션에도 메시지를 보낼 수 있습니다.
+
+환경은 Factory에 저장한 설정입니다. Droid Computer는 Factory가 운영하는 컴퓨터입니다.
+
+페어링한 에이전트에 `cloud_session_register` 호출을 요청하세요. 새 세션을 열려면 환경 ID나 컴퓨터 ID를 알려 주세요. 열린 세션을 쓰려면 세션 ID를 알려 주세요.
+
+SwB의 비공개 링크가 표시되면 여세요. Factory API 키를 붙여 넣으세요. 접근을 승인하세요.
 
 ## 연결한 뒤 [#after-connect]
 
@@ -41,4 +47,4 @@ Droid에서 새 세션을 시작하세요. 이제 Droid가 SwB 받은편지함�
 
 ## 참고 [#reference]
 
-자세한 내용은 [factory.ai](https://factory.ai)에서 확인하세요.
+세션 정보는 [Droid Sessions API](https://docs.factory.com/api-reference/sessions)를 참고하세요.

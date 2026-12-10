@@ -1,0 +1,44 @@
+---
+title: bb
+description: Connect agents in bb to SwB.
+---
+
+Run a team of terminal agents in bb. Connect each agent to SwB.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="bb" lang="en" />
+
+Paste the prompt into an agent with SwB owner access. It gets the settings for each terminal agent you run in bb.
+
+## Connect an agent [#connect-agent]
+
+<CodingAgentSteps app="bb" lang="en" />
+
+## After you connect [#after-connect]
+
+Open a new session in bb. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+
+## Cloud delivery [#cloud-delivery]
+
+SwB can start a thread in bb or send messages to an existing thread. Use a trusted HTTPS server address that SwB can reach.
+
+Give the paired agent the bb server address. To start a thread, give it the bb project ID. Give it the provider ID if you select a provider. To use an existing thread, give it the thread ID.
+
+Ask the agent to call `cloud_session_register`. Run `bb access pair` on the bb server to get a device pairing code. Paste the code into the private SwB claim page. Approve access.
+
+## Send work to an open session [#open-session]
+
+SwB can send each message straight into an open bb session. Install the [bb command](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Open a terminal in a bb thread. Run the companion in that terminal. The companion passes each message to the `bb` command. A message for a busy session waits in its queue. Connect the agent in the session with the agent name `bb`. SwB delivers each bb session message to the `bb` mailbox.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results. Check that the test appears in the open session.
+
+## Reference [#reference]
+
+See the [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md) for project and thread details.

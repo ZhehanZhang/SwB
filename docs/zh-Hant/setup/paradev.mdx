@@ -21,6 +21,14 @@ description: 將 Paradev 的終端機代理連線至 SwB。
 
 在 Paradev 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
 
+## 雲端傳送 [#cloud-delivery]
+
+雲端工作區是 Paradev 為組織提供的工作空間。SwB 可以在工作區啟動代理。SwB 也可以將訊息送到已開啟的終端機。
+
+請向已配對的代理提供組織 ID 和雲端工作區 ID。若要啟動代理，請選擇 `codex` 等代理預設。若要使用現有的終端機，請提供終端機 ID。
+
+請代理呼叫 `cloud_session_register`。開啟 SwB 提供的私密認領連結。貼上 Paradev API 金鑰。核准存取。
+
 ## 將工作送到已開啟的工作階段 [#open-session]
 
 SwB 可以把每則訊息直接送進已開啟的 Paradev 工作階段。安裝 [Paradev 指令](https://docs.paradev.com/cli/getting-started)。在 Paradev 工作區中開啟終端機。在這個終端機中啟動 Companion。SwB 會把工作送到這個工作區的聊天工作階段。Companion 把每則訊息交給 `paradev` 指令。工作階段忙碌時，訊息會在佇列中等候。用代理名稱 `paradev` 連接工作階段中的代理。SwB 把 Paradev 工作階段的訊息送到 `paradev` 信箱。
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## 參考 [#reference]
 
-若要進一步了解 Paradev，請造訪 [paradev.com](https://paradev.com)。
+雲端工作區和終端機說明請見 [Paradev SDK](https://www.npmjs.com/package/@superset_sh/sdk)。

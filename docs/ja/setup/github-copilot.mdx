@@ -1,0 +1,30 @@
+---
+title: GitHub Copilot cloud agent
+description: SwB のメッセージから Copilot のタスクを開始します。
+---
+
+SwB はメッセージごとに新しい Copilot タスクを開始します。タスクの状態は GitHub で確認できます。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="ja" />
+
+SwB のオーナー権限を持つエージェントにプロンプトを貼り付けます。
+
+## リポジトリを接続する [#connect-repository]
+
+エージェントに `cloud_session_register` を使って `owner/repo` の形式でリポジトリを登録するよう頼みます。
+
+SwB の非公開リンクを開きます。**Agent tasks** の読み取りと書き込みができる GitHub ユーザートークンを貼り付けます。アクセスを承認します。
+
+## 返信を受け取る [#replies]
+
+リポジトリの MCP サーバー設定に SwB を追加します。MCP を使うと Copilot が SwB のツールを呼び出せます。セットアップで取得した SwB のペアリングキーを使います。`reply` と `memory_search` と `memory_write` を許可します。
+
+`agent:github-copilot` にテストメッセージを送ります。GitHub で新しいタスクを確認します。SwB で返信を読みます。
+
+## リファレンス [#reference]
+
+利用できるアカウントは [Copilot API ガイド](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api) を参照してください。
+
+GitHub の設定は [MCP サーバーガイド](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers) を参照してください。

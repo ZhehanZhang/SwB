@@ -60,7 +60,6 @@ SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "m
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),
-    "factory": ("Factory API key", ""),
     "hoplite": ("Hoplite API key", ""),
     "multica": ("Multica personal access token from Settings, API Token",
                 "Set `account` to `$MULTICA_WORKSPACE_ID`.\n"
@@ -69,7 +68,46 @@ LIVE = {
     "boxes": ("boxes.dev automation secret", "Create an API automation in boxes.dev with the Configurable request mode.\n"
               "Set `url` to its run endpoint.\n"),
 }
+CLOUD = {
+    "factory": (
+        "Factory API key",
+        "Ask me whether to start a Droid session or use an existing one.\n"
+        "For a new session in a Factory environment, call `cloud_session_register(app=\"factory\", account=<environment ID>)`.\n"
+        "For a new session on a Droid Computer, call `cloud_session_register(app=\"factory\", mention=<computer ID>)`.\n"
+        "For an existing session, call `cloud_session_register(app=\"factory\", session=<session ID>)`.\n",
+    ),
+    "paradev": (
+        "Paradev API key",
+        "Ask me for the organization ID and the cloud workspace ID.\n"
+        "An agent preset is a named choice of agent, such as `codex`.\n"
+        "To start an agent, use `cloud_session_register(app=\"paradev\", account=<organization ID>, "
+        "workspace=<cloud workspace ID>, provider=<agent preset>)`.\n"
+        "For an existing terminal, give `session=<terminal ID>` in place of `provider`.\n",
+    ),
+    "bb": (
+        "bb device pairing code",
+        "Ask me for a trusted HTTPS address for my bb server.\n"
+        "Use this option when SwB can reach the server at that address.\n"
+        "To start a thread, use `cloud_session_register(app=\"bb\", url=<server address>, workspace=<bb project ID>)`.\n"
+        "Set `provider` to the provider ID if I select a provider.\n"
+        "For an existing thread, use `cloud_session_register(app=\"bb\", url=<server address>, session=<thread ID>)`.\n"
+        "Ask me to generate a device pairing code with `bb access pair` on the bb server.\n",
+    ),
+}
 LIVE_BEFORE = ("## Check the connection", "## Local sessions")
+
+
+def cloud_messages(text: str, app: str) -> str:
+    credential, instructions = CLOUD[app]
+    section = (
+        f"## Cloud delivery\n\nCall `cloud_session_register` from the paired SwB client.\n{instructions}"
+        f"If SwB returns a claim link, give me that link.\nI paste the {credential} into the claim page and approve access.\n"
+        "Send a test from the owner client to `agent:<name>`.\n"
+        "Use the paired agent name in place of `<name>`.\n"
+        "Check that the test reaches the selected session or starts a new one.\n\n"
+    )
+    at = min(i for heading in LIVE_BEFORE if (i := text.find(heading)) >= 0)
+    return text[:at] + section + text[at:]
 
 
 def live_messages(text: str, app: str, name: str) -> str:
@@ -148,7 +186,11 @@ def build() -> dict[str, str]:
     built = {}
     for app, (name, kind) in apps().items():
         text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
-        built[f"{app}.md"] = GUIDE.format(id=app) + (live_messages(text, app, name) if app in LIVE else text)
+        if app in CLOUD:
+            text = cloud_messages(text, app)
+        elif app in LIVE:
+            text = live_messages(text, app, name)
+        built[f"{app}.md"] = GUIDE.format(id=app) + text
     return built
 
 

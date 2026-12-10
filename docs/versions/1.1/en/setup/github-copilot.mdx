@@ -1,0 +1,30 @@
+---
+title: GitHub Copilot cloud agent
+description: Start Copilot tasks from SwB messages.
+---
+
+SwB starts a new Copilot task for each message. See the task status in GitHub.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="en" />
+
+Paste the prompt into an agent with SwB owner access.
+
+## Connect the repository [#connect-repository]
+
+Ask your agent to register the repository in `owner/repo` form with `cloud_session_register`.
+
+Open the private SwB claim link. Paste a GitHub user token with **Agent tasks** read and write access. Approve access.
+
+## Receive replies [#replies]
+
+Add SwB to the repository’s MCP server settings. MCP lets Copilot call SwB tools. Use the paired SwB key from setup. Allow `reply`, `memory_search` and `memory_write`.
+
+Send a test message to `agent:github-copilot`. Check the new task in GitHub. Read the reply in SwB.
+
+## Reference [#reference]
+
+See [Using Copilot cloud agent via the API](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api) for account requirements.
+
+See [Configure MCP servers for your repository](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers) for GitHub settings.

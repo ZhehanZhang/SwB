@@ -24,6 +24,19 @@ A scope is a group of memory entries. A paired key gets its agent scope and any 
 
 In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
+## Cloud delivery
+
+Call `cloud_session_register` from the paired SwB client.
+Ask me for the organization ID and the cloud workspace ID.
+An agent preset is a named choice of agent, such as `codex`.
+To start an agent, use `cloud_session_register(app="paradev", account=<organization ID>, workspace=<cloud workspace ID>, provider=<agent preset>)`.
+For an existing terminal, give `session=<terminal ID>` in place of `provider`.
+If SwB returns a claim link, give me that link.
+I paste the Paradev API key into the claim page and approve access.
+Send a test from the owner client to `agent:<name>`.
+Use the paired agent name in place of `<name>`.
+Check that the test reaches the selected session or starts a new one.
+
 ## Local sessions
 
 Ask if I want SwB to reach a session on my device. A local session is an open workspace for the terminal agents I run in Paradev. If I want this, guide me through pairing a companion on that device. A companion is a SwB program that runs on that device.

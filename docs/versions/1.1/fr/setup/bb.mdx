@@ -1,0 +1,46 @@
+---
+title: bb
+description: Connectez les agents de bb à SwB.
+---
+
+Dans bb, vous pouvez lancer une équipe d’agents de code dans des terminaux.
+
+Vous pouvez connecter à SwB les agents que vous y lancez.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="bb" lang="fr" />
+
+Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère les paramètres de l’agent que vous utilisez dans bb.
+
+## Connecter un agent [#connect-agent]
+
+<CodingAgentSteps app="bb" lang="fr" />
+
+## Après la connexion [#after-connect]
+
+Ouvrez une nouvelle session dans bb. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+## Livraison dans le cloud [#cloud-delivery]
+
+SwB peut ouvrir un fil dans bb ou envoyer des messages à un fil ouvert. Utilisez une adresse HTTPS de confiance que SwB peut joindre.
+
+Donnez à l’agent associé l’adresse du serveur bb. Pour ouvrir un fil, donnez-lui l’identifiant du projet bb. Si vous choisissez un fournisseur, donnez son identifiant. Pour utiliser un fil ouvert, donnez l’identifiant du fil.
+
+Demandez à l’agent d’appeler `cloud_session_register`. Exécutez `bb access pair` sur le serveur bb pour obtenir un code d’association. Collez le code dans la page privée SwB. Approuvez l’accès.
+
+## Envoyer du travail vers une session ouverte [#open-session]
+
+SwB peut envoyer chaque message directement dans une session bb ouverte. Installez la [commande bb](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Ouvrez un terminal dans un fil bb. Lancez le compagnon dans ce terminal. Le compagnon transmet chaque message à la commande `bb`. Un message pour une session occupée attend dans la file. Connectez l’agent de la session avec le nom d’agent `bb`. SwB remet chaque message d’une session bb dans la boîte aux lettres `bb`.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Appairez l'appareil](/fr/docs/companion). Demandez à un agent SwB avec un accès propriétaire d'appeler `targets(block="local")`. Envoyez un message de test à une session du résultat. Vérifiez que le message de test apparaît dans la session ouverte.
+
+## Référence [#reference]
+
+Consultez le [SDK bb](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md) pour les projets et les fils.

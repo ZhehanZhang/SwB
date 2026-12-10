@@ -21,6 +21,14 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 Öffnen Sie eine neue Sitzung in bb. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.
 
+## Zustellung über die Cloud [#cloud-delivery]
+
+SwB kann einen Thread in bb starten oder Nachrichten an einen laufenden Thread senden. Verwenden Sie eine vertrauenswürdige HTTPS-Adresse, die SwB erreichen kann.
+
+Geben Sie dem gekoppelten Agenten die Adresse des bb-Servers. Geben Sie ihm für einen neuen Thread die ID des bb-Projekts. Geben Sie die Anbieter-ID an, wenn Sie einen Anbieter wählen. Geben Sie ihm für einen laufenden Thread dessen ID.
+
+Bitten Sie den Agenten, `cloud_session_register` aufzurufen. Führen Sie `bb access pair` auf dem bb-Server aus. Fügen Sie den Gerätecode auf der privaten SwB-Seite ein. Bestätigen Sie den Zugriff.
+
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
 SwB kann jede Nachricht direkt in eine offene bb-Sitzung senden. Installieren Sie den [bb-Befehl](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Öffnen Sie ein Terminal in einem bb-Thread. Starten Sie den Companion in diesem Terminal. Der Companion übergibt jede Nachricht an den Befehl `bb`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `bb`. SwB stellt jede Nachricht für eine Sitzung von bb im Postfach `bb` zu.
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## Referenz [#reference]
 
-Mehr über bb finden Sie auf [getbb.app](https://getbb.app).
+Details zu Projekten und Threads finden Sie im [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md).

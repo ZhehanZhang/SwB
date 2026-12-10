@@ -48,6 +48,7 @@ const avatars = {
   telegram: 'site/public/avatars/telegram.png',
   imessage: 'site/public/avatars/imessage.png',
   github: 'site/public/avatars/github.png',
+  'github-copilot': 'site/public/avatars/github.png',
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'],

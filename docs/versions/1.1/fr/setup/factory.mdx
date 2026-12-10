@@ -1,0 +1,50 @@
+---
+title: Factory
+description: Connectez Droid de Factory à SwB.
+---
+
+Droid est l’agent de code de Factory. Il fonctionne dans un terminal.
+
+Avec SwB, Droid a sa propre boîte aux lettres et peut utiliser la mémoire que vous partagez.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="factory" lang="fr" />
+
+Collez le prompt dans votre agent SwB avec accès propriétaire. Choisissez `droid` comme agent de terminal.
+
+## Ajouter SwB à Droid [#add-swb]
+
+Lancez cette commande pour ajouter SwB.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+Lancez `droid mcp auth` pour vous connecter à SwB. Approuvez l’accès dans le navigateur.
+
+Pour utiliser une clé appairée, ajoutez l’en-tête avec `--no-oauth`. Remplacez `<key>` par la clé de l’agent.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## Livraison dans le cloud [#live-messages]
+
+SwB peut ouvrir une session Droid au premier message. Il peut aussi envoyer des messages à une session ouverte.
+
+Un environnement est une configuration enregistrée dans Factory. Un Droid Computer est un ordinateur hébergé par Factory.
+
+Demandez à l’agent associé d’appeler `cloud_session_register`. Pour ouvrir une session, donnez-lui l’identifiant de l’environnement ou de l’ordinateur. Pour utiliser une session ouverte, donnez-lui son identifiant.
+
+Ouvrez le lien privé SwB quand il apparaît. Collez votre clé d’API Factory dans la page. Approuvez l’accès.
+
+## Après la connexion [#after-connect]
+
+Lancez une nouvelle session Droid. Droid lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+## Référence [#reference]
+
+Consultez l’[API des sessions Droid](https://docs.factory.com/api-reference/sessions) pour les données de session.

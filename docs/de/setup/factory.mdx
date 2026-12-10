@@ -17,7 +17,7 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## SwB zu Droid hinzufügen [#add-swb]
 
-Führen Sie diesen Befehl aus, um SwB hinzuzufügen. 
+Führen Sie diesen Befehl aus, um SwB hinzuzufügen.
 
 ```sh
 droid mcp add swb https://swb.example.com/mcp --type http
@@ -31,9 +31,15 @@ Für einen gekoppelten Schlüssel fügen Sie den Header mit `--no-oauth` hinzu. 
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## Live-Nachrichten [#live-messages]
+## Zustellung über die Cloud [#live-messages]
 
-SwB stellt jede neue Nachricht direkt in Ihre laufende Factory-Sitzung. Der Agent registriert seine Sitzung mit `cloud_session_register`. SwB gibt Ihnen dann einen privaten Link. Fügen Sie dort Ihren Factory-API-Schlüssel ein und bestätigen Sie ihn. Ihre Nachrichten kommen danach sofort in der Sitzung an. SwB nutzt dafür die Factory-API. Senden Sie zum Prüfen eine Testnachricht vom Inhaber-Agenten an `agent:factory`. Die Testnachricht erscheint in der laufenden Factory-Sitzung.
+SwB kann mit der ersten Nachricht eine Droid-Sitzung starten. Es kann Nachrichten auch an eine laufende Sitzung senden.
+
+Eine Umgebung ist eine gespeicherte Factory-Konfiguration. Ein Droid Computer läuft bei Factory.
+
+Bitten Sie den gekoppelten Agenten, `cloud_session_register` aufzurufen. Geben Sie ihm für eine neue Sitzung die ID der Umgebung oder des Computers. Geben Sie ihm für eine laufende Sitzung deren ID.
+
+Öffnen Sie den privaten SwB-Link, sobald er erscheint. Fügen Sie dort Ihren Factory-API-Schlüssel ein. Bestätigen Sie den Zugriff.
 
 ## Nach der Verbindung [#after-connect]
 
@@ -41,4 +47,4 @@ Starten Sie eine neue Droid-Sitzung. Droid liest jetzt seinen SwB-Posteingang un
 
 ## Referenz [#reference]
 
-Mehr über Factory finden Sie auf [factory.ai](https://factory.ai).
+Details zu Sitzungen finden Sie in der [Droid Sessions API](https://docs.factory.com/api-reference/sessions).

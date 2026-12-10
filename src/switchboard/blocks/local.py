@@ -356,6 +356,26 @@ class LocalBlock(Block):
 
         return await asyncio.shield(self.core.spawn(self._prompt(call, base, harness, pending, text)))
 
+    async def wake_existing_mailbox(self, call: Call, harness: str, session: str, record: dict[str, Any], text: str) -> bool:
+        key, row, agent, _ = self._find(("", harness, session))
+        companion = key[0]
+        if (not row or agent != record["owner"] or row.value.state == "blocked"
+                or "prompt" not in (self.core.companions.actions(companion, row.cap) or ())):
+            return False
+        conversation = record["handle"]
+        if not self.core.store.n(
+            "INSERT INTO companion_local_wakes(conversation, companion, cap, session, agent, request_key, at, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'claimed') ON CONFLICT(conversation) DO NOTHING",
+            (conversation, companion, row.cap, session, agent, f"cloud:{harness}", self.core.clock()),
+        ):
+            attempt = self._attempt(conversation)
+            return bool(attempt and attempt["status"] in ("claimed", "confirmed", "replied", "reply_failed"))
+        self.core.routine_attempt(call, started=True)
+        pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
+        base = {"handle": conversation, "agent": agent, "mailbox": True, "delivered": True}
+        out = await asyncio.shield(self.core.spawn(self._prompt(call, base, harness, pending, text)))
+        return out["woke"] or bool((attempt := self._attempt(conversation)) and attempt["status"] in ("confirmed", "replied", "reply_failed"))
+
     async def _prompt(self, call: Call, base: dict[str, Any], harness: str, pending: Pending, text: str) -> dict[str, Any]:
         conversation = base["handle"]
         companion, agent = pending.companion, pending.agent

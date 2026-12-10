@@ -1,0 +1,46 @@
+---
+title: bb
+description: Conecta los agentes de bb a SwB.
+---
+
+bb es una app para ejecutar un equipo de agentes de terminal.
+
+Puedes conectar a SwB el agente de terminal que uses en bb.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="bb" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene los ajustes del agente de terminal que usas en bb.
+
+## Conectar un agente [#connect-agent]
+
+<CodingAgentSteps app="bb" lang="es" />
+
+## Después de conectar [#after-connect]
+
+Abre una sesión nueva en bb. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
+
+## Entrega en la nube [#cloud-delivery]
+
+SwB puede abrir un hilo en bb o enviar mensajes a un hilo abierto. Usa una dirección HTTPS de confianza al alcance de SwB.
+
+Dale al agente vinculado la dirección del servidor bb. Para abrir un hilo, dale el ID del proyecto de bb. Si eliges un proveedor, dale su ID. Para usar un hilo abierto, dale el ID del hilo.
+
+Pide al agente que llame a `cloud_session_register`. Ejecuta `bb access pair` en el servidor bb para obtener el código del dispositivo. Pega ese código en la página privada de SwB. Aprueba el acceso.
+
+## Enviar trabajo a una sesión abierta [#open-session]
+
+SwB puede enviar cada mensaje directamente a una sesión abierta de bb. Instala el [comando de bb](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Abre una terminal en un hilo de bb. Ejecuta Companion en esa terminal. Companion pasa cada mensaje al comando `bb`. Un mensaje para una sesión ocupada espera en la cola. Conecta el agente de la sesión con el nombre de agente `bb`. SwB entrega cada mensaje de una sesión de bb en el buzón `bb`.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado. Comprueba que el mensaje de prueba aparece en la sesión abierta.
+
+## Referencia [#reference]
+
+Consulta el [SDK de bb](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md) para ver los datos de proyectos e hilos.

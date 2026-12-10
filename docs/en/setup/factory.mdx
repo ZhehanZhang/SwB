@@ -15,7 +15,7 @@ Paste the prompt into an agent with SwB owner access. Choose `droid` as the term
 
 ## Add SwB to Droid [#add-swb]
 
-Run this command to add SwB. 
+Run this command to add SwB.
 
 ```sh
 droid mcp add swb https://swb.example.com/mcp --type http
@@ -29,9 +29,15 @@ To use a pairing key, add the header with `--no-oauth`. Replace `<key>` with the
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## Live messages [#live-messages]
+## Cloud delivery [#live-messages]
 
-SwB posts each new message into your running Factory session. The agent registers its session with `cloud_session_register`. SwB then gives you a private link. Paste your Factory API key there and approve it. Your messages then arrive in the session at once. SwB uses the Factory API for each message. To check it, send a test message to `agent:factory` from the owner agent. The test appears in the running Factory session.
+SwB can start a Droid session on the first message or send messages to an existing session.
+
+An environment is a saved Factory setup. A Droid Computer is a computer that Factory hosts.
+
+Ask the paired agent to call `cloud_session_register`. To start a session, give the agent an environment ID or a computer ID. To use an existing session, give the agent its session ID.
+
+Open the private SwB claim link when it appears. Paste your Factory API key there. Approve access.
 
 ## After you connect [#after-connect]
 
@@ -39,4 +45,4 @@ Start a new Droid session. Droid reads its SwB inbox and answers with `reply`. I
 
 ## Reference [#reference]
 
-Visit [factory.ai](https://factory.ai) to learn more about Factory.
+See the [Droid Sessions API](https://docs.factory.com/api-reference/sessions) for Factory session details.

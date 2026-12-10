@@ -4,7 +4,7 @@ from pathlib import Path
 from switchboard.blocks.cloud_session import PRESETS
 
 FACTS = (Path(__file__).parents[1] / "site" / "lib" / "app-facts.ts").read_text()
-CLOUD = {"devin": "devin", "tembo": "tembo", "factory": "factory", "hoplite": "hoplite", "boxes": "boxes", "multica": "multica"}
+CLOUD = {"devin", "tembo", "factory", "hoplite", "boxes", "multica", "bb", "github-copilot", "paradev"}
 EXISTING = {"capy-captain": "task", "amp": "session", "openclaw": "channel"}
 
 
@@ -15,8 +15,8 @@ def delivery(app):
 
 
 def test_cloud_apps_document_their_session_preset():
-    for app, preset in CLOUD.items():
-        assert preset in PRESETS
+    assert CLOUD == set(PRESETS)
+    for app in CLOUD:
         assert delivery(app) == "cloudSession"
 
 
