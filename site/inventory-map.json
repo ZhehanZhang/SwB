@@ -498,6 +498,7 @@
   "tool:memory_summary": "docs/en/memory.mdx",
   "tool:memory_sync": "docs/en/memory.mdx",
   "tool:memory_view": "docs/en/memory.mdx",
+  "tool:memory_level": "docs/en/tools.mdx",
   "tool:memory_write": "docs/en/tools.mdx",
   "tool:message_trace": "docs/en/tools.mdx",
   "tool:modes_status": "docs/en/tools.mdx",

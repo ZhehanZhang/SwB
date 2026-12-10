@@ -80,3 +80,5 @@ For a hosted app, have me approve its OAuth sign-in to give it owner access. Use
 Once the first app connects, ask that app to follow the `setup-coordinator` prompt from my SwB server. If it uses a paired key, have it give me the matching `swb connect` command for each owner-only connection.
 
 If you keep your own memory, set up memory sync as described at https://swb.one/docs/memory.
+
+Shared memory comes first. After SwB runs, read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write. When you save to your own memory, such as your own memory notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.

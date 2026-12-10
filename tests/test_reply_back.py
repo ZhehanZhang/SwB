@@ -184,7 +184,7 @@ async def test_inbox_events_streams_items_over_sse(tmp_path, capy):
             [item] = payload(await acall(c, key, "inbox"))["items"]
             assert item["message_id"] == frames[0]["message_id"]
             looked_up = payload(await acall(c, key, "get_message", {"message_id": item["message_id"]}))
-            assert looked_up == item
+            assert looked_up.pop("memory")["next"] and looked_up == item
             core.projects.create(slug="allowed", name="Allowed")
             core.projects.create(slug="other", name="Other")
             core.cfg.key_scopes["stream-reader"] = ("project:allowed",)

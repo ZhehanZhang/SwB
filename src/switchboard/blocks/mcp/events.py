@@ -258,7 +258,9 @@ class EventsExtension(Extension):
             item = self.core.inbox.item(cursor) if cursor is not None else None
             if item is None:
                 raise ToolError("message not found")
-            return item
+            from ...memory_levels import NEXT
+
+            return {**item, "memory": {"next": NEXT}}
 
         return [ToolBinding(get_message, kwargs={
             "title": "Read a mailbox message",

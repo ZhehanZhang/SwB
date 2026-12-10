@@ -77,7 +77,8 @@ async def agent_detail(request: Request) -> JSONResponse:
         related = [r for r in core.routes.list() if r.target.get("routine") == agent["name"]]
     else:
         related = []
-    return JSONResponse({"kind": kind, "agent": agent, "routines": routines, "keys": keys,
+    member = agent.get("agent") or agent.get("id") or ident
+    return JSONResponse({"kind": kind, "agent": agent, "routines": routines, "keys": keys, "memory": core.memory_levels.get(str(member)),
                          "routes": await route_items(core, related),
                          "audit": [_audit_item(core, row, captains) for row in entries]})
 
@@ -151,6 +152,25 @@ class _MemorySettingsBody(_Body):
     sync: bool
 
 
+class _MemoryLevelsBody(_Body):
+    agent: str
+    recall: str | None = None
+    save: str | None = None
+
+
+async def agent_memory_levels(request: Request) -> JSONResponse:
+    core = request.app.state.core
+    body = await _body(request, _MemoryLevelsBody)
+    if body is None or not body.agent.strip() or len(body.agent) > 200:
+        return _error("invalid_request")
+    _owner(request)
+    try:
+        levels = core.memory_levels.set(body.agent.strip().lower(), recall=body.recall, save=body.save, by="owner")
+    except ValueError:
+        return _error("invalid_request")
+    return JSONResponse({"agent": body.agent.strip().lower(), **levels})
+
+
 async def memory_settings(request: Request) -> JSONResponse:
     core = request.app.state.core
     if request.method == "GET":
@@ -203,6 +223,7 @@ async def mutate_memory(request: Request) -> JSONResponse:
 PAGE_ROUTES = [
     Route("/agents/detail", agent_detail, methods=["GET"]),
     Route("/agents/setup", agent_setup, methods=["GET"]),
+    Route("/agents/memory", agent_memory_levels, methods=["PATCH"]),
     Route("/agents/{agent}", agent_detail, methods=["GET"]),
     Route("/inbox/pauses/{root}/resume", resume_conversation, methods=["POST"]),
     Route("/memory/settings", memory_settings, methods=["GET", "POST"]),

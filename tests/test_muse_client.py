@@ -108,7 +108,7 @@ def test_muse_receives_and_replies_to_mailbox_messages(make):
     [item] = payload(call(client, token, "wait", {"timeout_s": 0}))["items"]
     assert item["text"] == task and item["handle"] == sent["conversation"]
     message = payload(call(client, token, "get_message", {"message_id": item["message_id"]}))
-    assert message == item
+    assert message.pop("memory")["next"] and message == item
     reply = payload(call(client, token, "reply", {"conversation": item["handle"], "text": "pong", "final": True}))
     assert reply["delivered"]
     [received] = payload(call(client, STATIC_KEY, "inbox", {"since_cursor": 0}))["items"]

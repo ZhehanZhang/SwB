@@ -98,8 +98,11 @@ export type AgentRoute = {
   id: string | number; destination: string; agent?: string | null; project?: string | null
   target: { destination: string; kind: string | null; id: string | null; name: string | null }
 }
-export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[]; routes: AgentRoute[] }
-type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes"> & { routes?: AgentRoute[] } & (
+export const memoryRecallLevels = ["always", "proactive", "lazy"] as const
+export const memorySaveLevels = ["proactive", "on-request", "off"] as const
+export type MemoryLevels = { recall: typeof memoryRecallLevels[number]; save: typeof memorySaveLevels[number] }
+export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[]; routes: AgentRoute[]; memory?: MemoryLevels }
+type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes" | "memory"> & { routes?: AgentRoute[]; memory?: unknown } & (
   | { kind: "routine"; agent: Routine }
   | { kind: "captain"; agent: Target }
   | { kind: "dot"; agent: Target }
@@ -108,6 +111,13 @@ type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes"> & { routes?: Ag
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
+}
+
+function memoryLevels(value: unknown): MemoryLevels | undefined {
+  if (!isRecord(value)) return undefined
+  const recall = memoryRecallLevels.find(level => level === value.recall)
+  const save = memorySaveLevels.find(level => level === value.save)
+  return recall && save ? { recall, save } : undefined
 }
 
 function fields(row: Record<string, unknown>, required: string[], optional: string[] = []) {
@@ -224,7 +234,8 @@ export async function getAgentDetail(subject: string | Agent, signal: AbortSigna
       : detail.kind === "captain" || detail.kind === "dot" ? targetAgent(detail.kind, detail.agent)
         : clientAgent(detail.kind, detail.agent)
     return { agent, keys: detail.keys, routines: detail.routines, audit: detail.audit,
-      routes: Array.isArray(detail.routes) ? detail.routes.filter(route => isRecord(route) && isRecord(route.target)) : [] }
+      routes: Array.isArray(detail.routes) ? detail.routes.filter(route => isRecord(route) && isRecord(route.target)) : [],
+      memory: memoryLevels(detail.memory) }
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error

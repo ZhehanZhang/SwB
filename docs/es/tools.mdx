@@ -68,6 +68,7 @@ Usa el inicio de sesión del propietario o una credencial con una concesión par
 | - | - |
 | `context_pack` | Lee un informe de contexto de un proyecto. Incluye `general` solo cuando la credencial da acceso. Para una clave emparejada, la sección de Capy muestra el trabajo de su agente dentro de sus ámbitos de conversación |
 | `memory_write` | Guarda en un ámbito concedido. Pasa `scope`, `namespace`, `title` y `body`. Un namespace agrupa entradas dentro de un ámbito. Usa hasta tres niveles en minúscula, como `notes/meetings`. Para la memoria de un proyecto, pasa el mismo proyecto en `project` y en `scope`. Para escribir en `general`, pide confirmación al propietario. Después usa `confirm_general=true` |
+| `memory_level` | Lee o define los niveles de memoria de un agente. Pasa `recall` como `always`, `proactive` o `lazy`. Pasa `save` como `proactive`, `on-request` u `off`. Pasa `agent` con el inicio de sesión del propietario para otro agente |
 | `memory_search` | Busca con `query`. Pasa `project` para ese proyecto y la memoria `general` concedida. Usa `include_general=false` para buscar solo en ese proyecto. Usa `scopes` para concesiones exactas como `agent:<name>` |
 | `memory_list` | Lista entradas con los mismos parámetros de ámbito que `memory_search` |
 | `memory_read` | Lee una entrada con su historial en un ámbito concedido |

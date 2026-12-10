@@ -349,7 +349,9 @@ class LocalBlock(Block):
         _, text = frame_sender(body, sender, principal.source, owner=principal.trust == "owner")
         text += (f'\n\n---\nSwB delivered this message from {sender}. Reply on this conversation with '
                  f'reply(conversation="{conversation}", text=<answer>, final=true) if the SwB connector is available. '
-                 'Otherwise, give your answer here.')
+                 'Otherwise, give your answer here. Read project memory with memory_search before you start. '
+                 'Save decisions and outcomes with memory_write, or pass memory on reply. '
+                 'When you save to or read your own memory, such as CLAUDE.md or AGENTS.md notes, also save to or read SwB project memory.')
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         if row.cap != initial.cap:
             self.core.store.x("UPDATE companion_local_wakes SET cap = ? WHERE conversation = ?", (row.cap, conversation))

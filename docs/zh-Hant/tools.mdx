@@ -68,6 +68,7 @@ description: SwB 提供給代理的 MCP 工具。
 | - | - |
 | `context_pack` | 讀取專案概要。只有憑證獲得存取權時，概要才包含 `general`。配對金鑰看到的 Capy 區段，會顯示所屬代理在對話範圍內的工作 |
 | `memory_write` | 儲存到已授權的範圍。傳入 `scope`、`namespace`、`title` 和 `body`。命名空間用來在範圍內將項目分組，最多可用 3 層小寫名稱，例如 `notes/meetings`。寫入專案記憶時，在 `project` 和 `scope` 中傳入同一個專案。要寫入 `general`，先請擁有者確認，再設定 `confirm_general=true` |
+| `memory_level` | 讀取或設定代理的記憶層級。`recall` 可傳入 `always`、`proactive` 或 `lazy`。`save` 可傳入 `proactive`、`on-request` 或 `off`。要設定其他代理，請以擁有者身分登入並傳入 `agent` |
 | `memory_search` | 用 `query` 搜尋。傳入 `project` 可搜尋該專案和已授權的 `general` 記憶。設定 `include_general=false` 則只搜尋該專案。用 `scopes` 指定確切的授權，例如 `agent:<name>` |
 | `memory_list` | 列出項目，範圍參數與 `memory_search` 相同 |
 | `memory_read` | 讀取已授權範圍內的單一項目及其歷史記錄 |

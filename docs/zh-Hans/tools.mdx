@@ -68,6 +68,7 @@ description: SwB 为智能体提供的 MCP 工具。
 | - | - |
 | `context_pack` | 读取项目简报。只有凭据获得相应访问权限时，简报才包含 `general`。使用配对密钥时，Capy 部分显示所属智能体在对话范围内的任务 |
 | `memory_write` | 保存到已授权的范围。传入 `scope`、`namespace`、`title` 和 `body`。命名空间在一个范围内给条目分组，最多使用 3 层小写名称，例如 `notes/meetings`。写入项目记忆时，在 `project` 和 `scope` 中传入同一个项目。要写入 `general`，先让所有者确认，再设置 `confirm_general=true` |
+| `memory_level` | 读取或设置智能体的记忆等级。`recall` 可传入 `always`、`proactive` 或 `lazy`。`save` 可传入 `proactive`、`on-request` 或 `off`。要设置其他智能体，使用所有者的登录身份并传入 `agent` |
 | `memory_search` | 用 `query` 搜索。传入 `project` 可以搜索该项目以及已授权的 `general` 记忆。设置 `include_general=false` 则只搜索该项目。用 `scopes` 指定确切的授权范围，例如 `agent:<name>` |
 | `memory_list` | 列出条目，范围参数与 `memory_search` 相同 |
 | `memory_read` | 读取已授权范围内的一个条目及其历史 |
