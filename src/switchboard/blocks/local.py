@@ -397,7 +397,7 @@ class LocalBlock(Block):
                  'Otherwise, give your answer here.')
         if harness in NATIVE_DRIVERS:
             memory = guide_bundle()["guides"]["baseline"]["text"].split("## Shared memory\n", 1)[1]
-            text += "\n\nIf the SwB connector is available, follow these shared memory instructions.\n" + memory.split(
+            text += "\n\nGive your final answer in this session. If the SwB connector is available, follow these shared memory instructions.\n" + memory.split(
                 "\n\nCall `report_issue`", 1,
             )[0].strip()
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())

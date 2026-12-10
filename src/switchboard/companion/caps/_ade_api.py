@@ -28,7 +28,7 @@ class TerminalReply:
         nonce = secrets.token_hex(8)
         start, end = f"SWB-{nonce}-START", f"SWB-{nonce}-END"
         self.prompt = (
-            f"{text}\n\nIf you answer here, put your final answer between the following markers. "
+            f"{text}\n\nPut your final answer here between these markers. "
             f"Place each marker on its own line: start with {start} and finish with {end}."
         )
         self._pattern = re.compile(

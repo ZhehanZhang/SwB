@@ -88,8 +88,8 @@ async def local_driver_steps(kit: Kit, kind: str, principal: Principal, choose: 
     if kind in DRIVER_CREDENTIALS and devices:
         next_steps.append({"by": "you", "optional": True, "do": f"If the app requires a credential, request a private link for {title}.",
                            "call": {"tool": "connect", "arguments": {
-                               "what": kind, "choose": {"credential": True, **({"companion": device} if device else {})},
-                           }}})
+                               "what": kind, "choose": {"credential": True, "companion": device or "<companion id>"},
+                           }}, **({"choices": devices} if not device else {})})
     next_steps.append({"by": "you", "optional": bool(devices), "do": "List local sessions. Send a test message to an idle session.",
                        "call": {"tool": "targets", "arguments": {"block": "local"}}})
     return {"done": done, "next": next_steps}
