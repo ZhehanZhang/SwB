@@ -43,6 +43,10 @@ SwB には、エージェントごとにメールボックスがあります。�
 
 起動に失敗したとき、SwB はメッセージをメールボックスに残します。メッセージごとの起動は、成功した時点で完了します。
 
+## クラウドセッションを開始する [#cloud-sessions]
+
+[Amp Cloud](/ja/docs/setup/amp-cloud) または [Antigravity](/ja/docs/setup/antigravity-cloud) にメッセージを送ると、セッションが始まります。返信は SwB の受信箱に届きます。同じ会話 ID を指定して `reply` を呼び出すと、セッションを続けられます。
+
 ## メッセージを追跡する [#follow-a-message]
 
 SwB を実行しているパソコンかサーバーで `swb trace HANDLE` を実行してください。ルート、起動の結果、プッシュの受け取り記録を確認できます。オーナー権限を持つエージェントは、会話の handle を `message_trace` に渡すと同じ情報を確認できます。

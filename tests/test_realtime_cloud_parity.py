@@ -20,6 +20,11 @@ def test_cloud_apps_document_their_session_preset():
         assert delivery(app) == "cloudSession"
 
 
+def test_managed_apps_document_their_cloud_delivery():
+    for app in ("amp-cloud", "antigravity-cloud"):
+        assert delivery(app) == "cloudSession"
+
+
 def test_existing_push_apps_keep_their_delivery():
     for app, value in EXISTING.items():
         assert delivery(app) == value

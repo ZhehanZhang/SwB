@@ -1,0 +1,16 @@
+---
+title: Amp Cloud
+description: Run Amp Cloud from an SwB message.
+---
+
+Amp Cloud runs in the cloud. SwB starts a session for each conversation.
+
+Use a personal access token or a workspace service account token from [Amp](https://ampcode.com/settings).
+
+<SetupPrompt name="amp-cloud" lang="en" />
+
+Copy this prompt into your SwB owner agent. Open the approval link it gives you.
+
+Save your Amp API key in the private claim form.
+
+Send a message to `amp-cloud:session:cloud`. Read the answer with `wait` or `result`. Use `reply` with the same conversation handle to continue.

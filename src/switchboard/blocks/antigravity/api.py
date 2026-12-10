@@ -19,7 +19,9 @@ _UNSUCCESSFUL = ("failed", "cancelled", "incomplete", "budget_exceeded", "requir
 
 
 class AntigravityError(BlockError):
-    pass
+    def __init__(self, message: str, *, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class AntigravityAPI:
@@ -99,7 +101,7 @@ class AntigravityAPI:
         except (httpx.RequestError, ValueError):
             raise AntigravityError("The Antigravity API could not be reached.") from None
         if not response.is_success:
-            raise AntigravityError(f"Antigravity returned HTTP {response.status_code}.")
+            raise AntigravityError(f"Antigravity returned HTTP {response.status_code}.", status_code=response.status_code)
         try:
             payload = response.json()
         except ValueError:

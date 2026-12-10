@@ -2,6 +2,7 @@
   "title": "Agentes de terceros y ADE",
   "pages": [
     "../../setup/amp",
+    "../../setup/amp-cloud",
     "../../setup/factory",
     "../../setup/devin",
     "../../setup/capy-captain",

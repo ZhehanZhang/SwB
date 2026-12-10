@@ -22,10 +22,13 @@ CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix"}
+          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix",
+          "amp-cloud": "amp-cloud", "antigravity-cloud": "antigravity-cloud"}
 RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {},
-                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {}}
-ALIASES = {"grok-routine": "grok-bot"}
+                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {},
+                  "amp-cloud": {}, "antigravity-cloud": {}}
+RUNTIME_LABELS = {"amp-cloud": "Amp Cloud", "antigravity-cloud": "Antigravity"}
+ALIASES = {"grok-routine": "grok-bot", "antigravity": "antigravity-cloud"}
 CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins"
 HOSTED_CLIENT_INSTRUCTIONS = {
     "chatgpt": f"Open {CHATGPT_PLUGINS_URL} in a web browser. Select + > Add custom MCP server. "
@@ -55,7 +58,7 @@ def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
             continue
         kind = path.name.removesuffix(".md")
         name, uri = f"setup-{kind}", f"swb://setup/{kind}"
-        label = " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
+        label = RUNTIME_LABELS.get(kind) or " ".join(GUIDE_TITLE_WORDS.get(word, word.capitalize()) for word in kind.split("-"))
         register_guide(name, uri, f"Set up {label}", path.read_bytes().decode("utf-8"))
         guides[kind] = {"prompt": name, "resource": uri}
     return guides
@@ -195,7 +198,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                     settings["homeserver"] = homeserver_url(homeserver)
                 except BlockError as exc:
                     raise ToolError(str(exc)) from exc
-            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {what} in SwB",
+            label = RUNTIME_LABELS.get(what, what)
+            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {label} in SwB",
                                               target={"name": BLOCKS[what], "use": BLOCKS[what], "settings": settings})
             return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
                                                           "call": {"tool": "connect", "arguments": {"what": what}}}]}

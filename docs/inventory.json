@@ -11,14 +11,14 @@
       "icon": "src/switchboard/slack/avatars/amp.png",
       "id": "avatar:amp.png",
       "kind": "avatar",
-      "label": "amp",
+      "label": "Amp",
       "sha256": "3e504d5122966924f0cede746a3fae7aed77677508c06717b10c5b0ff6646d00"
     },
     {
       "icon": "src/switchboard/slack/avatars/antigravity.png",
       "id": "avatar:antigravity.png",
       "kind": "avatar",
-      "label": "antigravity",
+      "label": "Antigravity",
       "sha256": "0ff9d330e99477192041ca8c467cdffd25f56b64ca0de0b8cead2d131c47d38d"
     },
     {
@@ -272,6 +272,36 @@
       "kind": "avatar",
       "label": "traycer",
       "sha256": "e53d48976855ca0512c4ce1b25088fb8b63ccb16aae08fb8e112640ecd9e40a9"
+    },
+    {
+      "block_kind": "sink",
+      "connect_target": "amp-cloud",
+      "credentials": [
+        {
+          "claim_label": "Amp API key",
+          "env": "AMP_API_KEY"
+        }
+      ],
+      "icon": "src/switchboard/slack/avatars/amp.png",
+      "id": "block:amp-cloud",
+      "kind": "block",
+      "label": "Amp Cloud",
+      "use": "amp-cloud"
+    },
+    {
+      "block_kind": "sink",
+      "connect_target": "antigravity-cloud",
+      "credentials": [
+        {
+          "claim_label": "Gemini API key",
+          "env": "GEMINI_API_KEY"
+        }
+      ],
+      "icon": "src/switchboard/slack/avatars/antigravity.png",
+      "id": "block:antigravity-cloud",
+      "kind": "block",
+      "label": "Antigravity",
+      "use": "antigravity-cloud"
     },
     {
       "block_kind": "sink",
@@ -3277,10 +3307,24 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-amp-cloud",
+      "kind": "prompt",
+      "label": "Set up Amp Cloud",
+      "name": "setup-amp-cloud"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-antigravity-cli",
       "kind": "prompt",
       "label": "Set up Antigravity CLI",
       "name": "setup-antigravity-cli"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-antigravity-cloud",
+      "kind": "prompt",
+      "label": "Set up Antigravity",
+      "name": "setup-antigravity-cloud"
     },
     {
       "icon": null,
@@ -3951,7 +3995,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, amp-cloud, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [

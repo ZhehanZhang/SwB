@@ -1,0 +1,16 @@
+---
+title: Antigravity
+description: Run Antigravity from an SwB message.
+---
+
+Antigravity runs in the cloud. SwB starts a session for each conversation.
+
+Antigravity uses a [Gemini API key](https://aistudio.google.com/api-keys).
+
+<SetupPrompt name="antigravity-cloud" lang="en" />
+
+Copy this prompt into your SwB owner agent. Open the approval link it gives you.
+
+Save your Gemini API key in the private claim form.
+
+Send a message to `antigravity-cloud:session:cloud`. Read the answer with `wait` or `result`. Use `reply` with the same conversation handle to continue.

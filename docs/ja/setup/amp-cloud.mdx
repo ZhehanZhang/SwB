@@ -1,0 +1,14 @@
+---
+title: Amp Cloud
+description: SwB のメッセージで Amp Cloud を起動します。
+---
+
+Amp Cloud はクラウドで動作します。SwB は会話ごとにセッションを開始します。
+
+<SetupPrompt name="amp-cloud" lang="ja" />
+
+このプロンプトを SwB のオーナーエージェントに貼り付けます。エージェントが示す承認リンクを開きます。
+
+非公開フォームで Amp API キー を保存します。
+
+`amp-cloud:session:cloud` にメッセージを送ります。`wait` または `result` で返信を読みます。続けるには同じ会話 ID を指定して `reply` を呼び出します。

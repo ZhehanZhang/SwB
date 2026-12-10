@@ -43,7 +43,7 @@ test('the Get started picker is the one app selector and Connect points to it', 
   await page.locator('.swb-mdx').getByRole('link', { name: 'Get started', exact: true }).click();
   await expect(page).toHaveURL('/docs/get-started#deploy-swb');
   const picker = page.locator('[data-app-setup-picker]');
-  await expect(picker.getByRole('checkbox')).toHaveCount(46);
+  await expect(picker.getByRole('checkbox')).toHaveCount(48);
   await expect(picker.locator('h3')).toHaveText(['First-Party Agents', 'Third Party Agents & ADEs', 'Chat Platforms & Events']);
 });
 
@@ -137,7 +137,7 @@ const promptMarker = (prompt: string) => {
 };
 
 test('every app id in the agents query ticks exactly that app and builds its prompt', async ({ page }) => {
-  expect(appChoices).toHaveLength(46);
+  expect(appChoices).toHaveLength(48);
   for (const { id, name, prompt } of appChoices) {
     await page.goto(`/docs/get-started?agents=${id}`);
     const picker = page.locator('[data-app-setup-picker]');

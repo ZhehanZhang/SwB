@@ -13,11 +13,13 @@ export const appGroups = {
     ['Codex', 'codex', 'codex', 'codex'],
     ['Grok', 'grok', 'grok', 'grok'],
     ['Grok Bot', 'grok-bot', 'grok-bot', 'grok-bot'],
+    ['Antigravity', 'antigravity-cloud', 'antigravity', 'antigravity-cloud'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity', 'antigravity-cli'],
     ['Muse', 'muse', 'muse', 'muse'],
   ],
   thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],
+    ['Amp Cloud', 'amp-cloud', 'amp', 'amp-cloud'],
     ['Factory', 'factory', 'factory', 'factory'],
     ['Devin', 'devin', 'devin', 'devin'],
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],
