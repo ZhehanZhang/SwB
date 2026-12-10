@@ -11,11 +11,12 @@ from .base import Capability
 from .drop import DropCapability
 from .notify import NotifyCapability
 
-CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "acp", "pi", "webhook", "imessage")
+CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "happy", "muse",
+                "acp", "pi", "webhook", "imessage")
 LOCAL_CAPABILITIES = {
     "hooks": "HooksCapability", "herdr": "HerdrCapability", "rex": "RexCapability", "codex": "CodexCapability",
-    "opencode": "OpenCodeCapability", "dsh": "DshCapability", "ade": "AdeCapability", "acp": "AcpCapability",
-    "pi": "PiCapability", "webhook": "WebhookCapability",
+    "opencode": "OpenCodeCapability", "dsh": "DshCapability", "ade": "AdeCapability", "happy": "HappyCapability",
+    "muse": "MuseCapability", "acp": "AcpCapability", "pi": "PiCapability", "webhook": "WebhookCapability",
 }
 
 

@@ -41,10 +41,12 @@ if args == ["session", "list", "--json"]:
             ("tab-invalid", "--invalid", "Invalid owner", "idle"),
         ]
     ]}}
-elif args == ["dispatch", "agent-review", "--tab", "tab-target", "--queue", "--", {text!r}]:
+elif args[:3] == ["dispatch", "agent-review", "--tab"]:
+    tab = args[3]
+    assert tab in ("tab-target", "tab-busy") and args[4:] == ["--queue", "--", {text!r}]
     assert sys.stdin.read() == ""
-    result = {{"success": True, "agentId": "agent-review", "sessionId": "tab-target",
-               "tabId": "tab-target", "queued": {queued!r}}}
+    result = {{"success": True, "agentId": "agent-review", "sessionId": tab,
+               "tabId": tab, "queued": {queued!r} or tab == "tab-busy"}}
     if result["queued"]:
         result.update(queuePosition=1, itemId="queue-item")
 else:
@@ -58,10 +60,11 @@ print(json.dumps(result))
             ("tab-busy", "Active turn", "", "working"),
             ("tab-unknown", "", "", "unknown"),
         ]
-        for tab in ("tab-busy", "tab-unknown", "tab-invalid"):
+        for tab in ("tab-unknown", "tab-invalid"):
             with pytest.raises(CapabilityError, match="not ready"):
                 await cap.invoke("prompt", wake("maestro", tab), None)
         assert await cap.invoke("prompt", wake("maestro", "tab-target", text), None) == {"delivered": True}
+        assert await cap.invoke("prompt", wake("maestro", "tab-busy", text), None) == {"delivered": True}
 
 
 async def test_maestro_reads_the_tab_answer_for_the_sent_turn(isolated, monkeypatch, poll_clock):

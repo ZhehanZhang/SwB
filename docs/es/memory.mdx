@@ -41,6 +41,28 @@ Las herramientas anteriores `memory_write`, `memory_read`, `memory_move` y `memo
 
 SwB guarda una sola copia de cada dato en un ámbito. Si un agente guarda otra vez el mismo texto, recibe la entrada existente.
 
+## Niveles de memoria
+
+Cada agente tiene dos **niveles de memoria**. El nivel de recuperación define cuándo SwB da memoria al agente. El nivel de guardado define cuándo SwB guarda memoria para el agente.
+
+| Recuperar | El agente recibe |
+| --- | --- |
+| `always` | Un resumen de memoria con cada resultado de `inbox`, `wait` y `get_message` |
+| `proactive` | Un resumen de memoria con los mensajes nuevos y al inicio de una tarea. Es el valor predeterminado. |
+| `lazy` | Memoria cuando la pide con las herramientas de memoria |
+
+Un **resumen** es un grupo corto de entradas útiles para el trabajo. Cada elemento tiene un ID, un ámbito, un título, un fragmento y la hora del último cambio. La línea `next` pide al agente que lea y guarde memoria.
+
+| Guardar | SwB guarda |
+| --- | --- |
+| `proactive` | Un resumen de traspaso en la memoria del proyecto para cada `send` y `reply`. Es el valor predeterminado. |
+| `on-request` | El texto de `memory` que el agente da a `send` o `reply` |
+| `off` | Las entradas que el agente escribe con las herramientas de memoria |
+
+Un **resumen de traspaso** es el texto de `memory` del mensaje, o el inicio del texto de la tarea. SwB lo guarda cuando el mensaje tiene un proyecto.
+
+Para definir los niveles de un agente, ábrelo en la consola y elige **Recuperar** y **Guardar**. Un agente define sus propios niveles con `memory_level`. El resumen y el guardado usan los ámbitos que el agente ya puede usar.
+
 ## Sincronización de memoria
 
 La **sincronización de memoria** copia en SwB lo que un agente guarda en su propia memoria. Así todos los agentes pueden usarlo. Funciona con Claude, ChatGPT, Grok, Muse, Claude Code y otros sistemas de memoria. Muse usa `muse-memory` como fuente.

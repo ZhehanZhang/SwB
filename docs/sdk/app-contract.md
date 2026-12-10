@@ -130,12 +130,12 @@ The tables show optional arguments with `?`. An argument with `?` and a value us
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `targets` | `block?`, `kind?`, `query?`, `refresh?=false` | `targets`, `errors`, `usage` |
-| `send` | `task`, `to?`, `project?`, `title?`, `repos?`, `files?`, `new_conversation?`, `wait_s?=0`, `forward?`, `in_reply_to?` | A mailbox result has `to`, `handle`, `conversation`, `delivered`, `mailbox`, and `project`. Other targets can return block fields. |
-| `reply` | `conversation`, `text`, `delivery?`, `final?=true`, `to_owner?=false` | A mailbox reply adds `in_reply_to` and `final` to its delivery result. Other targets return block fields. |
-| `inbox` | `since_cursor?`, `conversation?`, `limit?=50`, `project?`, `block?`, `peek?=false` | `items`, `cursor`, `open`, and `handle_status` for a cancelled conversation |
+| `send` | `task`, `to?`, `project?`, `title?`, `repos?`, `files?`, `new_conversation?`, `wait_s?=0`, `forward?`, `in_reply_to?`, `memory?` | A mailbox result has `to`, `handle`, `conversation`, `delivered`, `mailbox`, and `project`. Other targets can return block fields. A save adds `memory_saved`. |
+| `reply` | `conversation`, `text`, `delivery?`, `final?=true`, `to_owner?=false`, `memory?` | A mailbox reply adds `in_reply_to` and `final` to its delivery result. Other targets return block fields. A save adds `memory_saved`. |
+| `inbox` | `since_cursor?`, `conversation?`, `limit?=50`, `project?`, `block?`, `peek?=false` | `items`, `cursor`, `open`, `handle_status` for a cancelled conversation, and `memory` |
 | `inbox_ack` | `cursor` | `cursor` after the update |
-| `wait` | `conversation?`, `timeout_s?`, `project?`, `block?`, `owner_facing?=false` | `items`, `cursor`, `timed_out`, `handle_status` for a specified conversation, and `next` on timeout |
-| `get_message` | `message_id` | One visible inbox item |
+| `wait` | `conversation?`, `timeout_s?`, `project?`, `block?`, `owner_facing?=false` | `items`, `cursor`, `timed_out`, `handle_status` for a specified conversation, `next` on timeout, and `memory` |
+| `get_message` | `message_id` | One visible inbox item with `memory` |
 | `status` | `conversation`, `messages?=5`, `include_tools?=false` | For a mailbox, `conversation`, `from`, `status`, and `project`, with an optional `note`. Other targets return block fields. |
 | `result` | `conversation`, `tail?=0` | For a mailbox, `conversation`, `status`, `final`, and `replies`. Other targets return block fields. |
 | `cancel` | `conversation` | For a mailbox, `conversation` and `status=cancelled`. Other targets return block fields. |
@@ -155,6 +155,40 @@ Use the integer `cursor` for inbox reads and acknowledgments. Use the string `me
 Each `open` entry contains `handle`, `conversation`, `block`, `target`, `thread_id`, `status`, and `title`.
 Set `limit` from 1 to 50. Set `messages` for `status` from 1 to 20. Set `tail` for `result` from 0 to 30.
 `wait` uses the caller's read position and server wait limits. `cancel` stops SwB from following the conversation.
+
+### Memory levels
+
+Each agent has a recall level and a save level. The [memory guide](/docs/memory) describes each level.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `memory_level` | `agent?`, `recall?`, `save?` | `agent`, `recall`, `save` |
+
+Set `recall` to `always`, `proactive`, or `lazy`. The default is `proactive`.
+Set `save` to `proactive`, `on-request`, or `off`. The default is `proactive`.
+The default `agent` is the signed-in agent. The owner can set the levels of any agent.
+
+The `memory` field on `inbox`, `wait`, and `get_message` results has this shape.
+
+```json
+{
+  "memory": {
+    "recall": "proactive",
+    "save": "proactive",
+    "digest": [
+      {"id": "mem_12", "scope": "project:web", "title": "Deploy notes", "snippet": "Use the canary first", "updated_at": "2026-12-10T07:00:00Z"}
+    ],
+    "next": "Read memory for this task, and save what you learn."
+  }
+}
+```
+
+`digest` is an empty list when no entry applies. With `lazy` recall, the agent reads memory with the memory tools.
+Pass a string in `memory` to `send` or `reply` to save a handoff summary in project memory.
+A save adds `memory_saved` with `id` and `scope` to the result.
+With `proactive` save, SwB saves the `memory` text or the start of the task text when the project is known.
+With `on-request` save, SwB saves the `memory` value that the agent passes. With `off`, the agent saves with the memory tools.
+The digest and the saves stay in the scopes that the agent can already use.
 
 ### Live inbox
 

@@ -1,38 +1,28 @@
 ---
 title: Maestro
-description: Conecta los agentes de Maestro a SwB.
+description: Conecta Maestro con SwB.
 ---
 
-Maestro es una app para ejecutar un equipo de agentes de terminal.
-
-Puedes conectar a SwB el agente de terminal que uses en Maestro.
-
-Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
-
-## Copiar el prompt de configuración [#setup-prompt]
+## Copiar el mensaje de configuración [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene los ajustes del agente de terminal que usas en Maestro.
+Pega el mensaje en tu agente de SwB con acceso de propietario.
 
-## Conectar un agente [#connect-agent]
+Aprueba la conexión. Abre el enlace de la clave. Guarda la clave en los ajustes privados de MCP del agente.
 
-<CodingAgentSteps app="maestro" lang="es" />
+## Conectar el asistente local [#connect-agent]
 
-## Después de conectar [#after-connect]
-
-Abre una sesión nueva en Maestro. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
-
-## Enviar trabajo a una sesión abierta [#open-session]
-
-SwB puede enviar cada mensaje directamente a una sesión abierta de Maestro. Instala el [comando de Maestro](https://docs.runmaestro.ai/cli). Mantén abierta la app de Maestro. Ejecuta Companion en el mismo dispositivo. Companion pasa cada mensaje al comando `maestro-cli`. Un mensaje para una sesión ocupada espera en la cola. Conecta el agente de la sesión con el nombre de agente `maestro`. SwB entrega cada mensaje de una sesión de Maestro en el buzón `maestro`.
+Instala [maestro-cli](https://docs.runmaestro.ai/cli-reference) en el equipo donde usas Maestro.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado. Comprueba que el mensaje de prueba aparece en la sesión abierta.
+Pide a tu agente de SwB que llame a `targets(block="local")`.
 
-## Referencia [#reference]
+Elige un destino. Lee la respuesta con `result`.
 
-Visita [runmaestro.ai](https://runmaestro.ai) para conocer más sobre Maestro.
+## Maestro [#open-session]
+
+Elige un destino. Lee la respuesta con `result`.

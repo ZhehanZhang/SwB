@@ -12,7 +12,7 @@ def test_bundled_avatars_match_manifest_and_public_routes(make):
         )
     )
     assert set(checksums) == {
-        "amp.png", "antigravity.png", "chatgpt.png", "claude-code.png", "conductor.png", "dots.png", "grok-bot.png", "claude.png", "codex.png",
+        "amp.png", "antigravity.png", "chatgpt.png", "claude-code.png", "conductor.png", "cursor.png", "dots.png", "grok-bot.png", "claude.png", "codex.png",
         "dsh.png", "gemini.png", "grok.png", "muse.png", "openclaw.png", "orca.png", "paseo.png", "swb.png",
         "agent-of-empires.png", "bb.png", "boxes.png", "claude-squad.png", "cmux.png", "devin.png", "emdash.png", "factory.png",
         "happy.png", "herdr.png", "hoplite.png", "maestro.png", "monocode.png", "multica.png", "openchamber.png", "orchestrator.png",
@@ -33,7 +33,7 @@ def test_bundled_avatars_match_manifest_and_public_routes(make):
 def test_agent_tool_avatars_match_site_copies():
     site_avatars = Path(__file__).resolve().parents[1] / "site" / "public" / "avatars"
     assert (site_avatars / "antigravity.png").read_bytes() == (BUNDLED_AVATARS / "antigravity.png").read_bytes()
-    for brand in ("Amp", "Conductor", "OpenClaw", "Orca", "Paseo", "Cline", "fx", "Kiro", "omp", "Pi"):
+    for brand in ("Amp", "Conductor", "Cursor", "OpenClaw", "Orca", "Paseo", "Cline", "fx", "Kiro", "omp", "Pi"):
         filename = f"{brand.lower()}.png"
         assert agent_avatar_url(brand) == f"/avatars/{filename}"
         assert agent_avatar_url(f"{brand}_work:session") == f"/avatars/{filename}"

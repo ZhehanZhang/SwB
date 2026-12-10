@@ -41,6 +41,16 @@ cp "$here/Info.plist" "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $version" "$bundle/Contents/Info.plist"
 /usr/bin/plutil -lint "$bundle/Contents/Info.plist"
+mkdir -p "$bundle/Contents/Resources"
+xcrun actool "$here/AppIcon.icon" --compile "$bundle/Contents/Resources" --platform macosx \
+    --minimum-deployment-target 11.0 --target-device mac --app-icon AppIcon \
+    --output-partial-info-plist "$stage/icon-info.plist" --errors --output-format human-readable-text > /dev/null
+for file in Assets.car AppIcon.icns; do
+    if [[ ! -s "$bundle/Contents/Resources/$file" ]]; then
+        echo "Build the app icon with Xcode 26 or later." >&2
+        exit 1
+    fi
+done
 
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 for arch in "${architectures[@]}"; do

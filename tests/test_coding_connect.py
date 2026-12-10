@@ -140,11 +140,10 @@ def test_limited_coding_agent_has_person_steps_only(make, monkeypatch, agent):
 
 
 @pytest.mark.parametrize(("kind", "agent", "choices", "caps"), [
-    ("orca", "orca", {}, "--cap ade --cap hooks"),
-    ("paseo", "paseo", {}, "--cap ade --cap hooks"),
     ("amp", "amp", {}, "--cap hooks"),
     ("conductor", "conductor", {}, "--cap hooks"),
     ("agent-tool", "my-tool", {"agent": " My-Tool "}, "--cap ade"),
+    ("agent-tool", "cursor", {"agent": "cursor"}, "--cap ade"),
 ])
 def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, agent, choices, caps):
     core, client = make(base_config(version=2, blocks={"mcp": {}}))
@@ -243,7 +242,7 @@ def test_agent_tool_rejects_invalid_or_mismatched_names(make, kind, name):
     assert not core.store.q("SELECT 1 FROM connect_codes")
 
 
-@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "openclaw", "orca", "paseo"])
+@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "openclaw", "orca", "paseo", "maestro", "vibe-kanban"])
 def test_limited_agent_tool_cannot_mint_codes_or_claim_links(make, monkeypatch, kind):
     core, client = make(base_config(version=2, blocks={"mcp": {}, "conductor": {}}))
     principal = Principal("limited", "key:limited", "key", scopes=("*",))

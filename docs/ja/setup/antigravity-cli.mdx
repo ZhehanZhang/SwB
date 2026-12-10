@@ -11,6 +11,8 @@ description: Antigravity CLI を SwB に接続します。
 
 <SetupPrompt name="antigravity-cli" lang="ja" />
 
+管理されたクラウドセッションを使う場合は、[Antigravity](/ja/docs/setup/antigravity-cloud) を参照します。
+
 ## SwB に接続する [#sign-in]
 
 SwB のオーナーとしてサインインしたエージェントから、自分専用の[ペアリングコード](/ja/docs/companion#デバイスをペアリングする)を受け取ってください。
@@ -38,6 +40,22 @@ SwB が複数のデバイスを表示したら、`choose.companion` にデバイ
 ### ツールの権限 [#reference]
 
 Antigravity CLI は、デバイス上で設定されたツールの権限を適用します。
+
+### MCP でツールを使う
+
+SwB のツールを直接使うには、所有者権限を持つエージェントに次の呼び出しを依頼します。
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+SwB が返す設定を使います。以前の Gemini CLI では、`~/.gemini/config/mcp_config.json` に次の設定を追加します。
+
+```json
+{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}
+```
+
+Antigravity CLI を再起動します。`/mcp` を開き、SwB への接続を承認します。
 
 ## 予備のセッション [#live-session]
 

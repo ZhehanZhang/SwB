@@ -13,23 +13,21 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 <SetupPrompt name="herdr" lang="ko" />
 
-이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 설정 안내와 Herdr용 로컬 세션 설정을 읽습니다.
+SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달합니다. 에이전트가 보내는 승인 링크를 엽니다.
 
 ## 창 연결 [#connect-pane]
 
-Herdr 창에서 터미널 에이전트를 여세요. 창은 터미널 안의 한 영역입니다. 같은 기기에서 컴패니언을 실행하세요. 컴패니언은 `~/.config/herdr/herdr.sock` 의 [Herdr TUI 소켓](https://herdr.dev/tui/)에서 세션 이벤트를 읽습니다. 소켓은 같은 기기의 프로그램끼리 쓰는 연결입니다.
+Herdr에서 에이전트를 엽니다. 같은 기기에서 Companion을 실행합니다.
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [기기를 페어링하세요](/ko/docs/companion#기기-페어링). 입력 화면에서 기기용 일회용 코드를 입력하세요.
 
 ## 연결한 뒤 [#after-connect]
 
-소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. `local:session:<companion>:herdr:<session>` 대상을 찾으세요. 그 대상에 짧은 테스트 메시지를 보내세요. 메시지가 창에 나타납니다.
-
-[상태 훅](/ko/docs/local-sessions#상태-훅)이 창의 답장을 SwB로 돌려보냅니다. `result`로 답장을 읽으세요.
+SwB 소유자 에이전트에게 `targets(block="local")` 호출을 요청합니다. 세션에 테스트 메시지를 보냅니다. `result`로 답장을 읽습니다.
 
 ## 참고 [#reference]
 

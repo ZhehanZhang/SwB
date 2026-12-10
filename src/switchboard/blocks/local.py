@@ -11,9 +11,11 @@ from typing import TYPE_CHECKING, Any
 
 from ..audit import iso
 from ..auth import Principal
+from ..companion.caps._ade_api import API_NAMES
 from ..companion.caps._session_apps import APP_CAPS
 from ..companion.caps.acp import UNREACHABLE as ACP_UNREACHABLE
 from ..companion.caps.base import CapabilityError
+from ..companion.caps.muse import MUSE_AGENT, MUSE_EXEC_CLAIM, MUSE_EXEC_KEY
 from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
 from ..connect import AGENT_RE
@@ -28,9 +30,11 @@ from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, 
 if TYPE_CHECKING:
     from ..core import Switchboard
 
-CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "acp", "pi")
+CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "happy", "muse", "acp", "pi")
 SESSION_APP_CAPS = frozenset(APP_CAPS.values())
 PANE_CAPS = ("herdr", "rex")
+NATIVE_DRIVERS = {"herdr": "Herdr", "cmux": "cmux", "agent-of-empires": "Agent of Empires", "paseo": "Paseo", "happy": "Happy"}
+DRIVER_CREDENTIALS = {"agent-of-empires": "Agent of Empires bearer token", "paseo": "Paseo daemon password"}
 AGENTS = {
     "claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "gemini": "gemini", "opencode": "opencode",
     "antigravity": "antigravity-cli",
@@ -60,6 +64,8 @@ CREATE TABLE IF NOT EXISTS companion_local_wakes (
   PRIMARY KEY (conversation, companion)
 );
 CREATE INDEX IF NOT EXISTS companion_local_wakes_status ON companion_local_wakes(status);
+CREATE TABLE IF NOT EXISTS local_driver_approvals (provider TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS local_driver_bindings (provider TEXT PRIMARY KEY, companion TEXT NOT NULL, session TEXT NOT NULL);
 """
 
 
@@ -112,17 +118,50 @@ class LocalBlock(Block):
         self.offline: dict[SessionKey, Reported] = {}
         self.wakes: dict[str, Pending] = {}
         self._ade_discovery = asyncio.Lock()
-        self._ade_discovered: dict[str, float] = {}
+        self._ade_discovered: dict[tuple[str, str], float] = {}
         with core.store._lock:
             core.store.db.executescript(WAKE_SCHEMA)
         for cap in CAPS:
             core.companions.register_event(f"{cap}.session", partial(self._session, cap), capability=cap)
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
+        core.companions.register_claim("ade-settings", self._driver_settings, capability="ade")
+        core.companions.register_claim("herdr-settings", self._herdr_settings, capability="herdr", action="prompt")
+        core.companions.register_claim(MUSE_EXEC_CLAIM, self._muse_exec_key, capability="muse", action="prompt")
         core.companions.on_disconnect.append(self._disconnect)
-        if self.name not in core.blocks and (core.companions.has_session_claims() or core.store.one(
+        if self.name not in core.blocks and (core.companions.has_session_claims()
+                or core.store.one("SELECT 1 FROM local_driver_approvals LIMIT 1") or core.store.one(
             "SELECT 1 FROM companion_local_wakes WHERE early IS NOT NULL OR status = 'claimed' LIMIT 1"
         )):
             core.blocks[self.name] = self
+
+    def driver_approved(self, provider: str) -> bool:
+        return self.core.store.one("SELECT 1 FROM local_driver_approvals WHERE provider = ?", (provider,)) is not None
+
+    @staticmethod
+    def driver_secret(provider: str, companion: str) -> str:
+        return f"SWB_LOCAL_{provider.upper().replace('-', '_')}_{companion.upper()}"
+
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str) -> None:
+        provider = target["provider"]
+        if provider not in NATIVE_DRIVERS or secret is not None:
+            raise BlockError("Choose a local app.")
+        self.core.store.x("INSERT OR IGNORE INTO local_driver_approvals(provider) VALUES (?)", (provider,))
+        self.core.blocks = {**self.core.blocks, self.name: self}
+        self._ade_discovered.clear()
+
+    async def _driver_settings(self, principal: Principal, payload: dict[str, Any]) -> dict[str, Any]:
+        if payload:
+            raise CompanionError("Invalid local driver settings request.")
+        companion = principal.client_id.removeprefix("companion:")
+        settings = {}
+        for provider in API_NAMES:
+            if self.driver_approved(provider):
+                token = self.core.claims.secret(self.driver_secret(provider, companion)) if provider in DRIVER_CREDENTIALS else None
+                settings[provider] = {"credential": token} if token else {}
+        return settings
+
+    async def _herdr_settings(self, principal: Principal, payload: dict[str, Any]) -> dict[str, Any]:
+        return {"approved": self.driver_approved("herdr")}
 
     async def start(self) -> None:
         interrupted = self.core.store.q("SELECT conversation, companion, agent FROM companion_local_wakes "
@@ -136,6 +175,11 @@ class LocalBlock(Block):
             pending = Pending(row["companion"], row["cap"], row["session"], row["agent"], row["at"], confirmed=True)
             self.wakes[row["conversation"]] = pending
             self.core.spawn(self._retry_early(row["conversation"], pending, row["early"]))
+
+    async def _muse_exec_key(self, _principal: Principal, payload: dict[str, Any]) -> dict[str, str]:
+        if payload:
+            raise CompanionError("Invalid Muse Code credential request.")
+        return {"api_key": self.core.claims.secret(MUSE_EXEC_KEY) or ""}
 
     @property
     def online(self) -> bool:
@@ -156,7 +200,8 @@ class LocalBlock(Block):
             del self.wakes[key]
 
     def _disconnect(self, companion: str) -> None:
-        self._ade_discovered.pop(companion, None)
+        for key in [key for key in self._ade_discovered if key[0] == companion]:
+            del self._ade_discovered[key]
         keys = [key for key in self.sessions if key[0] == companion]
         for key in keys:
             self.offline[key] = self.sessions.pop(key)
@@ -167,7 +212,8 @@ class LocalBlock(Block):
         companion = principal.client_id.removeprefix("companion:")
         harness, session, state = (payload.get(k) for k in ("harness", "session", "state"))
         if (not isinstance(harness, str)
-                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade" else harness == cap)
+                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade"
+                        else harness == (MUSE_AGENT if cap == "muse" else cap))
                 or not isinstance(session, str) or not LOCAL_SESSION_ID.fullmatch(session) or state not in STATES):
             raise CompanionError("Invalid local session report.")
         if cap in SESSION_APP_CAPS and APP_CAPS.get(session) != cap:
@@ -208,14 +254,59 @@ class LocalBlock(Block):
             return agent if self.core.companions.session_routes().get(agent) == companion else None
         pane = row is not None and row.cap in PANE_CAPS
         agent = row.value.agent if pane else harness
+        if row is not None and row.cap == "happy" and not self.driver_approved("happy"):
+            return None
         builtin = AGENTS.get(agent)
         if builtin:
-            return builtin if builtin in self.core.known_agents() else None
+            return builtin if builtin in self.core.known_agents() or (
+                harness == "herdr" and row is not None and row.cap == "herdr" and self.driver_approved(harness)
+            ) else None
         if not SLUG_RE.fullmatch(agent) or agent in NOT_TARGETS or agent == "owner":
             return None
         if pane:
             return agent if agent in self.core.known_agents() else None
-        return agent if driver_name(agent) and self.core.connections.has_local_key(agent) else None
+        return agent if driver_name(agent) and (
+            (row is not None and self._native_approved(row.cap, harness))
+            or self.core.connections.has_local_key(agent)
+        ) else None
+
+    def _native_approved(self, cap: str, harness: str) -> bool:
+        return (cap == "ade" and harness in API_NAMES or cap == harness and cap in {"happy", "herdr"}) and self.driver_approved(harness)
+
+    def bind_happy(self, target: str) -> str:
+        key = _session_key(target.removeprefix("local:session:"))
+        if key is None or key[1] != "happy":
+            raise BlockError("Choose a Happy session from local targets.")
+        key, row, _, _ = self._find(key)
+        if row is None or row.cap != "happy" or not self._native_approved(row.cap, key[1]):
+            raise BlockError("Choose an approved Happy session on a connected companion.")
+        self.core.store.x("INSERT INTO local_driver_bindings(provider, companion, session) VALUES ('happy', ?, ?) "
+                          "ON CONFLICT(provider) DO UPDATE SET companion = excluded.companion, session = excluded.session",
+                          (key[0], key[2]))
+        self.core.changed()
+        return f"local:session:{':'.join(key)}"
+
+    def happy_binding(self) -> SessionKey | None:
+        row = self.core.store.one("SELECT companion, session FROM local_driver_bindings WHERE provider = 'happy'")
+        if row is not None and self.driver_approved("happy") and self.core.companions.paired(row["companion"]):
+            return row["companion"], "happy", row["session"]
+        return None
+
+    async def wake_happy_mailbox(self, call: Call, *, text: str) -> dict[str, Any]:
+        if not call.handle or not (key := self.happy_binding()):
+            return {}
+        _, row, agent, _ = self._find(key)
+        if row is None or row.cap != "happy" or agent != "happy":
+            return {}
+        target = "local:session:" + ":".join(key)
+        request = sha256(f"{call.handle}:{target}".encode()).hexdigest()
+        if (attempt := self._attempt(call.handle)) and attempt["request_key"] != request:
+            return {}
+        base = {"to": "agent:happy", "handle": call.handle, "agent": "happy", "mailbox": True, "delivered": True}
+        call.note(target=target)
+        await self._dispatch(call, base, row, key, agent, text, request, True)
+        out = self._attempt(call.handle)
+        return {"woke": bool(out and out["status"] in ("confirmed", "replied"))}
 
     def _find(self, key: SessionKey) -> tuple[SessionKey, Reported | None, str | None, bool]:
         self._expire()
@@ -268,16 +359,17 @@ class LocalBlock(Block):
     async def targets(self) -> list[dict[str, Any]]:
         async with self._ade_discovery:
             now = self.core.clock()
-            devices = [device["id"] for device in self.core.companions.list()
-                       if "ade" in device["capabilities"] and self.core.companions.connected(device["id"])
-                       and now >= self._ade_discovered.get(device["id"], now)]
+            devices = [(device["id"], cap) for device in self.core.companions.list()
+                       if self.core.companions.connected(device["id"])
+                       for cap in ("ade", "happy", "muse") if cap in device["capabilities"]
+                       and now >= self._ade_discovered.get((device["id"], cap), now)]
             if devices:
-                async def discover(companion: str) -> None:
-                    self._ade_discovered[companion] = now + ADE_DISCOVERY_TTL_S
+                async def discover(companion: str, cap: str) -> None:
+                    self._ade_discovered[companion, cap] = now + ADE_DISCOVERY_TTL_S
                     with suppress(CompanionError, CapabilityError):
-                        await self.core.companions.invoke(companion, "ade", "list", {}, timeout_s=5)
+                        await self.core.companions.invoke(companion, cap, "list", {}, timeout_s=5)
 
-                await asyncio.gather(*(discover(companion) for companion in devices))
+                await asyncio.gather(*(discover(companion, cap) for companion, cap in devices))
         return self._rows(framed=True)
 
     def agent_active(self, agent: str, since: float) -> bool:
@@ -332,12 +424,21 @@ class LocalBlock(Block):
         meta = {**call.handle_meta, **({"local_wake_companion": companion} if prompt else {})}
         out = await self.core.agent_send(principal, to=mailbox, text=task, project=project, allow_self=True,
                                          handle=call.handle, handle_meta=meta, title=title, dry_run=call.dry_run,
-                                         _allow_unregistered=agent is None, _session_target=None if publish else to, _wake=False)
+                                         _allow_unregistered=agent is None or self._native_approved(initial.cap, harness),
+                                         _session_target=None if publish else to, _wake=False)
         mailbox = out["to"].removeprefix("agent:")
         base = {**out, "to": to, "agent": mailbox}
         if call.dry_run:
             return base
-        conversation = out["handle"]
+        return await self._dispatch(call, base, initial, key, agent, task, request_key, publish)
+
+    async def _dispatch(
+        self, call: Call, base: dict[str, Any], initial: Reported, key: SessionKey, agent: str | None,
+        task: str, request_key: str, publish: bool,
+    ) -> dict[str, Any]:
+        conversation, mailbox, to = base["handle"], base["agent"], base["to"]
+        principal = call.principal
+        companion, harness, session = key
         call.note(ref=conversation)
         if not self.core.store.n(
             "INSERT INTO companion_local_wakes(conversation, companion, cap, session, agent, request_key, at, status) "
@@ -371,20 +472,25 @@ class LocalBlock(Block):
         pending = self.wakes[conversation] = Pending(companion, cap, agent if cap in SESSION_APP_CAPS else session, agent, self.core.clock())
         self._update_pending(conversation, pending)
         return await asyncio.shield(self.core.spawn(self._prompt(
-            call, base, harness, pending, self._wake_text(text, sender, conversation, memory=cap in SESSION_APP_CAPS),
+            call, base, harness, pending, self._wake_text(text, sender, conversation, harness=harness, memory=cap in SESSION_APP_CAPS),
             rex=session if cap == "acp" and row.cap == "rex" else None,
         )))
 
     @staticmethod
-    def _wake_text(text: str, sender: str, conversation: str, *, memory: bool) -> str:
+    def _wake_text(text: str, sender: str, conversation: str, *, harness: str = "", memory: bool = False) -> str:
         text += (f'\n\n---\nSwB delivered this message from {sender}. Reply on this conversation with '
                  f'reply(conversation="{conversation}", text=<answer>, final=true) if the SwB connector is available. '
-                 'Otherwise, give your answer here.')
-        if memory:
+                 'Otherwise, give your answer here. Read project memory with memory_search before you start. '
+                 'Save decisions and outcomes with memory_write, or pass memory on reply. '
+                 'When you save to or read your own memory, such as CLAUDE.md or AGENTS.md notes, also save to or read SwB project memory.')
+        if memory or harness in NATIVE_DRIVERS:
             guide = guide_bundle()["guides"]["baseline"]["text"]
             memory_section = guide.partition("## Shared memory\n\n")[2].partition("\n\nCall `report_issue`")[0]
-            text += ("\n\nWith the SwB connector, use `context_pack` for past project decisions.\n\n"
-                     f"## Shared memory\n\n{memory_section}")
+            if harness in NATIVE_DRIVERS:
+                text += "\n\nGive your final answer in this session.\n" + memory_section.strip()
+            else:
+                text += ("\n\nWith the SwB connector, use `context_pack` for past project decisions.\n\n"
+                         f"## Shared memory\n\n{memory_section}")
         return text
 
     def _update_pending(self, conversation: str, pending: Pending) -> None:
@@ -585,6 +691,7 @@ class LocalBlock(Block):
         if pending.cap in SESSION_APP_CAPS and self.core.companions.session_routes().get(pending.agent) != pending.companion:
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
         if (pending.cap not in PANE_CAPS + tuple(SESSION_APP_CAPS) and pending.agent not in AGENTS.values()
+                and not self._native_approved(pending.cap, pending.agent)
                 and not self.core.connections.has_local_key(pending.agent)):
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
         if self.core.inbox.has_final_reply(handle):

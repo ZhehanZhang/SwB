@@ -96,11 +96,14 @@ def test_tmux_formats_stay_literal_and_partial_placeholders_stay_rejected():
         manifest(json.dumps(data).encode())
 
 
-def test_cmux_requires_a_cmux_terminal(isolated):
+async def test_cmux_cli_fallback_requires_a_cmux_terminal(isolated):
     root, _ = isolated
     executable(root, "cmux", "raise SystemExit(0)")
     cap = AdeCapability()
-    assert cap.available() == "Run the companion in a cmux terminal."
+    assert cap.available() is None
+    async with connected(cap):
+        result = await cap.invoke("list", {}, None)
+    assert result["unavailable"]["cmux"] == "Run the companion in a cmux terminal."
 
 
 async def test_cmux_pastes_and_submits_into_a_workspace_terminal(isolated, monkeypatch):

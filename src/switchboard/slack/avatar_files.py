@@ -14,7 +14,7 @@ AGENT_AVATARS = {
     "dsh": "dsh.png",
     "amp": "amp.png", "openclaw": "openclaw.png", "orca": "orca.png", "paseo": "paseo.png", "conductor": "conductor.png",
     "cline": "cline.png", "fx": "fx.png", "kiro": "kiro.png", "omp": "omp.png", "pi": "pi.png",
-    "muse": "muse.png", "swb": "swb.png", "switchboard": "swb.png",
+    "cursor": "cursor.png", "muse": "muse.png", "swb": "swb.png", "switchboard": "swb.png",
 }
 
 

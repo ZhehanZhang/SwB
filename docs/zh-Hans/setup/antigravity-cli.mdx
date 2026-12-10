@@ -11,6 +11,8 @@ description: 将 Antigravity CLI 接入 SwB。
 
 <SetupPrompt name="antigravity-cli" lang="zh-Hans" />
 
+如需使用托管的云端会话，请参阅 [Antigravity](/zh-Hans/docs/setup/antigravity-cloud)。
+
 ## 连接到 SwB [#sign-in]
 
 向以 SwB 所有者身份登录的智能体获取私密[配对码](/zh-Hans/docs/companion#配对设备)。
@@ -38,6 +40,22 @@ connect(what="antigravity-cli")
 ### 工具权限 [#reference]
 
 Antigravity CLI 按设备上的工具权限运行。
+
+### 通过 MCP 使用工具
+
+请有 SwB 所有者权限的智能体执行以下调用，以直接使用 SwB 工具。
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+使用 SwB 返回的设置。使用旧版 Gemini CLI 时，将以下设置加入 `~/.gemini/config/mcp_config.json`。
+
+```json
+{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}
+```
+
+重启 Antigravity CLI。打开 `/mcp` 并批准连接到 SwB。
 
 ## 备用会话 [#live-session]
 

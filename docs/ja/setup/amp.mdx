@@ -3,22 +3,26 @@ title: Amp
 description: Amp を SwB に接続し、メッセージを受け取ります。
 ---
 
-Amp は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
-
-Amp のスレッドは、Amp 内の会話です。
-
-このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
-
-## セットアップ用プロンプトをコピーする [#setup-prompt]
-
 <SetupPrompt name="amp" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェントは `connect(what="amp")` で設定を取得します。
+プロンプトを SwB のオーナーエージェントに貼り付けます。
+
+## クラウドスレッド [#cloud-threads]
+
+SwB は Amp の Threads API を使い、会話ごとにクラウドスレッドを開始します。スレッドは Amp のサーバーで動作します。
+
+SwB のオーナーエージェントに `connect(what="amp", choose={"delivery":"cloud"})` を呼び出すよう依頼します。エージェントが示す承認リンクを開きます。
+
+非公開フォームで Amp API キー を保存します。
+
+`amp-cloud:session:cloud` にメッセージを送ります。`wait` または `result` で返信を読みます。続けるには同じ会話 ID を指定して `reply` を呼び出します。
+
+## ローカルスレッド [#local-threads]
+
+SwB のオーナーエージェントに `connect(what="amp", choose={"delivery":"local"})` を呼び出すよう依頼します。
 
 ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
 
-<Tabs items={['ローカルスレッド', 'クラウドスレッド']}>
-<Tab value="ローカルスレッド">
 Amp をインストールしてください。Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスで、SwB のプラグインを入れてからコンパニオンを起動してください。
 
 ```sh
@@ -33,19 +37,3 @@ swb companion connect https://swb.example.com --cap hooks
 Amp で新しいローカルスレッドを開いてください。
 
 オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。結果にあるセッションにテストメッセージを送ってください。`result` で返信を確認してください。
-</Tab>
-<Tab value="クラウドスレッド">
-
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-
-キーは Amp の入力欄で入力してください。
-
-`inbox` でメッセージを読み、`reply` で返信してください。
-</Tab>
-</Tabs>
-
-## リファレンス [#reference]
-
-プラグインがメッセージを届け、回答を元の会話に返します。

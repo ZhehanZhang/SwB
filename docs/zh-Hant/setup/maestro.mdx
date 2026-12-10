@@ -1,36 +1,28 @@
 ---
 title: Maestro
-description: 將 Maestro 的終端機代理連線至 SwB。
+description: 將 Maestro 連接到 SwB。
 ---
-
-你可以在 Maestro 同時執行多個終端機代理。用 SwB 連線至你要使用的代理。
-
-請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="zh-Hant" />
 
-將提示詞貼給以 SwB 擁有者身分登入的代理。它會取得你在 Maestro 使用的終端機代理設定。
+將提示詞貼到具備擁有者權限的 SwB 代理中。
 
-## 連接代理 [#connect-agent]
+核准連接。開啟連結以取得金鑰。將金鑰存入代理的私人 MCP 設定。
 
-<CodingAgentSteps app="maestro" lang="zh-Hant" />
+## 連接伴隨程式 [#connect-agent]
 
-## 連接之後 [#after-connect]
-
-在 Maestro 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
-
-## 將工作送到已開啟的工作階段 [#open-session]
-
-SwB 可以把每則訊息直接送進已開啟的 Maestro 工作階段。安裝 [Maestro 指令](https://docs.runmaestro.ai/cli)。讓 Maestro 應用程式保持開啟。在同一台裝置上啟動 Companion。Companion 把每則訊息交給 `maestro-cli` 指令。工作階段忙碌時，訊息會在佇列中等候。用代理名稱 `maestro` 連接工作階段中的代理。SwB 把 Maestro 工作階段的訊息送到 `maestro` 信箱。
+在執行 Maestro 的電腦上安裝 [maestro-cli](https://docs.runmaestro.ai/cli-reference)。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[配對裝置](/zh-Hant/docs/companion)。請有擁有者權限的 SwB 代理呼叫 `targets(block="local")`。傳送測試訊息給結果中的工作階段。確認測試訊息出現在已開啟的工作階段中。
+請 SwB 代理呼叫 `targets(block="local")`。
 
-## 參考 [#reference]
+選擇傳送對象。使用 `result` 查看回覆。
 
-若要進一步了解 Maestro，請造訪 [runmaestro.ai](https://runmaestro.ai)。
+## Maestro [#open-session]
+
+選擇傳送對象。使用 `result` 查看回覆。

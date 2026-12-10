@@ -68,6 +68,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | - | - |
 | `context_pack` | プロジェクトの概要を読みます。`general` は、認証情報にアクセス権があるときだけ含みます。ペアリング済みのキーでは、Capy のセクションに、会話スコープの範囲にあるそのエージェントの作業が表示されます |
 | `memory_write` | アクセスを許可されたスコープに保存します。`scope`、`namespace`、`title`、`body` を渡します。ネームスペースは、スコープ内の項目をまとめるグループです。`notes/meetings` のように、小文字で 3 階層まで使えます。プロジェクトのメモリでは、`project` と `scope` に同じプロジェクトを渡します。`general` に書き込むときは、オーナーに確認を求めてください。そのあと `confirm_general=true` を設定します |
+| `memory_level` | エージェントのメモリレベルを読み取るか設定します。`recall` には `always`、`proactive`、`lazy` を渡します。`save` には `proactive`、`on-request`、`off` を渡します。別のエージェントには、オーナーのサインインで `agent` を渡します |
 | `memory_search` | `query` で検索します。`project` を渡すと、そのプロジェクトと、アクセスを許可された `general` のメモリを検索します。そのプロジェクトだけを検索するときは `include_general=false` を設定します。`agent:<name>` のような個別に許可されたスコープには `scopes` を使います |
 | `memory_list` | `memory_search` と同じスコープの入力で、項目を一覧表示します |
 | `memory_read` | アクセスを許可されたスコープで、1 つの項目を履歴とともに読みます |
@@ -140,7 +141,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `muse_hook_test` | Test the Muse hook | 自分のメールボックスにテストメッセージを入れます。フックは次の確認でワーカーを起こします |
 | `muse_hook_status` | Muse hook status | リンクの作成時刻、フックの最後の確認、未読の件数を表示します |
 | `muse_hook_revoke` | Revoke the Muse hook link | リンクを無効にします。フックは自動でオフになります |
-| `cloud_session_register` | Register your cloud session | Cloud sessions。Devin、Tembo、Factory、Hoplite、boxes.dev のセッションを登録します。SwB は新しいメッセージをそのセッションに直接届けます |
+| `cloud_session_register` | Register your cloud session | クラウドセッションを登録するか Cursor を接続します。SwB は新しいメッセージをアプリに送ります |
 
 ### コンパニオンのツール
 

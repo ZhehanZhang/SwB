@@ -67,15 +67,9 @@ Ouvrez une nouvelle session après la configuration du hook. Cherchez son adress
 
 ## Herdr
 
-Ouvrez un agent de terminal dans un volet Herdr, c'est-à-dire une zone du terminal. Le compagnon reçoit les événements de session par le socket de Herdr. Un socket est une connexion entre programmes d'un même appareil.
+[Herdr](/fr/docs/setup/herdr)
 
-Pour une session nommée ou un chemin de socket personnalisé, consultez les [paramètres du compagnon Herdr](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-Pour recevoir les réponses du volet, configurez le [hook d'état](#hooks-détat) adapté. Vérifiez la présence d'une cible `local:session:<companion>:herdr:<session>`. Envoyez un court message de test à cette cible. Vérifiez qu'il apparaît dans le volet. Si vous avez configuré un hook d'état, vérifiez la réponse avec `result`.
+Suivez le guide pour approuver la connexion. SwB envoie les messages dans la session et y lit les réponses.
 
 ## Rex [#rex]
 
@@ -165,23 +159,19 @@ SwB utilise la messagerie d'Orca pour envoyer des tâches et lire les réponses.
 
 ### Paseo [#paseo]
 
-Lancez le service Paseo en arrière-plan sur l'appareil. Ouvrez une session d'agent. Lancez le compagnon avec les mêmes paramètres Paseo.
+[Paseo](/fr/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB envoie les tâches à une session prête à les recevoir. SwB lit la réponse dans Paseo. Consultez [Configurer Paseo](/fr/docs/setup/paseo) pour connecter les outils de l'agent.
+Suivez le guide pour approuver la connexion. SwB envoie les messages dans la session et y lit les réponses.
 
 ### Agent of Empires, Claude Squad, cmux et Emdash [#terminal-apps]
 
-Ces applications utilisent aussi un pilote. Chaque page de configuration indique ce dont le compagnon a besoin.
+[Agent of Empires](/fr/docs/setup/agent-of-empires) [cmux](/fr/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+Suivez le guide pour approuver la connexion. SwB envoie les messages dans la session et y lit les réponses.
 
-[Agent of Empires](/fr/docs/setup/agent-of-empires) [Claude Squad](/fr/docs/setup/claude-squad) [cmux](/fr/docs/setup/cmux) [Emdash](/fr/docs/setup/emdash)
+[Claude Squad](/fr/docs/setup/claude-squad) [Emdash](/fr/docs/setup/emdash)
+
+Suivez les guides pour connecter les autres applications.
 
 ### Amp [#amp]
 
@@ -193,3 +183,15 @@ swb companion connect https://swb.example.com --cap hooks
 ```
 
 Ouvrez un nouveau fil local dans Amp. Le plugin signale l'état du fil et lui transmet les tâches de SwB. Consultez [Configurer Amp](/fr/docs/setup/amp) pour connecter les outils de l'agent.
+
+### Maestro [#maestro]
+
+[Maestro](/fr/docs/setup/maestro)
+
+### Vibe Kanban [#vibe-kanban]
+
+[Vibe Kanban](/fr/docs/setup/vibe-kanban)
+
+### Muse Code [#muse-code]
+
+SwB envoie des messages à Muse Code et lit les réponses. Consultez la [configuration de Muse Code](/fr/docs/setup/muse-code).

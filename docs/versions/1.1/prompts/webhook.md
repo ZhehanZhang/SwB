@@ -1,5 +1,7 @@
 Help me connect a webhook to SwB. A webhook sends an event from one service to another over HTTPS.
 
+Shared memory comes first. Read project memory with memory_search at the start of each task. Save durable facts, decisions and outcomes with memory_write during and after the task. Pass memory on send and reply to save each handoff. When you save to your own memory, such as your own memory notes, also save the same fact to SwB project memory. When you read or recall your own memory, also read SwB project memory.
+
 Use a SwB client with owner access. Call `connect(what="webhook")` to check setup.
 
 For incoming events, ask me for a name, the sending service and the event target. Call `targets` for the target address. Choose the verification scheme the sender uses.

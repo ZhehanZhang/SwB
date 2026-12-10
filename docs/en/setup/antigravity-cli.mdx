@@ -3,6 +3,10 @@ title: Antigravity CLI
 description: Connect Antigravity CLI to SwB.
 ---
 
+Antigravity CLI runs in a terminal and can change code.
+
+Deploy SwB before you connect. See [Get started](/docs/get-started#deploy-swb).
+
 [Install Antigravity CLI](https://antigravity.google/docs/getting-started?tab=cli) on the device that runs the [SwB companion](/docs/companion).
 
 Run `agy`. Sign in on that device.
@@ -10,6 +14,10 @@ Run `agy`. Sign in on that device.
 ## Copy the setup prompt [#setup-prompt]
 
 <SetupPrompt name="antigravity-cli" lang="en" />
+
+For a managed cloud session, see [Antigravity](/docs/setup/antigravity-cloud).
+
+Paste the prompt into an agent with SwB owner access. It connects Antigravity CLI to SwB.
 
 ## Connect to SwB [#sign-in]
 
@@ -41,15 +49,45 @@ Antigravity CLI applies its local tool permissions.
 
 The companion uses the earlier Gemini binary with `gemini --acp` when `agy` is absent.
 
+### MCP access
+
+MCP lets apps use tools from another service. Ask an owner agent to make this call for direct access to SwB tools.
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+Choose the authorization method that SwB returns. If SwB returns a pairing code, [get the key](/docs/setup/mcp-client#get-the-key).
+
+Use the settings SwB returns. For the earlier Gemini CLI, merge the entry into `~/.gemini/config/mcp_config.json`.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Restart Antigravity CLI after you change the settings. Open `/mcp` to check that it shows `swb`. Approve the connection when prompted.
+
+Ask Antigravity CLI to call `setup_test`, read the test with `inbox` and answer with `reply`. Use `wait` or `inbox` to read messages.
+
+To import Gemini CLI extensions, run `agy plugin import gemini`.
+
 ## Fallback session [#live-session]
 
 SwB can use an open [Rex](/docs/setup/rex) session when the Antigravity CLI connection is unavailable.
 
 To enable this option, add `--cap rex --cap hooks` when you pair the device. Run Antigravity CLI in a Rex pane.
 
+Send a test message to `local:session:<companion>:rex:<block uuid>`. SwB types the message into the open pane.
+
 ### Status hooks [#status-hooks]
 
-Install the SwB plugin to send replies from the Rex session.
+Install the SwB plugin to show [session status](/docs/local-sessions#status-hooks) and send replies from the Rex session.
 
 ```sh
 swb hook antigravity --install-plugin

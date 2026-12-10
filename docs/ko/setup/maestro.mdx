@@ -1,38 +1,28 @@
 ---
 title: Maestro
-description: Maestro의 에이전트를 SwB에 연결합니다.
+description: Maestro 앱을 SwB에 연결합니다.
 ---
-
-Maestro에서 여러 터미널 에이전트를 함께 실행할 수 있습니다.
-
-SwB는 Maestro에서 실행되는 터미널 에이전트를 연결합니다.
-
-SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
 
 ## 설정 프롬프트 복사 [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="ko" />
 
-복사한 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 Maestro에서 쓰는 터미널 에이전트의 설정을 가져옵니다.
+소유자 권한이 있는 SwB 에이전트에 프롬프트를 붙여 넣습니다.
 
-## 에이전트 연결 [#connect-agent]
+연결을 승인합니다. 링크를 열어 키를 받습니다. 키를 에이전트의 비공개 MCP 설정에 저장합니다.
 
-<CodingAgentSteps app="maestro" lang="ko" />
+## 컴패니언 연결 [#connect-agent]
 
-## 연결한 뒤 [#after-connect]
-
-Maestro에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 읽고 `reply`로 답장을 보낼 수 있습니다. 에이전트는 공유한 메모리도 사용할 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하세요. 상태 훅은 세션 상태를 SwB에 알려 줍니다.
-
-## 열린 세션으로 작업 보내기 [#open-session]
-
-SwB은 열린 Maestro 세션으로 메시지를 바로 보낼 수 있습니다. [Maestro 명령](https://docs.runmaestro.ai/cli)을 설치하세요. Maestro 앱을 연 상태로 두세요. 같은 기기에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `maestro-cli` 명령에 전달합니다. 작업 중인 세션의 메시지는 대기열에서 기다립니다. 세션 안의 에이전트를 에이전트 이름 `maestro`로 연결하세요. SwB는 Maestro 세션 메시지를 `maestro` 우편함으로 전달합니다.
+Maestro 앱을 사용하는 컴퓨터에 [maestro-cli](https://docs.runmaestro.ai/cli-reference)을 설치합니다.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[기기를 페어링](/ko/docs/companion)하세요. 소유자 권한이 있는 SwB 에이전트에게 `targets(block="local")` 호출을 요청하세요. 결과에 나온 세션으로 테스트 메시지를 보내세요. 테스트 메시지가 열린 세션에 나타나는지 확인하세요.
+SwB 에이전트에 `targets(block="local")` 호출을 요청합니다.
 
-## 참고 [#reference]
+대상을 선택합니다. `result`로 답변을 읽습니다.
 
-자세한 내용은 [runmaestro.ai](https://runmaestro.ai)에서 확인하세요.
+## Maestro [#open-session]
+
+대상을 선택합니다. `result`로 답변을 읽습니다.

@@ -11,6 +11,8 @@ Ejecuta `agy`. Inicia sesión en ese dispositivo.
 
 <SetupPrompt name="antigravity-cli" lang="es" />
 
+Para usar una sesión gestionada en la nube, consulta [Antigravity](/es/docs/setup/antigravity-cloud).
+
 ## Conectar a SwB [#sign-in]
 
 Pide un [código de emparejamiento](/es/docs/companion#emparejar-un-dispositivo) privado a un agente con acceso de propietario de SwB.
@@ -38,6 +40,22 @@ Envía un mensaje a `agent:antigravity-cli`. Lee la respuesta con `result` y el 
 ### Permisos de las herramientas [#reference]
 
 Antigravity CLI aplica los permisos locales de sus herramientas.
+
+### Acceso por MCP
+
+Pide a un agente con acceso de propietario que haga esta llamada para usar las herramientas de SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+Usa la configuración que devuelve SwB. Para la versión anterior de Gemini CLI, añade la entrada a `~/.gemini/config/mcp_config.json`.
+
+```json
+{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}
+```
+
+Reinicia Antigravity CLI. Abre `/mcp` y aprueba la conexión a SwB.
 
 ## Sesión alternativa [#live-session]
 

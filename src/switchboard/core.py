@@ -48,6 +48,7 @@ from .inbox import PENDING_OWNER_ROUTE, Inbox
 from .memory import (GENERAL, MAX_TITLE, SYNC_SOURCE_LABELS, SYNC_SOURCES, Memory, MemoryError_, MemoryNotFound, MemoryPath,
                      MemoryRefused, frame_entry, missing_path)
 from .memory_git import MemoryGit
+from .memory_levels import MemoryLevels
 from .modes import ChannelModes
 from .notice_title import NoticeTitle
 from .owner_delivery import OWNER_DELIVERY_PROBLEM, OwnerDelivery
@@ -156,6 +157,7 @@ class Switchboard:
         self.agents = Agents.build(self.cfg.agents, [a for t in types.values() for a in t.manifest.agents])
         self.projects.link_keys = tuple(dict.fromkeys([*self.agents.link_keys(), *(k for t in types.values() for k in t.manifest.link_keys)]))
         self.access = AccessStore(self.store, self.cfg)
+        self.memory_levels = MemoryLevels(self.store)
         self.connections = Connections(self.store, self.cfg.key_scopes)
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
@@ -710,6 +712,8 @@ class Switchboard:
         names = set(self.agents.ids()) | set(self.cfg.source_names.values()) | set(self.cfg.inbox_keys.values()) | self.mailbox_credentials()
         names.update(session_routes(self.store))
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
+        if (local := self._on_demand.get("local")) and local.driver_approved("happy"):
+            names.add("happy")
         return sorted(names)
 
     def mailbox_offline(self, agent: str, *, recipient_only: bool = False, local_sessions: bool = True) -> bool:
@@ -883,6 +887,17 @@ class Switchboard:
                 local = next((block for block in (self._on_demand | self.blocks).values() if isinstance(block, LocalBlock)), None)
                 if local is not None:
                     return await local.wake_session_mailbox(Call(principal, self, local.name, "wake"), record, item)
+            if (chat_item is None and record["owner"] == "happy" and not record["meta"].get("for_owner")
+                    and (local := self._on_demand.get("local")) and local.happy_binding()
+                    and principal.allows_routing_scope(f"project:{project}" if project else GENERAL)
+                    and (not project or self.owner_delivery.can_read("happy", project))
+                    and (item := self._mailbox_message(record["handle"])) and isinstance(text := item.get("text"), str)):
+                try:
+                    body = text if item.get("trust") == "owner" else FramedText(text)
+                    return await self.invoke(principal, local.name, replace(local.verb("send"), handler=local.wake_happy_mailbox),
+                                             {"text": body}, handle=record["handle"])
+                except DestinationError:
+                    return {"woke": False}
             return {}
         if (action := self.destination(address.block).verb("send")) is None:
             return {}
@@ -2062,6 +2077,54 @@ class Switchboard:
             requested.append(f"agent:{principal.source}")
         granted = [s for s in dict.fromkeys(requested) if self.allows_memory(principal, s)]
         return self.memory.metadata_summary(granted, limit_chars, self.memory_sync_status())
+
+    def memory_digest(self, principal: Principal, project: str | None, limit: int = 5) -> list[dict[str, Any]]:
+        """Recent memory the principal may already read: the project, general and its own agent scope."""
+        slug = (project or "").strip().lower().removeprefix("project:")
+        if slug:
+            requested = [f"project:{slug}", GENERAL]
+        elif principal.kind == "connect":
+            requested = [s for s in principal.memory_grants if not s.startswith("agent:")]
+        else:
+            requested = [GENERAL]
+        if AGENT_RE.fullmatch(principal.source):
+            requested.append(f"agent:{principal.source}")
+        scopes = [s for s in dict.fromkeys(requested) if self.allows_memory(principal, s)]
+        if not scopes:
+            return []
+        rows = self.memory.recent(scopes=scopes, limit=limit, body_limit=240)
+        return [{"id": r.get("id"), "scope": r.get("scope"), "title": r.get("title"), "snippet": r.get("body") or r.get("summary") or "",
+                 "updated_at": r.get("updated_at")} for r in rows]
+
+    def attach_memory(self, principal: Principal, out: dict[str, Any], *, project: str | None, has_news: bool) -> dict[str, Any]:
+        levels = self.memory_levels.get(principal.source)
+        digest = None
+        if levels["recall"] == "always" or (levels["recall"] == "proactive" and has_news):
+            try:
+                digest = self.memory_digest(principal, project)
+            except MemoryError_:
+                digest = None
+        return self.memory_levels.attach(out, levels, digest)
+
+    def save_handoff(self, principal: Principal, *, project: str | None, handle: str | None, task: str, memory: str | None,
+                     title: str | None) -> dict[str, Any] | None:
+        levels = self.memory_levels.get(principal.source)
+        body = (memory or "").strip()
+        if levels["save"] == "off" or (not body and levels["save"] != "proactive"):
+            return None
+        slug = (project or "").strip().lower().removeprefix("project:")
+        if not slug or slug == GENERAL:
+            return None
+        body = body or task.strip()[:600]
+        if not body:
+            return None
+        try:
+            saved = self.write_memory(principal, scope=f"project:{slug}", namespace="handoffs", title=(title or body.splitlines()[0])[:80],
+                                      body=body, key=handle or None, tags=["handoff"], id=None, mode="replace", confirm_general=False,
+                                      project=slug)
+        except Exception:
+            return None
+        return {"id": saved.get("id"), "scope": saved.get("scope")}
 
     def sync_memory(self, principal: Principal, source: str, items: list[dict[str, Any]], project: str | None = None,
                     scope: str | None = None) -> dict[str, Any]:

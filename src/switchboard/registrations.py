@@ -20,6 +20,7 @@ SCHEMA = ("CREATE TABLE IF NOT EXISTS registrations (id TEXT PRIMARY KEY, block 
 PREFIX = "SWB_REGISTER_"
 APPROVAL = "approval"
 APPROVE = "approve"
+LOCAL_ADE_KEY = "local_ade_key"
 
 
 class RegistrationError(Exception):
@@ -40,6 +41,7 @@ class Registrations:
             if name not in columns:
                 core.store.x(f"ALTER TABLE registrations ADD COLUMN {name} TEXT")
         core.claims.register_kind(APPROVAL, self._check)
+        core.claims.register_kind(LOCAL_ADE_KEY, self._check)
         core.claims.register_kind(SLACK_BOT, self._check_slack_bot, check_online=self._check_slack_online)
         core.claims.register_kind(SLACK_USER, self._check_slack_user, check_online=self._check_slack_online)
 
@@ -127,6 +129,35 @@ class Registrations:
     def owns(self, name: str) -> bool:
         return name.startswith(PREFIX)
 
+    def local_ade_step(self, principal: "Principal", agent: str, project: str | None, label: str) -> dict[str, Any]:
+        target = {"agent": agent, "project": project}
+        row = self.core.store.one(
+            "SELECT id FROM registrations WHERE block = 'core' AND kind = 'local-ade' AND target = ? "
+            "AND status = 'approved' AND result IS NULL ORDER BY created_at DESC LIMIT 1", (json.dumps(target, sort_keys=True),),
+        )
+        if row is None:
+            return self.request(principal, block="core", kind="local-ade", target=target, label=label)
+        link = self.core.claims.mint(PREFIX + row["id"], self.core.cfg.public_url, kind=LOCAL_ADE_KEY, label=f"{label} key")
+        return {"by": "person", "do": f"Open this link to get the {label} key.", "link": link}
+
+    def claim_local_ade_key(self, code: str) -> str | None:
+        name = self.core.claims.take_reveal(code, LOCAL_ADE_KEY)
+        if not name or not self.owns(name):
+            return None
+        rid = name.removeprefix(PREFIX)
+        row = self.core.store.one(
+            "SELECT target FROM registrations WHERE id = ? AND block = 'core' AND kind = 'local-ade' "
+            "AND status = 'approved' AND result IS NULL", (rid,),
+        )
+        if row is None:
+            return None
+        target = json.loads(row["target"])
+        pairing = self.core.connections.mint(**target, client=None, by="approval:owner", local_tool=True)
+        key = self.core.connections.redeem(pairing["code"])
+        self.core.store.x("UPDATE registrations SET result = ? WHERE id = ?", (key["key_id"], rid))
+        self.core.changed()
+        return key["key"]
+
     async def approved(self, name: str) -> None:
         rid = name.removeprefix(PREFIX)
         row = self.core.store.one("SELECT * FROM registrations WHERE id = ? AND status = 'pending'", (rid,))
@@ -146,9 +177,10 @@ class Registrations:
             self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
-        if row["block"] == "core" and row["kind"] == "session-app":
-            target = json.loads(row["target"])
-            self.core.companions.bind_session_app(target["agent"], target["companion"], source=row["created_by"])
+        if row["block"] == "core" and row["kind"] in ("session-app", "local-ade"):
+            if row["kind"] == "session-app":
+                target = json.loads(row["target"])
+                self.core.companions.bind_session_app(target["agent"], target["companion"], source=row["created_by"])
             self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return

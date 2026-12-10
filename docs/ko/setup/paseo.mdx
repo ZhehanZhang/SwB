@@ -13,21 +13,21 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 <SetupPrompt name="paseo" lang="ko" />
 
-이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 `connect(what="paseo")`를 호출해 설정을 가져옵니다.
-
-페어링 코드로 [에이전트 키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. 키가 발급되면 해당 이름으로 로컬 세션에 메시지를 보낼 수 있습니다. 키는 비공개 설정에 보관하세요.
+SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달합니다. 에이전트가 보내는 승인 링크를 엽니다.
 
 <Tabs items={['세션에 보내기', 'MCP 연결']}>
 <Tab value="세션에 보내기">
-Paseo의 백그라운드 서비스를 시작하세요. 작업을 받을 에이전트를 여세요. 같은 기기에서 `paseo` 명령을 쓸 수 있게 설정하세요. 컴패니언은 Paseo와 같은 설정으로 시작하세요.
+Companion과 같은 기기에서 Paseo 서비스를 시작합니다. 세션을 엽니다.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [기기를 페어링하세요](/ko/docs/companion#기기-페어링). 입력 화면에서 기기용 일회용 코드를 입력하세요.
 
-소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. 결과에 나온 열린 세션에 테스트 메시지를 보내세요. `result`로 답장을 읽으세요.
+서비스에 인증 정보가 필요하면 SwB 소유자 에이전트에게 비공개 링크를 요청합니다.
+
+SwB 소유자 에이전트에게 `targets(block="local")` 호출을 요청합니다. 세션에 테스트 메시지를 보냅니다. `result`로 답장을 읽습니다.
 </Tab>
 <Tab value="MCP 연결">
 Paseo에서 쓰는 에이전트에 SwB을 추가하세요. MCP를 쓰면 에이전트가 SwB 메시지와 공유 메모리에 접근할 수 있습니다.
@@ -38,4 +38,4 @@ Paseo에서 쓰는 에이전트에 SwB을 추가하세요. MCP를 쓰면 에이�
 
 ## 참고 [#reference]
 
-SwB은 작업을 받을 준비가 된 세션에 메시지를 보냅니다. 답장은 Paseo에서 읽습니다. Paseo 에이전트 안에서 컴패니언을 시작하면 그 에이전트가 발신자가 됩니다.
+[Paseo 문서](https://paseo.sh/docs/sdk/reference)

@@ -15,6 +15,7 @@ from switchboard import pages
 from switchboard.agents import Agents
 from switchboard.app import create_app
 from switchboard.blocks import BLOCKS, load
+from switchboard.blocks.managed_agent import ManagedAgentBlock
 from switchboard.blocks.github.api import INSTALLATION_ID_ENV, github_app
 from switchboard.blocks.mcp.coding import AGENT_TOOLS
 from switchboard.blocks.mcp.setup import CLIENTS, GUIDE_TITLE_WORDS
@@ -57,6 +58,8 @@ def block_items(core):
         elif use == "slack":
             names = {env.split("_")[-2].lower(): env for env in manifest.secrets}
             labels = {field.name: field.label for field in slack_workspace("<workspace>", names)[2]}
+        elif isinstance(block, ManagedAgentBlock):
+            labels = {block.key_name: block.key_label}
         elif use == "lark":
             labels = dict(zip(manifest.secrets, ("App ID", "App Secret", "Verification Token", "Encrypt Key"), strict=True))
         for env in manifest.secrets:

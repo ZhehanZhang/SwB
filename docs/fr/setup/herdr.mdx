@@ -13,23 +13,21 @@ Connectez cette application après avoir déployé SwB. Pour déployer SwB, cons
 
 <SetupPrompt name="herdr" lang="fr" />
 
-Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent lit le guide de configuration et les paramètres de session locale pour Herdr.
+Collez le prompt dans un agent qui dispose des droits de propriétaire de SwB. Ouvrez le lien d’approbation fourni par l’agent.
 
 ## Connecter un volet [#connect-pane]
 
-Ouvrez un agent de terminal dans un volet Herdr. Un volet est une zone du terminal. Lancez le compagnon sur le même appareil. Il lit les événements de session sur le [socket Herdr TUI](https://herdr.dev/tui/) à l’adresse `~/.config/herdr/herdr.sock`. Un socket est une connexion entre programmes d’un même appareil.
+Ouvrez un agent dans Herdr. Lancez le Companion sur le même appareil.
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Saisissez son code à usage unique à l’invite.
 
 ## Après la connexion [#after-connect]
 
-Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Cherchez la cible `local:session:<companion>:herdr:<session>`. Envoyez-lui un court message de test. Le message apparaît dans le volet.
-
-Un [hook d’état](/fr/docs/local-sessions#hooks-détat) renvoie à SwB la réponse du volet. Lisez la réponse avec `result`.
+Demandez à l’agent propriétaire de SwB d’appeler `targets(block="local")`. Envoyez un message de test à une session. Lisez la réponse avec `result`.
 
 ## Référence [#reference]
 

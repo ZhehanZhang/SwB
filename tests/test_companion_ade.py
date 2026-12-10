@@ -13,7 +13,8 @@ from switchboard.companion import harness as harness_module
 from switchboard.companion.caps import ade, registry
 from switchboard.companion.caps._ade_manifest import at, manifest
 from switchboard.companion.caps.ade import AdeCapability
-from switchboard.companion.caps.base import CapabilityError, CompanionContext
+from switchboard.companion.caps._ade_api import ApiUnavailable
+from switchboard.companion.caps.base import CapabilityError, CompanionContext, JobContext
 from switchboard.companion.harness import WAKE_TTL_S, Harness
 
 
@@ -97,6 +98,50 @@ async def until_reply(events):
     return replies
 
 
+@pytest.mark.parametrize("failure", [None, ApiUnavailable("socket missing"), CapabilityError("permission denied")])
+async def test_native_precedes_cli_and_fallback_is_connection_only(isolated, monkeypatch, failure):
+    root, _ = isolated
+    manifest_data = {**sample(), "name": "paseo"}
+    cli = manifest(json.dumps(manifest_data).encode())
+    monkeypatch.setattr(ade, "drivers", lambda: ({"paseo": cli}, {}))
+    executable(root, "sample-cli", '''
+import json, sys
+if sys.argv[1:2] == ["thread"] and sys.argv[2] == "list":
+    print('{"threads":[{"id":"session_1","status":"open"}]}')
+elif sys.argv[1:2] == ["thread"]:
+    print(json.dumps({"reply":"CLI reply", "threadId":sys.argv[3]}))
+''')
+    calls = []
+
+    class Native:
+        async def prompt(self, session, text, accepted):
+            calls.append((session, text))
+            if failure:
+                raise failure
+            accepted()
+            return "Native reply"
+
+    async def claim(kind, args):
+        assert (kind, args) == ("ade-settings", {})
+        return {"paseo": {}}
+
+    monkeypatch.setattr(ade, "_native", lambda *_: Native())
+    cap = AdeCapability()
+    payload = wake("paseo", "session_1", "One message")
+    async with connected(cap) as events:
+        job = JobContext("job", None, claim)
+        if failure is not None and not isinstance(failure, ApiUnavailable):
+            with pytest.raises(CapabilityError, match="permission denied"):
+                await cap.invoke("prompt", payload, job)
+            assert events == []
+        else:
+            await cap.invoke("prompt", payload, job)
+            [reply] = await until_reply(events)
+            assert reply["conversation"] == "h_wake"
+            assert reply["text"] == ("CLI reply" if failure else "Native reply")
+    assert calls == [("session_1", "One message")]
+
+
 def wake(driver, session, text="A wake", conversation="h_wake"):
     return {"harness": driver, "session": session, "text": text, "conversation": conversation, "agent": driver}
 
@@ -165,7 +210,9 @@ def test_unavailable_registry_checks_only_enabled_drivers(isolated, monkeypatch)
     assert registry((), root) == ({}, {})
     assert registry(("ade",), root) == ({}, {"ade": "sample.json: Missing or unknown fields."})
     monkeypatch.setenv("XDG_CONFIG_HOME", str(root / "absent"))
-    assert registry(("ade",), root) == ({}, {"ade": "No ADE drivers are available."})
+    caps, unavailable = registry(("ade",), root)
+    assert isinstance(caps["ade"], AdeCapability)
+    assert unavailable == {}
 
 
 async def test_default_config_and_relisting_ends_removed_sessions(isolated, monkeypatch):
@@ -307,10 +354,14 @@ async def test_output_timeout_and_errors_are_bounded(isolated, script, message):
         assert not found["sessions"] and not events
 
 
-def test_orca_reports_missing_terminal_when_installed(isolated):
+async def test_orca_reports_missing_terminal_when_installed(isolated):
     root, _ = isolated
     executable(root, "orca-ide" if sys.platform == "linux" else "orca", "raise SystemExit(2)")
-    assert registry(("ade",), root) == ({}, {"ade": "Run the companion in an Orca terminal."})
+    caps, unavailable = registry(("ade",), root)
+    assert unavailable == {}
+    async with connected(caps["ade"]):
+        out = await caps["ade"].invoke("list", {}, None)
+    assert out["unavailable"]["orca"] == "Run the companion in an Orca terminal."
 
 
 async def test_orca_preset_never_types_and_correlates_mail_reply(isolated, monkeypatch):

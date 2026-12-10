@@ -297,12 +297,14 @@ def test_connect_reports_linux_notification_package(settings, monkeypatch, capsy
         assert error.value.code == 1 and "Install libnotify-bin for desktop notifications." in capsys.readouterr().err
 
 
-def test_connect_rejects_removed_muse_capability(settings, monkeypatch, capsys):
+def test_connect_reports_missing_muse_code_command(settings, monkeypatch, capsys):
     pair = AsyncMock()
     monkeypatch.setattr(client, "pair", pair)
+    monkeypatch.setattr("switchboard.companion.caps.muse.MuseCapability.available",
+                        lambda _self: "Install the Muse Code command.")
     with pytest.raises(SystemExit) as error:
         cli.main(["companion", "connect", URL, "--no-run", "--code", CODE, "--cap", "muse"])
-    assert error.value.code == 2 and "invalid choice: 'muse'" in capsys.readouterr().err
+    assert error.value.code == 1 and "Install the Muse Code command." in capsys.readouterr().err
     pair.assert_not_awaited()
     assert not settings.exists()
 

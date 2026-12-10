@@ -3,22 +3,26 @@ title: Amp
 description: 把 Amp 连接到 SwB，接收并回复消息。
 ---
 
-Amp 是一个 AI 智能体。它在你电脑的终端中运行，可以修改代码。
-
-Amp 的线程是 Amp 中的一段对话。
-
-请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
-
-## 复制设置提示词 [#setup-prompt]
-
 <SetupPrompt name="amp" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="amp")` 获取设置。
+把设置提示词粘贴到 SwB 所有者智能体中。
+
+## 云端线程 [#cloud-threads]
+
+SwB 通过 Amp Threads API 为每个对话启动云端线程。线程在 Amp 的服务器上运行。
+
+请 SwB 所有者智能体调用 `connect(what="amp", choose={"delivery":"cloud"})`。打开它提供的批准链接。
+
+在私密表单中保存 Amp API 密钥。
+
+向 `amp-cloud:session:cloud` 发送消息。用 `wait` 或 `result` 读取回复。用 `reply` 和同一个对话标识继续对话。
+
+## 本地线程 [#local-threads]
+
+请 SwB 所有者智能体调用 `connect(what="amp", choose={"delivery":"local"})`。
 
 收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
 
-<Tabs items={['本地线程', '云端线程']}>
-<Tab value="本地线程">
 安装 Amp。让 Amp 可以从命令搜索路径中找到 `swb`。在运行 Amp 的设备上安装 SwB 插件。然后启动 Companion。
 
 ```sh
@@ -33,19 +37,3 @@ swb companion connect https://swb.example.com --cap hooks
 在 Amp 中打开一个新的本地线程。
 
 请具有所有者权限的智能体调用 `targets(block="local")`。向结果中的一个会话发送测试消息。用 `result` 读取回复。
-</Tab>
-<Tab value="云端线程">
-
-```sh
-amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
-```
-
-在 Amp 的私密提示中输入密钥。
-
-用 `inbox` 读取消息，再用 `reply` 回复。
-</Tab>
-</Tabs>
-
-## 参考 [#reference]
-
-插件会报告线程状态。它会把消息交给 Amp，并把回复送回原对话。Amp 现在可以使用自己的 SwB 邮箱和你共享的记忆。

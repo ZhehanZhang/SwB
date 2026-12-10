@@ -17,11 +17,13 @@ def test_bb_preset_loads(isolated):
     assert loaded["bb"] == manifest(raw)
 
 
-def test_bb_preset_requires_a_caller_thread(isolated, monkeypatch):
+async def test_bb_preset_requires_a_caller_thread(isolated, monkeypatch):
     root, _ = isolated
     monkeypatch.delenv("BB_TERMINAL_SESSION_ID", raising=False)
     executable(root, "bb", "raise SystemExit(0)")
-    assert AdeCapability().available() == "Run the companion in a bb thread."
+    async with connected(cap := AdeCapability()):
+        out = await cap.invoke("list", {}, None)
+    assert out["unavailable"]["bb"] == "Run the companion in a bb thread."
 
 
 @pytest.mark.parametrize("delivery", ["sent", "queued"])

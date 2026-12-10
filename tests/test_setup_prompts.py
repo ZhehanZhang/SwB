@@ -60,7 +60,7 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
 
 @pytest.mark.parametrize(("what", "kind"), [
     ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("matrix", "matrix"), ("webhook", "webhook"),
-    ("openclaw", "openclaw"),
+    ("openclaw", "openclaw"), ("cursor", "cursor"),
 ])
 def test_connect_returns_setup_guide(make, what, kind):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
