@@ -39,6 +39,7 @@ export const appGroups = {
     ['cmux', 'cmux', 'cmux', 'cmux'],
     ['Emdash', 'emdash', 'emdash', 'emdash'],
     ['Maestro', 'maestro', 'maestro', 'maestro'],
+    ['Vibe Kanban', 'vibe-kanban', 'vibe-kanban', 'vibe-kanban'],
     ['MonoCode', 'monocode', 'monocode', 'monocode'],
     ['Multica', 'multica', 'multica', 'multica'],
     ['OpenChamber', 'openchamber', 'openchamber', 'openchamber'],

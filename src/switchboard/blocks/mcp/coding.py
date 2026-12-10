@@ -48,8 +48,9 @@ GUIDES = {
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
 GUIDE_ALIASES = {"gemini-cli": "antigravity-cli"}
-AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "orca", "paseo")
-LOCAL_TOOLS = frozenset({"agent-tool", "amp", "orca", "paseo"})
+NATIVE_ADE = {"orca": "Orca", "maestro": "Maestro", "vibe-kanban": "Vibe Kanban"}
+AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "paseo", *NATIVE_ADE)
+LOCAL_TOOLS = frozenset({"agent-tool", "amp", "paseo", *NATIVE_ADE})
 
 
 def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
@@ -116,6 +117,16 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
     setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
     steps: list[dict[str, str]] = []
+    if kind in NATIVE_ADE:
+        if not principal.is_unrestricted_owner:
+            return {"done": done, "next": [{"by": "person", "do": "Ask the owner to connect this app in SwB."}]}
+        if project:
+            project = core.project(project).slug
+        if not core.cfg.public_url:
+            return {"done": done, "next": [{"by": "person", "do": "Give SwB its public HTTPS address."}]}
+        if any(k["agent"] == agent and k["project"] == project for k in core.connections.list(local_tool=True)):
+            return {"done": [*done, "This agent already has a pairing key"], "next": [{**setup, "optional": True}]}
+        return {"done": done, "next": [core.registrations.local_ade_step(principal, agent, project, NATIVE_ADE[kind]), setup]}
     if not use_oauth:
         if not principal.is_unrestricted_owner:
             steps.append({"by": "person", "do": "Ask the owner to run connect from their own sign-in to mint a pairing code."})
@@ -163,8 +174,12 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     check = {"by": "you", "do": 'When the companion is ready, call targets(block="local"). Send a test message to the session.',
              "call": {"tool": "targets", "arguments": {"block": "local"}}, "optional": True}
     setup = {
-        "orca": ("Run the companion in an Orca terminal. Open a second Orca terminal with the agent you want to reach.",
+        "orca": ("Run the companion on the device that runs Orca. Open an Orca chat or select a new workspace.",
                  f"{companion} --cap ade --cap hooks"),
+        "maestro": ("Run the companion on the device that runs Maestro. Select an agent or an open tab.",
+                    f"{companion} --cap ade"),
+        "vibe-kanban": ("Run the companion on the device that runs Vibe Kanban. Select a workspace session or a repository.",
+                        f"{companion} --cap ade"),
         "paseo": ("Run the companion on the device that runs the Paseo daemon. Open a Paseo session.",
                   f"{companion} --cap ade --cap hooks"),
         "amp": ("Make swb available to Amp. Start the companion. Open an Amp thread.",

@@ -274,6 +274,13 @@
       "sha256": "e53d48976855ca0512c4ce1b25088fb8b63ccb16aae08fb8e112640ecd9e40a9"
     },
     {
+      "icon": "src/switchboard/slack/avatars/vibe-kanban.png",
+      "id": "avatar:vibe-kanban.png",
+      "kind": "avatar",
+      "label": "vibe-kanban",
+      "sha256": "67ec9866a644b42e6a6ed955fc4fe353fe37d7ada56eebfd7e3e235573071ee6"
+    },
+    {
       "block_kind": "sink",
       "connect_target": "capy-captain",
       "credentials": [
@@ -3599,6 +3606,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-vibe-kanban",
+      "kind": "prompt",
+      "label": "Set up Vibe Kanban",
+      "name": "setup-vibe-kanban"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-webhook",
       "kind": "prompt",
       "label": "Set up Webhook",
@@ -3951,7 +3965,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, maestro, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, vibe-kanban, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [

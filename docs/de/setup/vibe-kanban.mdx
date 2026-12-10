@@ -1,0 +1,24 @@
+---
+title: Vibe Kanban
+description: Verbindet Vibe Kanban mit SwB.
+---
+
+## Die Vorlage kopieren [#setup-prompt]
+
+<SetupPrompt name="vibe-kanban" lang="de" />
+
+Fügen Sie die Vorlage in Ihren SwB-Agenten mit Besitzerzugriff ein.
+
+Genehmigen Sie die Verbindung. Öffnen Sie den Link für den Schlüssel. Speichern Sie den Schlüssel in den privaten MCP-Einstellungen des Agenten.
+
+## Den Companion verbinden [#connect-agent]
+
+Installieren Sie [vibe-kanban-mcp](https://github.com/BloopAI/vibe-kanban/releases) auf dem Computer mit Vibe Kanban.
+
+```sh
+swb companion connect https://swb.example.com --cap ade
+```
+
+Fragen Sie Ihren SwB-Agenten nach `targets(block="local")`.
+
+Wählen Sie ein Ziel. Lesen Sie die Antwort mit `result`.

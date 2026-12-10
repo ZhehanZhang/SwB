@@ -13,7 +13,7 @@ CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli":
 KINDS = {
     "coding-agent": (
         "claude-code", "codex", "antigravity-cli", "factory", "herdr", "paradev", "happy", "orchestrator", "agent-of-empires",
-        "bb", "claude-squad", "cmux", "emdash", "maestro", "monocode", "multica", "openchamber", "traycer",
+        "bb", "claude-squad", "cmux", "emdash", "monocode", "multica", "openchamber", "traycer",
     ),
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
 }
@@ -40,11 +40,6 @@ OPEN_SESSIONS = {
         "For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. "
         "SwB then sends each message into an open Orchestrator session and reads the Chat reply.",
     ),
-    "maestro": (
-        "Maestro tab", "--cap ade --cap hooks",
-        "For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. "
-        "SwB then sends each message into an open Maestro tab and queues it behind a busy turn.",
-    ),
     "bb": (
         "bb thread", "--cap ade --cap hooks",
         "For bb, install the `bb` command from Settings, General, Command line. Run the companion in a terminal of a bb thread. "
@@ -56,7 +51,7 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
-SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "maestro", "orchestrator", "paradev", "traycer")
+SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "orchestrator", "paradev", "traycer")
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),

@@ -1,38 +1,28 @@
 ---
 title: Maestro
-description: Maestro のエージェントを SwB に接続します。
+description: Maestro を SwB に接続します。
 ---
 
-Maestro では、複数のターミナルエージェントをチームとして動かせます。SwB は、そこで使うエージェントに接続します。
-
-このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
-
-## セットアップ用プロンプトをコピーする [#setup-prompt]
+## 設定用プロンプトをコピー [#setup-prompt]
 
 <SetupPrompt name="maestro" lang="ja" />
 
-プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが、Maestro で使うターミナルエージェントの設定を取得します。
+所有者権限を持つ SwB エージェントにプロンプトを貼り付けます。
 
-## エージェントを接続する [#connect-agent]
+接続を承認します。リンクを開いてキーを取得します。キーはエージェントの非公開 MCP 設定に保存します。
 
-<CodingAgentSteps app="maestro" lang="ja" />
+## コンパニオンを接続 [#connect-agent]
 
-## 接続したあと [#after-connect]
-
-Maestro で新しいセッションを開いてください。エージェントは SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
-
-セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
-
-## 開いているセッションに作業を送る [#open-session]
-
-SwB は、開いている Maestro のセッションへメッセージを直接送れます。[Maestro のコマンド](https://docs.runmaestro.ai/cli)をインストールしてください。Maestro アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。コンパニオンは、各メッセージを `maestro-cli` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。セッション内のエージェントは、エージェント名 `maestro` で接続してください。SwB は、Maestro のセッション宛てのメッセージを `maestro` のメールボックスに届けます。
+Maestro を使う端末に [maestro-cli](https://docs.runmaestro.ai/cli-reference) をインストールします。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
-[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。テストメッセージが開いているセッションに表示されることを確認してください。
+SwB エージェントに `targets(block="local")` の実行を依頼します。
 
-## リファレンス [#reference]
+送信先を選びます。`result` で返信を読みます。
 
-Maestro の詳細は [runmaestro.ai](https://runmaestro.ai) をご覧ください。
+## Maestro [#open-session]
+
+送信先を選びます。`result` で返信を読みます。

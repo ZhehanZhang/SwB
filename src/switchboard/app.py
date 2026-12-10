@@ -414,7 +414,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if refused is not None:
                 return refused
             actor = f"admin:{owner.label}"
-        value = core.claims.reveal(code)
+        from .registrations import LOCAL_ADE_KEY
+
+        value = core.registrations.claim_local_ade_key(code) if claim["kind"] == LOCAL_ADE_KEY else core.claims.reveal(code)
         if value is None:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
@@ -423,6 +425,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
     async def token_claim(request: Request) -> Response:
         from .chat import ChatBlock
+        from .registrations import LOCAL_ADE_KEY
 
         code = request.path_params["code"]
         owner_key = not core.cfg.owner_sign_in and bool(claim_key_actor)
@@ -442,7 +445,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                                           host=request.url.hostname or "", expires_at=claim["expires_at"],
                                           now=core.clock(), error=error, provider="matrix" if matrix else "")
 
-        if claim is not None and claim["kind"] == "reveal":
+        if claim is not None and claim["kind"] in ("reveal", LOCAL_ADE_KEY):
             return await reveal_claim(request, code, claim, owner_key)
 
         if request.method != "POST":

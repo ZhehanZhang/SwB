@@ -127,7 +127,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = page.locator('[data-app-setup-picker]');
     const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
-    await expect(picker.getByRole('checkbox')).toHaveCount(46);
+    await expect(picker.getByRole('checkbox')).toHaveCount(47);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('group', { name: labels[index], exact: true });
