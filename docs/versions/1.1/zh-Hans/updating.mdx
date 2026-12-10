@@ -135,7 +135,7 @@ GitHub 容器镜像仓库简称 GHCR。这里发布的镜像已经打包了 SwB 
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.3
+    image: ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 先拉取镜像。再用这个镜像启动 SwB。
@@ -150,12 +150,12 @@ docker compose up -d --no-deps switchboard
 如果你用的是[安装页上的 Docker 命令](/zh-Hans/docs/install)，请替换现有容器。在 `.env` 所在的目录运行以下命令。继续使用原来的 `swb-data` 数据卷，也就是 Docker 为 SwB 保留的存储空间。
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.3
+docker pull ghcr.io/zhehanzhang/swb:1.1.4
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.3
+  ghcr.io/zhehanzhang/swb:1.1.4
 ```
 
 要切回 1.0.0，请把两处镜像地址都改为 `ghcr.io/zhehanzhang/swb:1.0.0`。
