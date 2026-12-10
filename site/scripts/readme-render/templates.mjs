@@ -12,7 +12,6 @@ const ringed = (kind, theme) => {
   return kind !== 'swb' && (tones['avatars/' + name] ?? tones['slack-avatars/' + name])?.tone === theme;
 };
 const swbFace = (theme) => theme === 'dark' ? 'site/public/brand/swb-reversed.svg' : 'site/public/avatars/swb.png';
-const terminalMarks = new Set(['kiro', 'cline', 'pi', 'fx', 'omp']);
 const file = (path) => {
   if (!existsSync(repo + path)) throw new Error('Missing canonical mark ' + path);
   return pathToFileURL(repo + path).href;
@@ -49,6 +48,8 @@ const avatars = {
   telegram: 'site/public/avatars/telegram.png',
   imessage: 'site/public/avatars/imessage.png',
   github: 'site/public/avatars/github.png',
+  pi: 'site/public/avatars/pi.png', fx: 'site/public/avatars/fx.png', omp: 'site/public/avatars/omp.png',
+  kiro: 'site/public/avatars/kiro.png', cline: 'site/public/avatars/cline.png',
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'],
@@ -77,8 +78,6 @@ const icon = (name, size, color, stroke = 2) =>
   '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="' + stroke + '" stroke-linecap="round" stroke-linejoin="round">' + lucide[name] + '</svg>';
 
 export function mark(kind, size, theme, { radius = Math.round(size * 0.22), bare = false, shape } = {}) {
-  if (kind === 'copilot') kind = 'github';
-  if (terminalMarks.has(kind)) kind = 'mcp';
   const p = config.palette[theme];
   if (shape === 'circle') radius = size / 2;
   const box = 'width:' + size + 'px;height:' + size + 'px;';
@@ -129,8 +128,6 @@ export function shell(locale, theme) {
 const place = (x, y, w, hh, inner) => '<div style="position:absolute;left:' + (x - w / 2) + 'px;top:' + (y - hh / 2) + 'px;width:' + w + 'px;height:' + hh + 'px;display:grid;place-items:center">' + inner + '</div>';
 
 export function tile(kind, size, theme) {
-  if (kind === 'copilot') kind = 'github';
-  if (terminalMarks.has(kind)) kind = 'mcp';
   const p = config.palette[theme];
   const k = config.tiles;
   const inner = (fraction) => Math.round(size * fraction);

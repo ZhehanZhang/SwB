@@ -7,7 +7,7 @@ const bookmarks = {
   '/docs/cloudflare': ['quick-tunnel', 'named-tunnel', 'trusted-proxies', 'cloudflare-access'],
   '/docs/operate': ['backups-and-upgrades', 'export-memory'],
 };
-const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/inbox-and-wakes', '/docs/notices-and-recovery', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/antigravity-cli', '/docs/setup/webhooks', '/docs/setup/herdr', '/docs/setup/connect-another-app', '/docs/setup/pi', '/docs/setup/fx', '/docs/setup/omp'];
+const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/inbox-and-wakes', '/docs/notices-and-recovery', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/antigravity-cli', '/docs/setup/webhooks', '/docs/setup/herdr', '/docs/setup/connect-another-app', '/docs/setup/pi', '/docs/setup/fx', '/docs/setup/omp', '/docs/setup/kiro', '/docs/setup/cline'];
 const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare|setup\/connect-another-agent-app)(?=[#?)\s<]|\.mdx?\b|$)/;
 
 test('the sitemap and llms index advertise the new routes in every locale', async ({ request }) => {

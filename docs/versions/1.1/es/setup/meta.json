@@ -1,4 +1,4 @@
 {
   "title": "Configurar tus apps",
-  "pages": ["index", "claude-project", "claude", "dots", "chatgpt", "muse", "grok", "grok-bot", "capy-captain", "coding-agent", "antigravity-cli", "pi", "fx", "omp", "kiro", "cline", "copilot", "orca", "paseo", "rex", "amp", "conductor", "openclaw", "agent-tool", "mcp-client", "slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage", "github"]
+  "pages": ["index", "claude-project", "claude", "dots", "chatgpt", "muse", "grok", "grok-bot", "capy-captain", "coding-agent", "antigravity-cli", "orca", "paseo", "rex", "amp", "conductor", "openclaw", "agent-tool", "mcp-client", "pi", "fx", "omp", "kiro", "cline", "slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage", "github"]
 }

@@ -71,6 +71,13 @@
       "sha256": "508c87f75c45262c9da18eb3b940a33b2a5f0d7fe1c4ede05886f78b6b5454c2"
     },
     {
+      "icon": "src/switchboard/slack/avatars/cline.png",
+      "id": "avatar:cline.png",
+      "kind": "avatar",
+      "label": "Cline",
+      "sha256": "b4994cdc8069a5ac4b673a205a87651df88350ffb87aaf758975598c4abc1a05"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/cmux.png",
       "id": "avatar:cmux.png",
       "kind": "avatar",
@@ -134,6 +141,13 @@
       "sha256": "dedc0db7d784e537e02714020e2811cac6b4fcb101d0bc023aa6d4e168d16a08"
     },
     {
+      "icon": "src/switchboard/slack/avatars/fx.png",
+      "id": "avatar:fx.png",
+      "kind": "avatar",
+      "label": "fx",
+      "sha256": "a133196dd64302cf5feb2d7db8f61b4e61a4e2fcd2d300c24f50a3821fdb8dc6"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/gemini.png",
       "id": "avatar:gemini.png",
       "kind": "avatar",
@@ -176,6 +190,13 @@
       "sha256": "29acd88690d5a7a393bb8efe5edf08e64325eebb8e60b7a80edb225b0086104f"
     },
     {
+      "icon": "src/switchboard/slack/avatars/kiro.png",
+      "id": "avatar:kiro.png",
+      "kind": "avatar",
+      "label": "Kiro",
+      "sha256": "18299bca27f9d6a9f99bfa9634f15a016c946b134b97f383d408b9ee50483198"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/maestro.png",
       "id": "avatar:maestro.png",
       "kind": "avatar",
@@ -202,6 +223,13 @@
       "kind": "avatar",
       "label": "Muse",
       "sha256": "982c25b5647618d5e0ad3bd2b153e7b8da118941e0082c4366169a40b9f865b6"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/omp.png",
+      "id": "avatar:omp.png",
+      "kind": "avatar",
+      "label": "omp",
+      "sha256": "ebd7a2707fc8c5783eeab47ebe1327b08ec1c1e2b3ad98cb95dd33922289e4f1"
     },
     {
       "icon": "src/switchboard/slack/avatars/openchamber.png",
@@ -244,6 +272,13 @@
       "kind": "avatar",
       "label": "paseo",
       "sha256": "589cf638dfcc7739d6aee372091a3074efddd9af7eaca0be29ba236b64103e6e"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/pi.png",
+      "id": "avatar:pi.png",
+      "kind": "avatar",
+      "label": "Pi",
+      "sha256": "1d05a88b430b3db4f7cdd058f0b052c008d9dbd85175964694edfd1c302afc12"
     },
     {
       "icon": "src/switchboard/slack/avatars/rex.png",
@@ -3388,13 +3423,6 @@
       "kind": "prompt",
       "label": "Set up Coordinator",
       "name": "setup-coordinator"
-    },
-    {
-      "icon": null,
-      "id": "prompt:setup-copilot",
-      "kind": "prompt",
-      "label": "Set up GitHub Copilot CLI",
-      "name": "setup-copilot"
     },
     {
       "icon": null,

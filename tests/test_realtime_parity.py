@@ -36,7 +36,6 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
                                    "switchboard.companion.caps.rex:RexCapability")),
     "kiro": ("session", (ACP,)),
     "cline": ("session", (ACP,)),
-    "copilot": ("session", (ACP, "switchboard.companion.caps.copilot:COMMAND")),
     "fx": ("session", (ACP, "switchboard.companion.caps.fx:headless")),
     "pi": ("session", (PI,)),
     "omp": ("session", (PI, "switchboard.companion.caps.pi:PROFILES")),

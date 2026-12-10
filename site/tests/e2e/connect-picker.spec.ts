@@ -16,9 +16,6 @@ const groups = [
     ['Muse', 'muse', 'muse.png'],
   ],
   [
-    ['Kiro', 'kiro', '.lucide-terminal'],
-    ['Cline', 'cline', '.lucide-terminal'],
-    ['GitHub Copilot CLI', 'copilot', 'public/avatars/github.png'],
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
@@ -46,6 +43,11 @@ const groups = [
     ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
     ['Traycer', 'traycer', 'public/avatars/traycer.png'],
     ['MCP client', 'mcp-client', '.lucide-terminal'],
+    ['Pi', 'pi', 'pi.png'],
+    ['fx', 'fx', 'fx.png'],
+    ['omp', 'omp', 'omp.png'],
+    ['Kiro', 'kiro', 'kiro.png'],
+    ['Cline', 'cline', 'cline.png'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],
@@ -130,7 +132,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = page.locator('[data-app-setup-picker]');
     const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
-    await expect(picker.getByRole('checkbox')).toHaveCount(52);
+    await expect(picker.getByRole('checkbox')).toHaveCount(groups.flat().length);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('group', { name: labels[index], exact: true });

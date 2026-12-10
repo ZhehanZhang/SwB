@@ -21,7 +21,6 @@ export const appFacts = {
   omp: ['pairing', 'session', 'companion'],
   kiro: ['pairing', 'session', 'companion'],
   cline: ['pairing', 'session', 'companion'],
-  copilot: ['pairing', 'session', 'companion'],
   amp: ['pairing', 'session', 'computer'],
   factory: ['oauthOrKey', 'cloudSession', 'computer'],
   'mcp-client': ['key', 'mcpPush', 'computer'],

@@ -101,7 +101,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
 })
 
 test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
-  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
+  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw", "Pi", "fx", "omp", "Kiro", "Cline"]
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
@@ -115,15 +115,19 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
     ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
-    ["Third Party Agents & ADEs", ["Kiro", "Cline", "GitHub Copilot CLI", "Pi", "fx", "omp", "Amp", "Factory", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client", "Pi", "fx", "omp", "Kiro", "Cline"]],
     ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
     const group = setup.getByRole("region", { name: heading, exact: true })
     await expect(group.getByRole("listitem")).toHaveCount(members.length)
+    expect(await group.getByRole("button").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label"))))
+      .toEqual(members.map(name => `Copy ${name} setup prompt`))
     for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
   }
-  const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
+  const card = (name: string) => setup.getByRole("listitem").filter({
+    has: page.getByRole("button", { name: `Copy ${name} setup prompt`, exact: true }),
+  })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const name of tools) {
     await expect(card(name)).toHaveCount(1)

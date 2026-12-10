@@ -1,12 +1,6 @@
 {
   "title": "第三方智能体与 ADE",
   "pages": [
-    "../../setup/pi",
-    "../../setup/fx",
-    "../../setup/omp",
-    "../../setup/kiro",
-    "../../setup/cline",
-    "../../setup/copilot",
     "../../setup/amp",
     "../../setup/factory",
     "../../setup/devin",
@@ -33,6 +27,11 @@
     "../../setup/multica",
     "../../setup/openchamber",
     "../../setup/traycer",
-    "../../setup/mcp-client"
+    "../../setup/mcp-client",
+    "../../setup/pi",
+    "../../setup/fx",
+    "../../setup/omp",
+    "../../setup/kiro",
+    "../../setup/cline"
   ]
 }

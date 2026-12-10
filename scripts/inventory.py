@@ -20,6 +20,7 @@ from switchboard.blocks.mcp.coding import AGENT_TOOLS
 from switchboard.blocks.mcp.setup import CLIENTS, GUIDE_TITLE_WORDS
 from switchboard.blocks.slack.credentials import slack_workspace
 from switchboard.cli import build_parser as client_parser
+from switchboard.companion.caps._session_apps import APP_NAMES
 from switchboard.core import Switchboard
 from switchboard.credentials import MARKS
 from switchboard.modes import ACTIONS, MODES
@@ -88,6 +89,7 @@ def provider_and_avatar_items(block_types):
     brand = product_name()
     labels.update({"swb.png": brand, "switchboard.png": brand})
     labels.update({f"{name}.png": label for name in AGENT_TOOLS if (label := GUIDE_TITLE_WORDS.get(name))})
+    labels.update({f"{name}.png": label for name, label in APP_NAMES.items()})
     for provider in providers.values():
         path = avatar_path(provider.id)
         if path is not None:

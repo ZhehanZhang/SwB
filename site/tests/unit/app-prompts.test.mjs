@@ -13,14 +13,15 @@ const genericLink = /\/docs(?:\/v[\d.]+)?\/setup\/(?:coding-agent|agent-tool)(?!
 const promptDirs = ['docs/prompts', 'src/switchboard/prompts/setup'];
 const sources = Object.fromEntries(readdirSync(new URL('docs/prompts/', root)).map((file) => [file.replace(/\.md$/, ''), read(`docs/prompts/${file}`)]));
 const groupFolders = ['first-party', 'third-party', 'chat-events'];
+const newThirdPartyApps = ['pi', 'fx', 'omp', 'kiro', 'cline'];
 
 function count(text, phrase) {
   return text.split(phrase).length - 1;
 }
 
 test('lists every app id', () => {
-  assert.equal(apps.length, 52);
-  assert.equal(new Set(apps.map(({ id }) => id)).size, 52);
+  assert.equal(apps.length, 51);
+  assert.equal(new Set(apps.map(({ id }) => id)).size, 51);
 });
 
 test('gives every app a page and a sidebar entry in each locale', () => {
@@ -29,6 +30,25 @@ test('gives every app a page and a sidebar entry in each locale', () => {
     for (const { id } of apps) {
       assert.ok(existsSync(new URL(`docs/${lang}/setup/${id}.mdx`, root)), `${lang} page ${id}`);
       assert.ok(sidebar.includes(`/setup/${id}"`), `${lang} sidebar ${id}`);
+    }
+  }
+});
+
+test('keeps the third-party setup sidebar in catalog order and includes the new guides in 1.1', () => {
+  const group = read('site/lib/app-groups.ts').match(/^  thirdParty: \[\n([\s\S]*?)^  \],/m)[1];
+  const catalog = [...group.matchAll(/\['[^']+', '([a-z0-9-]+)'/g)].map(([, id]) => id);
+  assert.deepEqual(catalog.slice(-newThirdPartyApps.length), newThirdPartyApps);
+  for (const lang of locales) {
+    const sidebar = JSON.parse(read(`docs/${lang}/(apps)/(third-party)/meta.json`));
+    assert.deepEqual(sidebar.pages, catalog.map((id) => `../../setup/${id}`), lang);
+    const version = `docs/versions/1.1/${lang}/setup`;
+    const pinned = JSON.parse(read(`${version}/meta.json`));
+    assert.equal(new Set(pinned.pages).size, pinned.pages.length, lang);
+    const tail = pinned.pages.indexOf('mcp-client') + 1;
+    assert.deepEqual(pinned.pages.slice(tail, tail + newThirdPartyApps.length), newThirdPartyApps, lang);
+    for (const id of newThirdPartyApps) {
+      assert.equal(read(`${version}/${id}.mdx`), read(`docs/${lang}/setup/${id}.mdx`), `${lang} ${id} guide`);
+      assert.equal(read(`docs/versions/1.1/prompts/${id}.md`), sources[id], `${id} prompt`);
     }
   }
 });

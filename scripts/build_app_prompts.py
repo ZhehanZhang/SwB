@@ -10,7 +10,7 @@ PROMPTS = ROOT / "docs/prompts"
 GROUPS = ROOT / "site/lib/app-groups.ts"
 FACTS = ROOT / "site/lib/app-facts.ts"
 CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli": "Antigravity CLI"}
-ACP_AGENTS = {"antigravity-cli": "Antigravity CLI", "kiro": "Kiro", "cline": "Cline", "copilot": "GitHub Copilot CLI"}
+ACP_AGENTS = {"antigravity-cli": "Antigravity CLI", "kiro": "Kiro", "cline": "Cline"}
 PILOT_AGENTS = {"fx": ("fx", "acp"), "omp": ("omp", "pi")}
 KINDS = {
     "coding-agent": (

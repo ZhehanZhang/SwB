@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
 
 const widths = [390, 1024, 1280, 1440];
-const pages = [['/docs/get-started', 52], ['/docs/v1.1/get-started', 21]] as const;
+const pages = [['/docs/get-started', 51], ['/docs/v1.1/get-started', 21]] as const;
 
 for (const locale of locales) {
   test(`${locale} app tiles show every name in full`, async ({ page }) => {
