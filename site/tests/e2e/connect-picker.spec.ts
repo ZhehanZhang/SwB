@@ -18,7 +18,7 @@ const groups = [
   [
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
-    ['GitHub Copilot cloud agent', 'github-copilot', 'public/avatars/github.png'],
+    ['GitHub Copilot', 'github-copilot', 'public/avatars/github.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
     ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
     ['OpenClaw', 'openclaw', 'openclaw.png'],

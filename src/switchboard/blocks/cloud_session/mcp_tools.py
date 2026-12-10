@@ -15,17 +15,14 @@ def register(block: "CloudSessionBlock", mcp: Any, kit: Any) -> None:
     from . import PRESETS
 
     @mcp.tool(title="Register your cloud session",
-              description=("Register a cloud agent so SwB can start or reach its session. app is one of "
-                           + ", ".join(sorted(PRESETS)) + ". session is your existing session or thread ID. "
-                           "To start Factory, omit session and use the environment ID as account or the computer ID as mention. "
-                           "For GitHub Copilot, use owner/repository as account and omit session. "
-                           "For Paradev, use the organization ID as account and the cloud workspace ID as workspace. "
-                           "Use a terminal ID as session or an agent preset as provider. "
-                           "For bb, use the HTTPS server address as url and a thread ID as session or a project ID as workspace. "
-                           "For Multica, use the issue key or ID for session, the workspace ID for account, "
-                           "the Multica agent ID for mention, and the server address for url on self-hosted servers. "
-                           "Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). "
-                           "Share any person step with the owner."),
+              description=("Register a cloud route for " + ", ".join(sorted(PRESETS)) + ". "
+                           "Factory takes an environment ID as account or a computer ID as mention. "
+                           "Copilot takes owner/repo as account. "
+                           "Paradev takes an org ID as account, a cloud workspace ID as workspace, and an agent preset as provider or a terminal ID as session. "
+                           "bb takes an HTTPS url and a project ID as workspace or a thread ID as session. "
+                           "Multica takes an issue as session, a workspace ID as account, an agent ID as mention, and an optional server url. "
+                           "Devin takes an org ID as account. boxes.dev takes the automation run endpoint as url. "
+                           "Share approval links with the owner."),
               annotations=kit.SEND)
     async def cloud_session_register(ctx: Context, app: str, session: str | None = None, account: str | None = None,
                                      url: str | None = None, project: str | None = None, mention: str | None = None,
