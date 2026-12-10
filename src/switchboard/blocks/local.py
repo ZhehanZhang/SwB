@@ -369,7 +369,7 @@ class LocalBlock(Block):
             (conversation, companion, row.cap, session, agent, f"cloud:{harness}", self.core.clock()),
         ):
             attempt = self._attempt(conversation)
-            return bool(attempt and attempt["status"] in ("claimed", "confirmed", "replied", "reply_failed"))
+            return bool(attempt and attempt["status"] in ("confirmed", "replied", "reply_failed"))
         self.core.routine_attempt(call, started=True)
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         base = {"handle": conversation, "agent": agent, "mailbox": True, "delivered": True}

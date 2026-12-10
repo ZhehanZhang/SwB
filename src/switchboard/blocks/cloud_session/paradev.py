@@ -3,10 +3,11 @@ from urllib.parse import urlsplit
 import httpx
 
 API = "https://api.superset.sh"
+GATE = ".sandbox.supersetusercontent.com"
 
 
 async def _post(http: httpx.AsyncClient, url: str, body: dict, headers: dict) -> dict:
-    response = await http.post(url, headers=headers, json={"json": body})
+    response = await http.post(url, headers=headers, json={"json": body}, timeout=60)
     response.raise_for_status()
     return response.json()["result"]["data"]["json"]
 
@@ -20,8 +21,8 @@ async def deliver(http: httpx.AsyncClient, *, workspace: str, organization: str,
     address = urlsplit(ticket["url"])
     host = address.hostname or ""
     if (address.scheme != "https" or address.username is not None or address.password is not None
-            or address.port not in (None, 443) or address.query or address.fragment
-            or not host.endswith((".superset.sh", ".paradev.com"))):
+            or address.port not in (None, 443) or address.query or address.fragment or not host.endswith(GATE)
+            or not (label := host.removesuffix(GATE)) or "." in label):
         raise ValueError("Paradev returned an invalid workspace address")
     relay = f"{ticket['url'].rstrip('/')}/trpc"
     scoped = {**shared, "Authorization": f"Bearer {ticket['token']}"}

@@ -13,7 +13,7 @@ from switchboard.blocks.cloud_session import PRESETS
 
 KEY = "fixture-cloud-credential"
 BB = "https://bb.example.com"
-PARADEV_RELAY = "https://test.relay.superset.sh/workspace"
+PARADEV_RELAY = "https://workspace-1-8000.sandbox.supersetusercontent.com"
 REGISTRATION = {
     "factory": {"account": "environment-1"},
     "github-copilot": {"account": "octo/example"},
@@ -28,6 +28,7 @@ class Provider:
         self.requests = []
         self.prompts = []
         self.fault = None
+        self.relay_url = PARADEV_RELAY
         self.proofs = set()
         self.public_key = None
 
@@ -90,9 +91,9 @@ class Provider:
                 assert request.headers["x-api-key"] == f"sk_live_{KEY}"
                 assert request.headers["x-superset-organization-id"] == "org-1"
                 assert "Authorization" not in request.headers
-                result = {"url": PARADEV_RELAY, "token": "workspace-ticket"}
+                result = {"url": self.relay_url, "token": "workspace-ticket"}
             else:
-                assert str(url).startswith(PARADEV_RELAY + "/trpc/")
+                assert str(url).startswith(self.relay_url + "/trpc/")
                 assert request.headers["authorization"] == "Bearer workspace-ticket"
                 assert "x-api-key" not in request.headers and "x-superset-organization-id" not in request.headers
                 data = body["json"]
@@ -187,6 +188,15 @@ def test_bb_failed_pairing_does_not_activate_the_agent(make):
     assert approve(client, step, KEY).status_code == 400
     assert "bb" not in core.destination("cloud-session").sessions()
     assert core.registrations.status(step["pending"]) == "expired"
+
+
+def test_paradev_does_not_send_the_ticket_to_another_host(make):
+    _, client, provider, agent_key = setup(make, "paradev")
+    provider.relay_url = "https://workspace.sandbox.supersetusercontent.com.example.com"
+    assert approve(client, register(client, "paradev", agent_key), f"sk_live_{KEY}").status_code == 200
+    sent = payload(call(client, STATIC_KEY, "send", {"to": "agent:paradev", "task": "Start work."}))
+    assert sent["fired"] is False
+    assert provider.requests == [("POST", "https://api.superset.sh/api/trpc/cloudWorkspace.access")]
 
 
 @pytest.mark.parametrize(("fault", "fallback"), [("offline", True), ("ambiguous", False), ("rejected", False)])
