@@ -18,7 +18,6 @@ def _id(value: object) -> bool:
 
 class OrcaDriver:
     name = "orca"
-    background = False
 
     def __init__(self, run: Callable[..., Awaitable[Any]], exists: Callable[[str], str | None]) -> None:
         self._run = run
@@ -74,7 +73,7 @@ class OrcaDriver:
                 if not _id(ident):
                     continue
                 chat_ids.add(ident)
-                state = row.get("state")
+                state = "blocked" if row.get("state") == "waiting" else row.get("state")
                 label = row.get("title") or row.get("workspace") or "Orca chat"
                 sessions[ident] = Session(self.name, ident, self.name, str(label)[:64], state=(
                     state if state in ("idle", "working", "done", "blocked") else "unknown"))
@@ -91,7 +90,7 @@ class OrcaDriver:
                 raise CapabilityError("Orca did not confirm the new workspace.")
         elif session in self._chats:
             chat = session.removeprefix("chat-")
-            result = await self._cli("agent", "send", f"orca_session_id:{chat}", text, timeout=5)
+            result = await self._cli("agent", "send", f"orca_session_id:{chat}", f"--text={text}", timeout=5)
             if result.get("status") != "accepted":
                 raise CapabilityError("Orca did not accept the chat message.")
         else:

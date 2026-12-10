@@ -6,7 +6,7 @@ const clientNames: Record<string, string> = {
   grok: "Grok", xai: "xAI",
 }
 
-export const agentToolNames = { amp: "Amp", conductor: "Conductor", maestro: "Maestro", openclaw: "OpenClaw", orca: "Orca", paseo: "Paseo", "vibe-kanban": "Vibe Kanban" } as const
+export const agentToolNames = { amp: "Amp", conductor: "Conductor", maestro: "Maestro", "muse-code": "Muse Code", openclaw: "OpenClaw", orca: "Orca", paseo: "Paseo", "vibe-kanban": "Vibe Kanban" } as const
 export type AgentTool = keyof typeof agentToolNames
 
 function exactAgentTool(value?: string | null): AgentTool | undefined {
@@ -14,7 +14,8 @@ function exactAgentTool(value?: string | null): AgentTool | undefined {
 }
 
 export function agentToolKind(value?: string | null) {
-  return exactAgentTool(value?.toLowerCase().split(/[-_: ]/, 1)[0])
+  const name = value?.toLowerCase()
+  return exactAgentTool(name) ?? exactAgentTool(name?.split(/[-_: ]/, 1)[0])
 }
 
 export function agentToolLabel(value: string) {

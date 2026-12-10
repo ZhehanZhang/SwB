@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
+from ...companion.caps.muse import MUSE_AGENT, MUSE_EXEC_KEY
 from ...connect import AGENT_RE, RESERVED
 from .kit import Kit
 
@@ -48,7 +49,7 @@ GUIDES = {
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
 GUIDE_ALIASES = {"gemini-cli": "antigravity-cli"}
-NATIVE_ADE = {"orca": "Orca", "maestro": "Maestro", "vibe-kanban": "Vibe Kanban"}
+NATIVE_ADE = {"orca": "Orca", "maestro": "Maestro", "vibe-kanban": "Vibe Kanban", MUSE_AGENT: "Muse Code"}
 AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "paseo", *NATIVE_ADE)
 LOCAL_TOOLS = frozenset({"agent-tool", "amp", "paseo", *NATIVE_ADE})
 
@@ -125,7 +126,12 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         if not core.cfg.public_url:
             return {"done": done, "next": [{"by": "person", "do": "Give SwB its public HTTPS address."}]}
         if any(k["agent"] == agent and k["project"] == project for k in core.connections.list(local_tool=True)):
-            return {"done": [*done, "This agent already has a pairing key"], "next": [{**setup, "optional": True}]}
+            steps = [{**setup, "optional": True}]
+            if kind == MUSE_AGENT and not core.claims.secret(MUSE_EXEC_KEY):
+                steps.append({"by": "person", "do": "Save the Meta API key for headless Muse Code.",
+                              "link": core.claims.mint(MUSE_EXEC_KEY, core.cfg.public_url, label="Muse Code API key"),
+                              "optional": True})
+            return {"done": [*done, "This agent already has a pairing key"], "next": steps}
         return {"done": done, "next": [core.registrations.local_ade_step(principal, agent, project, NATIVE_ADE[kind]), setup]}
     if not use_oauth:
         if not principal.is_unrestricted_owner:
@@ -180,6 +186,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
                     f"{companion} --cap ade"),
         "vibe-kanban": ("Run the companion on the device that runs Vibe Kanban. Select a workspace session or a repository.",
                         f"{companion} --cap ade"),
+        MUSE_AGENT: ("Run the companion on the device that runs Muse Code. Select a Muse Code session in SwB.",
+                     f"{companion} --cap muse"),
         "paseo": ("Run the companion on the device that runs the Paseo daemon. Open a Paseo session.",
                   f"{companion} --cap ade --cap hooks"),
         "amp": ("Make swb available to Amp. Start the companion. Open an Amp thread.",

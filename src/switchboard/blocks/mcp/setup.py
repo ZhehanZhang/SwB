@@ -134,13 +134,10 @@ def register(mcp: MCPServer, kit: Kit) -> None:
 
     @mcp.tool(
         title="Connect to SwB",
-        description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
-                     f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
+        description=('When asked to set up SwB, call connect first. '
+                     f'Supported kinds: {", ".join(kinds)}. Do steps marked "you" in order. '
                      'Share "person" steps and links with the owner. Follow required steps in next until complete is true. '
-                     'The done field lists progress. '
-                     'Use choose for details such as a Captain, project, agent name or dot name. '
-                     'Use private links for credentials. '
-                     'Read the prompt or resource in guide for detailed setup instructions.'),
+                     'Use choose for the target or account. Use private links for credentials. Read guide for setup instructions.'),
         annotations=kit.SEND,
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:

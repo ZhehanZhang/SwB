@@ -68,7 +68,7 @@ const ring = (mark?: string) => cn("@mark-tile:outline @mark-tile:-outline-offse
 const glyphScale = (mark?: string) => `${((mark && (margins.platform.scale as Record<string, number>)[mark]) || margins.platform.default) * 100}%`
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
-  muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, "vibe-kanban": vibeKanban, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
+  muse, "muse-code": muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, "vibe-kanban": vibeKanban, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
 }
 const aliases = [
   ["agent-of-empires", "agent-of-empires"], ["bb", "bb"], ["boxes", "boxes"], ["claude-squad", "claude-squad"], ["cmux", "cmux"], ["devin", "devin"], ["emdash", "emdash"], ["factory", "factory"], ["happy", "happy"], ["herdr", "herdr"], ["hoplite", "hoplite"], ["maestro", "maestro"], ["monocode", "monocode"], ["multica", "multica"], ["openchamber", "openchamber"], ["orchestrator", "orchestrator"], ["paradev", "paradev"], ["rex", "rex"], ["tembo", "tembo"], ["traycer", "traycer"],

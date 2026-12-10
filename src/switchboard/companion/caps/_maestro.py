@@ -16,7 +16,6 @@ def _id(value: object) -> bool:
 
 class MaestroDriver:
     name = "maestro"
-    background = True
 
     def __init__(self, run: Callable[..., Awaitable[Any]], exists: Callable[[str], str | None]) -> None:
         self._run = run

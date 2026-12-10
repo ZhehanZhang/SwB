@@ -10,6 +10,7 @@ export const appFacts = {
   chatgpt: ['oauth', 'mcpPush', 'cloud'],
   dots: ['oauth', 'wake', 'cloud'],
   muse: ['oauth', 'wake', 'cloud'],
+  'muse-code': ['pairing', 'session', 'companion'],
   grok: ['oauth', 'inbox', 'cloud'],
   'grok-bot': ['oauth', 'wake', 'computer'],
   openclaw: ['key', 'channel', 'computer'],

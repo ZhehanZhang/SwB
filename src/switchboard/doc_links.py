@@ -21,7 +21,7 @@ _URL = re.compile(
     re.IGNORECASE,
 )
 _VERSION = re.compile(r"[0-9]+\.[0-9]+")
-_CURRENT_GUIDES = frozenset({"/setup/maestro", "/setup/orca", "/setup/vibe-kanban"})
+_CURRENT_GUIDES = frozenset({"/setup/maestro", "/setup/muse-code", "/setup/orca", "/setup/vibe-kanban"})
 
 
 @cache

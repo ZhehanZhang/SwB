@@ -35,7 +35,7 @@ _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 def _executable() -> str | None:
     executable = shutil.which(_COMMAND)
-    if executable and (os.name != "nt" or Path(executable).suffix.lower() in (".exe", ".com")):
+    if executable and Path(executable).is_absolute() and (os.name != "nt" or Path(executable).suffix.lower() in (".exe", ".com")):
         return executable
     return None
 

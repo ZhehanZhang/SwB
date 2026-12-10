@@ -10,6 +10,7 @@
     "../../setup/grok",
     "../../setup/grok-bot",
     "../../setup/antigravity-cli",
-    "../../setup/muse"
+    "../../setup/muse",
+    "../../setup/muse-code"
   ]
 }

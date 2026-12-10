@@ -65,4 +65,5 @@ def test_native_ade_approval_and_credential_claim(make, what):
     assert client.get(path, headers=OWNER).status_code == 410
     final = connect(client, what, project="sample")
     assert final["complete"] and key not in str(final)
-    assert any("--cap ade" in step.get("snippet", "") for step in final["next"])
+    capability = "--cap muse" if what == "muse-code" else "--cap ade"
+    assert any(capability in step.get("snippet", "") for step in final["next"])

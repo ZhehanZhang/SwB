@@ -32,6 +32,7 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "grok-bot": ("wake", ("switchboard.blocks.grok_routine:GrokRoutineBlock",)),
     "antigravity-cli": ("session", ("switchboard.companion.caps.rex:RexCapability", "integrations/antigravity/hooks.json", HOOKS)),
     "muse": ("wake", ("switchboard.hook_wake:HookWake",)),
+    "muse-code": ("session", ("switchboard.companion.caps.muse:MuseCapability",)),
     "mcp-client": ("mcpPush", (PUSH, EVENTS)),
     "amp": ("session", ("src/switchboard/companion/amp/swb.ts", HOOKS)),
     "factory": ("cloudSession", (CLOUD,)),

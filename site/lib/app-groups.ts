@@ -15,6 +15,7 @@ export const appGroups = {
     ['Grok Bot', 'grok-bot', 'grok-bot', 'grok-bot'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity', 'antigravity-cli'],
     ['Muse', 'muse', 'muse', 'muse'],
+    ['Muse Code', 'muse-code', 'muse', 'muse-code'],
   ],
   thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],

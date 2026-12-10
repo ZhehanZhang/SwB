@@ -32,7 +32,7 @@ elif args[:2] == ["worktree", "create"]:
     assert args[7].startswith("swb-")
     assert args[8:] == ["--setup", "skip", "--no-parent", "--agent", "codex", "--prompt=A wake"]
     result = {"worktree": {"id": "created"}}
-elif args == ["agent", "send", "orca_session_id:one", "A wake"]:
+elif args == ["agent", "send", "orca_session_id:one", "--text=--literal"]:
     result = {"status": "accepted"}
 else:
     raise SystemExit(2)
@@ -42,8 +42,8 @@ print(json.dumps({"ok": True, "result": result}))
         assert cap.available() is None
         sessions = (await cap.invoke("list", {}, None))["sessions"]
         assert [row["name"] for row in sessions] == ["Review", "Local chat"]
-        for row in sessions:
-            assert await cap.invoke("prompt", wake("orca", row["session"]), None) == {"delivered": True}
+        assert await cap.invoke("prompt", wake("orca", sessions[0]["session"]), None) == {"delivered": True}
+        assert await cap.invoke("prompt", wake("orca", sessions[1]["session"], "--literal"), None) == {"delivered": True}
 
 
 async def test_maestro_starts_and_resumes_a_provider_session_and_relays_the_answer(isolated):

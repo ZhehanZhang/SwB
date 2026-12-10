@@ -1,0 +1,34 @@
+---
+title: Muse Code
+description: Connect Muse Code sessions to SwB.
+---
+
+SwB sends messages to a Muse Code session on your computer.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="muse-code" lang="en" />
+
+Paste the prompt into a SwB owner agent. It gets the approval link.
+
+Approve the connection. Open the claim link to get the SwB key. Save it in the agent's private MCP settings.
+
+## Connect the companion [#connect-agent]
+
+Install [Muse Code](https://dev.meta.ai/docs/muse-code). Sign in to Muse Code on the device that runs the companion.
+
+Open a Muse Code session with its session protocol enabled. The session protocol lets SwB send messages to the open session.
+
+```sh
+swb companion connect https://swb.example.com --cap muse
+```
+
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Select a Muse Code session.
+
+SwB returns the answer in the original conversation. Read it with `result`.
+
+## Run a turn through the command [#headless]
+
+Save a Meta API key through the link from `connect`. SwB can use the Muse Code command when the session server is offline.
+
+For the Muse app, see [Muse setup](/docs/setup/muse).

@@ -14,7 +14,7 @@ import type { Locale } from "../../i18n/locales"
 import type { Agent } from "./data"
 
 const connectionPlatforms = setupChoices.flatMap(({ id }) => isConnectionPlatform(id) ? [id] : [])
-const nativeAdeGuides = new Set(["maestro", "orca", "vibe-kanban"])
+const nativeAdeGuides = new Set(["maestro", "muse-code", "orca", "vibe-kanban"])
 const groupEntries = { firstPartyAgents: siteAppGroups.firstParty, thirdPartyAgents: siteAppGroups.thirdParty, chatPlatformsEvents: siteAppGroups.chatEvents }
 const choiceGroups = appGroups.map(group => ({
   group,

@@ -85,7 +85,7 @@ def test_rewrite_preserves_the_query_in_a_docs_link():
     assert rewrite_doc_links(f"Docs:{PLAIN_GUIDE}") == f"Docs:{GUIDE}"
 
 
-@pytest.mark.parametrize("app", ["orca", "maestro", "vibe-kanban"])
+@pytest.mark.parametrize("app", ["orca", "maestro", "vibe-kanban", "muse-code"])
 def test_native_ade_setup_links_use_the_current_guide(app):
     current = f"https://swb.one/fr/docs/setup/{app}"
     assert doc_link(f"setup/{app}", ADDRESS, lang="fr") == current + SUFFIX
@@ -207,7 +207,7 @@ def test_emitted_agent_docs_links_match_server_version_and_resolve(make, monkeyp
     }
     assert len(links) > 10
     for url in links:
-        if live := re.fullmatch(r"/docs/(setup/(?:orca|maestro|vibe-kanban))", urlsplit(url).path):
+        if live := re.fullmatch(r"/docs/(setup/(?:orca|maestro|vibe-kanban|muse-code))", urlsplit(url).path):
             assert (ROOT / "docs/en" / f"{live[1]}.mdx").is_file()
             continue
         assert re.search(rf"/docs/v{re.escape(version)}(?:[/#?]|$)", url), url
