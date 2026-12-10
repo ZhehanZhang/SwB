@@ -85,6 +85,14 @@ def test_rewrite_preserves_the_query_in_a_docs_link():
     assert rewrite_doc_links(f"Docs:{PLAIN_GUIDE}") == f"Docs:{GUIDE}"
 
 
+@pytest.mark.parametrize("app", ["orca", "maestro", "vibe-kanban"])
+def test_native_ade_setup_links_use_the_current_guide(app):
+    current = f"https://swb.one/fr/docs/setup/{app}"
+    assert doc_link(f"setup/{app}", ADDRESS, lang="fr") == current + SUFFIX
+    assert rewrite_doc_links(f"[Guide](/fr/docs/setup/{app})", ADDRESS) == f"[Guide]({current}{SUFFIX})"
+    assert rewrite_doc_links(current, version="1.0") == f"https://swb.one/fr/docs/v1.0/setup/{app}"
+
+
 @pytest.mark.parametrize("url", [
     f"{GUIDE}#existing",
     f"{GUIDE}#",

@@ -12,7 +12,7 @@ _SITE = "https://swb.one"
 _LANG = r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*"
 _DOCS_LINK = re.compile(
     rf"(?:https://swb\.one)?/(?:(?P<lang>{_LANG})/)?docs(?=[/#?]|$)"
-    r"(?:/v?[0-9]+\.[0-9]+(?:\.[0-9]+)?(?=[/#?]|$))?"
+    r"(?P<version>/v?[0-9]+\.[0-9]+(?:\.[0-9]+)?(?=[/#?]|$))?"
 )
 _HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.IGNORECASE | re.ASCII)
 _URL = re.compile(
@@ -21,6 +21,7 @@ _URL = re.compile(
     re.IGNORECASE,
 )
 _VERSION = re.compile(r"[0-9]+\.[0-9]+")
+_CURRENT_GUIDES = frozenset({"/setup/maestro", "/setup/orca", "/setup/vibe-kanban"})
 
 
 @cache
@@ -43,8 +44,12 @@ def server_version() -> str:
     return _project_version() if switchboard.__version__ == "unknown" else switchboard.__version__
 
 
-def _docs_root(version: str, lang: str) -> str:
-    return f"{_SITE}{'' if lang == 'en' else f'/{lang}'}/docs/v{version}"
+def _docs_root(version: str, lang: str, *, current: bool = False) -> str:
+    return f"{_SITE}{'' if lang == 'en' else f'/{lang}'}/docs" + ("" if current else f"/v{version}")
+
+
+def _current_guide(path: str) -> bool:
+    return re.split(r"[?#]", path, maxsplit=1)[0].rstrip("/") in _CURRENT_GUIDES
 
 
 def public_origin(public_url: str | None) -> str | None:
@@ -71,7 +76,7 @@ def public_origin(public_url: str | None) -> str | None:
 
 
 def doc_link(path: str, public_url: str | None = None, *, lang: str = "en") -> str:
-    link = _docs_root(docs_version(), lang)
+    link = _docs_root(docs_version(), lang, current=_current_guide(f"/{path.lstrip('/')}"))
     if path := path.removeprefix("/"):
         link += path if path.startswith(("?", "#")) else f"/{path}"
     origin = public_origin(public_url)
@@ -87,6 +92,7 @@ def rewrite_doc_links(text: str, public_url: str | None = None, *, version: str 
     if origin:
         text = text.replace(EXAMPLE_ORIGIN, origin)
     suffix = f'#swb={quote(origin, safe="")}' if origin else ""
+    pinned_version = version
     version = docs_version() if version is None else version
 
     def rewrite(match: re.Match[str]) -> str:
@@ -95,7 +101,9 @@ def rewrite_doc_links(text: str, public_url: str | None = None, *, version: str 
         docs = _DOCS_LINK.match(link)
         if not docs:
             return url
-        root = _docs_root(version, docs["lang"] or "en")
-        return root + link[docs.end():] + ("" if "#" in link else suffix) + url[len(link):]
+        path = link[docs.end():]
+        root = _docs_root(version, docs["lang"] or "en",
+                          current=pinned_version is None and docs["version"] is None and _current_guide(path))
+        return root + path + ("" if "#" in link else suffix) + url[len(link):]
 
     return _URL.sub(rewrite, text)
