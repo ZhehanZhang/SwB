@@ -42,12 +42,12 @@ const groups = [
     ['Multica', 'multica', 'public/avatars/multica.png'],
     ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
     ['Traycer', 'traycer', 'public/avatars/traycer.png'],
-    ['MCP client', 'mcp-client', '.lucide-terminal'],
     ['Pi', 'pi', 'pi.png'],
     ['fx', 'fx', 'fx.png'],
     ['omp', 'omp', 'omp.png'],
     ['Kiro', 'kiro', 'kiro.png'],
     ['Cline', 'cline', 'cline.png'],
+    ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],

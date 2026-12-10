@@ -37,15 +37,16 @@ test('gives every app a page and a sidebar entry in each locale', () => {
 test('keeps the third-party setup sidebar in catalog order and includes the new guides in 1.1', () => {
   const group = read('site/lib/app-groups.ts').match(/^  thirdParty: \[\n([\s\S]*?)^  \],/m)[1];
   const catalog = [...group.matchAll(/\['[^']+', '([a-z0-9-]+)'/g)].map(([, id]) => id);
-  assert.deepEqual(catalog.slice(-newThirdPartyApps.length), newThirdPartyApps);
+  const expectedTail = [...newThirdPartyApps, 'mcp-client'];
+  assert.deepEqual(catalog.slice(-expectedTail.length), expectedTail);
   for (const lang of locales) {
     const sidebar = JSON.parse(read(`docs/${lang}/(apps)/(third-party)/meta.json`));
     assert.deepEqual(sidebar.pages, catalog.map((id) => `../../setup/${id}`), lang);
     const version = `docs/versions/1.1/${lang}/setup`;
     const pinned = JSON.parse(read(`${version}/meta.json`));
     assert.equal(new Set(pinned.pages).size, pinned.pages.length, lang);
-    const tail = pinned.pages.indexOf('mcp-client') + 1;
-    assert.deepEqual(pinned.pages.slice(tail, tail + newThirdPartyApps.length), newThirdPartyApps, lang);
+    const catchAll = pinned.pages.indexOf('mcp-client');
+    assert.deepEqual(pinned.pages.slice(catchAll - newThirdPartyApps.length, catchAll + 1), expectedTail, lang);
     for (const id of newThirdPartyApps) {
       assert.equal(read(`${version}/${id}.mdx`), read(`docs/${lang}/setup/${id}.mdx`), `${lang} ${id} guide`);
       assert.equal(read(`docs/versions/1.1/prompts/${id}.md`), sources[id], `${id} prompt`);
