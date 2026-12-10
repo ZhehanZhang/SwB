@@ -1,6 +1,6 @@
 # SwB channel for Claude Code
 
-The SwB plugin adds skills and brings SwB messages into an open Claude Code session. Claude Code offers [channels](https://code.claude.com/docs/en/channels) as a research preview.
+The SwB plugin adds skills and brings SwB messages into an open Claude Code session.
 
 Install [Bun](https://bun.sh). Add the SwB plugin in Claude Code.
 
@@ -21,4 +21,4 @@ Start Claude Code with the channel.
 claude --dangerously-load-development-channels plugin:swb@swb
 ```
 
-Keep the session open to receive messages. Connect [SwB tools](https://swb.one/docs/setup/claude-code#sign-in) to reply from Claude Code.
+Keep the session open to receive messages. Use the channel's `reply` tool to answer.

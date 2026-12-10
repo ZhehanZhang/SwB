@@ -85,15 +85,16 @@ export function replyable(item: Item): boolean {
     (item.kind === "message" || (item.kind.endsWith("_event") && item.addressed_to_us)))
 }
 
-export function toEvent(item: Item, eventId = String(item.cursor)): { content: string; meta: Record<string, string> } {
+export function toEvent(item: Item, eventId = String(item.cursor), paired = true): { content: string; meta: Record<string, string> } {
   const prs = item.pull_requests?.length ? "\n\nPull requests:\n" + item.pull_requests.map((u) => "- " + u).join("\n") : ""
   const body = item.text ?? (item.status ? `Thread status: ${item.status}` : "")
   const meta: Record<string, string> = { kind: item.kind, handle: item.handle, agent: item.owner, cursor: String(item.cursor), event_id: eventId }
   if (item.thread_id) meta.thread_id = item.thread_id
   if (item.status) meta.status = item.status
-  const hint = replyable(item)
+  const hint = paired && replyable(item)
     ? "\n\n---\nUse the event's handle with the SwB channel reply tool to answer in this conversation. " +
-      "Call the SwB connector's memory_search for relevant context. Use memory_write for durable SwB facts you learn."
+      "Read project memory with memory_search first, and save decisions and outcomes with memory_write. " +
+      "When you save to or read your own memory, also save to or read SwB project memory."
     : ""
   return { content: body + prs + hint, meta }
 }
@@ -235,7 +236,7 @@ async function follow(url: string, key: string, agent: string, stateDir: string,
             handles.add(item.handle)
             if (handles.size > 1024) handles.delete(handles.values().next().value!)
           }
-          await mcp.notification({ method: "notifications/claude/channel", params: toEvent(item, `${identity}:${id}`) })
+          await mcp.notification({ method: "notifications/claude/channel", params: toEvent(item, `${identity}:${id}`, paired) })
           cursor = id
           delay = 1000
           try {

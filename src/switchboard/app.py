@@ -666,7 +666,10 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         agent = p.source
         start = _cursor(request)
         core.owner_delivery.record_activity(p)
-        channel = agent == "claude-code" and p.kind == "connect" and start is not None and request.query_params.get("channel") == "claude-code"
+        channel = (
+            agent == "claude-code" and p.kind == "connect" and start is not None
+            and request.query_params.get("channel") == "claude-code"
+        )
         scopes = None if p.kind == "inbox_key" else p.scopes
         if channel:
             scope = f"project:{p.project}" if p.project else "general"
@@ -689,6 +692,8 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             while True:
                 got = await core.inbox.wait(owner=agent, since=cursor, timeout=HEARTBEAT_S, reader=f"channel:{p.source}",
                                             advance=False, scopes=scopes)
+                if channel and not core.auth.grant_active(source=agent, kind=p.kind, client_id=p.client_id, credential=p.credential):
+                    return
                 for item in got["items"]:
                     if item["kind"] in ("watch_digest", "context"):
                         continue
