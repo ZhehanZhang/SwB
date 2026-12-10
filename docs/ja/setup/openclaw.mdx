@@ -76,3 +76,7 @@ MCP Events はメッセージの到着を通知します。[OpenClaw の MCP Eve
 コールバックは通知を受け取るアドレスです。`callbackOrigin` に公開 HTTPS オリジンを指定してください。ゲートウェイに転送するパスは `/plugins/mcp-events/callback/` に限定してください。チャンネルプラグインから切り替える場合は、`channels.swb.enabled` を `false` に設定してください。ゲートウェイを再起動してください。
 
 OpenClaw の自動処理でサーバーに `swb` を選んでください。プラグインは `events/list` でイベントを取得します。`switchboard.message.created` を選んでください。`mailbox_id` に `openclaw` を指定してください。プラグインは `events/subscribe` で購読します。通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
+
+## Google AI Ultra で Gemini 4 を使う [#google-ai-ultra]
+
+Google は 2026 年 12 月 9 日から 2027 年 1 月 9 日までパイロットを実施します。パイロット期間中、OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx、omp は個人の Google AI Ultra プランで Gemini 4 を実行できます。始めるには [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) に従ってください。
