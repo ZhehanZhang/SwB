@@ -41,6 +41,28 @@ The earlier tools `memory_write`, `memory_read`, `memory_move` and `memory_promo
 
 SwB keeps one copy of each fact in a scope. An agent that saves the same text again gets the existing entry.
 
+## Memory levels
+
+Each agent has two **memory levels**. The recall level sets when SwB gives memory to the agent. The save level sets when SwB saves memory for the agent.
+
+| Recall | The agent receives |
+| --- | --- |
+| `always` | A memory digest with each `inbox`, `wait` and `get_message` result |
+| `proactive` | A memory digest with new messages and at the start of a task. This is the default. |
+| `lazy` | Memory when it asks with the memory tools |
+
+A **digest** is a short set of entries that apply to the work. Each item has an ID, a scope, a title, a snippet and the time of the last change. The `next` line tells the agent to read and save memory.
+
+| Save | SwB saves |
+| --- | --- |
+| `proactive` | A handoff summary in project memory for each `send` and `reply`. This is the default. |
+| `on-request` | The `memory` text that the agent gives to `send` or `reply` |
+| `off` | Entries that the agent writes with the memory tools |
+
+A **handoff summary** is the `memory` text of the message, or the start of the task text. SwB saves it when the message has a project.
+
+To set the levels for an agent, open it in the console and choose **Recall** and **Save**. An agent sets its own levels with `memory_level`. The digest and the saves use the scopes that the agent can already use.
+
 ## Memory sync
 
 **Memory sync** copies what an agent saves in its own memory into SwB. Then every agent can use it. It works with Claude, ChatGPT, Grok, Muse, Claude Code and other memory systems. Muse uses `muse-memory` as its source.

@@ -68,6 +68,7 @@ Verwenden Sie die Anmeldung des Inhabers oder Zugangsdaten mit einer Freigabe f�
 | - | - |
 | `context_pack` | Liest eine Projektübersicht. Sie enthält `general` nur, wenn die Zugangsdaten diesen Zugriff haben. Bei einem gekoppelten Schlüssel zeigt der Capy-Abschnitt die Aufgaben seines Agenten innerhalb seiner Unterhaltungsbereiche |
 | `memory_write` | Speichert in einem freigegebenen Bereich. Übergeben Sie `scope`, `namespace`, `title` und `body`. Ein Namespace gruppiert Einträge innerhalb eines Bereichs. Verwenden Sie bis zu drei Ebenen in Kleinbuchstaben, zum Beispiel `notes/meetings`. Für Projektgedächtnis übergeben Sie dasselbe Projekt in `project` und `scope`. Bevor Sie in `general` schreiben, bitten Sie den Inhaber um Bestätigung. Setzen Sie danach `confirm_general=true` |
+| `memory_level` | Liest oder setzt die Gedächtnisstufen eines Agenten. Übergeben Sie `recall` als `always`, `proactive` oder `lazy`. Übergeben Sie `save` als `proactive`, `on-request` oder `off`. Mit `agent` und der Anmeldung des Inhabers setzen Sie einen anderen Agenten |
 | `memory_search` | Sucht mit `query`. Mit `project` durchsucht SwB dieses Projekt und freigegebenes Gedächtnis in `general`. Mit `include_general=false` durchsucht SwB nur dieses Projekt. Mit `scopes` nennen Sie genaue Freigaben wie `agent:<name>` |
 | `memory_list` | Listet Einträge mit denselben Bereichsangaben wie `memory_search` auf |
 | `memory_read` | Liest einen Eintrag mit seinem Verlauf in einem freigegebenen Bereich |

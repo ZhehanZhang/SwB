@@ -4396,6 +4396,19 @@
       "name": "memory_insert"
     },
     {
+      "description": "Read or set how SwB shares memory with an agent. recall is always, proactive or lazy. save is proactive, on-request or off. Leave agent empty for your own levels. Only the owner sets another agent's levels.",
+      "icon": null,
+      "id": "tool:memory_level",
+      "input_properties": [
+        "agent",
+        "recall",
+        "save"
+      ],
+      "kind": "tool",
+      "label": "Read or set memory levels",
+      "name": "memory_level"
+    },
+    {
       "description": "List memories newest first with per-namespace counts. project works as in memory_search.",
       "icon": null,
       "id": "tool:memory_list",
@@ -4698,6 +4711,7 @@
         "conversation",
         "delivery",
         "final",
+        "memory",
         "text",
         "to_owner"
       ],
@@ -4860,6 +4874,7 @@
         "files",
         "forward",
         "in_reply_to",
+        "memory",
         "new_conversation",
         "project",
         "repos",

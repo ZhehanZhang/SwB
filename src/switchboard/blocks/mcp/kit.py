@@ -226,10 +226,13 @@ class Kit:
         elif p.scopes is not None and "*" not in p.scopes:
             raise PolicyRefusal(SCOPE_REQUIRED, f"the {p.source} key is limited to {', '.join(p.scopes)}; pass project")
 
-    async def send(self, p: "Principal", *, wait_s: float = 0, **kw: Any) -> dict[str, Any]:
+    async def send(self, p: "Principal", *, wait_s: float = 0, memory: str | None = None, **kw: Any) -> dict[str, Any]:
         from . import TASK_MODE
 
         out = await self.run(self.core.send(p, **kw))
+        if saved := self.core.save_handoff(p, project=out.get("project") or kw.get("project"), handle=out.get("handle"), task=kw.get("task") or "",
+                                           memory=memory, title=kw.get("title")):
+            out["memory_saved"] = saved
         if wait_s and not TASK_MODE.get() and out.get("block") and out.get("handle") and not out.get("mailbox"):
             got = await self.core.inbox.wait(owner=p.source, handle=out["handle"], timeout=self.wait_caps.clamp(p.source, wait_s))
             out["replies"], out["cursor"], out["timed_out"] = got["items"], got["cursor"], got["timed_out"]
@@ -248,7 +251,7 @@ class Kit:
             got["handle_status"] = (h["status"] if h else "unknown") if (h is None or not h["open"]) else "following"
         if got["timed_out"]:
             got["next"] = ("Tell the owner the work is still in progress. " if owner_facing else "") + "Check again with wait or inbox."
-        return got
+        return self.core.attach_memory(p, got, project=project or self._project_of(got), has_news=bool(got.get("items")))
 
     def inbox(self, p: "Principal", *, since_cursor: int | None, handle: str | None, limit: int, project: str | None, block: str | None = None,
               peek: bool = False) -> dict[str, Any]:
@@ -261,7 +264,11 @@ class Kit:
                                                                       project=project, scopes=p.scopes, limit=20)]
         out["open"] = [{"handle": h["handle"], "conversation": h["handle"], "block": h["destination"], "target": h.get("target"), "thread_id": h["ref"],
                         "status": h["status"], "title": h["title"] or h["meta"].get("task", "")[:80]} for h in open_]
-        return out
+        return self.core.attach_memory(p, out, project=project or self._project_of(out), has_news=bool(out.get("items")))
+
+    @staticmethod
+    def _project_of(out: dict[str, Any]) -> str | None:
+        return next((item.get("project") for item in out.get("items") or [] if isinstance(item, dict) and item.get("project")), None)
 
     def inbox_reader(self, p: "Principal", handle: dict[str, Any] | None) -> tuple[str | None, str]:
         if handle and p.is_unrestricted_owner and not self.core.inbox.participant(handle, p.source):
@@ -310,6 +317,7 @@ class Kit:
             new_conversation: Annotated[bool | None, Field(description="For a target that is a long-lived thread (a Captain): true starts a new one instead")] = None,
             wait_s: Annotated[float, Field(ge=0, description="Seconds to wait for a first reply before returning (capped per client)")] = 0,
             forward: Annotated[str | None, Field(description="Conversation handle you received and are handing off")] = None,
+            memory: Annotated[str | None, Field(description="Handoff context to save in project memory: the goal, decisions and state. SwB saves it for the next agent")] = None,
             in_reply_to: Annotated[str | None, Field(description="Not supported by send; use reply to answer a conversation")] = None,
         ) -> dict[str, Any]:
             if in_reply_to is not None:
@@ -319,14 +327,36 @@ class Kit:
             mailbox = target.startswith("agent:") or target == "owner" or target in core.known_agents()
             if project or not mailbox:
                 kit.scoped(p, project)
-            return await kit.send(p, wait_s=wait_s, task=task, to=to, project=project, title=title, repos=repos,
+            return await kit.send(p, wait_s=wait_s, memory=memory, task=task, to=to, project=project, title=title, repos=repos,
                                   files=[f.model_dump() for f in files] if files else None, new_conversation=new_conversation, forward=forward)
 
         @mcp.tool(title="Reply in a conversation", description="Send a follow-up into a conversation (its handle from send or an inbox item, or a block's id such as a thread id): answer its question, add context, redirect it, or answer a mailbox message. delivery (steer, queue, interrupt) applies where the block supports it.", annotations=SEND)
         async def reply(ctx: Context, text: str, conversation: Conversation, delivery: Literal["steer", "queue", "interrupt"] | None = None,
                         final: Annotated[bool, Field(description="false for an interim note (handed off, working on it); true for the answer")] = True,
-                        to_owner: Annotated[bool, Field(description="Route a message through the owner message rules. Use it with a forwarded Slack message or a triage conversation with notify_owner enabled.")] = False) -> dict[str, Any]:
-            return await kit.verb(ctx, "reply", conversation, text=text, delivery=delivery, final=final, to_owner=to_owner)
+                        to_owner: Annotated[bool, Field(description="Route a message through the owner message rules. Use it with a forwarded Slack message or a triage conversation with notify_owner enabled.")] = False,
+                        memory: Annotated[str | None, Field(description="Outcome, decisions and facts to save in project memory with this reply")] = None) -> dict[str, Any]:
+            out = await kit.verb(ctx, "reply", conversation, text=text, delivery=delivery, final=final, to_owner=to_owner)
+            p = kit.who(ctx)
+            h = core.inbox.handle(conversation) if isinstance(conversation, str) else None
+            project = (h or {}).get("project") if isinstance(h, dict) else None
+            if isinstance(out, dict) and (saved := core.save_handoff(p, project=project, handle=conversation if isinstance(conversation, str) else None,
+                                                                    task=text if final else "", memory=memory, title=None)):
+                out["memory_saved"] = saved
+            return out
+
+        @mcp.tool(title="Read or set memory levels", description="Read or set how SwB shares memory with an agent. recall is always, proactive or lazy. save is proactive, on-request or off. Leave agent empty for your own levels. Only the owner sets another agent's levels.", annotations=WRITE_IDEMPOTENT)
+        async def memory_level(ctx: Context, agent: str | None = None, recall: Literal["always", "proactive", "lazy"] | None = None,
+                               save: Literal["proactive", "on-request", "off"] | None = None) -> dict[str, Any]:
+            p = kit.who(ctx)
+            name = (agent or p.source).strip().lower()
+            if name != p.source and not p.is_unrestricted_owner:
+                raise ToolError("Only the owner sets another agent's memory levels.")
+            if recall is None and save is None:
+                return {"agent": name, **core.memory_levels.get(name)}
+            levels = core.memory_levels.set(name, recall=recall, save=save, by=f"{p.kind}:{p.source}")
+            core.audit.record(origin=p.origin, source=p.source, client=p.client_id, destination="core", action="memory_level", outcome="ok",
+                              target=name, detail=f"recall={levels['recall']} save={levels['save']}")
+            return {"agent": name, **levels}
 
         @mcp.tool(
             title="Wait for replies",

@@ -41,6 +41,28 @@ Die älteren Tools `memory_write`, `memory_read`, `memory_move` und `memory_prom
 
 SwB speichert jede Tatsache nur einmal pro Bereich. Ein Agent, der denselben Text erneut speichert, erhält den vorhandenen Eintrag.
 
+## Gedächtnisstufen
+
+Jeder Agent hat zwei **Gedächtnisstufen**. Die Abrufstufe legt fest, wann SwB dem Agenten Gedächtnis gibt. Die Speicherstufe legt fest, wann SwB Gedächtnis für den Agenten speichert.
+
+| Abrufen | Der Agent erhält |
+| --- | --- |
+| `always` | Eine Gedächtnisübersicht mit jedem Ergebnis von `inbox`, `wait` und `get_message` |
+| `proactive` | Eine Gedächtnisübersicht bei neuen Nachrichten und am Start einer Aufgabe. Das ist der Standard. |
+| `lazy` | Gedächtnis, wenn er es mit den Gedächtniswerkzeugen anfragt |
+
+Eine **Übersicht** ist eine kurze Auswahl von Einträgen, die zur Arbeit passen. Jedes Element hat eine ID, einen Bereich, einen Titel, einen Auszug und die Zeit der letzten Änderung. Die Zeile `next` bittet den Agenten, Gedächtnis zu lesen und zu speichern.
+
+| Speichern | SwB speichert |
+| --- | --- |
+| `proactive` | Eine Übergabezusammenfassung im Projektgedächtnis für jedes `send` und `reply`. Das ist der Standard. |
+| `on-request` | Den Text in `memory`, den der Agent an `send` oder `reply` gibt |
+| `off` | Einträge, die der Agent mit den Gedächtniswerkzeugen schreibt |
+
+Eine **Übergabezusammenfassung** ist der Text in `memory` oder der Anfang des Aufgabentexts. SwB speichert sie, wenn die Nachricht ein Projekt hat.
+
+Um die Stufen eines Agenten festzulegen, öffnen Sie ihn in der Konsole und wählen Sie **Abrufen** und **Speichern**. Ein Agent legt seine eigenen Stufen mit `memory_level` fest. Übersicht und Speichern nutzen die Bereiche, die der Agent bereits verwenden kann.
+
 ## Gedächtnissynchronisierung
 
 Die **Gedächtnissynchronisierung** kopiert in SwB, was ein Agent in seinem eigenen Gedächtnis speichert. Danach können alle Agenten es nutzen. Sie funktioniert mit Claude, ChatGPT, Grok, Muse, Claude Code und anderen Gedächtnissystemen. Muse verwendet `muse-memory` als Quelle.

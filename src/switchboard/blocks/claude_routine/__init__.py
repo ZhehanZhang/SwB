@@ -892,8 +892,10 @@ class ClaudeRoutineBlock(Block):
             if self.core.store.n("UPDATE routine_pickups SET picked_at = ? WHERE handle = ? AND picked_at IS NULL", (self.core.clock(), row["handle"])):
                 handle = self.core.inbox.handle(row["handle"])
                 sender = handle["meta"].get("from") if handle else None
+                from ...memory_levels import NEXT
+
                 return {"conversation": row["handle"], "routine": row["routine"], "project": row["project"], "text": row["text"],
-                        "from": sender, "trust": (sender or {}).get("trust", "unknown")}
+                        "from": sender, "trust": (sender or {}).get("trust", "unknown"), "memory": {"next": NEXT}}
         return {"conversation": None, "note": "nothing waiting" + (f" for {want}" if want else "")}
 
     async def pickup_action(self, call: Call, *, routine: str | None = None, claude_project: str | None = None,
