@@ -71,6 +71,13 @@
       "sha256": "508c87f75c45262c9da18eb3b940a33b2a5f0d7fe1c4ede05886f78b6b5454c2"
     },
     {
+      "icon": "src/switchboard/slack/avatars/cline.png",
+      "id": "avatar:cline.png",
+      "kind": "avatar",
+      "label": "Cline",
+      "sha256": "b4994cdc8069a5ac4b673a205a87651df88350ffb87aaf758975598c4abc1a05"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/cmux.png",
       "id": "avatar:cmux.png",
       "kind": "avatar",
@@ -141,6 +148,13 @@
       "sha256": "dedc0db7d784e537e02714020e2811cac6b4fcb101d0bc023aa6d4e168d16a08"
     },
     {
+      "icon": "src/switchboard/slack/avatars/fx.png",
+      "id": "avatar:fx.png",
+      "kind": "avatar",
+      "label": "fx",
+      "sha256": "a133196dd64302cf5feb2d7db8f61b4e61a4e2fcd2d300c24f50a3821fdb8dc6"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/gemini.png",
       "id": "avatar:gemini.png",
       "kind": "avatar",
@@ -183,6 +197,13 @@
       "sha256": "29acd88690d5a7a393bb8efe5edf08e64325eebb8e60b7a80edb225b0086104f"
     },
     {
+      "icon": "src/switchboard/slack/avatars/kiro.png",
+      "id": "avatar:kiro.png",
+      "kind": "avatar",
+      "label": "Kiro",
+      "sha256": "18299bca27f9d6a9f99bfa9634f15a016c946b134b97f383d408b9ee50483198"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/maestro.png",
       "id": "avatar:maestro.png",
       "kind": "avatar",
@@ -209,6 +230,13 @@
       "kind": "avatar",
       "label": "Muse",
       "sha256": "982c25b5647618d5e0ad3bd2b153e7b8da118941e0082c4366169a40b9f865b6"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/omp.png",
+      "id": "avatar:omp.png",
+      "kind": "avatar",
+      "label": "omp",
+      "sha256": "ebd7a2707fc8c5783eeab47ebe1327b08ec1c1e2b3ad98cb95dd33922289e4f1"
     },
     {
       "icon": "src/switchboard/slack/avatars/openchamber.png",
@@ -253,6 +281,13 @@
       "sha256": "589cf638dfcc7739d6aee372091a3074efddd9af7eaca0be29ba236b64103e6e"
     },
     {
+      "icon": "src/switchboard/slack/avatars/pi.png",
+      "id": "avatar:pi.png",
+      "kind": "avatar",
+      "label": "Pi",
+      "sha256": "1d05a88b430b3db4f7cdd058f0b052c008d9dbd85175964694edfd1c302afc12"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/rex.png",
       "id": "avatar:rex.png",
       "kind": "avatar",
@@ -279,6 +314,13 @@
       "kind": "avatar",
       "label": "traycer",
       "sha256": "e53d48976855ca0512c4ce1b25088fb8b63ccb16aae08fb8e112640ecd9e40a9"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/vibe-kanban.png",
+      "id": "avatar:vibe-kanban.png",
+      "kind": "avatar",
+      "label": "vibe-kanban",
+      "sha256": "67ec9866a644b42e6a6ed955fc4fe353fe37d7ada56eebfd7e3e235573071ee6"
     },
     {
       "block_kind": "sink",
@@ -354,6 +396,10 @@
       "credentials": [
         {
           "claim_label": "Token",
+          "env": "BB_DEVICE_ACCESS"
+        },
+        {
+          "claim_label": "Token",
           "env": "BOXES_AUTOMATION_SECRET"
         },
         {
@@ -370,11 +416,19 @@
         },
         {
           "claim_label": "Token",
+          "env": "GITHUB_COPILOT_USER_TOKEN"
+        },
+        {
+          "claim_label": "Token",
           "env": "HOPLITE_API_KEY"
         },
         {
           "claim_label": "Token",
           "env": "MULTICA_TOKEN"
+        },
+        {
+          "claim_label": "Token",
+          "env": "PARADEV_API_KEY"
         },
         {
           "claim_label": "Token",
@@ -722,6 +776,10 @@
           "opencode",
           "dsh",
           "ade",
+          "happy",
+          "muse",
+          "acp",
+          "pi",
           "webhook",
           "imessage"
         ]
@@ -3402,6 +3460,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-cline",
+      "kind": "prompt",
+      "label": "Set up Cline",
+      "name": "setup-cline"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-cmux",
       "kind": "prompt",
       "label": "Set up cmux",
@@ -3493,10 +3558,24 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-fx",
+      "kind": "prompt",
+      "label": "Set up fx",
+      "name": "setup-fx"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-github",
       "kind": "prompt",
       "label": "Set up GitHub",
       "name": "setup-github"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-github-copilot",
+      "kind": "prompt",
+      "label": "Set up GitHub Copilot",
+      "name": "setup-github-copilot"
     },
     {
       "icon": null,
@@ -3539,6 +3618,13 @@
       "kind": "prompt",
       "label": "Set up iMessage",
       "name": "setup-imessage"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-kiro",
+      "kind": "prompt",
+      "label": "Set up Kiro",
+      "name": "setup-kiro"
     },
     {
       "icon": null,
@@ -3591,6 +3677,20 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-muse-code",
+      "kind": "prompt",
+      "label": "Set up Muse Code",
+      "name": "setup-muse-code"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-omp",
+      "kind": "prompt",
+      "label": "Set up omp",
+      "name": "setup-omp"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-openchamber",
       "kind": "prompt",
       "label": "Set up OpenChamber",
@@ -3633,6 +3733,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-pi",
+      "kind": "prompt",
+      "label": "Set up Pi",
+      "name": "setup-pi"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-rex",
       "kind": "prompt",
       "label": "Set up Rex",
@@ -3665,6 +3772,13 @@
       "kind": "prompt",
       "label": "Set up Traycer",
       "name": "setup-traycer"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-vibe-kanban",
+      "kind": "prompt",
+      "label": "Set up Vibe Kanban",
+      "name": "setup-vibe-kanban"
     },
     {
       "icon": null,
@@ -3954,7 +4068,7 @@
       "name": "chat_main_set"
     },
     {
-      "description": "Register a cloud session so SwB can deliver messages. app is one of boxes, cursor, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). For Cursor, omit session and SwB opens the agent. An optional Cursor Project ID goes in account. The owner can set agent to the SwB mailbox name. Share any person step with the owner.",
+      "description": "Register a cloud route for bb, boxes, cursor, devin, factory, github-copilot, hoplite, multica, paradev, tembo. Factory uses account for an environment or mention for a computer. Copilot uses account for owner/repo. Cursor omits session and accepts a Project ID as account. Paradev uses account for org, workspace for cloud workspace, and provider or session for an agent preset or terminal. bb uses an HTTPS url and workspace or session for a project or thread. Multica uses session for issue, account for workspace, mention for agent, and optional url. Devin uses account for org. boxes.dev uses url for its run endpoint. Owners can choose the mailbox with agent.",
       "icon": null,
       "id": "tool:cloud_session_register",
       "input_properties": [
@@ -3963,8 +4077,10 @@
         "app",
         "mention",
         "project",
+        "provider",
         "session",
-        "url"
+        "url",
+        "workspace"
       ],
       "kind": "tool",
       "label": "Register your cloud session",
@@ -4027,7 +4143,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. Use choose for details such as a Captain or project. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "For SwB setup, call connect first. Kinds include agent-of-empires, agent-tool, amp, antigravity-cli, antigravity-cloud, capy-captain, chatgpt, claude, claude-project, cline, cloudflare, cmux, coding-agent, conductor, cursor, discord, dots, fx, github, github-copilot, grok, grok-bot, happy, herdr, imessage, kiro, lark, maestro, matrix, mcp-client, muse, muse-code, omp, openclaw, orca, paseo, pi, slack, telegram, vibe-kanban, webhook, wechat. Follow next until complete is true. Do \"you\" steps and share \"person\" steps with the owner. Use choose for details and private links for credentials. Read the guide for more.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
