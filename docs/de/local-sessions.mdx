@@ -53,15 +53,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-Öffnen Sie einen Terminal-Agenten in einem Herdr-Pane, einem Bereich im Terminal. Der Companion erhält Sitzungsereignisse über den Socket von Herdr. Ein Socket ist eine Verbindung zwischen Programmen auf demselben Gerät.
+[Herdr](/de/docs/setup/herdr)
 
-Für eine benannte Sitzung oder einen eigenen Socket-Pfad lesen Sie die [Companion-Einstellungen für Herdr](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-Für Antworten aus dem Pane richten Sie den passenden [Status-Hook](#status-hooks) ein. Prüfen Sie, ob ein Ziel `local:session:<companion>:herdr:<session>` erscheint. Senden Sie eine kurze Testnachricht an das Ziel. Prüfen Sie, ob sie im Pane erscheint. Wenn Sie einen Status-Hook eingerichtet haben, prüfen Sie die Antwort mit `result`.
+Gib die Verbindung nach der Anleitung frei. SwB sendet Nachrichten an die Sitzung und liest dort die Antworten.
 
 ## Rex [#rex]
 
@@ -151,23 +145,19 @@ SwB nutzt das Nachrichtensystem von Orca, um Aufgaben zu senden und Antworten zu
 
 ### Paseo [#paseo]
 
-Starten Sie den Paseo-Hintergrunddienst auf dem Gerät. Öffnen Sie eine Agentensitzung. Führen Sie den Companion mit denselben Paseo-Einstellungen aus.
+[Paseo](/de/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB sendet Aufgaben an eine Sitzung, die bereit ist. SwB liest die Antwort aus Paseo. Die Anleitung [Paseo einrichten](/de/docs/setup/paseo) zeigt, wie Sie die Werkzeuge des Agenten verbinden.
+Gib die Verbindung nach der Anleitung frei. SwB sendet Nachrichten an die Sitzung und liest dort die Antworten.
 
 ### Agent of Empires, Claude Squad, cmux und Emdash [#terminal-apps]
 
-Diese Apps nutzen ebenfalls einen Treiber. Jede Einrichtungsseite zeigt, was der Companion braucht.
+[Agent of Empires](/de/docs/setup/agent-of-empires) [cmux](/de/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+Gib die Verbindung nach der Anleitung frei. SwB sendet Nachrichten an die Sitzung und liest dort die Antworten.
 
-[Agent of Empires](/de/docs/setup/agent-of-empires) [Claude Squad](/de/docs/setup/claude-squad) [cmux](/de/docs/setup/cmux) [Emdash](/de/docs/setup/emdash)
+[Claude Squad](/de/docs/setup/claude-squad) [Emdash](/de/docs/setup/emdash)
+
+Verbinde die weiteren Apps nach ihrer Anleitung.
 
 ### Amp [#amp]
 

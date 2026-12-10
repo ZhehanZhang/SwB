@@ -13,29 +13,23 @@ Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB berei
 
 <SetupPrompt name="paseo" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen mit `connect(what="paseo")` ab.
-
-Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
+Gib den Prompt einem Agenten mit SwB-Inhaberzugriff. Öffne den Freigabelink des Agenten.
 
 <Tabs items={['Lokale Sitzung', 'MCP']}>
 <Tab value="Lokale Sitzung">
-Starten Sie den Paseo-Hintergrunddienst auf dem Gerät. Öffnen Sie eine Agentensitzung. Führen Sie den Companion mit denselben Paseo-Einstellungen aus.
+Starte den Paseo-Dienst auf dem Gerät mit dem Companion. Öffne eine Sitzung.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
 
-Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine offene Sitzung aus dem Ergebnis. Lesen Sie die Antwort mit `result`.
+Frage den SwB-Inhaberagenten nach dem privaten Link, falls der Dienst Zugangsdaten benötigt.
+
+Bitte den SwB-Inhaberagenten um `targets(block="local")`. Sende eine Testnachricht an eine Sitzung. Ruf die Antwort mit `result` ab.
 </Tab>
 <Tab value="MCP">
 Mit MCP kann ein Agent externe Werkzeuge nutzen. Folgen Sie der Anleitung für [Terminal-Agenten](/de/docs/setup/coding-agent), um SwB zu Ihrem Agenten in Paseo hinzuzufügen.
 </Tab>
 </Tabs>
-
-## Referenz [#reference]
-
-SwB sendet Aufgaben an eine Sitzung, die bereit ist. SwB liest die Antwort aus Paseo.
-
-Ihr Agent kann jetzt auf sein SwB-Postfach und das Gedächtnis zugreifen, das Sie mit ihm teilen.

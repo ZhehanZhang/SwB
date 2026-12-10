@@ -53,15 +53,9 @@ Abre una sesión nueva después de configurar el hook. Comprueba que su direcci�
 
 ## Herdr
 
-Abre un agente de terminal en un panel de Herdr, un área de la terminal. Companion recibe los eventos de sesión a través del socket de Herdr. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
+[Herdr](/es/docs/setup/herdr)
 
-Para una sesión con nombre o una ruta de socket personalizada, consulta los [ajustes de Herdr de Companion](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-estado) que corresponda. Comprueba que existe un destino `local:session:<companion>:herdr:<session>`. Envía un mensaje corto de prueba al destino. Comprueba que aparece en el panel. Si configuraste un hook de estado, comprueba la respuesta con `result`.
+Sigue la guía para aprobar la conexión. SwB envía mensajes a la sesión y lee las respuestas en ella.
 
 ## Rex [#rex]
 
@@ -151,23 +145,19 @@ SwB usa el sistema de mensajes de Orca para enviar tareas y leer respuestas. Pid
 
 ### Paseo [#paseo]
 
-Inicia el servicio en segundo plano de Paseo en el dispositivo. Abre una sesión de agente. Ejecuta Companion con los mismos ajustes de Paseo.
+[Paseo](/es/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB envía tareas a una sesión que esté lista. SwB lee la respuesta en Paseo. Consulta [Configurar Paseo](/es/docs/setup/paseo) para conectar las herramientas del agente.
+Sigue la guía para aprobar la conexión. SwB envía mensajes a la sesión y lee las respuestas en ella.
 
 ### Agent of Empires, Claude Squad, cmux y Emdash [#terminal-apps]
 
-Estas apps también usan un controlador. Cada página de configuración muestra lo que necesita Companion.
+[Agent of Empires](/es/docs/setup/agent-of-empires) [cmux](/es/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+Sigue la guía para aprobar la conexión. SwB envía mensajes a la sesión y lee las respuestas en ella.
 
-[Agent of Empires](/es/docs/setup/agent-of-empires) [Claude Squad](/es/docs/setup/claude-squad) [cmux](/es/docs/setup/cmux) [Emdash](/es/docs/setup/emdash)
+[Claude Squad](/es/docs/setup/claude-squad) [Emdash](/es/docs/setup/emdash)
+
+Sigue las guías para conectar las otras aplicaciones.
 
 ### Amp [#amp]
 

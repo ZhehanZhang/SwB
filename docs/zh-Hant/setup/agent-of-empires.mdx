@@ -11,7 +11,7 @@ description: 將 Agent of Empires 的終端機代理連線至 SwB。
 
 <SetupPrompt name="agent-of-empires" lang="zh-Hant" />
 
-將提示詞貼給以 SwB 擁有者身分登入的代理。它會取得你在 Agent of Empires 使用的終端機代理設定。
+把提示詞交給以 SwB 擁有者身分登入的代理。開啟代理提供的核准連結。
 
 ## 連接代理 [#connect-agent]
 
@@ -19,17 +19,19 @@ description: 將 Agent of Empires 的終端機代理連線至 SwB。
 
 ## 傳送訊息到已開啟的工作階段 [#open-session]
 
-SwB 可以把訊息直接送進已開啟的 Agent of Empires 工作階段。在同一台電腦上安裝 `aoe` 指令。在這台電腦上啟動 Companion。Companion 把每則訊息交給 `aoe send` 指令。用代理名稱 `agent-of-empires` 連接工作階段中的代理。SwB 把 Agent of Empires 工作階段的訊息送到 `agent-of-empires` 信箱。
+在伴隨程式所在的裝置上啟動 Agent of Empires 背景服務。開啟一個工作階段。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [配對裝置](/zh-Hant/docs/companion#配對裝置)。出現提示時，輸入裝置的一次性配對碼。
 
 ## 連接之後 [#after-connect]
 
-在 Agent of Empires 中開啟新的工作階段。請具有擁有者權限的代理呼叫 `targets(block="local")`。傳送一則簡短的測試訊息到 `local:session:<companion>:agent-of-empires:<session>` 目標。訊息會出現在工作階段中。代理用 `reply` 回答。用 `result` 讀取回答。代理也可以使用你分享的記憶。
+若服務需要憑證，請向 SwB 擁有者代理索取私人連結。
+
+請 SwB 擁有者代理呼叫 `targets(block="local")`。向結果中的工作階段傳送測試訊息。用 `result` 讀取回覆。
 
 ## 參考 [#reference]
 

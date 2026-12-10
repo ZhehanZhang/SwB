@@ -122,6 +122,35 @@ async def test_ade_discovery_without_prior_report_and_manifest_named_wake(amake,
         assert reply["final"] and "Manifest final answer." in reply["text"]
 
 
+@pytest.mark.parametrize("provider", ["cmux", "agent-of-empires", "paseo"])
+async def test_approved_local_api_wakes_and_replies_on_the_same_conversation(amake, monkeypatch, provider):
+    core, _ = await amake(config=CFG)
+    local = core._on_demand["local"]
+    await local.apply_registration({"provider": provider}, None, created_by="owner")
+    assert not core.connections.has_local_key(provider)
+    report = {**REPORT, "harness": provider, "session": "session_1", "state": "idle"}
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        assert capability == "ade"
+        if action == "list":
+            await emit(core, linked, "ade.session", report)
+        else:
+            assert action == "prompt" and args["session"] == "session_1"
+            assert f'reply(conversation="{args["conversation"]}"' in args["text"]
+            assert "memory_summary" in args["text"] and "memory_sync" in args["text"]
+            await emit(core, linked, "ade.reply", {**args, "text": "Native final answer."})
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "ade") as linked:
+        [entry] = await core.targets(block="local")
+        assert entry["agent"] == provider
+        out = await core.send(principal(), task="Check this session.", to=entry["address"])
+        assert out["woke"] and out["agent"] == provider
+        [reply] = core.mailbox_replies(out["handle"], principal().source)
+        assert reply["final"] and "Native final answer." in reply["text"]
+
+
 async def test_discovery_reuses_recent_poll_per_device_and_leaves_reports_live(amake, monkeypatch):
     clock = Clock()
     core, _ = await amake(config=CFG, clock=clock)

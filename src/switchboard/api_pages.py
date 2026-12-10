@@ -115,6 +115,7 @@ async def agent_setup(request: Request) -> JSONResponse:
         "public_origin": f"{public.scheme}://{public.netloc}" if public.netloc else None,
         "docs_version": version,
         "prompts": prompts,
+        "local_drivers": [row["provider"] for row in core.store.q("SELECT provider FROM local_driver_approvals ORDER BY provider")],
         "chatgpt": {"connector_url": connector, "plugins_url": CHATGPT_PLUGINS_URL,
                     "instruction": hosted_client_instruction("chatgpt", connector)},
         "any": {"prompt": prompt},

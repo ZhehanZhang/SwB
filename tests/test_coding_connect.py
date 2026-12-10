@@ -141,7 +141,6 @@ def test_limited_coding_agent_has_person_steps_only(make, monkeypatch, agent):
 
 @pytest.mark.parametrize(("kind", "agent", "choices", "caps"), [
     ("orca", "orca", {}, "--cap ade --cap hooks"),
-    ("paseo", "paseo", {}, "--cap ade --cap hooks"),
     ("amp", "amp", {}, "--cap hooks"),
     ("conductor", "conductor", {}, "--cap hooks"),
     ("agent-tool", "my-tool", {"agent": " My-Tool "}, "--cap ade"),

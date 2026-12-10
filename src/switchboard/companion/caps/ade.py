@@ -13,6 +13,7 @@ from time import monotonic
 from typing import Any
 
 from ..harness import REPLY_MAX, LOCAL_SESSION_ID, WAKE_TTL_S, Session, Wake, harness
+from ._ade_api import API_NAMES, ApiUnavailable, AdeAPI
 from ._ade_manifest import MISSING, Command, Driver, at, drivers, expand, invalid_constant, matches
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args
 from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
@@ -136,12 +137,40 @@ def _label(value: Any) -> str:
     return "".join(char for char in value[:64] if char.isprintable()) if isinstance(value, str) else ""
 
 
+async def _native_settings(ctx: JobContext | None) -> dict[str, Any]:
+    return await ctx.claim("ade-settings", {}) if ctx is not None else {}
+
+
+def _native(name: str, settings: dict[str, Any]) -> AdeAPI | None:
+    if not isinstance(values := settings.get(name), dict):
+        return None
+    credential = values.get("credential")
+    if name == "cmux":
+        from ._cmux_api import CmuxAPI
+
+        return CmuxAPI()
+    if name == "paseo":
+        from ._paseo_api import PaseoAPI
+
+        return PaseoAPI(credential)
+    if name == "agent-of-empires":
+        from ._aoe_api import AoeAPI
+
+        return AoeAPI(credential)
+    return None
+
+
 class AdeCapability(Capability):
     id = "ade"
     version = "1"
     title = "Local ADE"
     actions = {
         **HARNESS_ACTIONS,
+        "create": ActionSpec("Start a local agent session.", {
+            "type": "object", "additionalProperties": False,
+            "properties": {name: {"type": "string"} for name in ("harness", "cwd", "provider")},
+            "required": ["harness", "cwd", "provider"],
+        }),
         "prompt": ActionSpec(HARNESS_ACTIONS["prompt"].description, {
             **HARNESS_ACTIONS["prompt"].schema,
             "properties": {**HARNESS_ACTIONS["prompt"].schema["properties"], "harness": {"type": "string", "minLength": 1}},
@@ -152,7 +181,6 @@ class AdeCapability(Capability):
     def __init__(self) -> None:
         self._drivers: dict[str, Driver] = {}
         self._unavailable: dict[str, str] = {}
-        self._unavailable_reason = _UNAVAILABLE
         self._loaded = False
         self._waiting: dict[str, Driver] = {}
         self._context: CompanionContext | None = None
@@ -172,14 +200,12 @@ class AdeCapability(Capability):
                 if reason := _probe(driver):
                     self._unavailable[name] = reason
                     self._waiting[name] = driver
-                    if reason == driver.caller_error:
-                        self._unavailable_reason = reason
                 else:
                     self._drivers[name] = driver
         if self._drivers:
             return None
         return next((reason for key, reason in self._unavailable.items() if key.endswith(".json") or key == "config"),
-                    self._unavailable_reason)
+                    None)
 
     async def _caller_session(self, driver: Driver, caller: str) -> str:
         if driver.caller_session is None or not caller:
@@ -221,16 +247,40 @@ class AdeCapability(Capability):
     async def _list(self, driver: Driver, ctx: CompanionContext) -> dict[str, Session]:
         async with self._locks.setdefault(driver.name, asyncio.Lock()):
             sessions = await self._snapshot(driver)
-            previous = self._previous.setdefault(driver.name, {})
-            for ident in previous.keys() - sessions.keys():
-                with suppress(CapabilityError):
-                    await harness().report(ctx, self.id, replace(previous[ident], state="ended"))
-                    del previous[ident]
-            for session in sessions.values():
-                with suppress(CapabilityError):
-                    await harness().report(ctx, self.id, session)
-                    previous[session.session] = session
+            await self._report(driver.name, ctx, sessions)
             return sessions
+
+    async def _report(self, name: str, ctx: CompanionContext, sessions: dict[str, Session]) -> None:
+        previous = self._previous.setdefault(name, {})
+        for ident in previous.keys() - sessions.keys():
+            with suppress(CapabilityError):
+                await harness().report(ctx, self.id, replace(previous[ident], state="ended"))
+                del previous[ident]
+        for session in sessions.values():
+            with suppress(CapabilityError):
+                await harness().report(ctx, self.id, session)
+                previous[session.session] = session
+
+    async def _list_provider(self, name: str, settings: dict[str, Any], ctx: CompanionContext) -> dict[str, Session]:
+        if native := _native(name, settings):
+            async with self._locks.setdefault(name, asyncio.Lock()):
+                try:
+                    async with asyncio.timeout(3.5):
+                        sessions = await native.list_sessions()
+                except ApiUnavailable:
+                    if name not in self._drivers:
+                        raise
+                except TimeoutError:
+                    raise CapabilityError(f"{name}: API discovery timed out.") from None
+                except CapabilityError:
+                    await self._report(name, ctx, {})
+                    raise
+                else:
+                    await self._report(name, ctx, sessions)
+                    return sessions
+        if driver := self._drivers.get(name):
+            return await self._list(driver, ctx)
+        raise CapabilityError(self._unavailable.get(name, _UNAVAILABLE))
 
     async def invoke(self, action: str, args: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
         context, group = self._context, self._group
@@ -238,31 +288,49 @@ class AdeCapability(Capability):
             raise CapabilityError("The ADE companion is offline.")
         if action == "list":
             check_list_args(args)
-            for name, driver in list(self._waiting.items()):
-                if not await asyncio.to_thread(_probe, driver):
+            settings = await _native_settings(ctx)
+            waiting = list(self._waiting.items())
+            probes = await asyncio.gather(*(asyncio.to_thread(_probe, driver) for _, driver in waiting))
+            for (name, driver), reason in zip(waiting, probes, strict=True):
+                if not reason and name in self._waiting:
                     del self._waiting[name], self._unavailable[name]
                     self._drivers[name] = driver
-            results = await asyncio.gather(*(self._list(driver, context) for driver in self._drivers.values()),
+            names = sorted(self._drivers.keys() | (settings.keys() & API_NAMES))
+            results = await asyncio.gather(*(self._list_provider(name, settings, context) for name in names),
                                            return_exceptions=True)
             sessions, unavailable = [], dict(self._unavailable)
-            for name, result in zip(self._drivers, results, strict=True):
+            for name, result in zip(names, results, strict=True):
                 if isinstance(result, CapabilityError):
                     unavailable[name] = f"{name}: {result}"
                 elif isinstance(result, BaseException):
                     raise result
                 else:
+                    unavailable.pop(name, None)
                     sessions.extend(session.payload() for session in result.values())
             return {"sessions": sessions, **({"unavailable": unavailable} if unavailable else {})}
+        if action == "create":
+            if (args.keys() != {"harness", "cwd", "provider"} or not all(isinstance(v, str) for v in args.values())
+                    or not (native := _native(args["harness"], await _native_settings(ctx)))):
+                raise CapabilityError("Choose an approved app, an absolute folder path, and an agent provider.")
+            session = await native.create(cwd=args["cwd"], provider=args["provider"])
+            await harness().report(context, self.id, session)
+            return session.payload()
         if action != "prompt":
             raise CapabilityError("Choose an ADE action.")
         name = args.get("harness")
         if not isinstance(name, str):
             raise CapabilityError("Choose an available ADE driver.")
-        if not (driver := self._drivers.get(name)):
-            raise CapabilityError(self._unavailable.get(name, "Choose an available ADE driver."))
         ident, text, conversation, agent = prompt_args({key: value for key, value in args.items() if key != "harness"})
         if not LOCAL_SESSION_ID.fullmatch(ident) or ident.startswith("-") or agent != name:
             raise CapabilityError("Choose an ADE session.")
+        if name in API_NAMES and (native := _native(name, await _native_settings(ctx))):
+            try:
+                return await self._native_prompt(context, group, native, name, ident, text, conversation)
+            except ApiUnavailable:
+                if name not in self._drivers:
+                    raise
+        if not (driver := self._drivers.get(name)):
+            raise CapabilityError(self._unavailable.get(name, "Choose an available ADE driver."))
         caller = _caller(driver)
         if driver.caller_env and not caller:
             if driver.without_caller:
@@ -308,6 +376,54 @@ class AdeCapability(Capability):
             return {"delivered": True}
         finally:
             self._starting.discard(key)
+
+    async def _native_prompt(
+        self, ctx: CompanionContext, group: asyncio.TaskGroup, native: AdeAPI,
+        name: str, ident: str, text: str, conversation: str,
+    ) -> dict[str, Any]:
+        key = (name, ident)
+        if key in self._active or key in self._starting or len(self._active) + len(self._starting) >= _ACTIVE_LIMIT:
+            raise CapabilityError("An ADE wake is already pending.")
+        self._starting.add(key)
+        delivery = asyncio.get_running_loop().create_future()
+        keys = (f"{self.id}:{name}:{ident}",)
+        monitor = harness()
+        wake = None
+
+        def accepted() -> None:
+            nonlocal wake
+            if not delivery.done():
+                monitor.expect(keys, ident, conversation, name)
+                wake = monitor.pending(keys)
+                delivery.set_result(None)
+
+        async def run() -> None:
+            try:
+                async with asyncio.timeout(WAKE_TTL_S):
+                    answer = await native.prompt(ident, text, accepted)
+                    if wake is not None and monitor.pending(keys) is wake:
+                        await monitor.reply(ctx, self.id, keys, answer)
+                    elif not delivery.done():
+                        delivery.set_exception(CapabilityError(_FAILED))
+            except (CapabilityError, TimeoutError) as exc:
+                if not delivery.done():
+                    delivery.set_exception(exc if isinstance(exc, CapabilityError) else CapabilityError(_FAILED))
+                elif wake is not None and monitor.pending(keys) is wake and not monitor.replying(wake):
+                    monitor.take(keys)
+            finally:
+                self._starting.discard(key)
+
+        task = group.create_task(run())
+        try:
+            async with asyncio.timeout(8):
+                await delivery
+        except TimeoutError:
+            task.cancel()
+            raise CapabilityError("The ADE API did not confirm delivery in time.") from None
+        except asyncio.CancelledError:
+            task.cancel()
+            raise
+        return {"delivered": True}
 
     async def _complete(
         self, ctx: CompanionContext, driver: Driver, key: tuple[str, str], keys: tuple[str, ...],

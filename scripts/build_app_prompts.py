@@ -16,6 +16,7 @@ KINDS = {
         "bb", "claude-squad", "cmux", "emdash", "maestro", "monocode", "multica", "openchamber", "traycer",
     ),
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
+    "local-api": ("paseo",),
 }
 CHAT_CHANNELS = re.compile(r"^Ask me which chat apps already reach my agent\..*?^Use the Telegram setup guide at \S+\n", re.M | re.S)
 LOCAL_DEVICE = re.compile(r"\nFor a local webhook, pair the companion.*?(?=\n## Check the connection)", re.S)
@@ -56,7 +57,13 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
-SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "maestro", "orchestrator", "paradev", "traycer")
+SESSION_AGENTS = ("bb", "claude-squad", "emdash", "maestro", "orchestrator", "paradev", "traycer")
+LOCAL_APIS = {
+    "herdr": "Open a coding agent in a Herdr pane.",
+    "cmux": "Run the companion in a cmux terminal. Open a coding agent in another terminal.",
+    "agent-of-empires": "Run the Agent of Empires daemon. Open a session in Agent of Empires.",
+    "paseo": "Run the Paseo daemon. Open a session in Paseo.",
+}
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),
@@ -147,7 +154,22 @@ def build() -> dict[str, str]:
     runs = runs_on()
     built = {}
     for app, (name, kind) in apps().items():
-        text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
+        if app in LOCAL_APIS:
+            credential = (" Give me the private credential link when the app requires a credential."
+                          if app in {"agent-of-empires", "paseo"} else "")
+            create = (f'For a new session, ask me for a folder and an agent provider. Pass `cwd` and `provider` in `choose` '
+                      f'when you call `connect(what="{app}")`.\n' if app != "herdr" else "")
+            text = (
+                f"Help me connect {name} to SwB.\n"
+                f"Call `connect(what=\"{app}\")` from a SwB owner client.\n"
+                "Give me the approval link. Call `connect` again after I approve it.\n"
+                f"Follow the companion setup from SwB.{credential}\n"
+                f"{LOCAL_APIS[app]}\n"
+                f"{create}"
+                "Call `targets(block=\"local\")`. Send a test message to the open session. Read the reply with `result`.\n"
+            )
+        else:
+            text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
         built[f"{app}.md"] = GUIDE.format(id=app) + (live_messages(text, app, name) if app in LIVE else text)
     return built
 

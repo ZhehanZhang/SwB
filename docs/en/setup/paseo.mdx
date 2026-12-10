@@ -13,19 +13,19 @@ Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/ge
 
 <SetupPrompt name="paseo" lang="en" />
 
-Paste the prompt into a SwB owner agent. It calls `connect(what="paseo")` to get the settings.
-
-Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key). This activates the agent name for local delivery. Keep the key in private settings.
+Paste the prompt into a SwB owner agent. Open the approval link from the agent.
 
 <Tabs items={['Local session', 'MCP']}>
 <Tab value="Local session">
-Start the Paseo background service on the device. Open an agent session. Run the companion with the same Paseo settings.
+Start the Paseo daemon on the same device as the companion. A daemon is a program that runs in the background. Open an agent session.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
+
+If Paseo uses a password, ask your SwB owner agent for the private credential link.
 
 Ask a SwB owner agent to call `targets(block="local")`. Send a test message to an open session from the results. Read the answer with `result`.
 </Tab>

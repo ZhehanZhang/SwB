@@ -13,23 +13,21 @@ Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empeza
 
 <SetupPrompt name="herdr" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente lee la guía de configuración y los ajustes de sesiones locales para Herdr.
+Pega el prompt en un agente con acceso de propietario a SwB. Abre el enlace de aprobación del agente.
 
 ## Conectar un panel [#connect-pane]
 
-Abre un agente de terminal en un panel de Herdr. Un panel es un área de la terminal. Ejecuta Companion en el mismo dispositivo. Companion lee los eventos de sesión del [socket de Herdr TUI](https://herdr.dev/tui/) en `~/.config/herdr/herdr.sock`. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
+Abre un agente en Herdr. Ejecuta el Companion en el mismo dispositivo.
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo). Introduce el código de un solo uso cuando se solicite.
 
 ## Después de conectar [#after-connect]
 
-Pide a un agente con acceso de propietario que llame a `targets(block="local")`. Busca el destino `local:session:<companion>:herdr:<session>`. Envíale un mensaje corto de prueba. El mensaje aparece en el panel.
-
-Un [hook de estado](/es/docs/local-sessions#hooks-de-estado) devuelve a SwB la respuesta del panel. Lee la respuesta con `result`.
+Pide al agente propietario de SwB que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión. Lee la respuesta con `result`.
 
 ## Referencia [#reference]
 

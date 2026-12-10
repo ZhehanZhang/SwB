@@ -13,21 +13,21 @@ SwB 可以向打开的 Paseo 会话发送任务。
 
 <SetupPrompt name="paseo" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="paseo")` 获取设置。
-
-收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
+把提示词交给以 SwB 所有者身份登录的智能体。打开智能体发来的批准链接。
 
 <Tabs items={['向会话发送任务', '连接 MCP']}>
 <Tab value="向会话发送任务">
-启动 Paseo 的后台服务。打开一个接收任务的智能体。在同一台设备上启动 Companion。确认设备能运行 `paseo` 命令。
+在伴侣程序所在的设备上启动 Paseo 后台服务。打开一个会话。
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
 
-请具有所有者权限的智能体调用 `targets(block="local")`。向结果中的一个会话发送测试消息。用 `result` 读取回复。
+如果服务需要凭据，请向 SwB 所有者智能体索取私密链接。
+
+请 SwB 所有者智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。用 `result` 读取回复。
 </Tab>
 <Tab value="连接 MCP">
 把 SwB 添加到 Paseo 中使用的智能体。通过 MCP，智能体可以读写消息和共享记忆。
@@ -35,7 +35,3 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 按[终端智能体](/zh-Hans/docs/setup/coding-agent)中的说明操作。
 </Tab>
 </Tabs>
-
-## 参考 [#reference]
-
-SwB 把消息发送到空闲会话。如果在 Paseo 智能体内启动 Companion，Paseo 会用该智能体作为发送方。

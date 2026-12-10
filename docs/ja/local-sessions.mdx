@@ -53,15 +53,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-Herdr のペインでターミナルエージェントを開いてください。ペインとは、ターミナル内の 1 つの領域です。コンパニオンは、Herdr のソケットからセッションのイベントを受け取ります。ソケットとは、同じデバイス上のプログラム同士が使う接続です。
+[Herdr](/ja/docs/setup/herdr)
 
-名前付きのセッションや独自のソケットのパスについては、[Herdr のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)をご覧ください。
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-ペインから返信を受け取るときは、対応する[ステータスフック](#ステータスフック)を設定してください。`local:session:<companion>:herdr:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。メッセージがペインに表示されることを確認してください。ステータスフックを設定した場合は、`result` で返信を確認してください。
+ガイドに沿って接続を承認します。SwB はセッションにメッセージを送り、同じセッションから返信を読み取ります。
 
 ## Rex [#rex]
 
@@ -153,23 +147,19 @@ SwB は Orca のメッセージ機能を使って、開いているエージェ�
 
 ### Paseo [#paseo]
 
-Paseo のバックグラウンドサービスを起動してください。作業を受け取るエージェントを開いてください。同じデバイスで `paseo` コマンドを使える状態でコンパニオンを起動してください。
+[Paseo](/ja/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB は待機中のセッションにメッセージを届けます。Paseo のエージェント内でコンパニオンを起動すると、そのエージェントが送信元になります。[Paseo セットアップ](/ja/docs/setup/paseo)の手順に従ってください。
+ガイドに沿って接続を承認します。SwB はセッションにメッセージを送り、同じセッションから返信を読み取ります。
 
 ### Agent of Empires、Claude Squad、cmux、Emdash [#terminal-apps]
 
-これらのアプリもドライバーを使います。各セットアップページに、コンパニオンに必要なものを記載しています。
+[Agent of Empires](/ja/docs/setup/agent-of-empires) [cmux](/ja/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+ガイドに沿って接続を承認します。SwB はセッションにメッセージを送り、同じセッションから返信を読み取ります。
 
-[Agent of Empires](/ja/docs/setup/agent-of-empires) [Claude Squad](/ja/docs/setup/claude-squad) [cmux](/ja/docs/setup/cmux) [Emdash](/ja/docs/setup/emdash)
+[Claude Squad](/ja/docs/setup/claude-squad) [Emdash](/ja/docs/setup/emdash)
+
+ほかのアプリは各ガイドに沿って接続します。
 
 ### Amp [#amp]
 

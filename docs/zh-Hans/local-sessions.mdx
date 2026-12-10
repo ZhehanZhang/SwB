@@ -53,15 +53,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-在 Herdr 窗格中打开终端智能体，窗格是终端中的一块区域。Companion 通过 Herdr 的套接字获取会话事件。套接字是同一台设备上的程序之间使用的连接。
+[Herdr](/zh-Hans/docs/setup/herdr)
 
-要使用命名会话或自定义套接字路径，参阅 [Herdr Companion 设置](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)。
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。确认有 `local:session:<companion>:herdr:<session>` 目标。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
 ## Rex [#rex]
 
@@ -153,23 +147,19 @@ SwB 通过 Orca 的消息功能把任务交给已打开的智能体。回复会�
 
 ### Paseo [#paseo]
 
-启动 Paseo 的后台服务。打开一个接收任务的智能体。在同一台设备上启动 Companion。确认设备能运行 `paseo` 命令。
+[Paseo](/zh-Hans/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB 把消息发送到空闲会话。如果在 Paseo 智能体内启动 Companion，Paseo 会用该智能体作为发送方。按[Paseo 设置](/zh-Hans/docs/setup/paseo)中的说明操作。
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
 ### Agent of Empires、Claude Squad、cmux 和 Emdash [#terminal-apps]
 
-这些应用也使用驱动程序。每个设置页面都列出了 Companion 需要的内容。
+[Agent of Empires](/zh-Hans/docs/setup/agent-of-empires) [cmux](/zh-Hans/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+请按指南批准连接。SwB 向会话发送消息，并从原会话读取回复。
 
-[Agent of Empires](/zh-Hans/docs/setup/agent-of-empires) [Claude Squad](/zh-Hans/docs/setup/claude-squad) [cmux](/zh-Hans/docs/setup/cmux) [Emdash](/zh-Hans/docs/setup/emdash)
+[Claude Squad](/zh-Hans/docs/setup/claude-squad) [Emdash](/zh-Hans/docs/setup/emdash)
+
+请按指南连接其他应用。
 
 ### Amp [#amp]
 

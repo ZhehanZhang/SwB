@@ -11,7 +11,7 @@ Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/ge
 
 <SetupPrompt name="agent-of-empires" lang="en" />
 
-Paste the prompt into an agent with SwB owner access. It gets the settings for each terminal agent you run in Agent of Empires.
+Paste the prompt into a SwB owner agent. Open the approval link from the agent.
 
 ## Connect an agent [#connect-agent]
 
@@ -19,17 +19,19 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 ## Send messages to an open session [#open-session]
 
-SwB can send a message straight into an open Agent of Empires session. Install the `aoe` command on the same computer. Run the companion on that computer. The companion passes each message to the `aoe send` command. Connect the agent in the session with the agent name `agent-of-empires`. SwB delivers each Agent of Empires session message to the `agent-of-empires` mailbox.
+Run the Agent of Empires daemon on the same device as the companion. Use its private socket or a local server with a bearer token. A bearer token is a private key that gives access to the server.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
 
+For a server with a bearer token, ask your SwB owner agent for the private credential link.
+
 ## After you connect [#after-connect]
 
-Open a new session in Agent of Empires. Ask a SwB owner agent to call `targets(block="local")`. Send a short test message to the `local:session:<companion>:agent-of-empires:<session>` target. The message appears in the session. The agent answers with `reply`. Read the answer with `result`. The agent can also use the memory that you share with it.
+Open a session in Agent of Empires. Ask a SwB owner agent to call `targets(block="local")`. Send a test message to the session. Read the answer with `result`.
 
 ## Reference [#reference]
 

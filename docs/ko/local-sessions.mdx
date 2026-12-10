@@ -53,15 +53,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-Herdr 창에서 터미널 에이전트를 여세요. 창은 터미널 안의 한 영역입니다. 컴패니언은 Herdr의 소켓으로 세션 이벤트를 받습니다. 소켓은 같은 기기의 프로그램끼리 쓰는 연결입니다.
+[Herdr](/ko/docs/setup/herdr)
 
-세션에 이름을 붙이거나 소켓 경로를 따로 지정하려면 [Herdr 컴패니언 설정](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)을 참고하세요.
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-창에서 답장을 받으려면 해당 [상태 훅](#상태-훅)을 설정하세요. `local:session:<companion>:herdr:<session>` 대상이 있는지 확인하세요. 그 대상에 짧은 테스트 메시지를 보내세요. 메시지가 창에 나타나는지 확인하세요. 상태 훅을 설정했다면 `result`로 답장을 확인하세요.
+가이드에 따라 연결을 승인합니다. SwB가 세션에 메시지를 보내고 같은 세션에서 답장을 읽습니다.
 
 ## Rex [#rex]
 
@@ -153,23 +147,19 @@ SwB은 Orca의 메시지 기능으로 열린 에이전트에 작업을 전달합
 
 ### Paseo [#paseo]
 
-Paseo의 백그라운드 서비스를 시작하세요. 작업을 받을 에이전트를 여세요. 같은 기기에서 `paseo` 명령을 쓸 수 있는 상태로 컴패니언을 시작하세요.
+[Paseo](/ko/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB은 대기 중인 세션에 메시지를 전달합니다. Paseo 에이전트 안에서 컴패니언을 시작하면 그 에이전트가 발신자가 됩니다. [Paseo 설정](/ko/docs/setup/paseo)의 안내를 따르세요.
+가이드에 따라 연결을 승인합니다. SwB가 세션에 메시지를 보내고 같은 세션에서 답장을 읽습니다.
 
 ### Agent of Empires, Claude Squad, cmux, Emdash [#terminal-apps]
 
-이 앱들도 드라이버를 씁니다. 각 설정 페이지에서 컴패니언에 필요한 것을 확인하세요.
+[Agent of Empires](/ko/docs/setup/agent-of-empires) [cmux](/ko/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+가이드에 따라 연결을 승인합니다. SwB가 세션에 메시지를 보내고 같은 세션에서 답장을 읽습니다.
 
-[Agent of Empires](/ko/docs/setup/agent-of-empires) [Claude Squad](/ko/docs/setup/claude-squad) [cmux](/ko/docs/setup/cmux) [Emdash](/ko/docs/setup/emdash)
+[Claude Squad](/ko/docs/setup/claude-squad) [Emdash](/ko/docs/setup/emdash)
+
+다른 앱은 각 가이드에 따라 연결합니다.
 
 ### Amp [#amp]
 

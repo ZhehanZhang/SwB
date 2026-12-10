@@ -13,14 +13,14 @@ Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/ge
 
 <SetupPrompt name="herdr" lang="en" />
 
-Paste the prompt into a SwB owner agent. It reads the setup guide and the local session settings for Herdr.
+Paste the prompt into a SwB owner agent. Open the approval link from the agent.
 
 ## Connect a pane [#connect-pane]
 
-Open a terminal agent in a Herdr pane. A pane is an area in the terminal. Run the companion on the same device. It reads session events from the [Herdr TUI socket](https://herdr.dev/tui/) at `~/.config/herdr/herdr.sock`. A socket is a connection that programs use on the same device.
+Open a terminal agent in a Herdr pane. A pane is an area in the terminal. Run the companion on the same device.
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
@@ -29,7 +29,7 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 Ask a SwB owner agent to call `targets(block="local")`. Look for the target `local:session:<companion>:herdr:<session>`. Send a short test message to it. The message appears in the pane.
 
-A [status hook](/docs/local-sessions#status-hooks) sends the reply from the pane back to SwB. Read the reply with `result`.
+SwB reads the answer from the pane when the agent finishes. Read the answer with `result`.
 
 ## Reference [#reference]
 

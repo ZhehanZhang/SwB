@@ -13,23 +13,21 @@ SwB 可將工作傳送到開啟的 Herdr 窗格。
 
 <SetupPrompt name="herdr" lang="zh-Hant" />
 
-把提示詞貼給以 SwB 擁有者身分登入的代理。代理會讀取設定指南和 Herdr 的本機工作階段設定。
+把提示詞交給以 SwB 擁有者身分登入的代理。開啟代理提供的核准連結。
 
 ## 連接窗格 [#connect-pane]
 
-窗格是終端機中的一塊區域。請在 Herdr 窗格中開啟終端機代理。在同一台裝置上啟動 Companion。Companion 會透過 [Herdr 的通訊端](https://herdr.dev/tui/) 讀取工作階段事件。路徑是 `~/.config/herdr/herdr.sock`。通訊端是同一台裝置上供程式互相連線的端點。
+在 Herdr 窗格中開啟代理。在同一部裝置上執行伴隨程式。
 
 ```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
+swb companion connect https://swb.example.com --cap herdr
 ```
 
 [配對裝置](/zh-Hant/docs/companion#配對裝置)。出現提示時，輸入裝置的一次性配對碼。
 
 ## 連接之後 [#after-connect]
 
-請具有擁有者權限的代理呼叫 `targets(block="local")`。找到 `local:session:<companion>:herdr:<session>` 目標。傳送一則簡短的測試訊息給這個目標。訊息會出現在窗格中。
-
-[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)會把窗格中的回覆送回 SwB。用 `result` 讀取回覆。
+請 SwB 擁有者代理呼叫 `targets(block="local")`。向結果中的工作階段傳送測試訊息。用 `result` 讀取回覆。
 
 ## 參考 [#reference]
 

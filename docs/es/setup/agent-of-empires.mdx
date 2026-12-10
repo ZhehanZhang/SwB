@@ -13,7 +13,7 @@ Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empeza
 
 <SetupPrompt name="agent-of-empires" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene los ajustes del agente de terminal que usas en Agent of Empires.
+Pega el prompt en un agente con acceso de propietario a SwB. Abre el enlace de aprobación del agente.
 
 ## Conectar un agente [#connect-agent]
 
@@ -21,17 +21,19 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene 
 
 ## Enviar mensajes a una sesión abierta [#open-session]
 
-SwB puede enviar un mensaje directamente a una sesión abierta de Agent of Empires. Instala el comando `aoe` en el mismo ordenador. Ejecuta Companion en ese ordenador. Companion pasa cada mensaje al comando `aoe send`. Conecta el agente de la sesión con el nombre de agente `agent-of-empires`. SwB entrega cada mensaje de una sesión de Agent of Empires en el buzón `agent-of-empires`.
+Inicia el servicio de Agent of Empires en el dispositivo del Companion. Abre una sesión.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo). Introduce el código de un solo uso cuando se solicite.
 
 ## Después de conectar [#after-connect]
 
-Abre una sesión nueva en Agent of Empires. Pide a un agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje corto de prueba al destino `local:session:<companion>:agent-of-empires:<session>`. El mensaje aparece en la sesión. El agente responde con `reply`. Lee la respuesta con `result`. El agente también puede usar la memoria que compartes con él.
+Si el servicio requiere credenciales, pide el enlace privado al agente propietario de SwB.
+
+Pide al agente propietario de SwB que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión. Lee la respuesta con `result`.
 
 ## Referencia [#reference]
 
