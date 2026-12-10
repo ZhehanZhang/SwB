@@ -57,6 +57,7 @@
   "block:wechat": "docs/en/setup/wechat.mdx",
   "command:backup": "docs/en/operate.mdx",
   "command:blocks": "docs/en/install.mdx",
+  "command:channel-pair": "docs/en/setup/claude-code.mdx",
   "command:claim": "docs/en/credentials.mdx",
   "command:companion": "docs/en/companion.mdx",
   "command:config": "docs/en/install.mdx",
