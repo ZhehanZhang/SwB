@@ -1,0 +1,50 @@
+---
+title: Factory
+description: Conecta Droid de Factory a SwB.
+---
+
+Droid es el agente de terminal de Factory.
+
+Con SwB, Droid tiene su propio buzón y acceso a la memoria compartida.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="factory" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. Elige `droid` como agente de terminal.
+
+## Añadir SwB a Droid [#add-swb]
+
+Ejecuta este comando para añadir SwB.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+Ejecuta `droid mcp auth` para iniciar sesión en SwB. Aprueba el acceso en el navegador.
+
+Para usar una clave emparejada, añade el encabezado con `--no-oauth`. Sustituye `<key>` por la clave del agente.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## Entrega en la nube [#live-messages]
+
+SwB puede abrir una sesión de Droid con el primer mensaje. También puede enviar mensajes a una sesión abierta.
+
+Un entorno es una configuración guardada en Factory. Un Droid Computer es un equipo que aloja Factory.
+
+Pide al agente vinculado que llame a `cloud_session_register`. Para abrir una sesión, dale el ID del entorno o del equipo. Para usar una sesión abierta, dale su ID.
+
+Abre el enlace privado de SwB cuando aparezca. Pega allí tu clave de API de Factory. Aprueba el acceso.
+
+## Después de conectar [#after-connect]
+
+Inicia una sesión nueva de Droid. Droid lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
+
+## Referencia [#reference]
+
+Consulta la [API de sesiones de Droid](https://docs.factory.com/api-reference/sessions) para ver los datos de sesión.

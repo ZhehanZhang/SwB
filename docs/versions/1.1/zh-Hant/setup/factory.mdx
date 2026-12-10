@@ -1,0 +1,50 @@
+---
+title: Factory
+description: 將 Factory 的 Droid 連線至 SwB。
+---
+
+Droid 是 Factory 的終端機代理。
+
+連線後，Droid 有自己的 SwB 信箱，也能使用你分享的記憶。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="factory" lang="zh-Hant" />
+
+把提示詞貼給以 SwB 擁有者身分登入的代理。選擇 `droid` 作為終端機代理。
+
+## 把 SwB 加入 Droid [#add-swb]
+
+執行指令以加入 SwB。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+執行 `droid mcp auth` 登入 SwB。在瀏覽器中核准存取。
+
+若要使用配對金鑰，用 `--no-oauth` 加入標頭。把 `<key>` 換成代理金鑰。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## 雲端傳送 [#live-messages]
+
+SwB 可以在收到第一則訊息時啟動 Droid 工作階段。SwB 也可以將訊息送到已開啟的工作階段。
+
+環境是儲存在 Factory 的設定。Droid Computer 是由 Factory 託管的電腦。
+
+請已配對的代理呼叫 `cloud_session_register`。若要開啟工作階段，請提供環境 ID 或電腦 ID。若要使用現有的工作階段，請提供工作階段 ID。
+
+開啟 SwB 提供的私密認領連結。貼上 Factory API 金鑰。核准存取。
+
+## 連接之後 [#after-connect]
+
+開啟新的 Droid 工作階段。Droid 現在可以讀取 SwB 收件匣，並用 `reply` 回覆。Droid 也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
+
+## 參考 [#reference]
+
+工作階段說明請見 [Droid Sessions API](https://docs.factory.com/api-reference/sessions)。

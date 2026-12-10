@@ -21,6 +21,14 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 Open a new session in bb. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
 
+## Cloud delivery [#cloud-delivery]
+
+SwB can start a thread in bb or send messages to an existing thread. Use a trusted HTTPS server address that SwB can reach.
+
+Give the paired agent the bb server address. To start a thread, give it the bb project ID. Give it the provider ID if you select a provider. To use an existing thread, give it the thread ID.
+
+Ask the agent to call `cloud_session_register`. Run `bb access pair` on the bb server to get a device pairing code. Paste the code into the private SwB claim page. Approve access.
+
 ## Send work to an open session [#open-session]
 
 SwB can send each message straight into an open bb session. Install the [bb command](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Open a terminal in a bb thread. Run the companion in that terminal. The companion passes each message to the `bb` command. A message for a busy session waits in its queue. Connect the agent in the session with the agent name `bb`. SwB delivers each bb session message to the `bb` mailbox.
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## Reference [#reference]
 
-Visit [getbb.app](https://getbb.app) to learn more about bb.
+See the [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md) for project and thread details.

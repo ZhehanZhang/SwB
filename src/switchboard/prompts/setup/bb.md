@@ -26,6 +26,21 @@ A scope is a group of memory entries. A paired key gets its agent scope and any 
 
 In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
+## Cloud delivery
+
+Call `cloud_session_register` from the paired SwB client.
+Ask me for a trusted HTTPS address for my bb server.
+Use this option when SwB can reach the server at that address.
+To start a thread, use `cloud_session_register(app="bb", url=<server address>, workspace=<bb project ID>)`.
+Set `provider` to the provider ID if I select a provider.
+For an existing thread, use `cloud_session_register(app="bb", url=<server address>, session=<thread ID>)`.
+Ask me to generate a device pairing code with `bb access pair` on the bb server.
+If SwB returns a claim link, give me that link.
+I paste the bb device pairing code into the claim page and approve access.
+Send a test from the owner client to `agent:<name>`.
+Use the paired agent name in place of `<name>`.
+Check that the test reaches the selected session or starts a new one.
+
 ## Local sessions
 
 Ask if I want SwB to reach a session on my device. A local session is an open workspace for the terminal agents I run in bb. If I want this, guide me through pairing a companion on that device. A companion is a SwB program that runs on that device.

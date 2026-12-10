@@ -31,9 +31,15 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## 实时消息 [#live-messages]
+## 云端投递 [#live-messages]
 
-SwB 会把每条新消息直接送入运行中的 Factory 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Factory API 密钥，然后批准。之后，消息会立即送达会话。SwB 通过 Factory API 送达每条消息。要检查连接，请从所有者智能体向 `agent:factory` 发送一条测试消息。测试消息会出现在运行中的 Factory 会话里。
+SwB 可以在收到第一条消息时启动 Droid 会话。SwB 也可以向已打开的会话发送消息。
+
+环境是保存在 Factory 中的设置。Droid Computer 是由 Factory 托管的计算机。
+
+请已配对的智能体调用 `cloud_session_register`。如需新建会话，请提供环境 ID 或计算机 ID。如需使用已有会话，请提供会话 ID。
+
+打开 SwB 提供的私密认领链接。粘贴 Factory API 密钥。批准访问。
 
 ## 连接之后 [#after-connect]
 
@@ -41,4 +47,4 @@ SwB 会把每条新消息直接送入运行中的 Factory 会话。智能体用 
 
 ## 参考 [#reference]
 
-要进一步了解 Factory，请访问 [factory.ai](https://factory.ai)。
+会话说明见 [Droid Sessions API](https://docs.factory.com/api-reference/sessions)。

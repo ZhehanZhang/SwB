@@ -21,6 +21,14 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 Open a new session in Paradev. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
 
+## Cloud delivery [#cloud-delivery]
+
+A cloud workspace is a space that Paradev runs for your organization. SwB starts an agent there or sends messages to an existing terminal.
+
+Give the paired agent your organization ID and cloud workspace ID. To start an agent, give it an agent preset such as `codex`. To use an existing terminal, give it the terminal ID.
+
+Ask the agent to call `cloud_session_register`. Open the private SwB claim link when it appears. Paste your Paradev API key there. Approve access.
+
 ## Send work to an open session [#open-session]
 
 SwB can send each message straight into an open Paradev session. Install the [Paradev command](https://docs.paradev.com/cli/getting-started). Open a terminal in a Paradev workspace. Run the companion in that terminal. SwB sends work to the chat sessions of that workspace. The companion passes each message to the `paradev` command. A message for a busy session waits in its queue. Connect the agent in the session with the agent name `paradev`. SwB delivers each Paradev session message to the `paradev` mailbox.
@@ -33,4 +41,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## Reference [#reference]
 
-Visit [paradev.com](https://paradev.com) to learn more about Paradev.
+See the [Paradev SDK](https://www.npmjs.com/package/@superset_sh/sdk) for cloud workspace and terminal details.

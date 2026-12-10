@@ -23,6 +23,14 @@ Paradev で新しいセッションを開いてください。エージェント
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
+## クラウド配信 [#cloud-delivery]
+
+クラウドワークスペースは、Paradev が組織向けに用意する作業場所です。SwB はそこでエージェントを開始できます。開いているターミナルにもメッセージを送れます。
+
+ペアリングしたエージェントに組織 ID とクラウドワークスペース ID を渡します。新しいエージェントには `codex` などの種類を指定します。開いているターミナルにはターミナル ID を渡します。
+
+エージェントに `cloud_session_register` の実行を頼みます。SwB の非公開リンクが表示されたら開きます。Paradev の API キーを貼り付けます。アクセスを承認します。
+
 ## 開いているセッションに作業を送る [#open-session]
 
 SwB は、開いている Paradev のセッションへメッセージを直接送れます。[Paradev のコマンド](https://docs.paradev.com/cli/getting-started)をインストールしてください。Paradev のワークスペースでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。SwB はそのワークスペースのチャットセッションへ作業を送ります。コンパニオンは、各メッセージを `paradev` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。セッション内のエージェントは、エージェント名 `paradev` で接続してください。SwB は、Paradev のセッション宛てのメッセージを `paradev` のメールボックスに届けます。
@@ -35,4 +43,4 @@ swb companion connect https://swb.example.com --cap ade --cap hooks
 
 ## リファレンス [#reference]
 
-Paradev の詳細は [paradev.com](https://paradev.com) をご覧ください。
+クラウドワークスペースとターミナルについては [Paradev SDK](https://www.npmjs.com/package/@superset_sh/sdk) を参照してください。

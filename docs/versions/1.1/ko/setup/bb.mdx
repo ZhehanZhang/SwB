@@ -1,0 +1,46 @@
+---
+title: bb
+description: bb의 에이전트를 SwB에 연결합니다.
+---
+
+bb에서 여러 터미널 에이전트를 함께 실행할 수 있습니다.
+
+SwB는 bb에서 실행되는 터미널 에이전트를 연결합니다.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="bb" lang="ko" />
+
+복사한 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 bb에서 쓰는 터미널 에이전트의 설정을 가져옵니다.
+
+## 에이전트 연결 [#connect-agent]
+
+<CodingAgentSteps app="bb" lang="ko" />
+
+## 연결한 뒤 [#after-connect]
+
+bb에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 읽고 `reply`로 답장을 보낼 수 있습니다. 에이전트는 공유한 메모리도 사용할 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하세요. 상태 훅은 세션 상태를 SwB에 알려 줍니다.
+
+## 클라우드 전달 [#cloud-delivery]
+
+SwB는 bb에서 스레드를 시작할 수 있습니다. 열린 스레드에도 메시지를 보낼 수 있습니다. SwB가 접속할 수 있는 신뢰할 만한 HTTPS 주소를 사용하세요.
+
+페어링한 에이전트에 bb 서버 주소를 알려 주세요. 새 스레드를 열려면 bb 프로젝트 ID를 알려 주세요. 제공자를 선택한 경우 제공자 ID도 알려 주세요. 열린 스레드를 쓰려면 스레드 ID를 알려 주세요.
+
+에이전트에 `cloud_session_register` 호출을 요청하세요. bb 서버에서 `bb access pair`를 실행하세요. 기기 페어링 코드를 SwB 비공개 페이지에 붙여 넣으세요. 접근을 승인하세요.
+
+## 열린 세션으로 작업 보내기 [#open-session]
+
+SwB은 열린 bb 세션으로 메시지를 바로 보낼 수 있습니다. [bb 명령](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)을 설치하세요. bb 스레드에서 터미널을 여세요. 그 터미널에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `bb` 명령에 전달합니다. 작업 중인 세션의 메시지는 대기열에서 기다립니다. 세션 안의 에이전트를 에이전트 이름 `bb`로 연결하세요. SwB는 bb 세션 메시지를 `bb` 우편함으로 전달합니다.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[기기를 페어링](/ko/docs/companion)하세요. 소유자 권한이 있는 SwB 에이전트에게 `targets(block="local")` 호출을 요청하세요. 결과에 나온 세션으로 테스트 메시지를 보내세요. 테스트 메시지가 열린 세션에 나타나는지 확인하세요.
+
+## 참고 [#reference]
+
+프로젝트와 스레드는 [bb SDK](https://github.com/get-bb/bb/blob/main/plugins/bb-harness/skills/bb-sdk/SKILL.md)를 참고하세요.

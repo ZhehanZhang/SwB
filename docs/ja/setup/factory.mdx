@@ -29,9 +29,15 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
-## リアルタイムのメッセージ [#live-messages]
+## クラウド配信 [#live-messages]
 
-SwB は新しいメッセージを、実行中の Factory セッションに直接届けます。エージェントは `cloud_session_register` でセッションを登録します。SwB から非公開のリンクが届きます。そのリンクに Factory の API キーを貼り付けて、承認してください。以後、メッセージはすぐにセッションに届きます。SwB は Factory の API でメッセージを届けます。確認するには、オーナーのエージェントから `agent:factory` にテストメッセージを送ってください。テストメッセージが実行中の Factory セッションに表示されます。
+SwB は最初のメッセージで Droid セッションを開始できます。開いているセッションにもメッセージを送れます。
+
+環境とは、Factory に保存した設定です。Droid Computer は Factory が管理するコンピューターです。
+
+ペアリングしたエージェントに `cloud_session_register` の実行を頼みます。新しいセッションには環境 ID またはコンピューター ID を渡します。開いているセッションにはセッション ID を渡します。
+
+SwB の非公開リンクが表示されたら開きます。Factory の API キーを貼り付けます。アクセスを承認します。
 
 ## 接続したあと [#after-connect]
 
@@ -41,4 +47,4 @@ Droid で新しいセッションを開いてください。Droid は SwB のイ
 
 ## リファレンス [#reference]
 
-Factory の詳細は [factory.ai](https://factory.ai) をご覧ください。
+セッションについては [Droid Sessions API](https://docs.factory.com/api-reference/sessions) を参照してください。

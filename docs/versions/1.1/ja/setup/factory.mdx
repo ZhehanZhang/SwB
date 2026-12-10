@@ -1,0 +1,50 @@
+---
+title: Factory
+description: Factory の Droid を SwB に接続します。
+---
+
+Factory のターミナルエージェント Droid を SwB につなぐと、Droid が専用のメールボックスと共有メモリを使えるようになります。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="factory" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。ターミナルエージェントに `droid` を選んでください。
+
+## Droid に SwB を追加する [#add-swb]
+
+次のコマンドを実行して SwB を追加してください。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+`droid mcp auth` を実行して SwB にサインインしてください。ブラウザーでアクセスを承認してください。
+
+ペアリング済みのキーを使う場合は、次の例のように `--no-oauth` と認証ヘッダーを指定してください。`<key>` はエージェントキーに置き換えてください。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## クラウド配信 [#live-messages]
+
+SwB は最初のメッセージで Droid セッションを開始できます。開いているセッションにもメッセージを送れます。
+
+環境とは、Factory に保存した設定です。Droid Computer は Factory が管理するコンピューターです。
+
+ペアリングしたエージェントに `cloud_session_register` の実行を頼みます。新しいセッションには環境 ID またはコンピューター ID を渡します。開いているセッションにはセッション ID を渡します。
+
+SwB の非公開リンクが表示されたら開きます。Factory の API キーを貼り付けます。アクセスを承認します。
+
+## 接続したあと [#after-connect]
+
+Droid で新しいセッションを開いてください。Droid は SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
+
+セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
+
+## リファレンス [#reference]
+
+セッションについては [Droid Sessions API](https://docs.factory.com/api-reference/sessions) を参照してください。

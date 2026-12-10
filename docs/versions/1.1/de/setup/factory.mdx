@@ -1,0 +1,50 @@
+---
+title: Factory
+description: Verbinden Sie Droid von Factory mit SwB.
+---
+
+Droid ist der Terminal-Agent von Factory.
+
+Mit SwB bekommt Droid ein eigenes Postfach und Zugriff auf das gemeinsame Gedächtnis.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="factory" lang="de" />
+
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Wählen Sie `droid` als Terminal-Agenten.
+
+## SwB zu Droid hinzufügen [#add-swb]
+
+Führen Sie diesen Befehl aus, um SwB hinzuzufügen.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+Führen Sie `droid mcp auth` aus, um sich bei SwB anzumelden. Bestätigen Sie den Zugriff im Browser.
+
+Für einen gekoppelten Schlüssel fügen Sie den Header mit `--no-oauth` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## Zustellung über die Cloud [#live-messages]
+
+SwB kann mit der ersten Nachricht eine Droid-Sitzung starten. Es kann Nachrichten auch an eine laufende Sitzung senden.
+
+Eine Umgebung ist eine gespeicherte Factory-Konfiguration. Ein Droid Computer läuft bei Factory.
+
+Bitten Sie den gekoppelten Agenten, `cloud_session_register` aufzurufen. Geben Sie ihm für eine neue Sitzung die ID der Umgebung oder des Computers. Geben Sie ihm für eine laufende Sitzung deren ID.
+
+Öffnen Sie den privaten SwB-Link, sobald er erscheint. Fügen Sie dort Ihren Factory-API-Schlüssel ein. Bestätigen Sie den Zugriff.
+
+## Nach der Verbindung [#after-connect]
+
+Starten Sie eine neue Droid-Sitzung. Droid liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Droid kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.
+
+## Referenz [#reference]
+
+Details zu Sitzungen finden Sie in der [Droid Sessions API](https://docs.factory.com/api-reference/sessions).

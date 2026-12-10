@@ -1,0 +1,46 @@
+---
+title: Paradev
+description: Connectez les agents de Paradev à SwB.
+---
+
+Dans Paradev, vous pouvez lancer une équipe d’agents de code dans des terminaux.
+
+Vous pouvez connecter à SwB les agents que vous y lancez.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="paradev" lang="fr" />
+
+Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère les paramètres de l’agent que vous utilisez dans Paradev.
+
+## Connecter un agent [#connect-agent]
+
+<CodingAgentSteps app="paradev" lang="fr" />
+
+## Après la connexion [#after-connect]
+
+Ouvrez une nouvelle session dans Paradev. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+## Livraison dans le cloud [#cloud-delivery]
+
+Un espace de travail cloud est un espace que Paradev exécute pour votre organisation. SwB peut y lancer un agent ou envoyer des messages à un terminal ouvert.
+
+Donnez à l’agent associé les identifiants de l’organisation et de l’espace de travail cloud. Pour lancer un agent, choisissez une option comme `codex`. Pour utiliser un terminal ouvert, donnez son identifiant.
+
+Demandez à l’agent d’appeler `cloud_session_register`. Ouvrez le lien privé SwB quand il apparaît. Collez votre clé d’API Paradev dans la page. Approuvez l’accès.
+
+## Envoyer du travail vers une session ouverte [#open-session]
+
+SwB peut envoyer chaque message directement dans une session Paradev ouverte. Installez la [commande Paradev](https://docs.paradev.com/cli/getting-started). Ouvrez un terminal dans un espace de travail Paradev. Lancez le compagnon dans ce terminal. SwB envoie du travail aux sessions de chat de cet espace. Le compagnon transmet chaque message à la commande `paradev`. Un message pour une session occupée attend dans la file. Connectez l’agent de la session avec le nom d’agent `paradev`. SwB remet chaque message d’une session Paradev dans la boîte aux lettres `paradev`.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Appairez l'appareil](/fr/docs/companion). Demandez à un agent SwB avec un accès propriétaire d'appeler `targets(block="local")`. Envoyez un message de test à une session du résultat. Vérifiez que le message de test apparaît dans la session ouverte.
+
+## Référence [#reference]
+
+Consultez le [SDK Paradev](https://www.npmjs.com/package/@superset_sh/sdk) pour les espaces de travail cloud et les terminaux.

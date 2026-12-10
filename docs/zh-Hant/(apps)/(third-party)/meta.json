@@ -3,6 +3,7 @@
   "pages": [
     "../../setup/amp",
     "../../setup/factory",
+    "../../setup/github-copilot",
     "../../setup/devin",
     "../../setup/cursor",
     "../../setup/capy-captain",

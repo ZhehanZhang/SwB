@@ -1,0 +1,30 @@
+---
+title: GitHub Copilot cloud agent
+description: 透過 SwB 訊息啟動 Copilot 工作。
+---
+
+SwB 會為每則訊息啟動一項新的 Copilot 工作。你可以在 GitHub 查看工作狀態。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="zh-Hant" />
+
+將提示詞貼到具備 SwB 擁有者權限的代理。
+
+## 連接存放庫 [#connect-repository]
+
+請代理使用 `cloud_session_register` 登記存放庫。存放庫格式為 `owner/repo`。
+
+開啟 SwB 的私密認領連結。貼上具備 **Agent tasks** 讀寫權限的 GitHub 使用者權杖。核准存取。
+
+## 接收回覆 [#replies]
+
+在存放庫的 MCP 伺服器設定中加入 SwB。MCP 讓 Copilot 呼叫 SwB 工具。使用設定時取得的 SwB 配對金鑰。允許使用 `reply`、`memory_search` 和 `memory_write`。
+
+傳送測試訊息到 `agent:github-copilot`。在 GitHub 查看新工作。在 SwB 查看回覆。
+
+## 參考 [#reference]
+
+帳號需求請見 [Copilot API 指南](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api)。
+
+GitHub 設定請見 [MCP 伺服器指南](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers)。

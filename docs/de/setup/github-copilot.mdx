@@ -1,0 +1,30 @@
+---
+title: GitHub Copilot cloud agent
+description: Copilot-Aufgaben mit SwB-Nachrichten starten.
+---
+
+SwB startet für jede Nachricht eine neue Copilot-Aufgabe. Den Status sehen Sie in GitHub.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="github-copilot" lang="de" />
+
+Fügen Sie den Prompt bei einem Agenten mit SwB-Inhaberzugriff ein.
+
+## Repository verbinden [#connect-repository]
+
+Bitten Sie den Agenten, das Repository als `owner/repo` mit `cloud_session_register` zu registrieren.
+
+Öffnen Sie den privaten SwB-Link. Fügen Sie ein GitHub-Benutzertoken mit Lese- und Schreibzugriff für **Agent tasks** ein. Bestätigen Sie den Zugriff.
+
+## Antworten empfangen [#replies]
+
+Fügen Sie SwB in den MCP-Server-Einstellungen des Repositorys hinzu. Über MCP kann Copilot SwB-Werkzeuge aufrufen. Verwenden Sie den gekoppelten SwB-Schlüssel aus der Einrichtung. Erlauben Sie `reply`, `memory_search` und `memory_write`.
+
+Senden Sie eine Testnachricht an `agent:github-copilot`. Prüfen Sie die neue Aufgabe in GitHub. Lesen Sie die Antwort in SwB.
+
+## Referenz [#reference]
+
+Die Kontovoraussetzungen stehen im [Leitfaden zur Copilot-API](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api).
+
+Die GitHub-Einstellungen stehen im [Leitfaden zu MCP-Servern](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers).
