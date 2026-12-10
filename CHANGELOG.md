@@ -2,6 +2,32 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.4] - 2026-12-10
+
+### Added
+
+Shared memory is proactive. Agents read project memory at the start of a task and save durable facts, decisions and outcomes. Each agent has recall and save levels in the console and through `memory_level`. Inbox and wait results carry a memory digest, and send and reply save each handoff. [#269](https://github.com/ZhehanZhang/SwB/pull/269)
+
+Cloud sessions for Amp threads and Antigravity. [#271](https://github.com/ZhehanZhang/SwB/pull/271)
+
+Cursor Cloud Agents through `connect(what="cursor")`, with run polling and signed completion events. [#272](https://github.com/ZhehanZhang/SwB/pull/272)
+
+Companion delivery for Orca, Maestro, Vibe Kanban and Muse Code. [#273](https://github.com/ZhehanZhang/SwB/pull/273)
+
+Cloud sessions for Factory, GitHub Copilot, Paradev and bb. [#274](https://github.com/ZhehanZhang/SwB/pull/274)
+
+Native drivers for five local agent apps. [#275](https://github.com/ZhehanZhang/SwB/pull/275)
+
+Terminal agents connect through their official local interfaces. GitHub Copilot CLI is the local section of the GitHub Copilot page. [#276](https://github.com/ZhehanZhang/SwB/pull/276)
+
+Claude Code channel delivery with replies in the same conversation. [#278](https://github.com/ZhehanZhang/SwB/pull/278)
+
+### Changed
+
+The SwB Companion has a Liquid Glass app icon. The macOS helper build uses Xcode 26 or later. [#270](https://github.com/ZhehanZhang/SwB/pull/270)
+
+Setup pages for Amp, Antigravity CLI, OpenChamber, OpenClaw, fx, omp and pi describe the Google AI Ultra pilot. [#277](https://github.com/ZhehanZhang/SwB/pull/277)
+
 ## [1.1.3] - 2026-12-02
 
 ### Added

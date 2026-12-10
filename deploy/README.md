@@ -71,7 +71,7 @@ For a public address through Cloudflare, see [Named tunnel](https://swb.one/docs
 Run the update on the Docker host. Install [uv](https://docs.astral.sh/uv/). Replace the example version with the release you want.
 
 ```sh
-UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --version 1.1.3
+UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --version 1.1.4
 ```
 
 Use `--layout caddy` for the Caddy setup. The host checks the image digest and SwB version. It keeps the previous image and private backups. A failed update restores the previous image and data. Keep the backup paths shown by the command.
