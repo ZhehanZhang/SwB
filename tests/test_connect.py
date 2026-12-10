@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from dataclasses import replace
@@ -42,10 +43,52 @@ def test_connect_schema_and_unknown_kinds(make):
     out = connect(client, "unknown")
     assert out["what"] == "unknown"
     assert out["complete"] is False
-    assert out["kinds"] == ["agent-tool", "amp", "antigravity-cloud", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
-                            "conductor", "cursor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "maestro", "matrix",
-                            "mcp-client", "muse", "muse-code", "openclaw", "orca", "paseo", "slack", "telegram", "vibe-kanban",
-                            "webhook", "wechat"]
+    assert out["kinds"] == ["agent-of-empires", "agent-tool", "amp", "antigravity-cloud", "capy-captain", "chatgpt",
+                            "claude", "claude-project", "cloudflare", "cmux", "coding-agent", "conductor", "cursor",
+                            "discord", "dots", "github", "grok", "grok-bot", "happy", "herdr", "imessage", "lark", "maestro",
+                            "matrix", "mcp-client", "muse", "muse-code", "openclaw", "orca", "paseo", "slack", "telegram",
+                            "vibe-kanban", "webhook", "wechat"]
+
+
+@pytest.mark.parametrize(("kind", "cap"), [
+    ("herdr", "herdr"), ("cmux", "ade"), ("agent-of-empires", "ade"), ("paseo", "ade"), ("happy", "happy"),
+])
+def test_connect_local_api_approval_turns_on_driver(make, kind, cap):
+    core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    first = connect(client, kind)
+    assert first["guide"]["prompt"] == f"setup-{kind}"
+    assert not first["complete"]
+    approval = first["next"][0]["link"]
+    assert urlsplit(approval).hostname == urlsplit(PUBLIC).hostname
+    assert not core._on_demand["local"].driver_approved(kind)
+    approve(client, approval)
+    assert core.blocks["local"].driver_approved(kind)
+    out = connect(client, kind)
+    assert not out["complete"]
+    assert any(step.get("snippet", "").endswith(f"--cap {cap}") for step in out["next"])
+    assert all("link" not in step for step in out["next"])
+    page = client.get("/api/agents/setup", headers=OWNER)
+    assert page.json()["local_drivers"] == [kind]
+    assert f'connect(what="{kind}")' in page.json()["prompts"][kind]
+
+
+@pytest.mark.parametrize("kind", ["agent-of-empires", "paseo"])
+def test_connect_local_api_credentials_are_claimed_per_device(make, monkeypatch, kind):
+    core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    approve(client, connect(client, kind)["next"][0]["link"])
+    wanted, other = "cmp_" + "1" * 24, "cmp_" + "2" * 24
+    monkeypatch.setattr(core.companions, "list", lambda: [
+        {"id": ident, "capabilities": ["ade"]} for ident in (wanted, other)
+    ])
+    out = connect(client, kind, choose={"credential": True, "companion": wanted})
+    credential = "test-daemon-credential"
+    approve(client, out["next"][0]["link"], credential)
+    local = core.blocks["local"]
+    wanted_device = Principal("companion", f"companion:{wanted}", "companion")
+    other_device = Principal("companion", f"companion:{other}", "companion")
+    assert asyncio.run(local._driver_settings(wanted_device, {}))[kind] == {"credential": credential}
+    assert asyncio.run(local._driver_settings(other_device, {}))[kind] == {}
+    assert credential not in client.get("/api/agents/setup", headers=OWNER).text
 
 
 def test_conductor_connect_offers_config_and_private_cloud_claim(make):

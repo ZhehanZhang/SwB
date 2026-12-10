@@ -11,11 +11,12 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from ..harness import HERDR_PANE_ID as _PANE_ID, STATES, Session, harness
+from ..harness import HERDR_PANE_ID as _PANE_ID, STATES, WAKE_TTL_S, Session, harness
+from ._ade_api import TerminalReply
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args, reconnect
 from .base import Capability, CapabilityError, CompanionContext, JobContext
 
-HERDR_METHODS = frozenset({"ping", "agent.list", "agent.get", "agent.prompt", "events.subscribe", "session.snapshot"})
+HERDR_METHODS = frozenset({"ping", "agent.list", "agent.get", "agent.prompt", "events.subscribe", "session.snapshot", "pane.read"})
 _STATUS_EVENT = "pane.agent_status_changed"
 _LIFECYCLE_EVENTS = ("pane.agent_detected", "pane.exited")
 _EVENTS = (_STATUS_EVENT, *_LIFECYCLE_EVENTS)
@@ -143,6 +144,8 @@ class HerdrCapability(Capability):
     def __init__(self) -> None:
         self._sessions: dict[str, Session] = {}
         self._prompting: set[str] = set()
+        self._group: asyncio.TaskGroup | None = None
+        self._context: CompanionContext | None = None
 
     def available(self) -> str | None:
         if os.name == "posix":
@@ -169,7 +172,21 @@ class HerdrCapability(Capability):
         if target in self._prompting:
             raise CapabilityError("A prompt is being sent to this Herdr pane.")
         self._prompting.add(target)
+        background = False
         try:
+            settings = await ctx.claim("herdr-settings", {}) if ctx is not None else None
+            if isinstance(settings, dict) and settings.get("approved") is True:
+                if self._group is None or self._context is None:
+                    raise CapabilityError(_UNAVAILABLE)
+                delivery = asyncio.get_running_loop().create_future()
+                task = self._group.create_task(self._prompt_and_reply(self._context, target, text, conversation, agent, delivery))
+                background = True
+                try:
+                    await delivery
+                except asyncio.CancelledError:
+                    task.cancel()
+                    raise
+                return {"delivered": True}
             async with _exchange(
                 _socket_path(), "agent.prompt", {"target": target, "text": text}, "agent_prompted",
             ) as (result, _):
@@ -178,8 +195,57 @@ class HerdrCapability(Capability):
                     raise CapabilityError(_REQUEST_FAILED)
                 harness().expect(keys, target, conversation, agent)
         finally:
-            self._prompting.remove(target)
+            if not background:
+                self._prompting.discard(target)
         return {"delivered": True}
+
+    async def _prompt_and_reply(
+        self, ctx: CompanionContext, pane: str, text: str, conversation: str, agent: str, delivery: asyncio.Future,
+    ) -> None:
+        monitor = harness()
+        keys = (f"herdr:{pane}",)
+        reply = TerminalReply(text)
+        wake = None
+        try:
+            path = _socket_path()
+            async with asyncio.timeout(WAKE_TTL_S):
+                async with _exchange(path, "events.subscribe", {"subscriptions": [
+                    {"type": _STATUS_EVENT, "pane_id": pane},
+                    {"type": "pane.exited"},
+                ]}, "subscription_started") as (_, reader):
+                    async with _exchange(path, "agent.prompt", {"target": pane, "text": reply.prompt}, "agent_prompted") as (sent, _):
+                        reported = sent.get("agent")
+                        if not isinstance(reported, dict) or reported.get("pane_id") != pane:
+                            raise CapabilityError(_REQUEST_FAILED)
+                        monitor.expect(keys, pane, conversation, agent)
+                        wake = monitor.pending(keys)
+                        if not delivery.done():
+                            delivery.set_result(None)
+                    while monitor.pending(keys) is wake:
+                        event = await _read(reader)
+                        _check_error(event)
+                        data = event.get("data")
+                        if not isinstance(data, dict) or data.get("pane_id") != pane:
+                            continue
+                        if event.get("event") == "pane.exited":
+                            return
+                        if event.get("event") != _STATUS_EVENT or data.get("agent_status") not in ("done", "idle"):
+                            continue
+                        async with _exchange(path, "pane.read", {
+                            "pane_id": pane, "source": "recent_unwrapped", "lines": 200, "format": "text", "strip_ansi": True,
+                        }, "pane_read") as (result, _):
+                            screen = result.get("read")
+                            if (isinstance(screen, dict) and screen.get("pane_id") == pane
+                                    and isinstance(content := screen.get("text"), str) and (answer := reply.extract(content))):
+                                await monitor.reply(ctx, self.id, keys, answer)
+                                return
+        except (CapabilityError, TimeoutError) as exc:
+            if not delivery.done():
+                delivery.set_exception(exc if isinstance(exc, CapabilityError) else CapabilityError(_REQUEST_FAILED))
+        finally:
+            if wake is not None and monitor.pending(keys) is wake and not monitor.replying(wake):
+                monitor.take(keys)
+            self._prompting.discard(pane)
 
     async def run(self, ctx: CompanionContext) -> None:
         async def listen() -> None:
@@ -188,7 +254,13 @@ class HerdrCapability(Capability):
             while True:
                 panes = await self._watch(ctx, path, panes)
 
-        await reconnect(listen, ctx)
+        self._context = ctx
+        try:
+            async with asyncio.TaskGroup() as group:
+                self._group = group
+                await reconnect(listen, ctx)
+        finally:
+            self._group = self._context = None
 
     async def _watch(self, ctx: CompanionContext, path: Path, panes: set[str]) -> set[str]:
         subscriptions = [

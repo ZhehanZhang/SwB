@@ -29,7 +29,7 @@ export const appFacts = {
   herdr: ['pairing', 'session', 'companion'],
   rex: ['pairing', 'session', 'companion'],
   paradev: ['oauthOrKey', 'cloudSession', 'both'],
-  happy: ['oauthOrKey', 'inbox', 'computer'],
+  happy: ['pairing', 'session', 'companion'],
   orchestrator: ['oauthOrKey', 'session', 'computer'],
   devin: ['pairing', 'cloudSession', 'cloud'],
   cursor: ['apiKey', 'cloudRun', 'cloud'],

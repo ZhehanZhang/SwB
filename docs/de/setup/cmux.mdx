@@ -11,7 +11,7 @@ Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB berei
 
 <SetupPrompt name="cmux" lang="de" />
 
-Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen für Ihren Terminal-Agenten in cmux ab.
+Gib den Prompt einem Agenten mit SwB-Inhaberzugriff. Öffne den Freigabelink des Agenten.
 
 ## Agenten verbinden [#connect-agent]
 
@@ -19,17 +19,17 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Nachrichten an eine offene Sitzung senden [#open-session]
 
-SwB kann eine Nachricht direkt in eine offene cmux-Sitzung senden. Führen Sie den Companion in einem cmux-Terminal aus. Öffnen Sie die Agenten im selben cmux-Workspace. Der Companion fügt jede Nachricht in das cmux-Terminal des Agenten ein und sendet sie ab. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `cmux`. SwB stellt jede Nachricht für eine Sitzung von cmux im Postfach `cmux` zu.
+Starte den Companion in einem cmux-Terminal. Beschränke den Socket-Zugriff auf cmux-Prozesse. Öffne den Agenten in einem zweiten Terminal.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
 
 ## Nach der Verbindung [#after-connect]
 
-Öffnen Sie eine neue Sitzung in cmux. Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Senden Sie eine kurze Testnachricht an das Ziel `local:session:<companion>:cmux:<session>`. Die Nachricht erscheint in der Sitzung. Der Agent antwortet mit `reply`. Lesen Sie die Antwort mit `result`. Der Agent kann auch das Gedächtnis nutzen, das Sie mit ihm teilen.
+Bitte den SwB-Inhaberagenten um `targets(block="local")`. Sende eine Testnachricht an eine Sitzung. Ruf die Antwort mit `result` ab.
 
 ## Referenz [#reference]
 

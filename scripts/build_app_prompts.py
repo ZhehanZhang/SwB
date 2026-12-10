@@ -16,6 +16,7 @@ KINDS = {
         "bb", "claude-squad", "cmux", "emdash", "monocode", "multica", "openchamber", "traycer",
     ),
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
+    "local-api": ("paseo",),
 }
 CHAT_CHANNELS = re.compile(r"^Ask me which chat apps already reach my agent\..*?^Use the Telegram setup guide at \S+\n", re.M | re.S)
 LOCAL_DEVICE = re.compile(r"\nFor a local webhook, pair the companion.*?(?=\n## Check the connection)", re.S)
@@ -51,7 +52,14 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
-SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "orchestrator", "paradev", "traycer")
+SESSION_AGENTS = ("bb", "claude-squad", "emdash", "orchestrator", "paradev", "traycer")
+LOCAL_APIS = {
+    "herdr": "Open a coding agent in a Herdr pane.",
+    "cmux": "Run the companion in a cmux terminal. Open a coding agent in another terminal.",
+    "agent-of-empires": "Run the Agent of Empires daemon. Open a session in Agent of Empires.",
+    "paseo": "Run the Paseo daemon. Open a session in Paseo.",
+    "happy": "Run the Happy daemon. Open a Happy agent on the device that runs the companion.",
+}
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),
@@ -177,10 +185,31 @@ def runs_on() -> dict[str, str]:
 
 def build() -> dict[str, str]:
     bases = {kind: strip_guide((PROMPTS / f"{kind}.md").read_text()) for kind in ("coding-agent", "agent-tool")}
+    memory = next(part for part in bases["coding-agent"].split("\n\n") if part.startswith("Shared memory comes first."))
     runs = runs_on()
     built = {}
     for app, (name, kind) in apps().items():
-        text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
+        if app in LOCAL_APIS:
+            credential = (" Give me the private credential link when the app requires a credential."
+                          if app in {"agent-of-empires", "paseo"} else "")
+            create = (f'For a new session, ask me for a folder and an agent provider. Pass `cwd` and `provider` in `choose` '
+                      f'when you call `connect(what="{app}")`.\n' if app not in {"herdr", "happy"} else "")
+            test = ('Call `targets(block="local")`. Ask me which Happy agent receives mailbox messages. Pass its target as '
+                    '`choose.session` when you call `connect(what="happy")`. Send a test message to `agent:happy`. '
+                    'Read the reply with `result`.\n' if app == "happy" else
+                    'Call `targets(block="local")`. Send a test message to the open session. Read the reply with `result`.\n')
+            text = (
+                f"{memory}\n\n"
+                f"Help me connect {name} to SwB.\n"
+                f"Call `connect(what=\"{app}\")` from a SwB owner client.\n"
+                "Give me the approval link. Call `connect` again after I approve it.\n"
+                f"Follow the companion setup from SwB.{credential}\n"
+                f"{LOCAL_APIS[app]}\n"
+                f"{create}"
+                f"{test}"
+            )
+        else:
+            text = coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
         if app in CLOUD:
             text = cloud_messages(text, app)
         elif app in LIVE:

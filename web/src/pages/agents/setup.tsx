@@ -35,16 +35,18 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
   const setup = useQuery({
     queryKey: ["agent-setup"],
     queryFn: ({ signal }) => requestJson("/api/agents/setup",
-      (value): value is { public_origin: string | null; docs_version: string; prompts: Record<string, string> } => isObject(value)
+      (value): value is { public_origin: string | null; docs_version: string; prompts: Record<string, string>; local_drivers?: string[] } => isObject(value)
         && (value.public_origin === null || typeof value.public_origin === "string")
         && typeof value.docs_version === "string" && /^\d+\.\d+$/.test(value.docs_version)
-        && isObject(value.prompts) && Object.values(value.prompts).every((prompt) => typeof prompt === "string"), { signal }),
+        && isObject(value.prompts) && Object.values(value.prompts).every((prompt) => typeof prompt === "string")
+        && (value.local_drivers === undefined || Array.isArray(value.local_drivers) && value.local_drivers.every(id => typeof id === "string")), { signal }),
   })
   const connections = useQueries({ queries: connectionPlatforms.map(connectionQuery) })
   const publicOrigin = setup.data?.public_origin ?? location.origin
   const registered = new Set(agents.filter(agent => agent.type !== "pending").map(agent =>
     agent.type === "captain" ? "capy-captain" : agent.type === "dot" ? "dots" :
       agent.type === "routine" && agent.logo === "claude" ? "claude-project" : agent.logo))
+  for (const id of setup.data?.local_drivers ?? []) registered.add(id)
   for (const connection of connections) {
     if (connection.data?.state === "connected"
       && (connection.data.platform !== "webhook" || connection.data.details?.webhooks.length)) registered.add(connection.data.platform)

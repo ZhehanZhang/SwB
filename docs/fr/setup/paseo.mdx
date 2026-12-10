@@ -13,21 +13,21 @@ Connectez cette application après avoir déployé SwB. Pour déployer SwB, cons
 
 <SetupPrompt name="paseo" lang="fr" />
 
-Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="paseo")` pour obtenir les paramètres.
-
-Utilisez le code d'appairage pour [obtenir la clé de l'agent](/fr/docs/setup/mcp-client#obtenir-la-clé). SwB peut alors transmettre des tâches locales à cet agent. Gardez la clé dans les paramètres privés.
+Collez le prompt dans un agent qui dispose des droits de propriétaire de SwB. Ouvrez le lien d’approbation fourni par l’agent.
 
 <Tabs items={['Session locale', "MCP"]}>
 <Tab value="Session locale">
-Lancez le service Paseo en arrière-plan sur l'appareil. Ouvrez une session d'agent. Lancez le compagnon avec les mêmes paramètres Paseo.
+Démarrez le service Paseo sur l’appareil du Companion. Ouvrez une session.
 
 ```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
+swb companion connect https://swb.example.com --cap ade
 ```
 
 [Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Saisissez son code à usage unique à l’invite.
 
-Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Envoyez un message de test à une session ouverte du résultat. Lisez la réponse avec `result`.
+Si le service demande une clé ou un mot de passe, demandez le lien privé à l’agent propriétaire de SwB.
+
+Demandez à l’agent propriétaire de SwB d’appeler `targets(block="local")`. Envoyez un message de test à une session. Lisez la réponse avec `result`.
 </Tab>
 <Tab value="MCP">
 MCP permet à un agent d'utiliser des outils externes. Suivez le guide des [agents de terminal](/fr/docs/setup/coding-agent) pour ajouter SwB à votre agent dans Paseo.
@@ -36,6 +36,4 @@ MCP permet à un agent d'utiliser des outils externes. Suivez le guide des [agen
 
 ## Référence [#reference]
 
-SwB envoie les tâches à une session prête à les recevoir. SwB lit la réponse dans Paseo.
-
-L'agent peut ensuite utiliser sa boîte de réception SwB et la mémoire que vous partagez.
+[Documentation de Paseo](https://paseo.sh/docs/sdk/reference)

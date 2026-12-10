@@ -18,8 +18,9 @@ DRIVERS = {
     "paradev": ("ade", "paradev"),
     "traycer": ("ade", "traycer"),
     "openchamber": ("opencode", None),
+    "happy": ("happy", None),
 }
-FALLBACK = {"happy", "monocode"}
+FALLBACK = {"monocode"}
 
 
 def facts() -> dict[str, tuple[str, str, str]]:

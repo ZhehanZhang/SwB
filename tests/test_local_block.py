@@ -122,6 +122,64 @@ async def test_ade_discovery_without_prior_report_and_manifest_named_wake(amake,
         assert reply["final"] and "Manifest final answer." in reply["text"]
 
 
+@pytest.mark.parametrize(("provider", "cap"), [("cmux", "ade"), ("agent-of-empires", "ade"), ("paseo", "ade"), ("happy", "happy")])
+async def test_approved_local_api_wakes_and_replies_on_the_same_conversation(amake, monkeypatch, provider, cap):
+    core, _ = await amake(config=CFG)
+    local = core._on_demand["local"]
+    await local.apply_registration({"provider": provider}, None, created_by="owner")
+    assert not core.connections.has_local_key(provider)
+    report = {**REPORT, "harness": provider, "session": "session_1", "state": "idle"}
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        assert capability == cap
+        if action == "list":
+            await emit(core, linked, f"{cap}.session", report)
+        else:
+            assert action == "prompt" and args["session"] == "session_1"
+            assert f'reply(conversation="{args["conversation"]}"' in args["text"]
+            assert all(tool in args["text"] for tool in ("memory_search", "memory_write", "memory_summary", "memory_sync"))
+            await emit(core, linked, f"{cap}.reply", {**args, "text": "Native final answer."})
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, cap) as linked:
+        [entry] = await core.targets(block="local")
+        assert entry["agent"] == provider
+        out = await core.send(principal(), task="Check this session.", to=entry["address"])
+        assert out["woke"] and out["agent"] == provider
+        [reply] = core.mailbox_replies(out["handle"], principal().source)
+        assert reply["final"] and "Native final answer." in reply["text"]
+
+
+async def test_paired_happy_mailbox_wakes_by_id_and_keeps_inbox_fallback(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    local = core._on_demand["local"]
+    await local.apply_registration({"provider": "happy"}, None, created_by="owner")
+    report = {**REPORT, "harness": "happy", "session": "a123", "state": "idle"}
+    prompts = []
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        assert cap == "happy" and action == "prompt"
+        assert args["session"] == "a123"
+        prompts.append(args)
+        await emit(core, linked, "happy.reply", {**args, "text": "Happy answer."})
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "happy") as linked:
+        await emit(core, linked, "happy.session", report)
+        local.bind_happy("happy:a123")
+        sent = await core.agent_send(principal(), to="happy", text="First message.")
+        assert sent["woke"]
+        assert prompts[0]["conversation"] == sent["handle"]
+        [reply] = core.mailbox_replies(sent["handle"], principal().source)
+        assert reply["final"] and "Happy answer." in reply["text"]
+    fallback = await core.agent_send(principal(), to="happy", text="When the device returns.")
+    assert fallback["delivered"] and fallback["mailbox"] and not fallback.get("woke")
+    assert core._mailbox_message(fallback["handle"])["text"] == "When the device returns."
+    assert len(prompts) == 1
+
+
 async def test_discovery_reuses_recent_poll_per_device_and_leaves_reports_live(amake, monkeypatch):
     clock = Clock()
     core, _ = await amake(config=CFG, clock=clock)

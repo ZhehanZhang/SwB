@@ -53,15 +53,9 @@ swb hook antigravity --install-plugin
 
 ## Herdr
 
-窗格是終端機中的一塊區域。請在 Herdr 窗格中開啟終端機代理。Companion 會透過 Herdr 的通訊端取得工作階段事件。通訊端是同一台裝置上供程式互相連線的端點。
+[Herdr](/zh-Hant/docs/setup/herdr)
 
-若要使用具名工作階段或自訂通訊端路徑，請參閱 [Herdr Companion 設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)。
-
-```sh
-swb companion connect https://swb.example.com --cap herdr --cap hooks
-```
-
-如果要從窗格取得回覆，設定適用的[狀態掛鉤](#狀態掛鉤)。確認出現 `local:session:<companion>:herdr:<session>` 目標，傳送一則簡短的測試訊息給它，再確認訊息出現在窗格中。如果設定了狀態掛鉤，用 `result` 查看回覆。
+請依指南核准連線。SwB 向工作階段傳送訊息，並從同一工作階段讀取回覆。
 
 ## Rex [#rex]
 
@@ -153,23 +147,19 @@ SwB 透過 Orca 的訊息功能，把工作交給已開啟的代理。回覆會�
 
 ### Paseo [#paseo]
 
-啟動 Paseo 的背景服務。開啟要接收工作的代理。在同一台裝置上啟動 Companion。確認裝置可以執行 `paseo` 指令。
+[Paseo](/zh-Hant/docs/setup/paseo)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
-
-SwB 把訊息交給閒置的工作階段。如果在 Paseo 代理內啟動 Companion，Paseo 會以該代理的身分傳送訊息。依照[Paseo 設定](/zh-Hant/docs/setup/paseo)的說明操作。
+請依指南核准連線。SwB 向工作階段傳送訊息，並從同一工作階段讀取回覆。
 
 ### Agent of Empires、Claude Squad、cmux 和 Emdash [#terminal-apps]
 
-這些應用程式也使用驅動程式。每個設定頁面都列出了 Companion 需要的內容。
+[Agent of Empires](/zh-Hant/docs/setup/agent-of-empires) [cmux](/zh-Hant/docs/setup/cmux)
 
-```sh
-swb companion connect https://swb.example.com --cap ade --cap hooks
-```
+請依指南核准連線。SwB 向工作階段傳送訊息，並從同一工作階段讀取回覆。
 
-[Agent of Empires](/zh-Hant/docs/setup/agent-of-empires) [Claude Squad](/zh-Hant/docs/setup/claude-squad) [cmux](/zh-Hant/docs/setup/cmux) [Emdash](/zh-Hant/docs/setup/emdash)
+[Claude Squad](/zh-Hant/docs/setup/claude-squad) [Emdash](/zh-Hant/docs/setup/emdash)
+
+請依指南連線其他應用程式。
 
 ### Amp [#amp]
 
