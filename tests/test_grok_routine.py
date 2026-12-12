@@ -63,7 +63,7 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert body == {
         "text": ("capy asks: Summarize the release.\n\nSummarize the release.\n\n"
                  f"(SwB. This request comes from the owner's agent {core.agents.label('capy')}. "
-                 f'Answer with reply(conversation="{handle}", text=…, final=true) through the SwB connector.)'),
+                 f'Answer with reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
         "conversation": handle, "from": core.agents.label("capy"), "trust": "owner-agent",
         **{field: core._mailbox_message(handle)[field] for field in ("requester", "chain")},
     }
@@ -214,5 +214,7 @@ async def test_slack_listen_mode_preserves_trust_and_bounded_handles_cannot_forw
     owner = await core.send(verified, to="grok:demo", task="An owner request.",
                             handle_meta={"slack_trust": "owner", "boundary": "demo"})
     assert owner["fired"]
+    owner_body = json.loads(block.http.requests[1][1])
+    assert owner_body["trust"] == "owner" and "this is an owner request" in owner_body["text"]
     with pytest.raises(CoreError, match="bounded to demo"):
         await core.send(principal("grok"), to="agent:capy", task="Forward.", forward=owner["conversation"])
