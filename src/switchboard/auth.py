@@ -215,9 +215,11 @@ def source_for(redirect_uri: str, client: Client, names: dict[str, str], agents:
     agents = agents or Agents(PRESETS.values())
     if matched := agents.match(host, cimd_url):
         return matched
-    slug = re.sub(r"[^a-z0-9]+", "-", (client.name or "").lower()).strip("-")[:40].rstrip("-") or "oauth"
-    base = f"{slug}-{sha(client.client_id)[:12]}"
+    slug = re.sub(r"[^a-z0-9]+", "-", (client.name or "").lower()).strip("-")[:40].rstrip("-")
     unavailable = {*PRESETS, *agents.ids(), *names.values(), *(reserved or ())}
+    if slug and slug not in unavailable:
+        return slug
+    base = f"{slug or 'oauth'}-{sha(client.client_id)[:12]}"
     source, n = base, 1
     while source in unavailable:
         n += 1
