@@ -85,7 +85,8 @@ class Principal:
 
     @property
     def is_unrestricted_owner(self) -> bool:
-        return (self.kind == "owner_session" and self.trust == "owner") or (self.can_receive_owner_grant and self.owner_grant)
+        return (self.kind == "owner_session" and self.trust == "owner") or (
+            self.can_receive_owner_grant and (self.owner_grant or (self.kind == "key" and self.source == "owner")))
 
     @property
     def can_receive_owner_grant(self) -> bool:
