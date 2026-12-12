@@ -7,6 +7,7 @@ import secrets
 import tempfile
 import time
 import tomllib
+from contextlib import ExitStack
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -154,6 +155,13 @@ class Api:
     def mcp(self, token):
         return MCP(self, token)
 
+    def set_agent_owner_access(self, agent, allowed):
+        csrf = self.request("GET", "/auth/session").json().get("csrf")
+        require(bool(csrf), "The owner session did not supply CSRF for the OAuth catalog check")
+        saved = self.request("PUT", f"/api/agents/{agent}/access", headers={"X-CSRF-Token": csrf},
+                             json={"owner_access": allowed}).json()
+        require(saved.get("owner_access") is allowed, "The OAuth catalog owner grant did not change")
+
 
 class MCP:
     def __init__(self, api, token):
@@ -266,6 +274,13 @@ def refresh(api, old):
     require(bool(api.mcp(new["access_token"]).listing("tools/list", "tools")), "Refreshed credential has no MCP tools")
 
 
+def verify_scoped_oauth(api, token):
+    tools = {tool["name"] for tool in api.mcp(token).listing("tools/list", "tools")}
+    require(bool(tools), "Original OAuth token has no MCP tools")
+    require({"inbox", "reply", "memory_read"} <= tools and "connect_code" not in tools,
+            "The original scoped OAuth token did not keep its own tools and owner boundary")
+
+
 def pair(api, agent):
     pairing = api.owner_mcp.call("connect_code", {"agent": agent, "project": PROJECT, "client": "Upgrade fixture"})
     key = api.request("POST", "/connect", use_cookie=False, json={"code": pairing["code"]}).json()
@@ -324,6 +339,15 @@ def snapshot(api, tokens):
         "prompts": prompts, "resources": resources, "setup_prompts": guides,
         "docs": sorted({url for text in texts for url in links_in(text)}),
     }
+
+
+def snapshot_with_owner_grants(api, tokens, oauth):
+    with ExitStack() as grants:
+        for agent in oauth:
+            name = agent.lower()
+            grants.callback(api.set_agent_owner_access, name, False)
+            api.set_agent_owner_access(name, True)
+        return snapshot(api, tokens)
 
 
 def compare_contracts(old, new, check):
@@ -405,14 +429,14 @@ def run_variant(install, variant, report, work):
                 any(row["slug"] == project and row["name"] == "Upgrade fixture"
                     for row in api.owner_mcp.call("project_list")["projects"]), "Saved project is missing or changed"))
             if state["contract"]:
-                after = upgrade("Record MCP, setup prompts and documentation", lambda: snapshot(api, state["tokens"]))
+                after = upgrade("Record MCP, setup prompts and documentation",
+                                lambda: snapshot_with_owner_grants(api, state["tokens"], state["oauth"]))
                 if after:
                     write_json(report.output / f"{variant}-upgrade.json", {**after, "health": after_health})
                     compare_contracts(state["contract"], after, upgrade)
                     verify_docs(set(state["contract"]["docs"]) | set(after["docs"]), report.stage(variant, "docs"), ROOT)
             for name, old in state["oauth"].items():
-                upgrade(f"{name} original OAuth access token", lambda: require(
-                    bool(api.mcp(old["access"]).listing("tools/list", "tools")), "Original OAuth token has no MCP tools"))
+                upgrade(f"{name} original OAuth access token", lambda: verify_scoped_oauth(api, old["access"]))
                 upgrade(f"{name} OAuth registration", lambda: consent(api, old["id"], CLIENTS[name]))
                 upgrade(f"{name} original OAuth refresh token", lambda: refresh(api, old))
             for agent, key in state["paired"].items():
