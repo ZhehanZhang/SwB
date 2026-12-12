@@ -155,6 +155,25 @@ async def test_get_message_and_capy_delegate_share_credential_window(amake, capy
     assert core.provenance.third_party_trigger("second")["requester"] == reply["requester"]
 
 
+@pytest.mark.parametrize("owner_grant", [False, True])
+async def test_owner_agent_capy_body_and_reply_are_unchanged(amake, capy, owner_grant):
+    cfg = base_config()
+    cfg["auth"]["owner_agents"] = ["second"] if owner_grant else []
+    core, client = await amake(cfg)
+    assert core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner is owner_grant
+    owner = Principal("owner", "console", "owner_session", origin="http")
+    await core.agent_send(owner, to="second", text="Review the deployment.")
+    payload(await acall(client, SECOND_KEY, "inbox", {"since_cursor": 0}))
+
+    sent = payload(await acall(client, SECOND_KEY, "capy_delegate", {"task": TEXT}))
+    assert capy.messages[CAPTAIN][-1]["text"] == TEXT
+    sender = core.inbox.handle(sent["handle"])["meta"]["from"]
+    assert sender["trust"] == "owner-agent" and sender["requester"]["id"] == "owner"
+
+    reply = payload(await acall(client, SECOND_KEY, "capy_reply", {"thread_id": sent["handle"], "text": TEXT}))
+    assert reply["delivery"] == "steer" and capy.messages[CAPTAIN][-1]["text"] == TEXT
+
+
 async def test_owner_root_and_chain_bound(amake):
     core, _ = await amake()
     p = Principal("owner", "console", "owner_session", origin="http")
