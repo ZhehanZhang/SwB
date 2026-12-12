@@ -29,6 +29,7 @@ async def instance(tmp_path):
             path.write_text(yaml.safe_dump({
                 "version": 2,
                 "public_url": PUBLIC_URL,
+                "auth": {"owner_agents": ["capy"]},
                 "modes": {"digest_minutes": 1},
                 "blocks": {"mcp": {}, "telegram": {"spaces": {"home": {"owner_ids": ["101"]}}}},
                 **(settings or {}),

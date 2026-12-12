@@ -142,8 +142,12 @@ def test_credential_capabilities(make, kind, identity, mcp, owner, memory):
     if not owner:
         setup = call(client, token, "setup_test")
         assert not setup.get("isError"), setup
-        own_setup = "mcp-client" if kind != "oauth" else principal.source
-        connected = call(client, token, "connect", {"what": own_setup})
+        conversation = payload(setup)["conversation"]
+        assert not call(client, token, "reply", {"conversation": conversation, "text": "pong"}).get("isError")
+        own_setup = {"what": principal.source if kind == "oauth" else "mcp-client"}
+        if principal.local_tool:
+            own_setup = {"what": "agent-tool", "choose": {"agent": principal.source}}
+        connected = call(client, token, "connect", own_setup)
         assert payload(connected)["complete"], connected
         for tool in ("login_link", "memory_export", "companion_invoke"):
             approval_path(call(client, token, tool))
@@ -151,7 +155,19 @@ def test_credential_capabilities(make, kind, identity, mcp, owner, memory):
         assert not call(client, token, "login_link").get("isError")
 
 
-def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplog):
+def test_scope_allows_own_cloud_registration_and_routine_pickup(make):
+    core, client = make(config(), env=env())
+    token = sign_in(client, "https://cursor.com/oauth/callback")["access_token"]
+    result = call(client, token, "cloud_session_register", {"app": "cursor", "agent": "another-agent"})
+    assert not result.get("isError"), result
+    assert core.store.one("SELECT json_extract(target, '$.agent') AS agent FROM registrations")["agent"] == "cursor"
+    picked_up = call(client, token, "routine_pickup")
+    assert not picked_up.get("isError") and payload(picked_up)["conversation"] is None
+    approval_path(call(client, token, "routine_register"))
+    approval_path(call(client, token, "connect", {"what": "mcp-client", "choose": {"agent": "another-agent"}}))
+
+
+def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplog, monkeypatch):
     core, client = make(config(), env=env())
     path = approval_path(call(client, SECOND_KEY, "login_link"))
     token = path.rsplit("/", 1)[-1]
@@ -165,6 +181,10 @@ def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplo
     assert approve(client, path, "once").status_code == 200
     assert client.get(path, headers=OWNER).status_code == 410
     assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    active = {"second"}
+    monkeypatch.setattr(core, "provenance", SimpleNamespace(third_party_trigger=lambda who: {} if who in active else None), raising=False)
+    approval_path(call(client, SECOND_KEY, "login_link"))
+    active.clear()
     approval_path(call(client, SECOND_KEY, "memory_export"))
     assert not call(client, SECOND_KEY, "login_link").get("isError")
     denied = approval_path(call(client, SECOND_KEY, "login_link"))
@@ -225,6 +245,9 @@ def test_legacy_refresh_and_pairing_rows_keep_working(make):
     assert old.projects.create(slug="demo", name="Demo")
     tokens = sign_in(old_client)
     token = paired(old, old_client)
+    old.store.x("DROP TABLE owner_grants")
+    old.store.x("DROP TABLE owner_grant_requests")
+    old.store.x("DROP TABLE agent_scope_defaults")
     core, client = make(config(), env=env())
     assert not core.auth.verify_bearer(tokens["access_token"]).is_unrestricted_owner
     refreshed = client.post("/token", data={"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"],

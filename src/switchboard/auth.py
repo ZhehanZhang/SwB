@@ -75,10 +75,17 @@ class Principal:
     trust: str = "owner"
     tools: tuple[str, ...] | None = None
     targets: tuple[str, ...] | None = None
+    credential: str | None = field(default=None, repr=False, compare=False)
+    memory_grants: tuple[str, ...] = field(default=(), repr=False)
+    visibility_who: Who | None = field(default=None, repr=False)
+    project: str | None = None
+    local_tool: bool = False
+    route_agent: str | None = field(default=None, repr=False)
+    owner_grant: bool = field(default=False, repr=False)
 
     @property
     def is_unrestricted_owner(self) -> bool:
-        return (self.kind == "owner_session" and self.trust == "owner") or self.can_receive_owner_grant and self.owner_grant
+        return (self.kind == "owner_session" and self.trust == "owner") or (self.can_receive_owner_grant and self.owner_grant)
 
     @property
     def can_receive_owner_grant(self) -> bool:
@@ -88,14 +95,6 @@ class Principal:
     @property
     def can_request_owner_grant(self) -> bool:
         return self.source != "owner" and self.can_receive_owner_grant
-
-    owner_grant: bool = field(default=False, repr=False)
-    credential: str | None = field(default=None, repr=False, compare=False)
-    memory_grants: tuple[str, ...] = field(default=(), repr=False)
-    visibility_who: Who | None = field(default=None, repr=False)
-    project: str | None = None
-    local_tool: bool = False
-    route_agent: str | None = field(default=None, repr=False)
 
     @property
     def routing_identity(self) -> str:

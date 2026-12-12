@@ -313,7 +313,7 @@ async def amake(tmp_path, capy):
 
 
 def principal(source: str = "claude") -> Principal:
-    return Principal(source=source, client_id=f"test:{source}", kind="key")
+    return Principal(source=source, client_id=f"test:{source}", kind="key", owner_grant=True)
 
 
 async def eventually(pred, timeout: float = 3.0) -> None:

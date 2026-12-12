@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import CallToolResult, InputRequiredResult, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, InputRequiredResult, TextContent, Tool, ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, model_validator
 from starlette.routing import BaseRoute, Mount
 
@@ -133,24 +133,26 @@ class LimitedServer(MCPServer):
         request_context = getattr(context, "request_context", None)
         p = principal_of(getattr(request_context, "request", None))
         tool = next((t for t in await self.list_tools() if t.name == name), None)
-        scoped = self.modes.core.auth.owner_grants.for_call(p, name) if p is not None and tool is not None else p
-        if scoped is not p:
-            marker = CALL_PRINCIPAL.set((p, scoped))
-            try:
-                return await self._call_tool(name, arguments, context, scoped, tool)
-            finally:
-                CALL_PRINCIPAL.reset(marker)
+        if p is not None and tool is not None:
+            scoped = self.modes.core.auth.owner_grants.for_call(p, name)
+            if scoped is not p:
+                marker = CALL_PRINCIPAL.set((p, scoped))
+                try:
+                    return await self._call_tool(name, arguments, context, scoped, tool)
+                finally:
+                    CALL_PRINCIPAL.reset(marker)
         return await self._call_tool(name, arguments, context, p, tool)
 
     def _owner_refusal(self, p: Principal, name: str) -> CallToolResult | None:
         link = self.modes.core.auth.owner_grants.request_link(p, name)
         if link is None:
             return None
-        return CallToolResult(content=[TextContent(type="text", text=f"{OWNER_REQUIRED} Ask the owner to open {link}")],
+        note = "This key belongs to a connected agent. " if p.kind == "connect" else ""
+        return CallToolResult(content=[TextContent(type="text", text=f"{note}{OWNER_REQUIRED} Ask the owner to open {link}")],
                               structured_content={"error": "owner_required", "approval_link": link}, is_error=True)
 
     async def _call_tool(self, name: str, arguments: dict[str, Any], context: Context | None,
-                         p: Principal | None, tool: Any) -> CallToolResult | InputRequiredResult:
+                         p: Principal | None, tool: Tool | None) -> CallToolResult | InputRequiredResult:
         role = self.roles.get(name)
         reason = catalog_refusal(p, name, tool, role, self.read_roles.get(name))
         if reason is None and p is not None:

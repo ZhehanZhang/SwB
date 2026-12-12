@@ -165,14 +165,15 @@ class OwnerGrants:
         assert owner is not None
         token = request.path_params["token"]
         token_hash = _hash(token) if TOKEN_RE.fullmatch(token) else ""
-        unavailable = "Ask the agent for a fresh link."
+        unavailable = t("pages.login.newLink")
         if request.method == "POST":
             decision = (await request.form()).get("decision")
             if not isinstance(decision, str) or decision not in {"once", "always", "deny"}:
-                return pages.page("Choose an access option.", status=400, referrer_policy="no-referrer")
+                return pages.page(t("pages.grant.choose"), status=400, referrer_policy="no-referrer")
             if not self._decide(token_hash, decision, f"admin:{owner.label}"):
                 return pages.page(unavailable, status=410, referrer_policy="no-referrer")
-            return pages.page("Access declined." if decision == "deny" else "Access approved.", referrer_policy="no-referrer")
+            title = t("pages.grant.denied") if decision == "deny" else t("pages.grant.approved")
+            return pages.page(title, referrer_policy="no-referrer")
         row = self.store.one("SELECT agent, tool FROM owner_grant_requests WHERE token_hash = ? AND expires_at > ?",
                              (token_hash, self.store.clock()))
         if row is None:
@@ -180,13 +181,15 @@ class OwnerGrants:
         agent, tool = row
         label = self.auth.agents.label(agent)
         csrf = self.auth.csrf(owner.csrf_key)
+        once = html.escape(t("pages.grant.allowOnce"))
+        always = html.escape(t("pages.grant.allowAlways"))
         deny = html.escape(t("pages.authorize.deny"))
         body = f"""<form method="post">
 <input type="hidden" name="csrf" value="{csrf}">
 <p><code>{html.escape(tool)}</code></p>
 <div class="actions consent-actions">
-<button type="submit" class="button primary" name="decision" value="once">Allow this call</button>
-<button type="submit" class="button secondary" name="decision" value="always">Always allow this agent</button>
+<button type="submit" class="button primary" name="decision" value="once">{once}</button>
+<button type="submit" class="button secondary" name="decision" value="always">{always}</button>
 <button type="submit" class="button secondary" name="decision" value="deny">{deny}</button>
 </div>
 </form>"""
