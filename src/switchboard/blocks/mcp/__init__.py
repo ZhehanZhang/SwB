@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 
 PRINCIPAL_SCOPE = "switchboard.principal"
 TASK_MODE: contextvars.ContextVar[bool] = contextvars.ContextVar("switchboard_task_mode", default=False)
+CALL_PRINCIPAL: contextvars.ContextVar[tuple[Principal, Principal] | None] = contextvars.ContextVar("switchboard_call_principal", default=None)
 
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 READ_REMOTE = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True)
@@ -104,6 +105,8 @@ Links: Any = None  # the project links model, built per server from the link key
 
 def principal_of(request: Any) -> Principal | None:
     p = request.scope.get(PRINCIPAL_SCOPE) if request is not None else None
+    if (elevated := CALL_PRINCIPAL.get()) is not None and p is elevated[0]:
+        return elevated[1]
     return p if isinstance(p, Principal) else None
 
 
@@ -130,6 +133,24 @@ class LimitedServer(MCPServer):
         request_context = getattr(context, "request_context", None)
         p = principal_of(getattr(request_context, "request", None))
         tool = next((t for t in await self.list_tools() if t.name == name), None)
+        scoped = self.modes.core.auth.owner_grants.for_call(p, name) if p is not None and tool is not None else p
+        if scoped is not p:
+            marker = CALL_PRINCIPAL.set((p, scoped))
+            try:
+                return await self._call_tool(name, arguments, context, scoped, tool)
+            finally:
+                CALL_PRINCIPAL.reset(marker)
+        return await self._call_tool(name, arguments, context, p, tool)
+
+    def _owner_refusal(self, p: Principal, name: str) -> CallToolResult | None:
+        link = self.modes.core.auth.owner_grants.request_link(p, name)
+        if link is None:
+            return None
+        return CallToolResult(content=[TextContent(type="text", text=f"{OWNER_REQUIRED} Ask the owner to open {link}")],
+                              structured_content={"error": "owner_required", "approval_link": link}, is_error=True)
+
+    async def _call_tool(self, name: str, arguments: dict[str, Any], context: Context | None,
+                         p: Principal | None, tool: Any) -> CallToolResult | InputRequiredResult:
         role = self.roles.get(name)
         reason = catalog_refusal(p, name, tool, role, self.read_roles.get(name))
         if reason is None and p is not None:
@@ -143,6 +164,10 @@ class LimitedServer(MCPServer):
             if reason is None:
                 reason = await self._argument_refusal(p, name, role, arguments)
         if reason:
+            if reason == OWNER_REQUIRED and p is not None and tool is not None:
+                if approval := self._owner_refusal(p, name):
+                    self._audit_refusal(p, name, reason, arguments)
+                    return approval
             if reason.startswith("Error: The path "):
                 self._audit_refusal(p, tool.name if tool else None, MEMORY_NOT_FOUND, arguments)
                 return CallToolResult(content=[TextContent(type="text", text=reason)], is_error=True)
@@ -168,6 +193,9 @@ class LimitedServer(MCPServer):
                     if not cause.audited:
                         self._audit_refusal(p, name, cause.reason, arguments)
                         cause.audited = True
+                    if cause.reason == OWNER_REQUIRED and p is not None:
+                        if approval := self._owner_refusal(p, name):
+                            return approval
                     if isinstance(cause, MemoryError_):
                         return CallToolResult(content=[TextContent(type="text", text=str(cause))], is_error=True)
                     raise ToolError(str(cause)) from cause

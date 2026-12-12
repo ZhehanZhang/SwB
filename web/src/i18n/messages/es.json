@@ -41,6 +41,7 @@
   "agents.access.change": "Cambiar acceso",
   "agents.access.code": "Código de emparejamiento",
   "agents.access.create": "Crear código",
+  "agents.access.owner": "Acceso de propietario",
   "agents.access.scopes": "Ámbitos",
   "agents.access.targets": "Destinos",
   "agents.access.title": "Acceso",

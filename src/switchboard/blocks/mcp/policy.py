@@ -176,7 +176,9 @@ def granted_memory_scopes(core: Switchboard, p: Principal, scopes: list[str]) ->
 
 
 def default_memory_scopes(core: Switchboard, p: Principal) -> list[str]:
-    return [s for s in p.memory_grants if not s.startswith("agent:") or s == f"agent:{p.source}"] if p.kind == "connect" else granted_memory_scopes(core, p, [GENERAL])
+    if p.kind == "connect" and not p.is_memory_owner:
+        return [s for s in p.memory_grants if not s.startswith("agent:") or s == f"agent:{p.source}"]
+    return granted_memory_scopes(core, p, [GENERAL])
 
 
 def read_refusal(core: Switchboard, p: Principal, name: str, arguments: dict[str, Any], policy: ReadPolicy) -> str | None:
@@ -184,7 +186,7 @@ def read_refusal(core: Switchboard, p: Principal, name: str, arguments: dict[str
     reference = arguments.get(parameter) if parameter else None
     if role == "message" and isinstance(reference, str):
         handle = core.inbox.message_handle(reference)
-        return None if p.kind in ("key", "oauth", "connect") and can_read_conversation(core, p, handle) else MESSAGE_NOT_FOUND
+        return None if p.kind in ("key", "oauth", "connect", "owner_session") and can_read_conversation(core, p, handle) else MESSAGE_NOT_FOUND
     if role in ("conversation", "provider_ref") and isinstance(reference, str):
         reference = reference.strip()
         if role == "provider_ref" and not reference.startswith("h_"):

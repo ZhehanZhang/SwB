@@ -31,6 +31,7 @@ from .agents import PRESETS, Agents, host_allowed
 from .config import Config, LOOPBACK_HOSTS, REQUEST_BASE
 from .guard import audit_client_ip
 from .i18n import t
+from .owner_grants import OwnerGrants
 from .refusals import CSRF_AUDIT_PATHS
 from .sessions import Owner, Sessions, SESSION_COOKIE, login_redirect
 from .store import Store, dumps
@@ -77,8 +78,18 @@ class Principal:
 
     @property
     def is_unrestricted_owner(self) -> bool:
-        return (self.kind in ("key", "oauth") and self.trust == "owner"
+        return (self.kind == "owner_session" and self.trust == "owner") or self.can_receive_owner_grant and self.owner_grant
+
+    @property
+    def can_receive_owner_grant(self) -> bool:
+        return (self.kind in ("key", "oauth", "connect") and self.trust == "owner"
                 and self.scopes is None and self.tools is None and self.targets is None)
+
+    @property
+    def can_request_owner_grant(self) -> bool:
+        return self.source != "owner" and self.can_receive_owner_grant
+
+    owner_grant: bool = field(default=False, repr=False)
     credential: str | None = field(default=None, repr=False, compare=False)
     memory_grants: tuple[str, ...] = field(default=(), repr=False)
     visibility_who: Who | None = field(default=None, repr=False)
@@ -92,7 +103,7 @@ class Principal:
 
     @property
     def is_memory_owner(self) -> bool:
-        return self.kind == "owner_session" or self.is_unrestricted_owner
+        return self.is_unrestricted_owner
 
     @property
     def memory_writer(self) -> str | None:
@@ -104,8 +115,12 @@ class Principal:
 
     def allows(self, scope: str) -> bool:
         """Whether this caller has a grant for the memory scope."""
+        if self.is_memory_owner:
+            return True
         if self.kind == "connect":
             return scope in self.memory_grants
+        if scope.startswith("agent:") and scope != f"agent:{self.source}":
+            return scope in (self.scopes or ())
         return self.allows_routing_scope(scope)
 
     def allows_private_memory(self, scope: str) -> bool:
@@ -238,6 +253,7 @@ class Auth:
         self._jwks: Any = None
         self._cimd_cache: dict[str, tuple[float, Client]] = {}
         self.audit: Any = None
+        self.owner_grants = OwnerGrants(self)
 
     def failed(self, request: Request, endpoint: str, e: "OAuthError", client: str | None = None) -> None:
         """Record a refused OAuth step with its reason. Reasons name redirect URIs and hosts, never secrets."""
@@ -274,12 +290,13 @@ class Auth:
             if hmac.compare_digest(sha(token), sha(key.secret)):
                 if key.name in self.cfg.inbox_keys:
                     return Principal(source=self.cfg.inbox_keys[key.name], client_id=f"key:{key.name}", kind="inbox_key", scopes=())
-                return Principal(source=key.name, client_id=f"key:{key.name}", kind="key", **self._limits(key.name), credential=self._key_grant(key.secret))
+                return self.owner_grants.resolve(Principal(source=key.name, client_id=f"key:{key.name}", kind="key",
+                                                          **self._limits(key.name), credential=self._key_grant(key.secret)))
         row = self.connections.verify(token) if self.connections is not None else None
         if row is not None:
-            return Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
-                             memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"],
-                             local_tool=bool(row["local_tool"]), **self._limits(row["agent"]))
+            return self.owner_grants.resolve(Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
+                                                       memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"],
+                                                       local_tool=bool(row["local_tool"]), **self._limits(row["agent"])))
         if not (resource := self.cfg.resource):
             return None
         row = self.store.one(
@@ -291,7 +308,8 @@ class Auth:
             return None
         if REQUEST_BASE.get() and row["last_resource"] != resource:
             self._client_used(row["client_id"], resource)
-        return Principal(source=row["source"], client_id=row["client_id"], kind="oauth", **self._limits(row["source"]), credential=row["family"])
+        return self.owner_grants.resolve(Principal(source=row["source"], client_id=row["client_id"], kind="oauth",
+                                                  **self._limits(row["source"]), credential=row["family"]))
 
     def grant_active(self, *, source: str, kind: str, client_id: str, credential: str | None) -> bool:
         """Recheck a long-lived grant without retaining a bearer token."""
@@ -700,6 +718,7 @@ class Auth:
             Route("/.well-known/openid-configuration", self.h_asm, methods=["GET"]),
             Route("/register", self.h_register, methods=["POST"]),
             pages.PageRoute("/authorize", self.h_authorize, pages.AUTHORIZE_TITLE, methods=["GET", "POST"]),
+            *self.owner_grants.routes(),
             Route("/token", self.h_token, methods=["POST"]),
             Route("/revoke", self.h_revoke, methods=["POST"]),
         ]

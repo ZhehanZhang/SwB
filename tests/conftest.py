@@ -53,6 +53,7 @@ def base_config(**over: Any) -> dict[str, Any]:
         "destinations": {"capy": {"daily_cap": 3, "default_route": {"captain": CAPTAIN}, "reconnect_base_s": 0.01}},
     }
     cfg.update(over)
+    cfg["auth"] = {"owner_agents": ["capy"], **cfg["auth"]}
     return cfg
 
 

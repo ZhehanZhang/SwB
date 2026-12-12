@@ -41,6 +41,7 @@
   "agents.access.change": "Zugriff ändern",
   "agents.access.code": "Kopplungscode",
   "agents.access.create": "Code erstellen",
+  "agents.access.owner": "Inhaberzugriff",
   "agents.access.scopes": "Bereiche",
   "agents.access.targets": "Ziele",
   "agents.access.title": "Zugriff",

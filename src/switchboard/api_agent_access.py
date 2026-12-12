@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from pydantic import Field
+from pydantic import Field, StrictBool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -24,6 +24,7 @@ class _AccessBody(_Body):
     scopes: list[str] | None = Field(default=None, min_length=1, max_length=64)
     tools: list[str] | None = Field(default=None, min_length=1, max_length=256)
     targets: list[str] | None = Field(default=None, min_length=1, max_length=64)
+    owner_access: StrictBool = False
 
 
 def _agent(request: Request) -> str | None:
@@ -54,12 +55,18 @@ async def _tool_choices(core) -> list[str]:
     return sorted(names)
 
 
+async def _access_response(core, agent: str) -> JSONResponse:
+    owner_source = core.auth.owner_grants.durable_source(agent)
+    return JSONResponse({**core.access.get(agent), "tool_choices": await _tool_choices(core),
+                         "owner_access": owner_source is not None, "owner_access_source": owner_source})
+
+
 async def access_get(request: Request) -> JSONResponse:
     core = request.app.state.core
     agent = _agent(request)
     if agent is None:
         return _error("invalid_agent")
-    return JSONResponse({**core.access.get(agent), "tool_choices": await _tool_choices(core)})
+    return await _access_response(core, agent)
 
 
 async def access_set(request: Request) -> JSONResponse:
@@ -71,8 +78,11 @@ async def access_set(request: Request) -> JSONResponse:
     if body is None:
         return _error("invalid_request")
     values = {kind: getattr(body, kind) for kind in KINDS if kind in body.model_fields_set}
-    if not values:
+    owner_change = "owner_access" in body.model_fields_set
+    if not values and not owner_change:
         return _error("invalid_request")
+    if owner_change and core.auth.owner_grants.durable_source(agent) == "config":
+        return JSONResponse({"error": "access_from_config", "detail": "owner_access"}, status_code=400)
     checks = {"scopes": lambda s: _valid_scope(core, s), "tools": TOOL_RE.fullmatch, "targets": TARGET_RE.fullmatch}
     for kind, items in values.items():
         if items is not None:
@@ -80,13 +90,16 @@ async def access_set(request: Request) -> JSONResponse:
                 return JSONResponse({"error": "invalid_access", "detail": kind}, status_code=400)
             values[kind] = list(dict.fromkeys(items))
     owner = _owner(request)
-    try:
-        out = core.access.set(agent, values, owner.source)
-    except AccessError as exc:
-        return JSONResponse({"error": "access_from_config", "detail": str(exc)}, status_code=400)
-    core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="core", action="agent_access_set",
-                      outcome="ok", target=agent, detail=json.dumps(values, sort_keys=True)[:500])
-    return JSONResponse({**out, "tool_choices": await _tool_choices(core)})
+    if values:
+        try:
+            core.access.set(agent, values, owner.source)
+        except AccessError as exc:
+            return JSONResponse({"error": "access_from_config", "detail": str(exc)}, status_code=400)
+        core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="core", action="agent_access_set",
+                          outcome="ok", target=agent, detail=json.dumps(values, sort_keys=True)[:500])
+    if owner_change:
+        core.auth.owner_grants.set_durable(agent, body.owner_access, owner.source)
+    return await _access_response(core, agent)
 
 
 ROUTES: list[Route] = [

@@ -41,6 +41,7 @@
   "agents.access.change": "變更存取權",
   "agents.access.code": "配對碼",
   "agents.access.create": "建立代碼",
+  "agents.access.owner": "擁有者權限",
   "agents.access.scopes": "範圍",
   "agents.access.targets": "目標",
   "agents.access.title": "存取權",

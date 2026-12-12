@@ -173,6 +173,7 @@ class Switchboard:
         self.auth = Auth(self.cfg, self.store, http=oauth_http, access_verifier=access_verifier, secret=self._secret(), agents=self.agents,
                          connections=self.connections)
         self.auth.audit = self.audit
+        self.auth.owner_grants.core = self
         self._tasks: set[asyncio.Task[Any]] = set()
         self.change_listeners: list[Any] = []
         self.slack_options = dict(slack_options or {})
