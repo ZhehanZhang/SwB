@@ -17,6 +17,7 @@ from conftest import (
     default_env,
     error_text,
     payload,
+    register,
     rpc,
     sign_in,
 )
@@ -215,6 +216,29 @@ def test_owner_grant_stays_with_eligible_credentials(make):
     for key in paired_keys:
         refusal = call(client, key, "login_link")
         assert OWNER_REQUIRED in error_text(refusal) and not refusal.get("structuredContent")
+
+
+@pytest.mark.parametrize("config_grant", [False, True])
+def test_oauth_fallback_reserves_owner_grant_names(make, config_grant):
+    cfg = config()
+    if config_grant:
+        cfg["auth"]["owner_agents"].append("reserved-agent")
+    core, client = make(cfg, env=env())
+    if not config_grant:
+        core.auth.owner_grants.set_durable("reserved-agent", True, "admin:owner")
+    redirect = "https://connector.example.test/oauth/callback"
+    reserved_client = register(client, redirect, client_name="Reserved agent")["client_id"]
+    token = sign_in(client, redirect, client_id=reserved_client)["access_token"]
+    principal = core.auth.verify_bearer(token)
+    assert principal.source != "reserved-agent" and not principal.is_unrestricted_owner
+    known_client = register(client, redirect, client_name="Recognized agent")["client_id"]
+    token = sign_in(client, redirect, client_id=known_client)["access_token"]
+    source = core.auth.verify_bearer(token).source
+    assert source == "recognized-agent"
+    core.auth.owner_grants.set_durable(source, True, "admin:owner")
+    token = sign_in(client, redirect, client_id=known_client)["access_token"]
+    assert core.auth.verify_bearer(token).source == source
+    assert core.auth.verify_bearer(token).is_unrestricted_owner
 
 
 def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplog, monkeypatch):
