@@ -125,7 +125,7 @@ class WebhookSink:
         return self._url_error or ("missing signing credential" if self.signing.missing() else None)
 
     def signing_setup_step(self) -> str | None:
-        return self.signing.setup_step(f"{self.workspace}/{self._notice_name}")
+        return self.signing.setup_step(f"{self.workspace}/{self._notice_name}") if self._url_error is None else None
 
     def accepts(self, event: dict[str, Any]) -> bool:
         if event["kind"] not in self.cfg.kinds:

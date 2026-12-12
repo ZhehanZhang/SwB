@@ -133,6 +133,9 @@ class Sink:
             return "signing_secret_missing"
         return None
 
+    def signing_setup_step(self) -> str | None:
+        return self.signing.setup_step(self.notice_name) if self.url else None
+
     def pending(self) -> int:
         return self.core.store.one("SELECT count(*) AS n FROM github_sink_jobs WHERE sink = ? AND outcome IS NULL", (self.name,))["n"]
 
