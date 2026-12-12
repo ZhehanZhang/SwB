@@ -150,7 +150,11 @@ def test_credential_capabilities(make, kind, identity, mcp, owner, memory):
         connected = call(client, token, "connect", own_setup)
         assert payload(connected)["complete"], connected
         for tool in ("login_link", "memory_export", "companion_invoke"):
-            approval_path(call(client, token, tool))
+            result = call(client, token, tool)
+            if kind == "connect":
+                assert OWNER_REQUIRED in error_text(result) and not result.get("structuredContent")
+            else:
+                approval_path(result)
     else:
         assert not call(client, token, "login_link").get("isError")
 
@@ -165,6 +169,25 @@ def test_scope_allows_own_cloud_registration_and_routine_pickup(make):
     assert not picked_up.get("isError") and payload(picked_up)["conversation"] is None
     approval_path(call(client, token, "routine_register"))
     approval_path(call(client, token, "connect", {"what": "mcp-client", "choose": {"agent": "another-agent"}}))
+
+
+def test_owner_grant_stays_with_eligible_credentials(make):
+    cfg = config()
+    cfg["auth"]["inbox_keys"] = {"channel": "second"}
+    core, client = make(cfg, env=env())
+    core.projects.create(slug="demo", name="Demo")
+    core.auth.owner_grants.set_durable("second", True, "admin:owner")
+    code = core.companions.mint(PUBLIC, origin="http", source="owner", client="test")["code"]
+    device = core.companions.pair({"code": code, "name": "second", "platform": "linux", "capabilities": []}, client="test")
+    assert core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    paired_keys = [paired(core, client, "second", local_tool=value) for value in (False, True)]
+    for principal in (core.auth.verify_bearer(CHANNEL_KEY), core.companions.authenticate(device["device_key"]),
+                      *(core.auth.verify_bearer(key) for key in paired_keys)):
+        assert principal.source == "second"
+        assert not principal.is_unrestricted_owner and not principal.can_request_owner_grant
+    for key in paired_keys:
+        refusal = call(client, key, "login_link")
+        assert OWNER_REQUIRED in error_text(refusal) and not refusal.get("structuredContent")
 
 
 def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplog, monkeypatch):
@@ -257,5 +280,4 @@ def test_legacy_refresh_and_pairing_rows_keep_working(make):
     assert core.auth.verify_bearer(token).kind == "connect"
     assert not core.auth.verify_bearer(token).is_unrestricted_owner
     assert not call(client, token, "setup_test").get("isError")
-    assert {row["source"] for row in core.audit.recent(action="agent_scope_default")} == {"claude", "paired"}
-    assert len(core.audit.recent(action="agent_scope_default")) == 2
+    assert [row["source"] for row in core.audit.recent(action="agent_scope_default")] == ["claude"]

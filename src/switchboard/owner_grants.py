@@ -69,6 +69,8 @@ class OwnerGrants:
         return "stored" if row else None
 
     def resolve(self, principal: Principal) -> Principal:
+        if principal.kind not in ("key", "oauth"):
+            return principal
         if principal.source == "owner" and principal.kind == "key":
             return replace(principal, owner_grant=True)
         if (principal.can_receive_owner_grant and self.durable_source(principal.source)
