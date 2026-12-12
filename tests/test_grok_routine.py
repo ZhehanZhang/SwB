@@ -61,8 +61,9 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert headers == {"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"}
     body = json.loads(raw)
     assert body == {
-        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(SwB: this is an owner request; answer with '
-                 f'reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
+        "text": ("capy asks: Summarize the release.\n\nSummarize the release.\n\n"
+                 f"(SwB. This request comes from the owner's agent {core.agents.label('capy')}. "
+                 f'Answer with reply(conversation="{handle}", text=…, final=true) through the SwB connector.)'),
         "conversation": handle, "from": core.agents.label("capy"), "trust": "owner-agent",
         **{field: core._mailbox_message(handle)[field] for field in ("requester", "chain")},
     }
