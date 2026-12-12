@@ -41,6 +41,7 @@
   "agents.access.change": "액세스 변경",
   "agents.access.code": "페어링 코드",
   "agents.access.create": "코드 만들기",
+  "agents.access.owner": "소유자 권한",
   "agents.access.scopes": "범위",
   "agents.access.targets": "대상",
   "agents.access.title": "액세스",

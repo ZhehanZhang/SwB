@@ -41,6 +41,7 @@
   "agents.access.change": "Modifier l’accès",
   "agents.access.code": "Code d’association",
   "agents.access.create": "Créer un code",
+  "agents.access.owner": "Accès propriétaire",
   "agents.access.scopes": "Portées",
   "agents.access.targets": "Cibles",
   "agents.access.title": "Accès",

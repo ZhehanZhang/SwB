@@ -79,7 +79,7 @@ class PageRoute(Route):
 
 def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", mark: str = "",
          main_attrs: str = "", script: str = "", field_assets: bool = False, csp: str = CSP,
-         branded_title: bool = False) -> HTMLResponse:
+         branded_title: bool = False, referrer_policy: str = "same-origin") -> HTMLResponse:
     form_assets = ('<link rel="stylesheet" href="/claim-assets/claim.css">'
                    '<script src="/claim-assets/claim.js" defer></script>') if field_assets else ""
     context = f'<p class="scope">{secondary}</p>' if secondary else ""
@@ -89,7 +89,7 @@ def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", 
 <html lang="{current_locale()}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-<meta name="referrer" content="same-origin">
+<meta name="referrer" content="{referrer_policy}">
 {_BROWSER_META}
 <title>{html.escape(tab_title)}</title>
 <script src="/assets/theme.js"></script>
@@ -100,7 +100,7 @@ def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", 
 <header><div class="marks">{CLAIM_BRAND}{mark}</div><h1>{html.escape(title)}</h1>{context}</header>
 {body}</main>{inline_script}</body></html>"""
     return HTMLResponse(doc, status_code=status, headers={
-        "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
+        "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": referrer_policy,
         "X-Content-Type-Options": "nosniff", "Content-Security-Policy": csp,
     })
 

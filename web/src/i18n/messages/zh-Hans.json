@@ -41,6 +41,7 @@
   "agents.access.change": "更改访问权限",
   "agents.access.code": "配对码",
   "agents.access.create": "创建代码",
+  "agents.access.owner": "所有者权限",
   "agents.access.scopes": "范围",
   "agents.access.targets": "目标",
   "agents.access.title": "访问权限",

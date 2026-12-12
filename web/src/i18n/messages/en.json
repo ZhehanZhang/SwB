@@ -41,6 +41,7 @@
   "agents.access.change": "Change access",
   "agents.access.code": "Pairing code",
   "agents.access.create": "Create code",
+  "agents.access.owner": "Owner access",
   "agents.access.scopes": "Scopes",
   "agents.access.targets": "Targets",
   "agents.access.title": "Access",

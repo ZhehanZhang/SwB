@@ -41,6 +41,7 @@
   "agents.access.change": "アクセスを変更",
   "agents.access.code": "ペアリングコード",
   "agents.access.create": "コードを作成",
+  "agents.access.owner": "オーナー権限",
   "agents.access.scopes": "スコープ",
   "agents.access.targets": "送信先",
   "agents.access.title": "アクセス",

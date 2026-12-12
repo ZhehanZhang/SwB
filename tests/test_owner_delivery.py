@@ -29,6 +29,7 @@ async def instance(tmp_path):
             path.write_text(yaml.safe_dump({
                 "version": 2,
                 "public_url": PUBLIC_URL,
+                "auth": {"owner_agents": ["capy"]},
                 "modes": {"digest_minutes": 1},
                 "blocks": {"mcp": {}, "telegram": {"spaces": {"home": {"owner_ids": ["101"]}}}},
                 **(settings or {}),
@@ -227,7 +228,7 @@ async def test_pending_survives_restart_and_publishes_after_cursor_advance(insta
     assert core.health()["owner_delivery"] == {"pending": 1}
     assert "owner_delivery_pending" in core.health()["problems"]
     assert "owner_delivery" not in core.health(public=True)
-    assert "owner_delivery" not in core.health(replace(principal(), kind="connect"))
+    assert "owner_delivery" not in core.health(replace(principal(), kind="connect", owner_grant=False))
     await core.agent_send(principal(), to="grok", text="Other update")
     items(core, "grok", advance=True, since=None)
     await close(core)

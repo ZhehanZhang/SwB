@@ -53,6 +53,7 @@ def base_config(**over: Any) -> dict[str, Any]:
         "destinations": {"capy": {"daily_cap": 3, "default_route": {"captain": CAPTAIN}, "reconnect_base_s": 0.01}},
     }
     cfg.update(over)
+    cfg["auth"] = {"owner_agents": ["capy"], **cfg["auth"]}
     return cfg
 
 
@@ -312,7 +313,7 @@ async def amake(tmp_path, capy):
 
 
 def principal(source: str = "claude") -> Principal:
-    return Principal(source=source, client_id=f"test:{source}", kind="key")
+    return Principal(source=source, client_id=f"test:{source}", kind="key", owner_grant=True)
 
 
 async def eventually(pred, timeout: float = 3.0) -> None:
