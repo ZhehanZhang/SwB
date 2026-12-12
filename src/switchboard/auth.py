@@ -89,7 +89,7 @@ class Principal:
 
     @property
     def can_receive_owner_grant(self) -> bool:
-        return (self.kind in ("key", "oauth", "connect") and self.trust == "owner"
+        return (self.kind in ("key", "oauth") and self.trust == "owner"
                 and self.scopes is None and self.tools is None and self.targets is None)
 
     @property

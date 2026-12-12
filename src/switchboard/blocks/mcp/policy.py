@@ -176,7 +176,7 @@ def granted_memory_scopes(core: Switchboard, p: Principal, scopes: list[str]) ->
 
 
 def default_memory_scopes(core: Switchboard, p: Principal) -> list[str]:
-    if p.kind == "connect" and not p.is_memory_owner:
+    if p.kind == "connect":
         return [s for s in p.memory_grants if not s.startswith("agent:") or s == f"agent:{p.source}"]
     return granted_memory_scopes(core, p, [GENERAL])
 
