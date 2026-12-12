@@ -82,6 +82,15 @@ async def test_tasks_extension_end_to_end_and_across_restart(amake, capy):
     assert done["result"]["content"][0]["text"].startswith("Report attached.") and done["result"]["structuredContent"]["thread_id"] == CAPTAIN
 
 
+async def test_scoped_agent_can_read_its_own_task(amake):
+    core, c = await amake()
+    assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    created = await acall(c, SECOND_KEY, "capy_delegate", {"task": "Scoped job", "wait_s": 30}, tasks=True)
+    assert created["resultType"] == "task"
+    got = (await arpc(c, SECOND_KEY, "tasks/get", {"taskId": created["taskId"]}, modern=True)).json()["result"]
+    assert got["taskId"] == created["taskId"] and got["status"] == "working"
+
+
 async def test_without_the_extension_delegate_is_a_plain_result(amake):
     core, c = await amake()
     plain = await acall(c, STATIC_KEY, "capy_delegate", {"task": "x"}, modern=True)

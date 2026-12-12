@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 from collections import deque
+from dataclasses import replace
 from email.utils import formatdate
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -442,7 +443,7 @@ def test_claim_link_enables_api_without_returning_key(tmp_path):
         block = core.blocks["conductor"]
         assert not block.online and not client.portal.call(block.targets)
         assert core.block_setup()["conductor"]["missing_env"] == [CONDUCTOR_API_KEY]
-        step_data = client.portal.call(block.connect_steps, "conductor", CALLER, None, None)["next"][0]
+        step_data = client.portal.call(block.connect_steps, "conductor", replace(CALLER, owner_grant=True), None, None)["next"][0]
         path = urlsplit(step_data["link"]).path
         assert client.get(path).status_code == 303
         page = client.get(path, headers=OWNER)

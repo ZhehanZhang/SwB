@@ -112,7 +112,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "capy_inbox": "self",
     "routine_add": "owner",
     "routine_remove": "owner",
-    "routine_register": "owner",
+    "routine_register": "self",
     "routine_pickup": "self",
     "slack_post": "grant",
     "slack_react": "grant",

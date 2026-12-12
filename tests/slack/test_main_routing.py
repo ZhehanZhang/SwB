@@ -68,7 +68,7 @@ def addressed(core, agent):
 
 
 def set_mode(core, client, mode, *, actions=None, target=None):
-    principal = core.auth.verify_bearer(KEY_FULL)
+    principal = replace(core.auth.verify_bearer(KEY_FULL), owner_grant=True)
     return client.portal.call(partial(core.modes.set, principal, "slack", "a2a", mode, CHANNEL, actions=actions, target=target))
 
 

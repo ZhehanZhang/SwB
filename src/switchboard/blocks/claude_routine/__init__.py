@@ -35,11 +35,13 @@ from ...block_env import claude_token_env
 from ...config import SLUG_RE
 from ...guidance import routine_stub
 from ...projects import ProjectError
+from ...refusals import OWNER_REQUIRED, SCOPE_REQUIRED, PolicyRefusal
 from ...subject import lead_with_subject
 
 if TYPE_CHECKING:
     from ...auth import Principal
     from ...core import Switchboard
+    from ...projects import Project
 
 log = logging.getLogger("switchboard.blocks.claude_routine")
 
@@ -360,15 +362,16 @@ class ClaudeRoutineBlock(Block):
                              "expires_in_s": int(r["expires_at"] - now)}
         return list(out.values())
 
-    def similar(self, *hints: str | None) -> list[dict[str, Any]]:
+    def similar(self, *hints: str | None, principal: Principal | None = None) -> list[dict[str, Any]]:
         """Existing or pending projects whose slug, name or linked project name is close to any hint."""
         def norm(s: str) -> str:
             return re.sub(r"[^a-z0-9]", "", s.lower())
 
         hs = [norm(h) for h in hints if h and norm(h)]
-        projects = [{"slug": p.slug, "name": p.name, "links": {k: v for k, v in p.links.items() if k != "repos"}} for p in self.core.projects.list()]
+        projects = [{"slug": p.slug, "name": p.name, "links": {k: v for k, v in p.links.items() if k != "repos"}}
+                    for p in self.core.projects.list() if self._registration_project_allowed(principal, p)]
         projects.extend({"slug": p["slug"], "name": p["name"], "links": {"claude_project": p["claude_project"]}, "pending": True}
-                        for p in self.pending_projects())
+                        for p in self.pending_projects() if principal is None or principal.allows_routing_scope(f"project:{p['slug']}"))
         out = []
         for p in projects:
             fields = [p["slug"], p["name"]] + [v for k, v in p["links"].items() if k.endswith("_project") and isinstance(v, str)]
@@ -379,8 +382,13 @@ class ClaudeRoutineBlock(Block):
                 out.append({**p, "score": round(score, 2)})
         return sorted(out, key=lambda x: -x["score"])
 
+    @staticmethod
+    def _registration_project_allowed(principal: Principal | None, project: Project) -> bool:
+        return principal is None or (principal.allows_routing_scope(project.scope)
+                                     and (not project.private or principal.allows_private_memory(project.scope)))
+
     def register(self, *, fire: str, claude_project: str, project: str | None, project_name: str | None, description: str | None,
-                 create_new: bool, name: str | None, primary: bool | None, actor: str) -> dict[str, Any]:
+                 create_new: bool, name: str | None, primary: bool | None, actor: str, principal: Principal | None = None) -> dict[str, Any]:
         m = ROUTINE_RE.search(fire or "")
         if not m:
             raise BlockError("pass the routine's fire URL (…/routines/trig_…/fire) or its trig_ id")
@@ -391,16 +399,21 @@ class ClaudeRoutineBlock(Block):
         slug = (project or "").strip().lower().removeprefix("project:")
         existing = None
         if slug:
+            if principal is not None and not principal.allows_routing_scope(f"project:{slug}"):
+                raise PolicyRefusal(SCOPE_REQUIRED)
             try:
                 existing = self.core.projects.get(slug, allow_archived=False)
             except ProjectError:
                 existing = None
+            if existing is not None and not self._registration_project_allowed(principal, existing):
+                raise PolicyRefusal(SCOPE_REQUIRED)
         else:
-            linked = [p for p in self.core.projects.list() if str(p.links.get("claude_project", "")).strip().lower() == title.lower()]
+            linked = [p for p in self.core.projects.list() if self._registration_project_allowed(principal, p)
+                      and str(p.links.get("claude_project", "")).strip().lower() == title.lower()]
             existing = linked[0] if len(linked) == 1 else None
             if existing is None:
                 return {"pending": False, "reason": "pass project: an existing slug from project_list, or a new slug with create_new=true",
-                        "candidates": self.similar(title)}
+                        "candidates": self.similar(title, principal=principal)}
         new_project = None
         if existing is None:
             if not SLUG_RE.match(slug) or slug == "general":
@@ -409,7 +422,7 @@ class ClaudeRoutineBlock(Block):
             if pending:
                 new_project = {"name": pending["name"], "description": pending["description"], "links": {"claude_project": pending["claude_project"]}}
             else:
-                near = self.similar(slug, project_name, title)
+                near = self.similar(slug, project_name, title, principal=principal)
                 if near and not create_new:
                     return {"pending": False, "reason": f"no project {slug!r}, but these are close: attach to one (project=<its slug>), or pass "
                             "create_new=true if this really is a new project", "candidates": near}
@@ -422,9 +435,10 @@ class ClaudeRoutineBlock(Block):
         code = secrets.token_urlsafe(24)
 
         def run(db: Any) -> tuple[str, list[str]]:
-            replaced = [r for r in db.execute("SELECT code_hash, name, title FROM routine_claims WHERE project = ? AND used_at IS NULL AND replacement_tag IS NULL "
+            replaced = [r for r in db.execute("SELECT code_hash, name, title, created_by FROM routine_claims WHERE project = ? AND used_at IS NULL AND replacement_tag IS NULL "
                                                "AND expires_at > ? ORDER BY created_at", (slug, now))
-                        if (r["title"] or "").casefold() == title.casefold()]
+                        if (r["title"] or "").casefold() == title.casefold()
+                        and (principal is None or principal.is_unrestricted_owner or r["created_by"] == actor)]
             db.executemany("UPDATE routine_claims SET used_at = ?, superseded_at = ? WHERE code_hash = ?",
                            [(now, now, r["code_hash"]) for r in replaced])
             chosen = (name or "").strip().lower() or self._free_name("claude", slug, title, rid)
@@ -694,8 +708,11 @@ class ClaudeRoutineBlock(Block):
 
     async def register_action(self, call: Call, *, fire_url: str, claude_project: str, project: str | None = None, project_name: str | None = None,
                               description: str | None = None, create_new: bool = False, name: str | None = None, primary: bool | None = None) -> dict[str, Any]:
+        p = call.principal
+        if p.source != "claude" and not p.is_unrestricted_owner:
+            raise PolicyRefusal(OWNER_REQUIRED)
         out = self.register(fire=fire_url, claude_project=claude_project, project=project, project_name=project_name, description=description,
-                            create_new=create_new, name=name, primary=primary, actor=f"{call.principal.kind}:{call.principal.source}")
+                            create_new=create_new, name=name, primary=primary, actor=f"{p.kind}:{p.source}", principal=p)
         call.note(target=out.get("name") or "-", excerpt=f"routine register for {out.get('project') or project or '?'}: {'pending' if out['pending'] else 'candidates'}")
         return out
 

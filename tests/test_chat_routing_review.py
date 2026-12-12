@@ -299,7 +299,7 @@ def test_telegram_restricted_channel_is_silent_for_an_allowed_command_sender(rev
 
 def test_telegram_requires_an_address_and_only_refuses_a_resolved_one_off(review_chat):
     core, client, block, bot = review_chat
-    principal = core.auth.verify_bearer(STATIC_KEY)
+    principal = replace(core.auth.verify_bearer(STATIC_KEY), owner_grant=True)
     client.portal.call(lambda: core.modes.set(principal, block.name, "home", "assist", str(GROUP), target="claude"))
     block.targets_by_slug["build"] = block.targets_by_slug["claude"]
     block.targets_by_slug["bundle"] = block.targets_by_slug["second"]

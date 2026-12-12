@@ -167,8 +167,35 @@ def test_scope_allows_own_cloud_registration_and_routine_pickup(make):
     assert core.store.one("SELECT json_extract(target, '$.agent') AS agent FROM registrations")["agent"] == "cursor"
     picked_up = call(client, token, "routine_pickup")
     assert not picked_up.get("isError") and payload(picked_up)["conversation"] is None
-    approval_path(call(client, token, "routine_register"))
+    approval_path(call(client, token, "routine_register", {"fire_url": "trig_01TEST", "claude_project": "Example"}))
     approval_path(call(client, token, "connect", {"what": "mcp-client", "choose": {"agent": "another-agent"}}))
+
+
+def test_claude_can_request_its_routine_claim_in_a_visible_project(make):
+    core, client = make(config(), env=env())
+    token = sign_in(client)["access_token"]
+    core.projects.create(slug="demo", name="Demo")
+    core.projects.create(slug="private", name="Private", private=True)
+    routine = {"fire_url": "trig_01TEST", "claude_project": "Example"}
+    assert not core.auth.verify_bearer(token).is_unrestricted_owner
+    forbidden = call(client, token, "routine_register", {**routine, "project": "private"})
+    assert forbidden.get("isError") and not forbidden.get("structuredContent")
+    pending = call(client, token, "routine_register", {**routine, "project": "demo"})
+    assert not pending.get("isError") and payload(pending)["pending"]
+    claim = urlsplit(payload(pending)["link"]).path
+    assert client.get(claim).status_code == 303
+    assert client.get(claim, headers=OWNER).status_code == 200
+
+
+def test_scoped_routes_stay_editable_for_their_agent(make):
+    core, client = make(config(), env=env())
+    core.projects.create(slug="demo", name="Demo")
+    assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    args = {"agent": "second", "project": "demo", "target": "agent:capy"}
+    added = call(client, SECOND_KEY, "routes_set", args)
+    assert not added.get("isError") and payload(added)["level"] == "agent+project"
+    assert call(client, SECOND_KEY, "routes_set", {**args, "agent": "capy"}).get("isError")
+    assert not call(client, SECOND_KEY, "routes_remove", {"agent": "second", "project": "demo", "destination": "agent"}).get("isError")
 
 
 def test_owner_grant_stays_with_eligible_credentials(make):

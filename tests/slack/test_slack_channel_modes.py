@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from functools import partial
 
 import pytest
@@ -13,7 +14,7 @@ opened = listen_fixture
 
 
 def set_mode(core, client, mode, *, actions=None):
-    principal = core.auth.verify_bearer(KEY_FULL)
+    principal = replace(core.auth.verify_bearer(KEY_FULL), owner_grant=True)
     return client.portal.call(partial(core.modes.set, principal, "slack", "team", mode, CHANNEL, actions=actions))
 
 

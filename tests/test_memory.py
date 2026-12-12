@@ -112,7 +112,7 @@ def test_markdown_export_is_one_folder_per_scope(tmp_path, store):
 
 
 def test_memory_and_project_tools_over_mcp(make):
-    _, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
+    _, c = make(base_config(owner_agents=("capy", "claude")))
     tok = sign_in(c)["access_token"]
     assert "scope is required" in error_text(call(c, tok, "memory_write", {"scope": "", "namespace": "decisions", "title": "x", "body": "y"}))
     payload(call(c, tok, "project_create", {"slug": "switchboard", "name": "Switchboard", "links": {"repos": ["example-org/switchboard"], "claude_project": "Switchboard"}}))
