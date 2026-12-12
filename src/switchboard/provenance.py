@@ -117,13 +117,14 @@ class Provenance:
             chain = active["chain"]
         elif not chain and principal.kind in ("key", "oauth", "connect") and principal.trust in ("known", "external"):
             chain = [hop(principal.source, label, principal.origin, principal.trust)]
-        trust = "agent" if third_party(chain) or isinstance(text, FramedText) else "owner-agent"
+        owner_key = principal.kind == "key" and principal.source == "owner" and principal.is_unrestricted_owner
+        trust = "agent" if third_party(chain) or isinstance(text, FramedText) else "owner" if owner_key else "owner-agent"
         actor = hop(principal.source, label, principal.origin, trust)
         if not chain:
             if trust == "owner-agent":
                 owner = self.store.one("SELECT chain FROM provenance_triggers WHERE source = ? AND third_party = 0", (principal.source,))
                 if owner is not None and (root := json.loads(owner["chain"])[0])["trust"] == "owner":
                     chain = [root]
-            else:
+            elif trust == "agent":
                 chain = [hop(principal.source, label, principal.origin, "external")]
         return {**out, "trust": trust, **chain_fields([*chain, actor])}

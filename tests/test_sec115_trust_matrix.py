@@ -54,6 +54,23 @@ async def test_verified_owner_input_keeps_bytes_and_trust(amake, origin):
         assert item["raw_text"].encode() == TEXT.encode()
 
 
+async def test_named_owner_key_keeps_owner_trust_and_preserves_third_party_context(amake):
+    key = "o" * 48
+    core, client = await amake(env={**default_env(), "SWB_KEY_OWNER": key})
+
+    first = payload(await acall(client, key, "send", {"to": "agent:second", "task": TEXT}))
+    item = core._mailbox_message(first["handle"])
+    assert item["text"] == TEXT and item["trust"] == item["from"]["trust"] == "owner"
+    assert item["requester"]["trust"] == "owner" and item["chain"] == [item["requester"]]
+
+    outside = {"id": MEMBER_ID, "label": "Joseph", "origin": "Slack", "trust": "external"}
+    core.provenance.delivered("owner", [{"chain": [outside]}])
+    second = payload(await acall(client, key, "send", {"to": "agent:second", "task": TEXT}))
+    item = core._mailbox_message(second["handle"])
+    assert item["trust"] == "agent" and item["requester"] == outside
+    assert item["text"] != TEXT and OPEN in item["text"]
+
+
 @pytest.mark.parametrize("platform", [kind for kind in BLOCKS if issubclass(load_block(kind), (ChatBlock, SlackIntake))])
 async def test_every_chat_block_preserves_its_verified_owner(amake, platform):
     core, _ = await amake(base_config(version=2, blocks={"mcp": {}, platform: all_blocks_config()[platform]}))
