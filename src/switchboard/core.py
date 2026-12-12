@@ -1460,9 +1460,13 @@ class Switchboard:
         who = principal.visibility_who
         if principal.trust != "owner" or who is None or not who.owner:
             return False
+        from .blocks.github import GitHubBlock
         from .blocks.slack.intake import SlackIntake
         from .chat import ChatBlock
 
+        if principal.kind == "github":
+            return any(isinstance(block, GitHubBlock) and block.name == principal.source == principal.origin
+                       for block in self.blocks.values())
         return any(isinstance(block, (ChatBlock, SlackIntake)) and block.principal.kind == principal.kind
                    and block.principal.source == principal.source and block.principal.client_id == principal.client_id
                    for block in self.blocks.values())
