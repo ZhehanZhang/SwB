@@ -955,7 +955,7 @@ async def test_webhook_uses_project_mailbox_route(github, mode):
             owner = {"id": 42, "type": "User"}
             await send(client, delivery="owner", sender=owner, issue={**ISSUE, "user": owner}, action="opened")
         [wake] = core.inbox.read(owner="alpha")["items"]
-        assert wake["project"] == "example" and wake["from"]["trust"] == ("owner" if mode == "work" else "external")
+        assert wake["project"] == "example" and wake["from"]["trust"] == "external"
         if mode == "triage":
             assert "Triage uses the default agent." in status["spaces"][0]["problems"]
             assert core.inbox.handle(wake["handle"])["meta"]["channel_mode"]["actions"] == ["reply"]
@@ -1205,14 +1205,14 @@ async def test_webhook_modes_route_only_the_right_events(github, mode):
             assert meta["mode"] == mode and meta["number"] == 7 and meta["permalink"] == ISSUE["html_url"]
             assert meta["actions"] == (["label"] if mode == "triage" else [])
         elif mode == "work":
-            assert [note["from"]["trust"] for note in notes] == ["owner"]
+            assert [note["from"]["trust"] for note in notes] == ["external"]
             assert notes[0]["text"].splitlines()[0] == notes[0]["subject"] == "User 42 on GitHub acme/app: Issue #7"
         else:
             assert notes == []
             assert core.store.one("SELECT COUNT(*) AS n FROM watch_events")["n"] == (3 if mode == "watch" else 0)
         if mode in {"assist", "triage", "work"}:
             owner_note = notes[-1]
-            assert owner_note["trust"] == owner_note["from"]["trust"] == "owner"
+            assert owner_note["trust"] == owner_note["from"]["trust"] == "external"
             outside, frames = split_frames(owner_note["text"])
             assert ISSUE["body"] in outside and len(frames) == 1
 
@@ -1288,7 +1288,7 @@ async def test_assist_quotes_fork_branch_metadata(github, author):
         assert text.count(OPEN) == text.count(CLOSE) == 3
 
 
-@pytest.mark.parametrize("actor_id, expected", [(42, "owner"), (11, "external")])
+@pytest.mark.parametrize("actor_id, expected", [(42, "external"), (11, "external")])
 async def test_push_envelope_uses_actor_trust_but_quotes_ref(github, actor_id, expected):
     async with github(github_config("assist"), settings=shared()) as (core, client):
         sender = {"id": actor_id, "login": "actor", "type": "User"}
@@ -1758,9 +1758,10 @@ async def test_github_triage_owner_note_matches_delivery_and_audit(github, monke
         assert out["ok"]
         [note] = core.inbox.read(owner="chatgpt", since=0)["items"]
         assert note["for_owner"] is True and note["resolved_by"] == "global"
-        assert note["trust"] == note["from"]["trust"] == "owner" and note["from"]["agent"] == "claude"
-        assert (note["handle"], note["kind"], note["conversation"], note["text"], note["permalink"]) == (
-            out["handle"], "triage_note", item["handle"], text, ISSUE["html_url"],
+        assert note["trust"] == note["from"]["trust"] == "agent" and note["from"]["agent"] == "claude"
+        assert f"{OPEN}\n{text}\n{CLOSE}" in note["text"]
+        assert (note["handle"], note["kind"], note["conversation"], note["permalink"]) == (
+            out["handle"], "triage_note", item["handle"], ISSUE["html_url"],
         )
         assert not core.inbox.read(owner="claude")["items"]
         assert [(row["outcome"], row["ref"]) for row in core.audit.recent(action="triage.notify_owner")] == [

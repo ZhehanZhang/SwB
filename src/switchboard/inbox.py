@@ -10,6 +10,7 @@ import secrets
 from typing import TYPE_CHECKING, Any, Callable
 
 from .audit import iso
+from .provenance import Provenance, chain_fields, item_chain, third_party
 from .store import Store
 from .trust import frame_parts, frame_sender, join_parts, neutralize
 
@@ -23,8 +24,9 @@ WATCH_DIGEST_LIMIT = 200
 
 
 class Inbox:
-    def __init__(self, store: Store):
+    def __init__(self, store: Store, provenance: Provenance | None = None):
         self.store = store
+        self.provenance = provenance
         self._cond: asyncio.Condition | None = None
         self._last_read: dict[str, float] = {}
         self._waiting: dict[str, int] = {}
@@ -59,6 +61,15 @@ class Inbox:
         if r is None:
             return None
         return {**dict(r), "meta": json.loads(r["meta"]), "state": json.loads(r["state"]), "open": bool(r["open"])}
+
+    def remember_delivery(self, handle: str, envelope: dict[str, Any]) -> None:
+        chain = item_chain(envelope)
+        if not chain:
+            return
+        fields = {key: envelope[key] for key in ("from", "requester", "chain")}
+        if third_party(chain):
+            fields["third_party_context"] = chain
+        self.store.x("UPDATE handles SET meta = json_patch(meta, json(?)) WHERE handle = ?", (json.dumps(fields), handle))
 
     @staticmethod
     def participant(handle: dict[str, Any], source: str) -> bool:
@@ -194,9 +205,21 @@ class Inbox:
     # Items ----------------------------------------------------------------------------
 
     def _add(self, h: dict[str, Any], kind: str, data: dict[str, Any], *, connection: Any = None) -> int:
+        chain = item_chain(data)
+        if chain:
+            fields = chain_fields(chain)
+            sender = data.get("from")
+            data = {**data, **fields, **({"from": {**sender, **fields}} if isinstance(sender, dict) else {})}
+
         def write(db: Any) -> int:
             at = self.store.clock()
             db.execute("UPDATE handles SET updated_at = ? WHERE handle = ?", (at, h["handle"]))
+            if chain and third_party(chain):
+                db.execute("UPDATE handles SET meta = json_set(meta, '$.third_party_context', json(?)) WHERE handle = ?",
+                           (json.dumps(data["chain"]), h["handle"]))
+            elif chain:
+                db.execute("UPDATE handles SET meta = json_insert(meta, '$.chain', json(?), '$.requester', json(?)) WHERE handle = ?",
+                           (json.dumps(data["chain"]), json.dumps(data["requester"]), h["handle"]))
             item = db.execute(
                 "INSERT INTO inbox(owner, handle, destination, kind, data, at) VALUES (?,?,?,?,?,?)",
                 (h["owner"], h["handle"], h["destination"], kind, json.dumps(data), at),
@@ -470,15 +493,20 @@ class Inbox:
         return {"cursor": r["id"], "handle": r["handle"], "owner": r["owner"], "destination": r["destination"], "kind": r["kind"],
                 "at": iso(r["at"]), **data, "message_id": Inbox.message_id(r["id"])}
 
-    def item(self, item_id: int, *, scopes: tuple[str, ...] | None = None) -> dict[str, Any] | None:
+    def item(self, item_id: int, *, scopes: tuple[str, ...] | None = None, source: str | None = None) -> dict[str, Any] | None:
         clause, args = self.scope_filter("h.project", scopes)
         row = self.store.one(f"""SELECT i.* FROM inbox i JOIN handles h ON h.handle = i.handle
             WHERE i.id = ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1 AND {clause}""", (item_id, *args))
-        return {**self._item(row), "owner": row["owner"]} if row is not None else None
+        if row is None:
+            return None
+        item = {**self._item(row), "owner": row["owner"]}
+        if source and self.provenance:
+            self.provenance.delivered(source, (item,))
+        return item
 
     def read(self, *, owner: str | None, handle: str | None = None, since: int | None = None, destination: str | None = None,
              limit: int = 100, reader: str | None = None, advance: bool = True, project: str | None = None,
-             scopes: tuple[str, ...] | None = None, owner_digests: bool = False) -> dict[str, Any]:
+             scopes: tuple[str, ...] | None = None, owner_digests: bool = False, source: str | None = None) -> dict[str, Any]:
         """Items after since (default: the reader's last position; the reader defaults to the owner), and the cursor to pass next time.
 
         owner None reads every caller's items (the Claude Code channel does this). Each reader keeps its own cursor,
@@ -541,14 +569,14 @@ class Inbox:
                 digests = {r["handle"]: r["id"] for r in rows if r["kind"] == "watch_digest" and r["owner"] != owner}
                 if digests:
                     self._advance("owner", digests)
-        return {
-            "items": [self._item(r) for r in rows],
-            "cursor": cursor,
-        }
+        items = [self._item(r) for r in rows]
+        if (source := source or owner) and self.provenance:
+            self.provenance.delivered(source, items)
+        return {"items": items, "cursor": cursor}
 
     async def wait(self, *, owner: str | None, handle: str | None = None, since: int | None = None, destination: str | None = None,
                    timeout: float = 20.0, reader: str | None = None, advance: bool = True, project: str | None = None,
-                   scopes: tuple[str, ...] | None = None, owner_digests: bool = False) -> dict[str, Any]:
+                   scopes: tuple[str, ...] | None = None, owner_digests: bool = False, source: str | None = None) -> dict[str, Any]:
         """Long-poll: return as soon as something new arrives, or an empty result when the timeout runs out."""
         loop = asyncio.get_running_loop()
         deadline = loop.time() + max(0.0, timeout)
@@ -559,7 +587,7 @@ class Inbox:
             async with cond:
                 while True:
                     out = self.read(owner=owner, handle=handle, since=since, destination=destination, reader=reader, advance=advance,
-                                    project=project, scopes=scopes, owner_digests=owner_digests)
+                                    project=project, scopes=scopes, owner_digests=owner_digests, source=source)
                     remaining = deadline - loop.time()
                     cancelled = out.get("handle_status") == "cancelled"
                     if out["items"] or cancelled or remaining <= 0:

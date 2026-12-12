@@ -26,6 +26,9 @@ from ...claims import ClaimInputError
 from ...notice_title import NoticeTitle
 from ...refusals import CONVERSATION_REQUIRED, SCOPE_REQUIRED, TARGET_REQUIRED
 from ...subject import display_subject, lead_with_subject, subject
+from ...trust import header
+from ...provenance import handle_chain, third_party
+from ...auth import Principal
 from ...targets import CAPTAIN_SLUG, CaptainTargetError, captain_selection_error
 from .. import Action, Address, AgentSpec, Block, BlockError, BlockRefused, Call, Manifest, TargetKind
 from .api import CapyAPI, CapyError, pr_links, thread_summary
@@ -510,8 +513,7 @@ class CapyBlock(Block):
     async def delegate(self, call: Call, *, task: str, title: str | None = None, project: str | None = None, target: str | None = None,
                        repos: list[str] | None = None, files: list[dict[str, Any]] | None = None, model: str | None = None,
                        new_thread: bool | None = None) -> dict[str, Any]:
-        task = (task or "").strip()
-        if not task:
+        if not (task or "").strip():
             raise DestinationError("task is empty")
         display_title = (call.handle_meta.get("display_subject") if "display_subject" in call.handle_meta
                          else display_subject(title, task, "")) or None
@@ -544,7 +546,11 @@ class CapyBlock(Block):
             return {"to": str(address) if address else None, "project": p.slug if p else None, "route": level, "mode": mode}
 
         handle = call.handle or call.core.inbox.new_handle()
-        body = [lead_with_subject(title, task) if title and in_thread else task]
+        parent = self._previous_delivery(call, tgt.get("thread") or tgt.get("captain")) if in_thread and new_thread is False else None
+        task, call.handle_meta = self.core.prepare_delivery(call.principal, task, meta=call.handle_meta, record=parent)
+        task = task.strip()
+        prompt = self._attributed(task, call.handle_meta["from"])
+        body = [lead_with_subject(title, prompt) if title and in_thread else prompt]
         if repos:
             body += ["", "Repos: " + ", ".join(repos)]
         if p and p.links.get("capy_project"):
@@ -585,6 +591,7 @@ class CapyBlock(Block):
                 if retry is None:
                     attach(thread_id, "pending", await api.latest_cursor(thread_id))
                 try:
+                    self.core.provenance.delivered(self.name, (meta,))
                     receipt = await send(lambda a: a.send_message(thread_id, "\n".join(body), files=uploaded or None, model=model,
                                                                   delivery=defaults.get("delivery") or self.delivery, client_key=client_key))
                 except (CapyError, DestinationError) as e:
@@ -599,6 +606,7 @@ class CapyBlock(Block):
                                   "status = CASE WHEN status = 'pending' THEN 'sent' ELSE status END WHERE handle = ?",
                                   (receipt.get("id"), json.dumps(bool(receipt.get("deduped"))), handle))
             else:
+                self.core.provenance.delivered(self.name, (meta,))
                 t = await send(lambda a: a.create_thread(request_id=str(uuid.UUID(digest[:32])), project_id=project_id, title=title, model=model,
                                                          message="\n".join(body) + ("\n\n(Attachments follow in the next message.)" if uploaded else ""),
                                                          captain_id=tgt.get("captain")))
@@ -756,6 +764,13 @@ class CapyBlock(Block):
             state = {**(state if state is not None else h["state"]), "final": text[:RESULT_LIMIT]}
             items.append(("final", {"thread_id": h["ref"], "status": status, "text": state["final"],
                                     "pull_requests": state.get("pull_requests", []), "from": self._from(h["ref"])}))
+        if third_party(handle_chain(h)):
+            actor = Principal(self.name, self.name, "service", origin="capy")
+            for kind, data in items:
+                if kind in ("reply", "final") and data.get("text"):
+                    text, envelope = self.core.prepare_delivery(actor, data["text"], record=h)
+                    sender = {**envelope["from"], **data["from"]}
+                    data.update(envelope, text=text, trust=sender["trust"], **{"from": sender})
 
         def write(db: Any) -> bool:
             updated = db.execute(
@@ -961,16 +976,33 @@ class CapyBlock(Block):
             raise DestinationError("delivery must be queue, steer or interrupt")
         if not (text or "").strip():
             raise DestinationError("text is empty")
-        thread_id = self._thread_ref(thread_id, call)
+        ref = thread_id
+        thread_id = self._thread_ref(ref, call)
         call.note(target=thread_id, ref=thread_id, excerpt=text)
         await self.check_thread_allowed(thread_id)
+        record = self.core.inbox.handle(ref) if ref.startswith("h_") else self._previous_delivery(call, thread_id)
+        text, envelope = self.core.prepare_delivery(call.principal, text.strip(), record=record)
+        text = self._attributed(text, envelope["from"])
         send = self.sending(call)
         client_key = uuid.uuid4().hex
         try:
+            self.core.provenance.delivered(self.name, (envelope,))
             r = await send(lambda a: a.send_message(thread_id, text.strip(), delivery=delivery, client_key=client_key))
         except CapyError as e:
             raise DestinationError(f"Capy API refused the reply: {e}") from e
+        if record:
+            self.core.inbox.remember_delivery(record["handle"], envelope)
         return {"thread_id": thread_id, "message_id": r.get("id"), "delivery": delivery}
+
+    def _previous_delivery(self, call: Call, thread_id: str) -> dict[str, Any] | None:
+        return next(iter(self.core.inbox.handles(owner=call.principal.source, destination=self.name,
+                                               predicates=[("h.ref = ?", [thread_id])], limit=1)), None)
+
+    @staticmethod
+    def _attributed(text: str, sender: dict[str, Any]) -> str:
+        if sender["trust"] != "owner-agent":
+            return text
+        return f"{header(sender['label'], sender['agent'], sender['trust'], requester=sender['requester'])}\n{text}"
 
     def _default_captain(self, principal: "Principal", project: "Project | None" = None) -> str | None:
         route, _ = self.core.routes.resolve(destination=self.name, agent=principal.source, project=project.slug if project else None)

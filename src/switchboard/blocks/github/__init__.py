@@ -1078,7 +1078,7 @@ class GitHubBlock(Block):
             recent.append(now)
             if len(self._senders) > MAX_DELIVERIES:
                 self._senders.popitem(last=False)
-        text = FramedText(details) if trust == "external" else details
+        text = FramedText(details)
 
         async def note_context(address=None):
             item = {**generated, "subject": title, "text": wake_text(title, text, None, delivery_note),
@@ -1158,7 +1158,10 @@ class GitHubBlock(Block):
                 tail += f"\n\n{self.core.modes.wake_note(meta, owner=trust == 'owner')} Use github_reply for the originating GitHub thread."
             out = await self.core.send(principal, to=to, task=wake_text(title, text, None, tail),
                                        project=project, title=title, handle=handle,
-                                       handle_meta={"display_subject": display_title, **title_meta,
+                                       handle_meta={"display_subject": display_title,
+                                                    "display_from": {"kind": "github", "user": user_id,
+                                                                     "user_name": payload.get("actor") or sender_id, "space": repo},
+                                                    **title_meta,
                                                     **({"channel_mode": meta} if mode in {"assist", "triage"} else {}),
                                                     **({"boundary": project} if project and mode != "work" else {})})
         except PolicyRefusal:

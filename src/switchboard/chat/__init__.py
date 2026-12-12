@@ -43,7 +43,7 @@ from ..notice_title import NoticeTitle
 from ..slack.config import AVATAR_RE
 from ..subject import display_subject, subject, wake_text
 from ..targets import CAPTAIN_SLUG, captain_selection_error
-from ..trust import frame_sender
+from ..trust import frame_sender, unframe_sender
 from ..visibility import Who
 from .claims import ClaimError, Claims
 
@@ -1201,6 +1201,8 @@ class ChatBlock(Block):
     async def _relay_answer(self, handle: str, item: dict[str, Any], data: dict[str, Any], *, final: bool) -> str | None:
         r = self.core.store.one("SELECT * FROM chat_relays WHERE handle = ? AND block = ?", (handle, self.name))
         text = data.get("raw_text") or item.get("text") or ""
+        if data.get("in_reply_to") == handle and data.get("trust") == "agent":
+            text = unframe_sender(text)
         if r is None or not text.strip():
             return None
         space = r["space"]

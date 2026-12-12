@@ -950,9 +950,14 @@ class WebhookBlock(Block):
             raise BlockError(TARGET_NOT_FOUND) from None
         if not self._can_send(principal, row["settings"]):
             raise BlockError(TARGET_NOT_FOUND)
+        if "from" not in call.handle_meta:
+            task, call.handle_meta = self.core.prepare_delivery(principal, task, meta=call.handle_meta)
+        envelope = call.handle_meta
+        sender = {field: envelope["from"][field] for field in ("agent", "label", "origin", "trust", "requester", "chain")}
         call.note(title=title, excerpt=task)
         return await self._deliver(row, {"type": "swb.message", "data": {
-            "subject": title, "text": task, "from": principal.source, "trust": principal.trust, "project": project,
+            "subject": title, "text": task, "from": sender, "trust": sender["trust"], "project": project,
+            "requester": sender["requester"], "chain": sender["chain"],
             "conversation": call.handle}}, call=call)
 
     async def _deliver(self, row: dict[str, Any], message: dict[str, Any], *, call: Call) -> dict[str, Any]:
