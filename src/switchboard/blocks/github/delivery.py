@@ -12,6 +12,8 @@ import aiohttp
 
 from ...notice_title import NoticeTitle
 from ...signing import stripe_signature
+from ...sink_secrets import SinkSigning
+from ...webhook_signing import signed_webhook
 
 if TYPE_CHECKING:
     from ...core import Switchboard
@@ -73,6 +75,7 @@ def initialize(core: Switchboard) -> None:
 
 def settle_removed_sinks(core: Switchboard, sinks: dict[str, Sink]) -> None:
     configured_notices = {sink.notice_key for sink in sinks.values()}
+    configured_notices.update(sink.signing_notice_key for sink in sinks.values() if not sink.setup_problem)
 
     def write(db: sqlite3.Connection) -> None:
         pending = {row["sink"] for row in db.execute("SELECT DISTINCT sink FROM github_sink_jobs WHERE outcome IS NULL")}
@@ -82,7 +85,8 @@ def settle_removed_sinks(core: Switchboard, sinks: dict[str, Sink]) -> None:
     core.store.tx(write)
     for notice in core.owner_notices():
         key = notice["key"]
-        if key.startswith("github:") and key.rpartition(":")[0].endswith(":sink") and key not in configured_notices:
+        if (key.startswith("github:") and key.removesuffix(":unsigned").rpartition(":")[0].endswith(":sink")
+                and key not in configured_notices):
             core.owner_notice_clear(key)
 
 
@@ -108,12 +112,16 @@ def _retry_after(value: str | None, now: float) -> float:
 
 class Sink:
     def __init__(self, core: Switchboard, block: str, name: str, url: str | None,
-                 signature_header: str | None = None, secret: str | None = None):
+                 signature_header: str | None = None, secret: str | None = None, *,
+                 signature: str | None = None, envelope: bool = False):
         self.core, self.name = core, name
         self.url, self.signature_header, self.secret = url, signature_header, secret
+        self.signing = SinkSigning(("github", block, name), secret, signature, core.claims)
+        self.envelope = envelope
         self.endpoint = hashlib.sha256(url.encode(errors="replace")).hexdigest() if url else None
         self.notice_name = name if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name) else hashlib.sha256(name.encode(errors="replace")).hexdigest()[:12]
         self.notice_key = f"github:{block}:sink:{self.notice_name}"
+        self.signing_notice_key = f"{self.notice_key}:unsigned"
         self.changed = asyncio.Event()
         self.settled = asyncio.Event()
 
@@ -121,7 +129,7 @@ class Sink:
     def setup_problem(self) -> str | None:
         if not self.url:
             return "receiver_missing"
-        if self.signature_header and not self.secret:
+        if self.signing.missing():
             return "signing_secret_missing"
         return None
 
@@ -131,7 +139,7 @@ class Sink:
     def status(self) -> dict:
         row = self.core.store.one("SELECT delivered, failed, problem FROM github_sink_state WHERE sink = ?", (self.name,))
         values = dict(row) if row else {"delivered": 0, "failed": 0, "problem": None}
-        return {**values, "pending": self.pending(), "problem": self.setup_problem or values["problem"]}
+        return {**values, "pending": self.pending(), "problem": self.setup_problem or values["problem"], **self.signing.status()}
 
     def _finish(self, delivery: str, problem: str | None, attempts: int, status: int | None = None) -> None:
         if problem:
@@ -188,6 +196,9 @@ class Sink:
 
     async def run(self, http: aiohttp.ClientSession) -> None:
         await self.core.updates.wait_until_live()
+        self.signing.report_setup(self.core.owner_notice if not self.setup_problem else None,
+                                  self.core.owner_notice_clear, self.signing_notice_key,
+                                  NoticeTitle("githubSinkAttention", "GitHub sink needs attention"), self.notice_name)
         while True:
             try:
                 self.changed.clear()
@@ -209,7 +220,10 @@ class Sink:
             self._finish(delivery, problem, row["attempts"])
             return
         headers = {"Idempotency-Key": delivery, "User-Agent": "SwB-GitHub", "Content-Type": "application/json"}
-        if self.signature_header and self.secret:
+        if keys := self.signing.keys(now):
+            body, signed_headers = signed_webhook(keys, delivery, int(now), body, envelope=self.envelope)
+            headers.update(signed_headers)
+        elif self.signature_header and self.secret:
             headers[self.signature_header] = stripe_signature(self.secret, body, int(now))
         status, after = None, 0.0
         try:

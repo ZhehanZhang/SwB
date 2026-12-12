@@ -27,9 +27,11 @@ from ...notice_title import NoticeTitle
 from ...modes import GITHUB_CREDENTIAL_PROBLEM
 from ...refusals import CONVERSATION_REQUIRED, MODE_REQUIRED, PolicyRefusal
 from ...signing import HEADER_NAME_RE, STRIPE_SIGNATURE_HEADER
+from ...sink_secrets import DEFAULT_OVERLAP_S, require_sink_owner
 from ...subject import display_subject, subject, wake_text
 from ...trust import AuthoredText, FramedText, frame_parts, join_parts, neutralize
 from ...visibility import Who
+from ...webhook_signing import signing_key
 from .. import Action, Block, BlockError, BlockRefused, Call, Manifest
 from . import delivery as deliveries
 from .api import (
@@ -175,7 +177,7 @@ class GitHubBlock(Block):
     connect_kinds = ("github",)
     manifest = Manifest(id="github", title="GitHub", kind="source", level_in="webhook",
                         speaks=("event",), secrets=(SECRET_ENV, APP_ID_ENV, INSTALLATION_ID_ENV, PRIVATE_KEY_ENV, TOKEN_ENV),
-                        tools=tuple(f"github_{name}" for name in (*WRITES, "status")))
+                        tools=tuple(f"github_{name}" for name in (*WRITES, "status", "sink_secret")))
 
     def __init__(self, core: Switchboard, config: dict[str, Any]):
         super().__init__(core, config)
@@ -190,6 +192,7 @@ class GitHubBlock(Block):
             raise ConfigError(f"{self.name}.routes must map repositories to sink lists")
         self.sinks = {}
         for name, sink in sinks.items():
+            where = f"{self.name}.sinks.{name}"
             url_env = sink.get("url_env")
             if not isinstance(name, str) or url_env is not None and not isinstance(url_env, str):
                 raise ConfigError(f"{self.name}.sinks needs string names and URL settings")
@@ -197,12 +200,14 @@ class GitHubBlock(Block):
             if url is not None and not isinstance(url, str):
                 raise ConfigError(f"{self.name}.sinks needs string names and URL settings")
             signature = sink.get("signature")
-            if signature not in (None, "stripe"):
-                raise ConfigError(f"{self.name}.sinks.{name}.signature must be 'stripe' when set")
+            if signature not in (None, "stripe", "standard"):
+                raise ConfigError(f"{where}.signature accepts stripe or standard")
+            envelope = sink.get("signature_envelope")
+            if envelope not in (None, "body"):
+                raise ConfigError(f"{where}.signature_envelope accepts body")
             header = secret = None
+            sink_secret_env = sink.get("secret_env")
             if signature == "stripe":
-                where = f"{self.name}.sinks.{name}"
-                sink_secret_env = sink.get("secret_env")
                 if not isinstance(sink_secret_env, str) or not sink_secret_env.strip():
                     raise ConfigError(f"{where}.secret_env is required for Stripe signing")
                 header = sink.get("header")
@@ -211,7 +216,16 @@ class GitHubBlock(Block):
                     raise ConfigError(f"{where}.header must be a valid, non-reserved HTTP header name")
                 header = header if header is not None else STRIPE_SIGNATURE_HEADER
                 secret = core.secret(sink_secret_env)
-            self.sinks[name] = Sink(core, self.name, name, url, header, secret)
+            elif signature == "standard" and sink_secret_env is not None:
+                if not isinstance(sink_secret_env, str) or not sink_secret_env.strip():
+                    raise ConfigError(f"{where}.secret_env must name an environment variable")
+                secret = core.secret(sink_secret_env)
+                if secret:
+                    try:
+                        signing_key(secret)
+                    except ValueError:
+                        raise ConfigError(f"{where}.secret_env must supply a Standard Webhooks signing key") from None
+            self.sinks[name] = Sink(core, self.name, name, url, header, secret, signature=signature, envelope=envelope == "body")
         self.repo_routes: dict[str, set[str]] = {}
         for repo, names in routes.items():
             if not isinstance(repo, str) or not isinstance(names, list) or any(not isinstance(n, str) or n not in self.sinks for n in names):
@@ -338,6 +352,7 @@ class GitHubBlock(Block):
         problems = [] if self.online else [f"{self.name}: webhook secret is missing"]
         if step := self._credential_step():
             problems.append(step)
+        problems.extend(step for sink in self.sinks.values() if (step := sink.signing.setup_step(sink.notice_name)))
         return problems
 
     def has_write_credential(self) -> bool:
@@ -486,6 +501,9 @@ class GitHubBlock(Block):
         credential = choice.get("credential")
         steps = (self._replacement_steps(principal, replacement, credential) if replacement
                  else await self._setup_steps(kind, principal, present, credential, done))
+        if principal.is_unrestricted_owner:
+            steps.extend({"by": "person", "do": step} for sink in self.sinks.values()
+                         if (step := sink.signing.setup_step(sink.notice_name)))
         slugs = await self.core.modes.status_slugs(principal)
         modes = self.core.modes.status(principal, self.name, slugs=slugs)
         counts = self._repository_counts(modes)
@@ -572,6 +590,7 @@ class GitHubBlock(Block):
 
     def actions(self) -> list[Action]:
         return [Action("status", "GitHub status", "Check the GitHub webhook, repository modes and installation permissions.", self.status_action, read_only=True),
+                Action("sink_secret", "GitHub sink signing", "Mint or rotate a GitHub sink key or check its status.", self.sink_secret),
                 Action("label", "Label an issue", "Add existing labels to an issue or pull request.", self.label, idempotent=True),
                 Action("comment", "Comment on an issue", "Comment on an issue or pull request.", self.comment),
                 Action("open_issue", "Open an issue", "Open a new issue on this project's GitHub repository.", self.open_issue),
@@ -584,6 +603,12 @@ class GitHubBlock(Block):
         from .mcp_tools import register
 
         register(self, mcp, kit)
+
+    async def sink_secret(self, call: Call, *, name: str, action: str = "status", overlap_s: int = DEFAULT_OVERLAP_S) -> dict[str, Any]:
+        require_sink_owner(call)
+        if (sink := self.sinks.get(name)) is None:
+            raise BlockError("Choose a configured GitHub sink.")
+        return sink.signing.manage(call, action, overlap_s, sink.notice_name, sink.signing_notice_key)
 
     async def status_action(self, call: Call) -> dict[str, Any]:
         principal = call.principal

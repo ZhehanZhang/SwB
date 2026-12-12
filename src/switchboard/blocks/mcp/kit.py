@@ -211,7 +211,7 @@ class Kit:
         self.core.alias_used(name, p.source)
         return p
 
-    async def invoke(self, ctx: Context, block: str, action: str, **kw: Any) -> Any:
+    async def invoke(self, ctx: Context, block: str, action: str, /, **kw: Any) -> Any:
         from ...blocks import BlockError
 
         try:

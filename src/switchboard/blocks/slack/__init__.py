@@ -51,7 +51,7 @@ class SlackBlock(SlackIntake, SlackActions):
         level_in="events",
         verbs={"reply": "reply"},
         tools=("workspaces", "channels", "search", "history", "thread", "watched", "events", "personas", "targets", "post", "react",
-               "request_write", "write_request", "write_requests", "wait"),
+               "request_write", "write_request", "write_requests", "wait", "sink_secret"),
         targets=(TargetKind("channel"),),
         personas="config",
         secrets=("SLACK_<WORKSPACE>_BOT_TOKEN", "SLACK_<WORKSPACE>_APP_TOKEN", "SLACK_<WORKSPACE>_USER_TOKEN"),
@@ -83,7 +83,7 @@ class SlackBlock(SlackIntake, SlackActions):
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
                                       credential_observer=self._observe_credential, locale_for_owner=partial(owner_locale, core),
                                       owner_notice=core.owner_notice, owner_notice_clear=core.owner_notice_clear,
-                                      notice_namespace=namespace, **core.slack_options)
+                                      notice_namespace=namespace, claims=core.claims, block_name=name, **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:
@@ -195,6 +195,8 @@ class SlackBlock(SlackIntake, SlackActions):
 
         done = [f"Tokens {'are present' if all(self.core.secret(name) for name in names) else 'are ready to save'} for Slack workspace {label}."
                 for label, names in self.token_names.items()]
+        signing_steps = [{"by": "person", "do": step} for sinks in self.engine.sinks.values() for sink in sinks
+                         if (step := sink.signing_setup_step())] if self.engine is not None and principal.is_unrestricted_owner else []
         if missing := self.missing_token():
             label, name = missing
             group = slack_workspace(label, self.token_kinds[label])
@@ -202,12 +204,14 @@ class SlackBlock(SlackIntake, SlackActions):
             if len(fields) > 1:
                 names = [f"{field.label} ({field.name})" for field in fields]
                 instruction = f"Save {', '.join(names[:-1])} and {names[-1]} for Slack workspace {label}."
-                return {"done": done, "next": [{**self.group_step(principal, group, instruction), "create_app": create_app_link()}]}
+                return {"done": done, "next": [{**self.group_step(principal, group, instruction), "create_app": create_app_link()},
+                                               *signing_steps]}
             field, = fields
-            return {"done": done, "next": [{**self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label), "create_app": create_app_link()}]}
+            return {"done": done, "next": [{**self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label),
+                                            "create_app": create_app_link()}, *signing_steps]}
         step = self.next_step()
-        return {"done": done, "next": [{"by": "person", "do": step}] if step else
-                await main_setup_step(self.core, principal, self, project, choose)}
+        steps = [{"by": "person", "do": step}] if step else await main_setup_step(self.core, principal, self, project, choose)
+        return {"done": done, "next": [*steps, *signing_steps]}
 
     def problems(self) -> list[str]:
         return SlackIntake.problems(self) + SlackActions.problems(self) if self.engine is not None else SlackIntake.problems(self)
@@ -241,7 +245,7 @@ class SlackBlock(SlackIntake, SlackActions):
     def mcp_tools(self, mcp: Any, kit: Any) -> None:
         from .mcp_tools import register
 
-        register(mcp, self.core, kit.who, kit.wait_caps)
+        register(mcp, self.core, kit.who, kit.wait_caps, self.name)
 
 
 SlackOrigin = SlackDestination = SlackBlock

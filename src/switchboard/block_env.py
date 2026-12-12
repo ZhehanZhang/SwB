@@ -117,7 +117,7 @@ def configured_env(name: str, config: dict[str, Any]) -> tuple[str, ...]:
         return (CONDUCTOR_API_KEY,)
     if kind == "github":
         return (config.get("secret_env", GITHUB_SECRET), *(sink[key] for _, sink in items(config.get("sinks"))
-                for key in ("url_env", "secret_env") if sink.get(key) and (key == "url_env" or sink.get("signature") == "stripe")))
+                for key in ("url_env", "secret_env") if sink.get(key) and (key == "url_env" or sink.get("signature") in ("stripe", "standard"))))
     if kind in CHAT_BOT_TOKENS:
         return (config.get("token_env", CHAT_BOT_TOKENS[kind]),)
     if kind == "matrix":
