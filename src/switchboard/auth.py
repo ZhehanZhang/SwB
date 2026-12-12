@@ -656,6 +656,15 @@ class Auth:
             "UNION SELECT source FROM oauth_tokens WHERE client_id != ? "
             "UNION SELECT source FROM oauth_codes WHERE client_id != ?", (client.client_id, client.client_id),
         ))
+        owner_agents = {*self.cfg.owner_agents, *(r["agent"] for r in self.store.q(
+            "SELECT agent FROM owner_grants WHERE expires_at IS NULL OR expires_at > ?", (self.store.clock(),),
+        ))}
+        if owner_agents:
+            prior = {r["source"] for r in self.store.q(
+                "SELECT DISTINCT source FROM oauth_tokens WHERE client_id = ? AND revoked_at IS NULL AND expires_at > ?",
+                (client.client_id, self.store.clock()),
+            )}
+            reserved.update(owner_agents - prior)
         return source_for(redirect_uri, client, self.cfg.source_names, self.agents, reserved=reserved)
 
     def issue_code(self, c: Client, p: dict[str, str], *, source: str) -> str:
