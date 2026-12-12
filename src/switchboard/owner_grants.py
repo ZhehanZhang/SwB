@@ -96,7 +96,7 @@ class OwnerGrants:
 
     def request_link(self, principal: Principal, tool: str) -> str | None:
         base = self.auth.cfg.public_url
-        if not base or not principal.can_request_owner_grant:
+        if not base or not principal.can_request_owner_grant or self.suspended(principal.source):
             return None
         now = self.store.clock()
         token = secrets.token_urlsafe(32)

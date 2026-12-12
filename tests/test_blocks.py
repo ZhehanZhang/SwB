@@ -15,6 +15,7 @@ from conftest import CAPTAIN, OWNER, PROJECT, STATIC_KEY, Clock, base_config, be
 
 from switchboard.blocks import BLOCKS, Address, load
 from switchboard.config import load_config, migrate_text, translate_v1
+from switchboard.refusals import CONVERSATION_REQUIRED
 from switchboard.store import Store
 from switchboard.targets import by_slug, parse
 from switchboard.trust import CLOSE, OPEN
@@ -109,7 +110,9 @@ def test_send_reply_and_wait_through_mailboxes(make):
     assert back["to"] == "agent:capy"
     assert [i["text"] for i in payload(call(c, STATIC_KEY, "inbox", {"since_cursor": 0}))["items"]] == ["looks good"]
     assert payload(call(c, STATIC_KEY, "send", {"task": "bare name", "to": "claude"}))["to"] == "agent:claude"
-    assert "no conversation" in error_text(call(c, tok, "reply", {"conversation": sent["handle"] + "x", "text": "x"}))
+    missing = {"conversation": sent["handle"] + "x", "text": "x"}
+    assert "no conversation" in error_text(call(c, STATIC_KEY, "reply", missing))
+    assert error_text(call(c, tok, "reply", missing)) == CONVERSATION_REQUIRED
 
 
 def test_send_without_to_follows_the_route_and_verbs_reach_the_block(make, capy):

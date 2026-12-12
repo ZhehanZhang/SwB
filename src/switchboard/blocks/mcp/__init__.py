@@ -174,9 +174,7 @@ class LimitedServer(MCPServer):
                 self._audit_refusal(p, tool.name if tool else None, MEMORY_NOT_FOUND, arguments)
                 return CallToolResult(content=[TextContent(type="text", text=reason)], is_error=True)
             message = reason
-            if reason == CONVERSATION_REQUIRED and name == "reply":
-                message = "There is no conversation available for this reply."
-            elif reason == OWNER_REQUIRED and p is not None and p.kind == "connect":
+            if reason == OWNER_REQUIRED and p is not None and p.kind == "connect":
                 message = f"This key belongs to a connected agent. {reason}"
             elif reason == TOOL_REQUIRED and p is not None:
                 message = f"the {p.source} key may call only {', '.join(p.tools or ()) or 'no tools'}"
