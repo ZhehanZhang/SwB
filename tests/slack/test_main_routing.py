@@ -434,14 +434,17 @@ def test_slack_addressed_routine_retries_without_a_second_inbox_item(tmp_path, m
         client.portal.call(core.slack.ingest, "a2a", event)
         [item] = addressed(core, "full")
         assert len(attempts) == POST_ATTEMPTS and not routine
-        assert core.owner_notices()[0]["key"] == problem_key("slack", "a2a", "wake")
+        assert {notice["key"] for notice in core.owner_notices()} == {
+            "slack:sink:private:b:setup:unsigned", problem_key("slack", "a2a", "wake"),
+        }
         clock.t += 61
         client.portal.call(intake._retry_pending)
         assert len(attempts) == POST_ATTEMPTS + 1 and len(routine) == 1 and item["handle"] in json.loads(routine[0].content)["text"]
         client.portal.call(core.slack.ingest, "a2a", event)
         clock.t += 61
         client.portal.call(intake._retry_pending)
-        assert len(attempts) == POST_ATTEMPTS + 1 and addressed(core, "full") == [item] and not core.owner_notices()
+        assert len(attempts) == POST_ATTEMPTS + 1 and addressed(core, "full") == [item]
+        assert [notice["key"] for notice in core.owner_notices()] == ["slack:sink:private:b:setup:unsigned"]
 
 
 def test_slack_releases_an_owner_claim_after_an_intake_exception(slack_app, monkeypatch):
@@ -470,8 +473,9 @@ def test_slack_captain_falls_back_after_unconfirmed_ephemeral(slack_app, monkeyp
     world.canned["chat_postEphemeral"] = lambda *_: {"ok": False}
     message("captain first private request")
     message("captain second private request")
-    [notice] = core.owner_notices()
-    assert notice["key"] == problem_key("slack", "a2a", "captain")
+    assert {notice["key"] for notice in core.owner_notices()} == {
+        "slack:sink:private:b:setup:unsigned", problem_key("slack", "a2a", "captain"),
+    }
     [post] = [kw for _, method, kw in world.calls if method == "chat_postEphemeral"]
     assert "Captain" in post["text"] and "private request" not in post["text"]
 
@@ -487,7 +491,7 @@ def test_slack_no_target_hints_are_limited_to_their_channel(slack_app):
     message("Still waiting here", channel=other)
     channels = [kw["channel"] for _, method, kw in world.calls if method == "chat_postEphemeral" and "/swb use" in kw["text"]]
     assert channels == [CHANNEL, other]
-    assert not core.owner_notices()
+    assert [notice["key"] for notice in core.owner_notices()] == ["slack:sink:private:b:setup:unsigned"]
 
 
 def test_slack_relay_acknowledges_pending_approval_as_terminal(slack_app, monkeypatch):
@@ -569,7 +573,7 @@ def test_slack_poll_health_marks_only_the_failed_workspace(slack_app, monkeypatc
     clock = Clock(core.clock())
     monkeypatch.setattr(core, "clock", clock)
     block._poll_result("a2a", False)
-    assert not core.owner_notices()
+    assert [notice["key"] for notice in core.owner_notices()] == ["slack:sink:private:b:setup:unsigned"]
     failed_at = clock()
     clock.t += TRANSPORT_FAILURE_S
     block._poll_result("private", True)
@@ -579,10 +583,11 @@ def test_slack_poll_health_marks_only_the_failed_workspace(slack_app, monkeypatc
         "a2a": {"last_success": None, "error_since": failed_at, "degraded": True},
         "private": {"last_success": clock(), "error_since": None, "degraded": False},
     }
-    [notice] = core.owner_notices()
-    assert notice["key"] == problem_key("slack", "a2a", "poll")
+    assert {notice["key"] for notice in core.owner_notices()} == {
+        "slack:sink:private:b:setup:unsigned", problem_key("slack", "a2a", "poll"),
+    }
     block._poll_result("a2a", True)
-    assert not core.owner_notices()
+    assert [notice["key"] for notice in core.owner_notices()] == ["slack:sink:private:b:setup:unsigned"]
     assert block.status()["poll_health"]["a2a"] == {"last_success": clock(), "error_since": None, "degraded": False}
 
 
