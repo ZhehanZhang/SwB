@@ -140,6 +140,22 @@ async def test_daily_deferral_and_restart_at_local_midnight(build):
     assert core.fire_caps.status(CLAUDE)["daily_used"] == 1
 
 
+async def test_batch_flush_ignores_unrelated_malformed_handle_state(build):
+    clock = Clock(EPOCH)
+    core, posts = await build(clock, fire_caps={"burst": {"count": 1}})
+    assert (await send(core, "First item"))["fired"]
+    queued = await send(core, "Queued item")
+    assert queued["wake_queued"]
+    unrelated = core.inbox.open_handle(owner="conductor", destination="conductor", ref="other",
+                                       project=None, title="Other", meta={})
+    core.store.x("UPDATE handles SET state=? WHERE handle=?", ("malformed", unrelated))
+    clock.t += 600
+    await core.fire_caps.flush()
+    assert len(posts) == 2
+    assert core.inbox.handle(queued["handle"])["state"]["routine_wake"] == "fired"
+    assert core.store.one("SELECT state FROM handles WHERE handle=?", (unrelated,))["state"] == "malformed"
+
+
 async def test_verified_owner_bypasses_and_counts(build):
     clock = Clock(EPOCH)
     core, posts = await build(clock, fire_caps={"burst": {"count": 1}, "daily": 1})
