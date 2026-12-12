@@ -63,6 +63,7 @@ def stuck_handles(core: Switchboard, *, handle: str | None = None) -> list[dict[
             END AS reason
         FROM {candidates} {_FIRST_ITEM}
         WHERE {_CANDIDATE} AND h.created_at <= ? AND i.at <= ? AND NOT {_PICKED_UP}
+            AND json_extract(h.state, '$.routine_wake') IS NOT 'queued'
             {only_handle}
         ORDER BY i.at, h.handle
     """, args)

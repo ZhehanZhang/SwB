@@ -344,7 +344,9 @@ class GrokRoutineBlock(Block):
         meta = record["meta"]
         sender = item["from"]
         trust = meta.get("slack_trust", sender["trust"]) if sender["origin"] == "slack" else sender["trust"]
-        if trust == "owner":
+        if "fire_batch" in call.notes:
+            hint = ""
+        elif trust == "owner":
             hint = (f'(SwB: this is an owner request; answer with reply(conversation="{handle}", text=…, '
                     'final=true) through the SwB connector)')
         else:

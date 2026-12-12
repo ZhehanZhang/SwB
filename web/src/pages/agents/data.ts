@@ -101,8 +101,9 @@ export type AgentRoute = {
 export const memoryRecallLevels = ["always", "proactive", "lazy"] as const
 export const memorySaveLevels = ["proactive", "on-request", "off"] as const
 export type MemoryLevels = { recall: typeof memoryRecallLevels[number]; save: typeof memorySaveLevels[number] }
-export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[]; routes: AgentRoute[]; memory?: MemoryLevels }
-type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes" | "memory"> & { routes?: AgentRoute[]; memory?: unknown } & (
+type FireCaps = { burst: { count: number; window_seconds: number } | null; daily: number | null }
+export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[]; routes: AgentRoute[]; memory?: MemoryLevels; fire_caps?: FireCaps }
+type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes" | "memory" | "fire_caps"> & { routes?: AgentRoute[]; memory?: unknown; fire_caps?: unknown } & (
   | { kind: "routine"; agent: Routine }
   | { kind: "captain"; agent: Target }
   | { kind: "dot"; agent: Target }
@@ -118,6 +119,15 @@ function memoryLevels(value: unknown): MemoryLevels | undefined {
   const recall = memoryRecallLevels.find(level => level === value.recall)
   const save = memorySaveLevels.find(level => level === value.save)
   return recall && save ? { recall, save } : undefined
+}
+
+function fireCaps(value: unknown): FireCaps | undefined {
+  if (!isRecord(value) || value.daily !== null && typeof value.daily !== "number") return undefined
+  const { burst, daily } = value
+  if (burst === null) return { burst, daily }
+  if (isRecord(burst) && typeof burst.count === "number" && typeof burst.window_seconds === "number") {
+    return { burst: { count: burst.count, window_seconds: burst.window_seconds }, daily }
+  }
 }
 
 function fields(row: Record<string, unknown>, required: string[], optional: string[] = []) {
@@ -235,7 +245,7 @@ export async function getAgentDetail(subject: string | Agent, signal: AbortSigna
         : clientAgent(detail.kind, detail.agent)
     return { agent, keys: detail.keys, routines: detail.routines, audit: detail.audit,
       routes: Array.isArray(detail.routes) ? detail.routes.filter(route => isRecord(route) && isRecord(route.target)) : [],
-      memory: memoryLevels(detail.memory) }
+      memory: memoryLevels(detail.memory), fire_caps: fireCaps(detail.fire_caps) }
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error

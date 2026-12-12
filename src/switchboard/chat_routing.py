@@ -367,7 +367,7 @@ class RoutingStore:
             self._queue_wake(block, handle, cursor)
             raise
         key = problem_key(block, space, "wake")
-        if result.get("outcome") in ("ambiguous", "superseded"):
+        if result.get("outcome") in ("ambiguous", "superseded") or result.get("wake_queued"):
             self.drop_wake_retry(handle, cursor)
         elif result.get("fired") is False and not result.get("already_fired"):
             self._queue_wake(block, handle, cursor)

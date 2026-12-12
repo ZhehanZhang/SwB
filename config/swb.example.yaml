@@ -18,6 +18,11 @@ version: 2
 # A conversation pauses after this many turns.
 # A new send starts at zero. null switches it off.
 turn_cap: 200
+fire_caps:
+  burst:
+    count: 20
+    window_seconds: 600
+  daily: 200
 stuck_handle_s: 900
 
 updates:

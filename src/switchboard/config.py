@@ -17,6 +17,7 @@ import yaml
 from .block_env import configured_env, default_blocks, env_blocks
 from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
+from .fire_caps import FireCapsConfig, parse_config as parse_fire_caps
 from .i18n import normalize_locale
 
 if TYPE_CHECKING:
@@ -200,6 +201,7 @@ class Config:
     timezone: str = "UTC"
     locale: str | None = None
     turn_cap: int | None = 200
+    fire_caps: FireCapsConfig = field(default_factory=FireCapsConfig)
     stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
     mirror_dir: str | None = None
     mirror_debounce_s: float = 2.0
@@ -600,6 +602,10 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     for name in retired:
         blocks.pop(name)
         block_env.pop(name, None)
+    try:
+        fire_caps = parse_fire_caps(raw.get("fire_caps", {}))
+    except ValueError as exc:
+        raise ConfigError(f"fire_caps: {exc}") from exc
     cfg = Config(
         visibility=dict(raw.get("visibility") or v2.get("visibility") or {}),
         public_url=public_url,
@@ -627,6 +633,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         timezone=str(raw.get("timezone", "UTC")),
         locale=locale,
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
+        fire_caps=fire_caps,
         stuck_handle_s=stuck_handle_s,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,
         mirror_debounce_s=float(memory.get("mirror_debounce_s", 2.0)),
