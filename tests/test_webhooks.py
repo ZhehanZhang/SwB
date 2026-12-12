@@ -828,11 +828,11 @@ async def test_outbound_signed_message_retries_5xx_with_same_delivery(webhook, m
         first, retry = requests
         assert resolved == [(urlsplit(RECEIVER).hostname, 443, socket.SOCK_STREAM)]
         assert first.content == retry.content
-        requester = {"id": "owner", "label": core.agents.label("owner"), "origin": "mcp", "trust": "owner-agent"}
+        requester = {"id": "owner", "label": core.agents.label("owner"), "origin": "mcp", "trust": "owner"}
         assert json.loads(first.content) == {
             "id": sent["id"], "type": "swb.message", "timestamp": datetime.fromtimestamp(initial, UTC).isoformat(),
-            "data": {"subject": "Fixture payment", "text": "Payment recorded", "trust": "owner-agent",
-                     "from": {"agent": "owner", "label": requester["label"], "origin": "mcp", "trust": "owner-agent",
+            "data": {"subject": "Fixture payment", "text": "Payment recorded", "trust": "owner",
+                     "from": {"agent": "owner", "label": requester["label"], "origin": "mcp", "trust": "owner",
                               "requester": requester, "chain": [requester]},
                      "requester": requester, "chain": [requester], "project": None, "conversation": None},
         }
