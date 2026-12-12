@@ -23,6 +23,7 @@ MAX_COUNT = 2**31 - 1
 MAX_WINDOW = 86400
 LEASE_SECONDS = 300
 NOTICE_PREFIX = "fire-cap:"
+_BATCH_ID_SQL = "CASE WHEN json_valid(state) THEN json_extract(state, '$.routine_fire_batch') END"
 
 
 @dataclass(frozen=True)
@@ -102,9 +103,9 @@ class FireCaps:
             count INTEGER NOT NULL, claimed_at REAL, started INTEGER NOT NULL DEFAULT 0)""")
         self.store.x("""CREATE UNIQUE INDEX IF NOT EXISTS routine_fire_batches_pending
             ON routine_fire_batches(target) WHERE claimed_at IS NULL""")
-        self.store.x("""CREATE INDEX IF NOT EXISTS handles_routine_fire_batch
-            ON handles(json_extract(state, '$.routine_fire_batch'))
-            WHERE json_extract(state, '$.routine_fire_batch') IS NOT NULL""")
+        self.store.x("DROP INDEX IF EXISTS handles_routine_fire_batch")
+        self.store.x(f"""CREATE INDEX IF NOT EXISTS handles_valid_routine_fire_batch
+            ON handles({_BATCH_ID_SQL}) WHERE {_BATCH_ID_SQL} IS NOT NULL""")
 
     def limits(self, address: Address) -> Limits:
         cfg = self.core.cfg.fire_caps
@@ -213,8 +214,8 @@ class FireCaps:
     def _finish(self, batch: int, lease: float | None, outcome: str, reason: str | None = None) -> None:
         def finish(db: sqlite3.Connection) -> None:
             if db.execute("DELETE FROM routine_fire_batches WHERE id=? AND claimed_at IS ?", (batch, lease)).rowcount:
-                db.execute("""UPDATE handles SET state = json_patch(json_remove(state, '$.routine_fire_batch'),
-                    json(?)) WHERE json_extract(state, '$.routine_fire_batch')=?""",
+                db.execute(f"""UPDATE handles SET state = json_patch(json_remove(state, '$.routine_fire_batch'),
+                    json(?)) WHERE {_BATCH_ID_SQL}=?""",
                     (json.dumps({"routine_wake": outcome, "routine_wake_reason": reason}), batch))
 
         self.store.tx(finish)
