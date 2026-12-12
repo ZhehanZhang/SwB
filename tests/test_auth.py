@@ -11,6 +11,7 @@ from conftest import CLAUDE_CB, OWNER, PUBLIC, STATIC_KEY, authorize, base_confi
 from switchboard.agents import Agents
 from switchboard.app import create_app
 from switchboard.audit import REFUSAL_AUDIT_INTERVAL_S
+from switchboard.auth import sha
 from switchboard.config import ConfigError
 
 
@@ -401,7 +402,7 @@ def test_unmapped_oauth_agent_is_addressable_after_token_exchange(make):
     page, _ = consent(c, cid, redirect=redirect)
     assert page.status_code == 200 and "<h1>Connect R3C OAuth &lt;test&gt; to SwB</h1>" in page.text
     assert "R3C OAuth <test>" not in page.text
-    slug = "r3c-oauth-test"
+    slug = f"r3c-oauth-test-{sha(cid)[:12]}"
     assert "/assets/claim-connectors.svg#agent" in page.text and f">agent:{slug}</code>" in page.text
     task = {"task": "review this", "to": f"agent:{slug}"}
     assert "no agent" in error_text(call(c, STATIC_KEY, "send", task))

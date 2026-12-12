@@ -100,6 +100,7 @@
   "pages.authorize.owner": "Inhaber",
   "pages.authorize.requestedScopes": "Angeforderte Bereiche",
   "pages.authorize.returnsTo": "Zurück zu {host}",
+  "pages.authorize.selfDeclaredName": "Name vom Client",
   "pages.authorize.signedInAs": "Angemeldet als {account}",
   "pages.authorize.startAgain": "Starten Sie die Verbindung neu",
   "pages.claim.accessToken": "Zugriffstoken",

@@ -166,7 +166,7 @@ In a key, `*` stands for an entry name or a list item.
 | `auth.cloudflare_access.team_domain` | Your Cloudflare Access team domain |
 | `auth.cloudflare_access.aud` | Audience tag that identifies the Access application |
 | `auth.redirect_uris` | Allowed OAuth return addresses. This list replaces the built-in set. Use `/*` to match a path and its subpaths |
-| `auth.source_names` | Map from part of an OAuth host or client name to the agent name used for sign-in |
+| `auth.source_names` | Map OAuth redirect or client metadata domains to agent names. Each domain covers its subdomains |
 | `auth.key_scopes` | Access scopes by key or agent name, such as `[project:example]`. These scopes limit routes, messages and conversations. They also limit configured keys and OAuth clients when they use memory. For paired keys, SwB adds named memory scopes to the grants at pairing |
 | `auth.key_tools` | Map from key name to allowed MCP tools, for example `[send]` |
 | `auth.key_targets` | Allowed message targets by key name, for example `[agent:claude]`. A key with this limit must name an allowed target |

@@ -100,6 +100,7 @@
   "pages.authorize.owner": "propriétaire",
   "pages.authorize.requestedScopes": "Portées demandées",
   "pages.authorize.returnsTo": "Retour vers {host}",
+  "pages.authorize.selfDeclaredName": "Nom déclaré par l’application",
   "pages.authorize.signedInAs": "Connecté en tant que {account}",
   "pages.authorize.startAgain": "Relancez la connexion",
   "pages.claim.accessToken": "Jeton d’accès",

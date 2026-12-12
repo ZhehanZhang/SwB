@@ -166,7 +166,7 @@ routes:
 | `auth.cloudflare_access.team_domain` | Cloudflare Access 팀 도메인 |
 | `auth.cloudflare_access.aud` | Access 애플리케이션을 식별하는 Audience 태그 |
 | `auth.redirect_uris` | 허용할 OAuth 복귀 주소. 이 목록이 기본 제공 목록을 대신합니다. 경로와 하위 경로를 모두 허용하려면 `/*`를 사용합니다 |
-| `auth.source_names` | OAuth 호스트나 클라이언트 이름의 일부를 로그인에 쓸 에이전트 이름에 대응시킵니다 |
+| `auth.source_names` | OAuth 리디렉션 또는 클라이언트 메타데이터 도메인을 에이전트 이름에 연결합니다. 하위 도메인도 포함됩니다 |
 | `auth.key_scopes` | 키 이름이나 에이전트 이름별 접근 범위. 예를 들면 `[project:example]`. 이 범위는 라우트, 메시지, 대화를 제한합니다. 설정된 키와 OAuth 클라이언트가 메모리를 쓸 때도 제한합니다. 페어링 키에는 페어링할 때 지정된 메모리 범위가 권한으로 추가됩니다 |
 | `auth.key_tools` | 키 이름별로 허용할 MCP 도구. 예를 들면 `[send]` |
 | `auth.key_targets` | 키 이름별로 허용할 메시지 대상. 예를 들면 `[agent:claude]`. 이 제한이 있는 키는 허용된 대상을 지정해야 합니다 |

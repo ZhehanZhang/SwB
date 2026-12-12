@@ -146,7 +146,7 @@ def test_authorize_and_claim_escape_localized_placeholders(make):
     core, client = make()
     name = "Fixture <script>fixture</script> & partners"
     escaped = "Fixture &lt;script&gt;fixture&lt;/script&gt; &amp; partners"
-    core.cfg.source_names["Fixture"] = "fixture<script>"
+    core.cfg.source_names["claude.ai"] = "fixture<script>"
     client_id = register(client, client_name=name)["client_id"]
     headers = {**OWNER, "Accept-Language": "ja"}
     authorization, _ = consent(client, client_id, headers=headers)

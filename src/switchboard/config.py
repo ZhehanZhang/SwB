@@ -164,6 +164,8 @@ def _updates(raw: Any) -> UpdateConfig:
 
 
 DEFAULT_STUCK_HANDLE_S = 900
+DEFAULT_BACKUP_KEEP = 7
+DEFAULT_BACKUP_MAX_AGE_DAYS = 30
 
 
 @dataclass
@@ -204,6 +206,8 @@ class Config:
     memory_sync: bool = True
     backup_debounce_s: float = 30.0
     backup_max_delay_s: float = 300.0
+    backup_keep: int = DEFAULT_BACKUP_KEEP
+    backup_max_age_days: int = DEFAULT_BACKUP_MAX_AGE_DAYS
     blocks: dict[str, dict[str, Any]] = field(default_factory=default_blocks)
     blocks_from_file: bool = False
     disabled_blocks: frozenset[str] = frozenset()
@@ -513,6 +517,15 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     max_delay = backup.get("max_delay_s", 300)
     if any(type(delay) not in (float, int) or not 0 <= delay <= 86400 for delay in (debounce, max_delay)):
         raise ConfigError("Set memory.backup delays to seconds between 0 and 86400.")
+    retention = raw.get("backup", {})
+    if not isinstance(retention, dict):
+        raise ConfigError("Set backup to a mapping.")
+    backup_keep = retention.get("keep", DEFAULT_BACKUP_KEEP)
+    backup_max_age_days = retention.get("max_age_days", DEFAULT_BACKUP_MAX_AGE_DAYS)
+    if type(backup_keep) is not int or backup_keep < 1:
+        raise ConfigError("Set backup.keep to a positive whole number.")
+    if type(backup_max_age_days) is not int or backup_max_age_days < 0:
+        raise ConfigError("Set backup.max_age_days to zero or a positive whole number.")
     stuck_handle_s = raw.get("stuck_handle_s", DEFAULT_STUCK_HANDLE_S)
     if type(stuck_handle_s) is not int or not 0 < stuck_handle_s < 2**63:
         raise ConfigError("Set stuck_handle_s to a positive whole number of seconds.")
@@ -620,6 +633,8 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         memory_sync=bool(memory.get("sync", True)),
         backup_debounce_s=float(debounce),
         backup_max_delay_s=float(max_delay),
+        backup_keep=backup_keep,
+        backup_max_age_days=backup_max_age_days,
         blocks=blocks,
         blocks_from_file=blocks_from_file,
         disabled_blocks=frozenset(disabled),

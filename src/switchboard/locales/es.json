@@ -100,6 +100,7 @@
   "pages.authorize.owner": "propietario",
   "pages.authorize.requestedScopes": "Ámbitos solicitados",
   "pages.authorize.returnsTo": "Vuelve a {host}",
+  "pages.authorize.selfDeclaredName": "Nombre indicado por la aplicación",
   "pages.authorize.signedInAs": "Sesión iniciada como {account}",
   "pages.authorize.startAgain": "Inicia la conexión de nuevo",
   "pages.claim.accessToken": "Token de acceso",

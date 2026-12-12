@@ -100,6 +100,7 @@
   "pages.authorize.owner": "所有者",
   "pages.authorize.requestedScopes": "请求的权限范围",
   "pages.authorize.returnsTo": "将返回 {host}",
+  "pages.authorize.selfDeclaredName": "应用自报名称",
   "pages.authorize.signedInAs": "已以 {account} 身份登录",
   "pages.authorize.startAgain": "重新开始连接",
   "pages.claim.accessToken": "访问令牌",

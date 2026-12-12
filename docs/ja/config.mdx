@@ -166,7 +166,7 @@ routes:
 | `auth.cloudflare_access.team_domain` | Cloudflare Access のチームドメイン |
 | `auth.cloudflare_access.aud` | Access アプリケーションを識別する Audience タグ |
 | `auth.redirect_uris` | 許可する OAuth の戻り先アドレス。このリストは組み込みの値を置き換えます。パスとその下位のパスに一致させるときは `/*` を使います |
-| `auth.source_names` | OAuth のホスト名かクライアント名の一部を、サインインに使うエージェント名に対応付けます |
+| `auth.source_names` | OAuth のリダイレクト先やクライアントメタデータのドメインをエージェント名に割り当てます。サブドメインも対象です |
 | `auth.key_scopes` | キー名かエージェント名ごとのアクセススコープ。例は `[project:example]`。これらのスコープは、ルート、メッセージ、会話を制限します。設定済みのキーと OAuth クライアントがメモリを使うときも制限します。ペアリング済みのキーでは、SwB がペアリング時に、指定したメモリスコープへのアクセスを許可します |
 | `auth.key_tools` | キー名を、許可する MCP ツールに対応付けます。例は `[send]` |
 | `auth.key_targets` | キー名ごとに許可するメッセージの送信先。例は `[agent:claude]`。この制限があるキーは、許可された送信先を指定する必要があります |

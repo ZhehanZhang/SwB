@@ -46,6 +46,23 @@ def test_deploy_templates_use_the_wildcard_docker_runtime():
         assert service["environment"]["SWB_TRUSTED_PROXIES"] is None
 
 
+@pytest.mark.parametrize(("path", "name", "env_prefix", "caps"), [
+    ("compose.yaml", "switchboard", "SWB", []),
+    ("compose.yaml", "cloudflared", "SWB_TUNNEL", []),
+    ("deploy/compose/compose.yaml", "switchboard", "SWB", ["CHOWN", "SETGID", "SETUID"]),
+    ("deploy/compose/compose.yaml", "caddy", "SWB_CADDY", ["NET_BIND_SERVICE"]),
+])
+def test_compose_services_restrict_the_runtime(path, name, env_prefix, caps):
+    service = yaml.safe_load((ROOT / path).read_text())["services"][name]
+    assert service["cap_drop"] == ["ALL"]
+    assert service.get("cap_add", []) == caps
+    assert service["security_opt"] == ["no-new-privileges:true"]
+    assert service["read_only"] is True
+    assert service["tmpfs"] == ["/tmp"]
+    assert service["pids_limit"] == f"${{{env_prefix}_PIDS_LIMIT:-512}}"
+    assert service["mem_limit"] == f"${{{env_prefix}_MEM_LIMIT:-1g}}"
+
+
 def test_render_generates_a_256_bit_setup_code():
     services = yaml.safe_load((ROOT / "render.yaml").read_text())["services"]
     env = next(item for item in services[0]["envVars"] if item["key"] == "SWB_SETUP_CODE")

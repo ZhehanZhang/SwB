@@ -166,7 +166,7 @@ En una clave, `*` representa el nombre de una entrada o un elemento de una lista
 | `auth.cloudflare_access.team_domain` | El dominio de tu equipo en Cloudflare Access |
 | `auth.cloudflare_access.aud` | Etiqueta de audiencia que identifica la aplicación de Access |
 | `auth.redirect_uris` | Direcciones de retorno OAuth permitidas. Esta lista sustituye la lista integrada. Usa `/*` para incluir una ruta y sus subrutas |
-| `auth.source_names` | Asigna una parte de un host o de un nombre de cliente OAuth al nombre de agente que se usa al iniciar sesión |
+| `auth.source_names` | Asigna dominios de redirección o de metadatos de OAuth a nombres de agentes. Cada dominio incluye sus subdominios |
 | `auth.key_scopes` | Ámbitos de acceso por clave o nombre de agente, como `[project:example]`. Estos ámbitos limitan las rutas, los mensajes y las conversaciones. También limitan las claves configuradas y los clientes OAuth cuando usan la memoria. Para las claves emparejadas, SwB añade los ámbitos de memoria nombrados a las concesiones al emparejar |
 | `auth.key_tools` | Asigna a cada nombre de clave las herramientas MCP permitidas, por ejemplo `[send]` |
 | `auth.key_targets` | Destinos de mensajes permitidos por nombre de clave, por ejemplo `[agent:claude]`. Una clave con este límite debe indicar un destino permitido |
