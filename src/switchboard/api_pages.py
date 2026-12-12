@@ -6,15 +6,18 @@ from collections import defaultdict
 from typing import Any
 from urllib.parse import urlsplit
 
+from pydantic import Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .api_read import _agents, _audit_item, route_items, setup_prompt_files
 from .api_write import _Body, _body, _error, _owner
+from .blocks import Address
 from .blocks.mcp.coding import GUIDES, coding_snippet
 from .blocks.mcp.setup import CHATGPT_PLUGINS_URL, hosted_client_instruction
 from .doc_links import docs_version, rewrite_doc_links
+from .fire_caps import MAX_COUNT, ROUTINE_BLOCKS
 from .memory import GENERAL, MemoryError_, MemoryNotFound
 
 _INVENTORY = {"routine": "routines", "captain": "captains", "dot": "dots", "key": "keys"}
@@ -78,9 +81,35 @@ async def agent_detail(request: Request) -> JSONResponse:
     else:
         related = []
     member = agent.get("agent") or agent.get("id") or ident
+    fire_caps = ({"fire_caps": core.fire_caps.status(Address(agent["block"], "routine", agent["name"]))}
+                 if kind == "routine" else {})
     return JSONResponse({"kind": kind, "agent": agent, "routines": routines, "keys": keys, "memory": core.memory_levels.get(str(member)),
                          "routes": await route_items(core, related),
-                         "audit": [_audit_item(core, row, captains) for row in entries]})
+                         "audit": [_audit_item(core, row, captains) for row in entries], **fire_caps})
+
+
+class _FireCapsBody(_Body):
+    burst_count: int | None = Field(ge=1, le=MAX_COUNT)
+    daily: int | None = Field(ge=1, le=MAX_COUNT)
+
+
+async def agent_fire_caps(request: Request) -> JSONResponse:
+    body = await _body(request, _FireCapsBody)
+    if body is None:
+        return _error("invalid_request")
+    core = request.app.state.core
+    name = request.path_params["agent"]
+    block_name = request.query_params.get("block")
+    addresses = [address for block in core.blocks.values() if block.manifest.id in ROUTINE_BLOCKS
+                 and (block_name is None or block.name == block_name)
+                 and any(row["id"] == name for row in block.routine_targets())
+                 and (address := Address(block.name, "routine", name))]
+    if not addresses:
+        return _error("agent_not_found", 404)
+    if len(addresses) > 1:
+        return _error("ambiguous_agent", 409)
+    caps = core.fire_caps.save(addresses[0], burst_count=body.burst_count, daily=body.daily, by=_owner(request).source)
+    return JSONResponse(caps)
 
 
 def _mcp_url(value: str | None) -> str | None:
@@ -226,6 +255,7 @@ PAGE_ROUTES = [
     Route("/agents/setup", agent_setup, methods=["GET"]),
     Route("/agents/memory", agent_memory_levels, methods=["PATCH"]),
     Route("/agents/{agent}", agent_detail, methods=["GET"]),
+    Route("/agents/{agent}/fire-caps", agent_fire_caps, methods=["PUT"]),
     Route("/inbox/pauses/{root}/resume", resume_conversation, methods=["POST"]),
     Route("/memory/settings", memory_settings, methods=["GET", "POST"]),
     Route("/memory/{id}/{verb}", mutate_memory, methods=["POST"]),

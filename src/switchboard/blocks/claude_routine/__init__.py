@@ -792,8 +792,9 @@ class ClaudeRoutineBlock(Block):
         stored = routine["source"] == "stored"
         credential = f"routine:{name}" if stored else routine["token_env"]
         tag = _credential_tag(routine["sealed"]) if stored else self.core.credential_tag(credential, token)
-        text = lead_with_subject(item["subject"], task.strip()[:MAX_TEXT]) + reply_hint(
-            handle, sender, routine["project"], listen=bool(record["meta"].get("listen")))
+        text = lead_with_subject(item["subject"], task.strip()[:MAX_TEXT])
+        if "fire_batch" not in call.notes:
+            text += reply_hint(handle, sender, routine["project"], listen=bool(record["meta"].get("listen")))
         headers = {"Authorization": f"Bearer {token}", "anthropic-version": API_VERSION}
         url = FIRE_URL.format(routine_id=routine["routine_id"])
 

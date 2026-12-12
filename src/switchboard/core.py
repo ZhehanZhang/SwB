@@ -42,6 +42,7 @@ from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
 from .env import env_value
+from .fire_caps import ROUTINE_BLOCKS, FireCaps, owner_input
 from .hook_wake import HookWake
 from .i18n import format_number, owner_locale
 from .inbox import PENDING_OWNER_ROUTE, Inbox
@@ -145,6 +146,7 @@ class Switchboard:
             raise
         self.bot_identities = BotIdentities(self.store, self.data_dir)
         self.audit = Audit(self.store, self.cfg.timezone)
+        self.fire_caps = FireCaps(self)
         self.projects = Projects(self.store)
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
@@ -595,6 +597,7 @@ class Switchboard:
 
     def _start_background(self) -> None:
         self.spawn(self.modes.run(), name="watch-digests", critical=True)
+        self.spawn(self.fire_caps.run(), name="routine-fire-caps", critical=True)
         self.memory_git.start()
         self.owner_notice_clear("worker:startup")
 
@@ -676,6 +679,7 @@ class Switchboard:
             "mirror": bool(self.cfg.mirror_dir),
             "turn_cap": {"per_conversation": self.cfg.turn_cap,
                          "paused": self.store.one("SELECT COUNT(*) AS n FROM conversation_turns WHERE paused_at IS NOT NULL")["n"]},
+            **({"fire_caps": self.fire_caps.statuses()} if pending is not None else {}),
         }
 
     health = status
@@ -949,7 +953,12 @@ class Switchboard:
         retry_failed = True
         call.note(chat_cursor=item["cursor"])
         try:
-            out = await self.destination(call.destination).wake_mailbox(call, target, record, item)
+            block = self.destination(call.destination)
+            address = Address(block.name, "routine", target)
+            if block.manifest.id in ROUTINE_BLOCKS and not self.fire_caps.request(call, address, record["handle"]):
+                retry_failed = False
+                return {"fired": False, "wake_queued": True, "outcome": "queued", "routine": target}
+            out = await block.wake_mailbox(call, target, record, item)
             fired = out.get("fired") is True
             out.pop("routine_state", None)
             if not fired:
@@ -993,7 +1002,9 @@ class Switchboard:
         return {**out, **await self.fire_mailbox(call, target=target, task=task)}
 
     def routine_attempt(self, call: Call, *, started: bool) -> None:
-        if (cursor := call.notes.get("chat_cursor")) is not None:
+        if (batch := call.notes.get("fire_batch")) is not None:
+            changed = self.fire_caps.attempt(batch, call.notes["fire_batch_lease"], started=started)
+        elif (cursor := call.notes.get("chat_cursor")) is not None:
             changed = self.store.n("UPDATE chat_wakes SET claimed_at = ? WHERE handle = ? AND cursor = ? AND open = 1",
                                    (self.clock(), call.handle, cursor))
         else:
@@ -1053,6 +1064,8 @@ class Switchboard:
             state = (self.inbox.handle(handle) or record)["state"]
             if state.get("routine") or state.get("routine_wake") == "fired":
                 return {**base, "already_fired": True, "note": "Routine already fired for this handle."}
+            if state.get("routine_wake") == "queued":
+                return {**base, "wake_queued": True, "outcome": "queued"}
             if state.get("routine_wake") == "ambiguous":
                 return {**base, "outcome": "ambiguous", "reason": state.get("routine_wake_reason"),
                         "note": "The routine may have started. Check the provider before sending again."}
@@ -1076,9 +1089,14 @@ class Switchboard:
         call.note(routine_wake_claim=claim, ref=handle, target=f"routine:{target}")
         block = self.destination(call.destination)
         try:
-            if block.daily_cap is not None and self.audit.count_today(call.destination, call.action) >= block.daily_cap:
+            if (block.daily_cap is not None and self.audit.count_today(call.destination, call.action) >= block.daily_cap
+                    and not (block.manifest.id in ROUTINE_BLOCKS and owner_input(call.principal))):
                 out = {"fired": False, "reason": "daily cap reached", "note": "Routine wake reached its daily cap."}
             else:
+                if block.manifest.id in ROUTINE_BLOCKS and not self.fire_caps.request(
+                    call, Address(block.name, "routine", target), handle, mailbox_claim=claim
+                ):
+                    return {**base, "wake_queued": True, "outcome": "queued"}
                 out = await block.wake_mailbox(call, target, record, item)
         except WakeLeaseExpired:
             return superseded()
@@ -1805,7 +1823,8 @@ class Switchboard:
                                   detail=detail or call.notes.get("detail"), target=call.notes.get("target"), ref=call.notes.get("ref"),
                                   title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")), conversation=conversation)
 
-        if action.capped and dest.daily_cap is not None:
+        if (action.capped and dest.daily_cap is not None
+                and not (dest.manifest.id in ROUTINE_BLOCKS and owner_input(principal))):
             used = self.audit.count_today(destination, action.name)
             if used >= dest.daily_cap:
                 call.note(excerpt=str(kwargs.get("task") or ""))
