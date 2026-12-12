@@ -151,6 +151,10 @@ Dans l'environnement de votre serveur, définissez `SWB_EXAMPLE_GITHUB_SINK_URL`
 
 Un **récepteur** est une URL qui reçoit une copie d'un événement. SwB envoie à chaque récepteur correspondant un événement JSON compact en mode `watch`. Un dépôt doté d'une route vers un récepteur utilise `watch` par défaut. Les modes de canal et d'espace l'emportent. SwB cite les détails supplémentaires dans `metadata`. Chaque requête utilise l'ID de livraison de l'événement comme `Idempotency-Key`. SwB réessaie après un échec de connexion, un dépassement de délai ou une réponse HTTP 5xx.
 
+Connectez-vous en tant que propriétaire. Appelez `github_sink_secret` avec `name` et `action: mint`. Ouvrez le lien de saisie et copiez la clé chez le récepteur. Le lien reste valable 30 minutes et affiche la clé une fois.
+
+Utilisez `action: status` pour vérifier la signature et l’âge de la clé. Utilisez `action: rotate` pour créer une clé de remplacement. Réglez `overlap_s` pour choisir la durée pendant laquelle SwB signe avec les deux clés. La valeur par défaut est de 86 400 secondes. Consultez [Vérifier les événements signés](/fr/docs/setup/webhooks#verify-signed-sinks) pour contrôler les événements chez le récepteur.
+
 Si Cloudflare Access protège votre hôte, laissez passer `/github/webhook`. La signature GitHub protège ce chemin.
 
 En mode `watch`, SwB envoie un récapitulatif après `modes.digest_minutes` ou à partir de 50 événements pour le même espace et la même boîte.
@@ -194,6 +198,9 @@ Pour les actions sur les conversations GitHub, passez l'ID de conversation SwB d
 | `blocks.github.secret_env` | Nom de la variable qui contient le secret du webhook |
 | `blocks.github.sinks` | Paramètres par nom de récepteur |
 | `blocks.github.sinks.*.url_env` | Nom de la variable qui contient l'adresse du récepteur |
+| `blocks.github.sinks.*.signature` | Utilisez `standard` pour Standard Webhooks ou `stripe` pour Stripe |
+| `blocks.github.sinks.*.secret_env` | Nom de la variable d’environnement de la clé de signature |
+| `blocks.github.sinks.*.signature_envelope` | Utilisez `body` pour placer l’événement et sa signature dans le même objet JSON |
 | `blocks.github.routes` | Table qui associe des noms de dépôts ou `owner/*` à des listes de récepteurs |
 | `blocks.github.owner_ids` | Liste par défaut des ID utilisateur GitHub numériques reconnus comme propriétaires |
 | `blocks.github.spaces` | Ensembles nommés de dépôts qui partagent des paramètres. Un nom comme `acme/app` désigne ce dépôt |

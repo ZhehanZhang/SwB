@@ -106,13 +106,13 @@ Call `webhook_test` with the outbound webhook name to send a `swb.test` message.
 
 Slack and GitHub sinks send event copies to a receiver. A signature lets the receiver confirm that SwB sent the event.
 
-Use the signing key from the claim link or the key in `secret_env`. SwB creates managed keys from 32 random bytes. The `whsec_` prefix comes before the base64 text for those bytes.
+Use the signing key from the claim link or from `secret_env`. SwB creates managed keys from 32 random bytes. Each key starts with `whsec_` followed by those bytes in base64.
 
-Managed keys always use Standard Webhooks. Prepare the receiver for Standard Webhooks before you mint a managed key for a Stripe sink. Replace the key at the receiver during the agreed overlap.
+Managed keys always use Standard Webhooks. For a Stripe sink, prepare the receiver for Standard Webhooks before you mint a key. Replace the key at the receiver while both keys are active.
 
-Use the exact request body and the three Standard Webhooks headers. Verify the signature before you read the event. Accept a send time within five minutes of the receiver clock. Store each verified delivery ID and skip repeats.
+Use the exact request body and the three Standard Webhooks headers. Verify the signature before you read the event. Accept a send time within five minutes of the receiver clock. Store verified delivery IDs and process each ID once.
 
-Set `signature_envelope: body` when the receiver can only read the request body. Verify the envelope fields before you parse `payload`. The `payload` string holds the original event JSON. Keep the full envelope within 8,000 characters for Capy automations. A receiver with headers can still verify the exact outer body.
+For a receiver that reads the body alone, set `signature_envelope: body`. This wraps the signed event in an envelope. Verify its fields before you parse `payload`. The `payload` string holds the original event JSON. Keep the full envelope within 8,000 characters for Capy automations. A receiver with headers can verify the exact outer body.
 
 #### Python
 
@@ -155,7 +155,7 @@ const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_times
   envelope.webhook_signature, Buffer.from(envelope.payload));
 ```
 
-Use the matching verification call for your receiver. Reject requests with missing fields or a parse error.
+Use the matching verification call for your receiver. Accept requests with all required fields and valid JSON.
 
 ### Inbound responses [#inbound-responses]
 

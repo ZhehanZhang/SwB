@@ -102,6 +102,61 @@ Comprueba el cuerpo exacto con una biblioteca de Standard Webhooks. Pasa las cab
 
 Llama a `webhook_test` con el nombre del webhook saliente para enviar un mensaje `swb.test`.
 
+### Verificar receptores con firma [#verify-signed-sinks]
+
+Los receptores de Slack y GitHub reciben copias de los eventos. La firma permite comprobar que el evento procede de SwB.
+
+Usa la clave de firma del enlace de entrega o de `secret_env`. SwB crea las claves que gestiona a partir de 32 bytes aleatorios. Cada clave empieza por `whsec_` y sigue con esos bytes en base64.
+
+Las claves que gestiona SwB usan Standard Webhooks. Prepara el receptor de Stripe para Standard Webhooks antes de crear la clave. Cambia la clave del receptor mientras ambas estén activas.
+
+Usa el cuerpo exacto de la petición y las tres cabeceras de Standard Webhooks. Verifica la firma antes de leer el evento. Acepta una diferencia de hasta cinco minutos entre la hora de envío y el reloj del receptor. Guarda los ID de entrega verificados y procesa cada ID una vez.
+
+Si el receptor recibe solo el cuerpo, usa `signature_envelope: body`. SwB coloca el evento firmado en un envoltorio. Verifica sus campos antes de interpretar `payload`. El campo `payload` contiene el JSON original como texto. Limita el envoltorio completo a 8000 caracteres para las automatizaciones de Capy. Con las cabeceras, el receptor puede verificar el cuerpo externo exacto.
+
+#### Python
+
+```python
+import base64, hmac, json, re, time
+
+def verify(key, event_id, timestamp, signatures, raw_body):
+    stamp = str(timestamp)
+    if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
+        return False
+    prefix = f"{event_id}.{stamp}.".encode()
+    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
+    expected = b"v1," + base64.b64encode(mac)
+    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+
+verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+envelope = json.loads(raw_body)
+verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
+                           envelope["webhook_signature"], envelope["payload"].encode())
+```
+
+#### Node.js
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(key, id, timestamp, signatures, rawBody) {
+  const stamp = String(timestamp);
+  if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
+  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
+    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
+  const expected = Buffer.from(`v1,${mac}`);
+  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
+    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+}
+
+const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const envelope = JSON.parse(rawBody);
+const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
+  envelope.webhook_signature, Buffer.from(envelope.payload));
+```
+
+Usa la llamada de verificación que corresponda a tu receptor. Acepta peticiones con todos los campos obligatorios y JSON válido.
+
 ### Respuestas a los eventos entrantes [#inbound-responses]
 
 | Estado HTTP | Significado |

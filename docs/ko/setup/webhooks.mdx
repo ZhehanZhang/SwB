@@ -102,6 +102,61 @@ Standard Webhooks 라이브러리로 받은 본문을 그대로 검증하세요.
 
 `swb.test` 메시지를 보내려면 발신 웹훅 이름으로 `webhook_test`를 호출하세요.
 
+### 싱크 서명 검증하기 [#verify-signed-sinks]
+
+Slack과 GitHub 싱크는 이벤트 사본을 수신처로 보냅니다. 수신처는 서명을 검증해 SwB가 이벤트를 보냈는지 확인할 수 있습니다.
+
+등록 링크에서 받은 서명 키나 `secret_env`의 키를 사용하세요. SwB는 무작위 32바이트로 관리 키를 만듭니다. 키는 `whsec_`로 시작하고 그 뒤에 바이트의 base64 값이 이어집니다.
+
+SwB 관리 키는 Standard Webhooks 형식을 사용합니다. Stripe 싱크의 키를 만들기 전에 수신처가 Standard Webhooks를 받도록 설정하세요. 두 키가 활성 상태인 동안 수신처의 키를 교체하세요.
+
+받은 요청 본문 그대로와 Standard Webhooks 헤더 세 개를 사용하세요. 이벤트를 읽기 전에 서명을 검증하세요. 발송 시각과 수신처 시각의 차이가 5분 이내인 요청을 받아들이세요. 검증된 전달 ID를 저장하고 각 ID를 한 번씩 처리하세요.
+
+수신처가 본문만 받는다면 `signature_envelope: body`로 설정하세요. SwB는 서명한 이벤트를 JSON 객체로 감쌉니다. `payload`를 읽기 전에 객체의 필드를 검증하세요. `payload` 문자열에는 원본 이벤트 JSON이 담깁니다. Capy 자동화에서는 전체 본문을 8,000자 이내로 유지하세요. 헤더를 받는 수신처는 바깥쪽 본문을 그대로 검증할 수 있습니다.
+
+#### Python
+
+```python
+import base64, hmac, json, re, time
+
+def verify(key, event_id, timestamp, signatures, raw_body):
+    stamp = str(timestamp)
+    if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
+        return False
+    prefix = f"{event_id}.{stamp}.".encode()
+    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
+    expected = b"v1," + base64.b64encode(mac)
+    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+
+verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+envelope = json.loads(raw_body)
+verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
+                           envelope["webhook_signature"], envelope["payload"].encode())
+```
+
+#### Node.js
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(key, id, timestamp, signatures, rawBody) {
+  const stamp = String(timestamp);
+  if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
+  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
+    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
+  const expected = Buffer.from(`v1,${mac}`);
+  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
+    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+}
+
+const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const envelope = JSON.parse(rawBody);
+const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
+  envelope.webhook_signature, Buffer.from(envelope.payload));
+```
+
+수신처에 맞는 검증 호출을 사용하세요. 필수 필드를 모두 갖춘 유효한 JSON 요청을 받아들이세요.
+
 ### 수신 응답 [#inbound-responses]
 
 | HTTP 상태 | 의미 |
