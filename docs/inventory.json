@@ -1198,6 +1198,27 @@
     },
     {
       "icon": null,
+      "id": "config_key:backup",
+      "key": "backup",
+      "kind": "config_key",
+      "label": "backup"
+    },
+    {
+      "icon": null,
+      "id": "config_key:backup.keep",
+      "key": "backup.keep",
+      "kind": "config_key",
+      "label": "backup.keep"
+    },
+    {
+      "icon": null,
+      "id": "config_key:backup.max_age_days",
+      "key": "backup.max_age_days",
+      "kind": "config_key",
+      "label": "backup.max_age_days"
+    },
+    {
+      "icon": null,
       "id": "config_key:blocks",
       "key": "blocks",
       "kind": "config_key",
@@ -2850,6 +2871,41 @@
     },
     {
       "icon": null,
+      "id": "config_key:fire_caps",
+      "key": "fire_caps",
+      "kind": "config_key",
+      "label": "fire_caps"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst",
+      "key": "fire_caps.burst",
+      "kind": "config_key",
+      "label": "fire_caps.burst"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst.count",
+      "key": "fire_caps.burst.count",
+      "kind": "config_key",
+      "label": "fire_caps.burst.count"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst.window_seconds",
+      "key": "fire_caps.burst.window_seconds",
+      "kind": "config_key",
+      "label": "fire_caps.burst.window_seconds"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.daily",
+      "key": "fire_caps.daily",
+      "kind": "config_key",
+      "label": "fire_caps.daily"
+    },
+    {
+      "icon": null,
       "id": "config_key:locale",
       "key": "locale",
       "kind": "config_key",
@@ -3263,6 +3319,16 @@
       },
       "surfaces": [
         "console"
+      ]
+    },
+    {
+      "icon": null,
+      "id": "page:/grant/{token}",
+      "kind": "page",
+      "label": "Owner access",
+      "path": "/grant/{token}",
+      "surfaces": [
+        "server"
       ]
     },
     {

@@ -147,6 +147,14 @@ SwB 会按 `blocks` 部分加载模块，取代自动选择。把 MCP 模块设�
 | `timezone` | 每日计数和限额使用的时区。默认为 `UTC` |
 | `locale` | 发给所有者的消息和邮件使用的语言。此设置优先于所有者上次保存的语言。默认为 `en` |
 | `turn_cap` | SwB 暂停对话前允许的轮数。默认为 `200`。设为 `null` 可以关闭这项限制 |
+| `fire_caps` | 每个 routine 的唤醒限制。设为 `null` 可以关闭两项限制 |
+| `fire_caps.burst.count` | 一个 routine 在每个时间窗口内接受的唤醒次数。之后的唤醒由 SwB 合并为一次。默认为 `20`。将 `fire_caps.burst` 设为 `null` 可以关闭这项限制 |
+| `fire_caps.burst.window_seconds` | 时间窗口的长度(秒)。默认为 `600` |
+| `fire_caps.daily` | 一个 routine 每天接受的唤醒次数。之后的消息在收件箱等待,SwB 在次日发送一次唤醒。默认为 `200`。设为 `null` 可以关闭这项限制 |
+| `fire_caps.routines` | 按名称为单个 routine 设置的限制。每一项接受 `burst` 和 `daily` |
+| `trust.third_party_window_seconds` | 智能体收到所有者以外发送者的内容后,其消息带有 `agent` 信任的秒数。默认为 `900` |
+| `backup.keep` | SwB 保留的数据库自动副本数量。默认为 `7` |
+| `backup.max_age_days` | SwB 保留更新或迁移前创建的旧数据库副本的天数。SwB 始终保留每种类型的最新副本。默认为 `30` |
 | `stuck_handle_s` | 等待 routine 唤醒或智能体读取邮箱消息的秒数。超时后，SwB 会通知智能体。问题再持续同样长的时间，SwB 会通知所有者。默认为 `900` |
 | `blocks` | 要加载的模块，以类型或你自定的标签命名 |
 | `agents` | 按名称定义的智能体 |
@@ -169,6 +177,7 @@ SwB 会按 `blocks` 部分加载模块，取代自动选择。把 MCP 模块设�
 | `auth.cloudflare_access.aud` | 标识 Access 应用的受众（AUD）标签 |
 | `auth.redirect_uris` | 允许的 OAuth 返回地址。这份列表会取代内置的集合。用 `/*` 匹配某个路径及其子路径 |
 | `auth.source_names` | 将 OAuth 重定向或客户端元数据的域名映射到智能体名称。每个域名涵盖其子域名 |
+| `auth.owner_agents` | 拥有所有者权限的智能体名称 |
 | `auth.key_scopes` | 按密钥名称或智能体名称设置的访问范围，例如 `[project:example]`。这些范围限制路由、消息和对话。已配置的密钥和 OAuth 客户端使用记忆时，也受这些范围限制。为密钥配对时，SwB 会把其中列出的记忆范围加入该配对密钥的授权 |
 | `auth.key_tools` | 从密钥名称到允许使用的 MCP 工具的映射，例如 `[send]` |
 | `auth.key_targets` | 按密钥名称设置的允许消息目标，例如 `[agent:claude]`。受此限制的密钥发送时，需要指定一个允许的目标 |

@@ -147,6 +147,14 @@ routes:
 | `timezone` | 計算每日次數和限制時使用的時區。預設為 `UTC` |
 | `locale` | 擁有者訊息與電子郵件的語言。此設定優先於擁有者上次儲存的選擇。預設為 `en` |
 | `turn_cap` | 對話進行幾輪後由 SwB 暫停。預設為 `200`。設為 `null` 可關閉這項限制 |
+| `fire_caps` | 每個 routine 的喚醒限制。設為 `null` 可關閉兩項限制 |
+| `fire_caps.burst.count` | 一個 routine 在每個時間區間內接受的喚醒次數。之後的喚醒由 SwB 合併為一次。預設為 `20`。將 `fire_caps.burst` 設為 `null` 可關閉這項限制 |
+| `fire_caps.burst.window_seconds` | 時間區間的長度(秒)。預設為 `600` |
+| `fire_caps.daily` | 一個 routine 每天接受的喚醒次數。之後的訊息在收件匣等待,SwB 在隔天傳送一次喚醒。預設為 `200`。設為 `null` 可關閉這項限制 |
+| `fire_caps.routines` | 依名稱為單一 routine 設定的限制。每一項接受 `burst` 和 `daily` |
+| `trust.third_party_window_seconds` | 代理收到擁有者以外傳送者的內容後,其訊息帶有 `agent` 信任的秒數。預設為 `900` |
+| `backup.keep` | SwB 保留的資料庫自動副本數量。預設為 `7` |
+| `backup.max_age_days` | SwB 保留更新或遷移前建立的舊資料庫副本的天數。SwB 一律保留每種類型的最新副本。預設為 `30` |
 | `stuck_handle_s` | 等待喚醒或讀取信箱訊息的秒數。達到時限時，SwB 通知代理。再等同樣的時間後，SwB 通知擁有者。預設為 `900` |
 | `blocks` | 要載入的模組，以類型或你自訂的標籤命名 |
 | `agents` | 依名稱列出的代理定義 |
@@ -169,6 +177,7 @@ routes:
 | `auth.cloudflare_access.aud` | 用來識別 Access 應用程式的 Audience 標籤 |
 | `auth.redirect_uris` | 允許的 OAuth 返回網址。這份清單會取代內建的清單。使用 `/*` 可比對某個路徑及其子路徑 |
 | `auth.source_names` | 將 OAuth 重新導向或用戶端中繼資料的網域對應至代理名稱。每個網域涵蓋其子網域 |
+| `auth.owner_agents` | 擁有擁有者權限的代理名稱 |
 | `auth.key_scopes` | 依金鑰名稱或代理名稱設定的存取範圍，例如 `[project:example]`。這些範圍會限制路由、訊息和對話。已設定的金鑰和 OAuth 用戶端使用記憶時，也受這些範圍限制。金鑰配對時，SwB 會把具名的記憶範圍加進配對金鑰的授權 |
 | `auth.key_tools` | 金鑰名稱與允許使用的 MCP 工具之間的對應表，例如 `[send]` |
 | `auth.key_targets` | 依金鑰名稱列出允許的訊息目標，例如 `[agent:claude]`。受此限制的金鑰需要指定一個允許的目標 |
