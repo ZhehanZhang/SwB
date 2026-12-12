@@ -4,8 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from conftest import CAPTAIN, SECOND_KEY, Clock, acall, base_config, default_env, payload, principal
+from conftest import CAPTAIN, SECOND_KEY, Clock, acall, all_blocks_config, base_config, default_env, eventually, payload, principal
 from switchboard.auth import Principal
+from switchboard.blocks import BLOCKS, load as load_block
+from switchboard.blocks.slack.intake import SlackIntake
+from switchboard.chat import ChatBlock
 from switchboard.core import CoreError
 from switchboard.slack.engine import SlackEngine
 from switchboard.trust import CLOSE, OPEN, acts_for_owner, frame_sender, header
@@ -30,7 +33,8 @@ def slack_source(user, *, owner=False):
 
 @pytest.mark.parametrize("origin", ["slack-owner-id", "chat-dm", "owner-console", "owner-oauth-session"])
 async def test_verified_owner_input_keeps_bytes_and_trust(amake, origin):
-    core, _ = await amake()
+    block = {"slack-owner-id": "slack", "chat-dm": "telegram"}.get(origin)
+    core, _ = await amake(base_config(version=2, blocks={"mcp": {}, block: {}}) if block else None)
     if origin == "slack-owner-id":
         p, text, meta = slack_source(OWNER_ID, owner=True)
     elif origin == "chat-dm":
@@ -48,6 +52,16 @@ async def test_verified_owner_input_keeps_bytes_and_trust(amake, origin):
     assert item["text"].encode() == TEXT.encode()
     if origin == "chat-dm":
         assert item["raw_text"].encode() == TEXT.encode()
+
+
+@pytest.mark.parametrize("platform", [kind for kind in BLOCKS if issubclass(load_block(kind), (ChatBlock, SlackIntake))])
+async def test_every_chat_block_preserves_its_verified_owner(amake, platform):
+    core, _ = await amake(base_config(version=2, blocks={"mcp": {}, platform: all_blocks_config()[platform]}))
+    block = core.blocks[platform]
+    verified = replace(block.principal, trust="owner", visibility_who=Who(owner=True, id=OWNER_ID, workspace="direct"))
+    sent = await core.agent_send(verified, to="second", text=TEXT)
+    item = core._mailbox_message(sent["handle"])
+    assert item["trust"] == "owner" and item["text"] == TEXT
 
 
 @pytest.mark.parametrize("kind", ["key", "oauth", "connect", "companion", "block", "service"])
@@ -73,6 +87,8 @@ async def test_agent_labels_follow_delivery_chain(amake, monkeypatch, kind):
     assert item["chain"] == [item["requester"]]
     assert item["from"]["requester"] == item["requester"] and item["from"]["chain"] == item["chain"]
 
+    owner = Principal("owner", "console", "owner_session", origin="http")
+    opening = await core.agent_send(owner, to="claude", text=TEXT)
     p, text, meta = slack_source(MEMBER_ID)
     incoming = await core.send(p, to="agent:claude", task=text, handle_meta=meta)
     assert incoming["fired"]
@@ -81,8 +97,11 @@ async def test_agent_labels_follow_delivery_chain(amake, monkeypatch, kind):
 
     claude = replace(principal("claude"), kind=kind)
     second = replace(principal("second"), kind=kind)
+    reply = await core.verb(claude, "reply", opening["handle"], text="A reply on an owner conversation")
+    assert core._mailbox_message(reply["handle"])["trust"] == "agent"
+    assert core._mailbox_message(reply["handle"])["requester"] == root
     delivery = await core.agent_send(claude, to="second", text="A handoff")
-    (first_hop,) = (await core.inbox.wait(owner="second", since=0, timeout=0))["items"]
+    first_hop = (await core.inbox.wait(owner="second", since=0, timeout=0))["items"][-1]
     assert first_hop["handle"] == delivery["handle"]
     assert first_hop["trust"] == "agent" and not acts_for_owner(first_hop["trust"])
     assert first_hop["requester"] == root and [actor["id"] for actor in first_hop["chain"]] == [MEMBER_ID, "claude"]
@@ -126,6 +145,14 @@ async def test_get_message_and_capy_delegate_share_credential_window(amake, capy
     assert "triggered by Joseph" in requests and OPEN in requests
     clock.t += 12
     assert core.provenance.third_party_trigger("second") is None
+    await eventually(lambda: capy.streams(CAPTAIN))
+    capy.ack(CAPTAIN)
+    capy.emit(CAPTAIN, "transcript", {"id": "handoff", "source": "assistant", "text": "Plan reviewed."}, id="01B")
+    await eventually(lambda: core.inbox.handle(result["handle"])["state"].get("last_reply"))
+    received = payload(await acall(client, SECOND_KEY, "capy_inbox", {"since_cursor": cursor}))
+    reply = next(i for i in received["items"] if i["kind"] == "reply")
+    assert reply["trust"] == "agent" and reply["requester"]["id"] == MEMBER_ID
+    assert core.provenance.third_party_trigger("second")["requester"] == reply["requester"]
 
 
 async def test_owner_root_and_chain_bound(amake):
@@ -147,6 +174,13 @@ async def test_owner_root_and_chain_bound(amake):
     chain = core._mailbox_message(handle)["chain"]
     assert len(chain) == 8
     assert [actor["id"] for actor in chain] == ["owner", "capy", "second", "capy", "second", "capy", "second", "capy"]
+
+
+@pytest.mark.parametrize("kind, label", [("local", "external"), ("device", "external"), ("system", "external"), ("companion", "owner-agent")])
+async def test_internal_principal_defaults_do_not_claim_verified_owner(amake, kind, label):
+    core, _ = await amake()
+    sent = await core.agent_send(Principal("owner", "delivery", kind, origin="system"), to="second", text=TEXT)
+    assert core._mailbox_message(sent["handle"])["trust"] == label
 
 
 async def test_text_and_requester_fields_cannot_make_another_header(amake):

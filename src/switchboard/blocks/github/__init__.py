@@ -1053,7 +1053,7 @@ class GitHubBlock(Block):
             recent.append(now)
             if len(self._senders) > MAX_DELIVERIES:
                 self._senders.popitem(last=False)
-        text = FramedText(details) if trust == "external" else details
+        text = FramedText(details)
 
         async def note_context(address=None):
             item = {**generated, "subject": title, "text": wake_text(title, text, None, delivery_note),

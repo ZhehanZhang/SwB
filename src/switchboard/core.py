@@ -781,7 +781,8 @@ class Switchboard:
                     **self._wake_preview(principal, project_slug, wake)}
         label = self.agents.label(principal.source)
         provenance = original or self._continuation(handle_meta)
-        sender = self.provenance.sender(principal, label, text, meta=handle_meta, record=provenance)
+        sender = self.provenance.sender(principal, label, text, meta=handle_meta, record=provenance,
+                                        chat_owner=self._verified_chat_owner(principal))
         trust, display = frame_delivery(text if framed else text[:20_000], sender)
         chain = chain_fields(sender["chain"])
         delivery_subject = mailbox_subject(title, label, text, trust=trust, reply=bool(in_reply_to))
@@ -1437,10 +1438,21 @@ class Switchboard:
         ref = fields.get("continuation_of") or fields.get("forward_of")
         return self.inbox.handle(ref) if ref else None
 
+    def _verified_chat_owner(self, principal: Principal) -> bool:
+        who = principal.visibility_who
+        if principal.trust != "owner" or who is None or not who.owner:
+            return False
+        from .blocks.slack.intake import SlackIntake
+        from .chat import ChatBlock
+
+        return any(isinstance(block, (ChatBlock, SlackIntake)) and block.principal.kind == principal.kind
+                   and block.principal.source == principal.source and block.principal.client_id == principal.client_id
+                   for block in self.blocks.values())
+
     def prepare_delivery(self, principal: Principal, text: str, *, meta: dict[str, Any] | None = None,
                          record: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
         sender = self.provenance.sender(principal, self.agents.label(principal.source), text, meta=meta,
-                                        record=record or self._continuation(meta))
+                                        record=record or self._continuation(meta), chat_owner=self._verified_chat_owner(principal))
         _, display = frame_delivery(text, sender)
         return display, {**(meta or {}), "from": sender, **chain_fields(sender["chain"])}
 
@@ -1474,7 +1486,8 @@ class Switchboard:
             meta = original["meta"]
             sender = meta.get("from") or {}
             trust = sender.get("trust")
-            if not acts_for_owner(trust) or third_party(handle_chain(original)):
+            if (not acts_for_owner(trust) or third_party(handle_chain(original))
+                    or (sender.get("origin") == "slack" and meta.get("slack_trust") != "owner")):
                 raise CoreRefused(CONVERSATION_REQUIRED, "you can only forward an owner-trust conversation")
             if meta.get("boundary"):
                 raise CoreRefused(CONVERSATION_REQUIRED, f"conversation {forward} is bounded to {meta['boundary']} and cannot be forwarded")
@@ -1594,7 +1607,7 @@ class Switchboard:
             action = replace(action, handler=partial(self.send_routine_mailbox, target=addr.id, agent=plan.mailbox))
             kw = {"task": task, "title": title, "project": project}
         else:
-            if not dry_run and block.manifest.id not in ("local", "conductor", "dots"):
+            if not dry_run and block.manifest.id not in ("local", "conductor", "dots", "capy"):
                 task, handle_meta = self.prepare_delivery(principal, task, meta=handle_meta)
             message = {"task": task, "title": title, "project": project, "repos": repos, "files": files, "new_thread": new_conversation}
             kw = block.send_args(addr if addr is not None and (addr.kind or addr.id) else None, {k: v for k, v in message.items() if v is not None})
@@ -1740,9 +1753,10 @@ class Switchboard:
                         "to": f"agent:{out['to']}", "in_reply_to": h["handle"], "final": final is not False}
             if verb == "result":
                 replies = self.mailbox_replies(h["handle"], h["ref"])
-                self.provenance.delivered(principal.source, replies)
                 done = next((r for r in reversed(replies) if r.get("final", True)), None)
-                return {"conversation": h["handle"], "status": h["status"], "final": done, "replies": replies[-(kw.get("tail") or 10):]}
+                shown = replies[-(kw.get("tail") or 10):]
+                self.provenance.delivered(principal.source, ([done] if done and done not in shown else []) + shown)
+                return {"conversation": h["handle"], "status": h["status"], "final": done, "replies": shown}
             if verb == "cancel":
                 if h["status"] != "cancelled":
                     await self.inbox.cancel_mailbox(h["handle"])

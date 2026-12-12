@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from .auth import Principal
 
 AGENT_KINDS = frozenset({"key", "oauth", "connect", "companion", "block", "service", "inbox_key"})
-CHAT_KINDS = frozenset({"slack", "discord", "telegram", "teams", "matrix", "wechat", "imessage"})
 MAX_HOPS = 8
 
 
@@ -89,9 +88,8 @@ class Provenance:
                 latest[external] = chain_fields(chain)["chain"]
         if not latest:
             return
-        now = self.store.clock()
-
         def save(db: Any) -> None:
+            now = self.store.clock()
             for is_external, chain in latest.items():
                 db.execute("""INSERT INTO provenance_triggers VALUES (?, ?, ?, ?) ON CONFLICT(source, third_party)
                     DO UPDATE SET at = excluded.at, chain = excluded.chain""", (source, is_external, now, dumps(chain)))
@@ -101,13 +99,13 @@ class Provenance:
         self.store.tx(save)
 
     def sender(self, principal: Principal, label: str, text: str, *, meta: dict[str, Any] | None = None,
-               record: dict[str, Any] | None = None) -> dict[str, Any]:
+               record: dict[str, Any] | None = None, chat_owner: bool = False) -> dict[str, Any]:
         out = {"kind": "agent", "agent": principal.source, "label": label,
                "auth": principal.kind, "client_id": principal.client_id, "origin": principal.origin}
         fields = meta or {}
         if principal.kind not in AGENT_KINDS:
             who = principal.visibility_who
-            owner = principal.kind == "owner_session" or bool(principal.kind in CHAT_KINDS and who and who.owner and principal.trust == "owner")
+            owner = principal.kind == "owner_session" or chat_owner
             trust = "owner" if owner and not isinstance(text, FramedText) else "known" if principal.trust == "known" else "external"
             display = fields.get("display_from") or {"kind": principal.kind, "origin": principal.origin,
                        "user": who.id if who else principal.source, "space": who.workspace if who else "", "label": label}
@@ -117,6 +115,8 @@ class Provenance:
         chain = handle_chain(record)
         if active is not None:
             chain = active["chain"]
+        elif not chain and principal.kind in ("key", "oauth", "connect") and principal.trust in ("known", "external"):
+            chain = [hop(principal.source, label, principal.origin, principal.trust)]
         trust = "agent" if third_party(chain) or isinstance(text, FramedText) else "owner-agent"
         actor = hop(principal.source, label, principal.origin, trust)
         if not chain:

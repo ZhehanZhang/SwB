@@ -198,7 +198,9 @@ async def test_missing_or_insecure_url_reports_independent_credential_status_and
 
 
 async def test_slack_listen_mode_preserves_trust_and_bounded_handles_cannot_forward(amake):
-    core, _ = await amake(config(review={**ROUTINE, "project": "demo"}), {**default_env(), **CREDENTIALS})
+    cfg = config(review={**ROUTINE, "project": "demo"})
+    cfg["blocks"]["slack"] = {}
+    core, _ = await amake(cfg, {**default_env(), **CREDENTIALS})
     core.projects.create(slug="demo", name="Demo")
     block = core.blocks["grok-routine"]
     block.http = Webhook(200, 200)
