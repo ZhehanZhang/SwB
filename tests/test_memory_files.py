@@ -17,7 +17,7 @@ def mcp(client, name, credential=STATIC_KEY, /, **args):
 
 
 def test_file_commands_and_exact_responses(make):
-    _, client = make(base_config(version=2, blocks={"mcp": {}}))
+    _, client = make(base_config(version=2, blocks={"mcp": {}}, auth={"owner_agents": ["capy", "claude"]}))
     key = sign_in(client)["access_token"]
     path = f"{GENERAL}/meeting-notes.md"
     original = "Opening\n## Meeting title\nRepeated\nOne match\nRepeated"

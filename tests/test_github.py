@@ -1044,7 +1044,7 @@ async def test_shared_assist_repo_notes_private_target_context_without_waking(gi
 async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, monkeypatch):
     repo = "acme/app"
     config = {"owner_ids": [42], "spaces": {repo: {"mode": "watch", "project": "demo", **({"target": target} if target else {})}}}
-    settings = {"blocks": {"mcp": {}, "github": config}, "modes": {"digest_minutes": 1}}
+    settings = {"blocks": {"mcp": {}, "github": config}, "modes": {"digest_minutes": 1}, "auth": {"owner_agents": ["coordinator"]}}
     owner_key = "example-coordinator-key-for-tests"
     clock = Clock()
     async with github(config, env={"GITHUB_WEBHOOK_SECRET": SECRET, "SWITCHBOARD_KEY_COORDINATOR": owner_key},

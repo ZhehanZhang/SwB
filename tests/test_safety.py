@@ -11,7 +11,7 @@ def mcp_project(c, tok, **args):
 # Auto-link and auto-route -------------------------------------------------------------------
 
 def test_exact_repo_match_links_and_routes_to_the_only_captain(make):
-    core, c = make()
+    core, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
     tok = sign_in(c)["access_token"]
     out = mcp_project(c, tok, slug="helperbot", name="HelperBot", links={"repos": ["sample-team/orbit"]})
     auto = out["auto"]["results"][0]
@@ -33,7 +33,7 @@ def test_repo_match_beats_name_match(make, capy):
 
 
 def test_ambiguous_match_returns_candidates_and_changes_nothing(make, capy):
-    core, c = make()
+    core, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
     capy.projects.append({"id": "project_TWIN", "name": "Twin", "code": "TW", "repos": [{"repoFullName": "sample-team/orbit", "baseBranch": "main", "mode": "primary"}]})
     tok = sign_in(c)["access_token"]
     out = mcp_project(c, tok, slug="orbit", name="Orbit", links={"repos": ["sample-team/orbit"]})

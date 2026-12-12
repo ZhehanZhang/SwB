@@ -219,7 +219,8 @@ async def test_refresh_rotates_secrets_and_caches_verification(amake):
 async def test_visibility_scope_and_get_message_ownership(amake, monkeypatch):
     scoped_key = "r" * 32
     owner_key = "o" * 32
-    core, client = await amake(base_config(auth={"key_scopes": {"restricted": ["project:example"]}}),
+    core, client = await amake(base_config(auth={"owner_agents": ["capy", "fixture-owner"],
+                                                "key_scopes": {"restricted": ["project:example"]}}),
                                env={**default_env(), "SWITCHBOARD_KEY_RESTRICTED": scoped_key, "SWITCHBOARD_KEY_FIXTURE_OWNER": owner_key})
     receiver = Receiver()
     receiver.bind(core)

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from switchboard.memory import Memory, MemoryError_
 from switchboard.projects import ProjectError, Projects
 from switchboard.store import Store
-from conftest import STATIC_KEY, Clock, call, error_text, payload, sign_in
+from conftest import STATIC_KEY, Clock, base_config, call, error_text, payload, sign_in
 
 
 @pytest.fixture
@@ -112,7 +112,7 @@ def test_markdown_export_is_one_folder_per_scope(tmp_path, store):
 
 
 def test_memory_and_project_tools_over_mcp(make):
-    _, c = make()
+    _, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
     tok = sign_in(c)["access_token"]
     assert "scope is required" in error_text(call(c, tok, "memory_write", {"scope": "", "namespace": "decisions", "title": "x", "body": "y"}))
     payload(call(c, tok, "project_create", {"slug": "switchboard", "name": "Switchboard", "links": {"repos": ["example-org/switchboard"], "claude_project": "Switchboard"}}))

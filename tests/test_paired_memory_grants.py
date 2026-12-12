@@ -90,6 +90,7 @@ def test_project_list_hides_private_metadata_in_default_and_hint_reads(workspace
 
 def test_oauth_and_configured_keys_keep_their_memory_roles(workspace):
     core, client, _, _, _, _ = workspace
+    core.cfg.owner_agents = (*core.cfg.owner_agents, "oauth-owner")
     oauth = core.auth._issue("fixture-client", core.cfg.resource, "oauth-owner")["access_token"]
     scoped_oauth = core.auth._issue("fixture-scoped-client", core.cfg.resource, "second")["access_token"]
     private = payload(write(client, STATIC_KEY, "project:secretproj"))["id"]

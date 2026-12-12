@@ -245,8 +245,10 @@ class EventsExtension(Extension):
                 and (mailbox == p.source or p.is_unrestricted_owner))
 
     def _saved_principal(self, row: Row) -> Principal:
-        return Principal(row["source"], row["client_id"], row["kind"], trust=row["trust"], credential=row["credential"],
-                         **self.core.auth._limits(row["source"]))
+        return self.core.auth.owner_grants.resolve(
+            Principal(row["source"], row["client_id"], row["kind"], trust=row["trust"], credential=row["credential"],
+                      **self.core.auth._limits(row["source"])),
+        )
 
     def _can_access(self, p: Principal | None, mailbox: Any) -> bool:
         return (_eligible(p) and (p.tools is None or "inbox" in p.tools) and self._visible(p, mailbox)

@@ -80,7 +80,7 @@ def test_send_checks_for_capy_credentials_before_a_route(make):
 
 
 def test_route_tools_validate_and_audit(make):
-    core, c = make()
+    core, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
     beacon(core)
     tok = sign_in(c)["access_token"]
     r = payload(call(c, tok, "routes_set", {"target": "captain:Orbit Captain", "project": "beacon", "agent": "claude", "defaults": {"repos": ["example-org/web-app"]}}))
@@ -111,7 +111,7 @@ def test_project_rename_moves_routes(make):
 
 
 def test_routes_set_matches_a_captain_by_code(make):
-    core, c = make()
+    core, c = make(base_config(auth={"owner_agents": ["capy", "claude"]}))
     beacon(core)
     tok = sign_in(c)["access_token"]
     assert payload(call(c, tok, "routes_set", {"target": "captain:orbit-3", "project": "beacon"}))["target"]["captain"] == CAPTAIN2
