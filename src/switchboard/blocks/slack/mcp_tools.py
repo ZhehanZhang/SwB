@@ -9,6 +9,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from ...sink_secrets import DEFAULT_OVERLAP_S
+
 if TYPE_CHECKING:
     from ...auth import Principal
     from ...core import Switchboard
@@ -26,15 +28,22 @@ SLACK_NOTE = ("Each workspace has identities: bot (the app; posts can use a pers
               "or never.")
 
 
-def register(mcp: MCPServer, core: "Switchboard", who: Callable[[Context], "Principal"], wait_caps: Any) -> None:
-    async def slack(ctx: Context, action: str, **kw: Any) -> Any:
+def register(mcp: MCPServer, core: "Switchboard", who: Callable[[Context], "Principal"], wait_caps: Any, block_name: str) -> None:
+    async def slack(ctx: Context, action: str, /, *, block: str = "slack", **kw: Any) -> Any:
         from .. import BlockError as DestinationError
 
-        dest = core.destination("slack")
+        dest = core.destination(block)
         try:
-            return await core.invoke(who(ctx), "slack", dest.action(action), kw)
+            return await core.invoke(who(ctx), block, dest.action(action), kw)
         except DestinationError as e:
             raise ToolError(str(e)) from e
+
+    @mcp.tool(name=f"{block_name}_sink_secret", title="Slack sink signing", annotations=SEND)
+    async def slack_sink_secret(ctx: Context, workspace: Workspace, name: str, action: Literal["mint", "rotate", "status"] = "status",
+                                overlap_s: int = DEFAULT_OVERLAP_S, ordinal: int = 0) -> dict[str, Any]:
+        """Mint or rotate a Slack sink key or check its status."""
+        return await slack(ctx, "sink_secret", block=block_name, workspace=workspace, name=name, action=action,
+                           overlap_s=overlap_s, ordinal=ordinal)
 
     @mcp.tool(title="Slack workspaces", description="The Slack workspaces you may use, your identities and write policy in each, and connection status. " + SLACK_NOTE, annotations=READ)
     async def slack_workspaces(ctx: Context) -> dict[str, Any]:

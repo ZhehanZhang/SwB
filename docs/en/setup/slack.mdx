@@ -317,13 +317,20 @@ Turn on **Post every agent as this bot** to use the workspace identity for agent
 
 ### Event delivery [#event-delivery]
 
+Call `slack_sink_secret` with `workspace`, `name` and `action: mint` from an owner connection. Open the claim link to copy the signing key into the receiver. The link lasts 30 minutes and shows the key once.
+
+Use `action: status` to check signing and key age. Use `action: rotate` to make a replacement key. Set `overlap_s` to control how long both keys sign deliveries. The default is 86,400 seconds. For duplicate sink names, pass the zero-based `ordinal` from status.
+
+SwB keeps existing unsigned sinks active and flags them for setup. See [Verify signed sinks](/docs/setup/webhooks#verify-signed-sinks) to check events at the receiver.
+
 | Key | Use |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | Sets up webhooks that send Slack events to other services |
 | `blocks.slack.workspaces.*.sinks.*.name` | Name that identifies the webhook in logs and status |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Name of the environment variable for the webhook URL |
-| `blocks.slack.workspaces.*.sinks.*.signature` | Set `stripe` to sign requests in the Stripe format |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Set `standard` for Standard Webhooks or `stripe` for Stripe |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Name of the environment variable for the signing key |
+| `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Set `body` to put the event and its signature in one JSON object |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Event types to send. Choose from `watched`, `mention` and `dm`. The default sends all three |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Send only events for these target names |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Seconds to collect events for one request. The default of `0` sends each event on its own |

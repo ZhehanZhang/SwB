@@ -168,6 +168,8 @@ async def test_sink_overflow_does_not_admit_and_notifies_owner_once(tmp_path, mo
         rows = store.db.execute("SELECT event_id,notified FROM sink_deliveries WHERE state='failed'").fetchall()
         assert {tuple(row) for row in rows} == {(ev2["id"], 1), (ev3["id"], 1)}
     store.db.close()
+    _, unsigned_text = notices.pop("slack:sink:a2a:s:setup:unsigned")
+    assert unsigned_text == "Set up signing for sink a2a/s."
     [(key, (_, text))] = notices.items()
     assert key == "slack:sink:a2a:s:setup:queue-capacity-reached"
     assert "queue capacity reached" in text and "Failed events 2" in text and ev3["id"] in text
@@ -188,7 +190,7 @@ async def test_sink_recovers_same_batch_after_restart_and_persists_terminal_even
     path = tmp_path / "slack.db"
     store = Store(path)
     async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as http:
-        callback = lambda *args: notices.append(args) or True
+        callback = lambda *args: notices.append(args) or True if not args[0].endswith(":unsigned") else True
         sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
         first, second = event(), event(ts="1700000000.000101")
         assert sink.put(first) and sink.put(second)
@@ -241,7 +243,7 @@ async def test_sink_success_clears_setup_notice_after_restart(tmp_path):
             while sink.status()["delivered"] != 1:
                 await asyncio.sleep(0.01)
         await sink.stop()
-        assert not notices
+        assert notices == {"slack:sink:a2a:s:setup:unsigned": "Set up signing for sink a2a/s."}
     store.db.close()
 
 

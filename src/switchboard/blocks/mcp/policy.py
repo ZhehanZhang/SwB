@@ -125,7 +125,9 @@ BLOCK_ROLES: dict[str, dict[str, Role]] = {
     "github": {
         "label": "grant", "comment": "grant", "open_issue": "grant",
         "link_duplicate": "grant", "notify_owner": "grant", "reply": "grant",
+        "sink_secret": "owner",
     },
+    "slack": {"sink_secret": "owner"},
     "webhook": {"create": "owner", "rotate": "owner", "revoke": "owner", "test": "owner"},
     "wechat": {"reply": "self"},
     "imessage": {"reply": "self"},

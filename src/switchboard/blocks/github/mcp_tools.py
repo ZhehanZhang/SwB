@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
 from ...refusals import CONVERSATION_REQUIRED, PolicyRefusal
+from ...sink_secrets import DEFAULT_OVERLAP_S
 
 if TYPE_CHECKING:
     from . import GitHubBlock
@@ -20,6 +21,12 @@ def register(block: GitHubBlock, mcp: MCPServer, kit: Any) -> None:
     async def github_status(ctx: Context) -> dict[str, Any]:
         """Check the GitHub webhook, repository modes and GitHub App installation permissions."""
         return await kit.invoke(ctx, name, "status")
+
+    @mcp.tool(name=f"{name}_sink_secret", title="GitHub sink signing", annotations=kit.SEND)
+    async def github_sink_secret(ctx: Context, name: str, action: Literal["mint", "rotate", "status"] = "status",
+                                 overlap_s: int = DEFAULT_OVERLAP_S) -> dict[str, Any]:
+        """Mint or rotate a GitHub sink key or check its status."""
+        return await kit.invoke(ctx, block.name, "sink_secret", name=name, action=action, overlap_s=overlap_s)
 
     @mcp.tool(name=f"{name}_label", title="Label an issue or pull request", annotations=kit.SEND)
     async def github_label(ctx: Context, repo: str, number: int, labels: list[str], handle: str | None = None,

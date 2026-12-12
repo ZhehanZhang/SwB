@@ -15,8 +15,10 @@ from typing import TYPE_CHECKING, Any
 
 from .. import Action, Block, BlockError, BlockRefused, Call
 from ...refusals import CONVERSATION_REQUIRED, GRANT_REQUIRED
+from ...sink_secrets import DEFAULT_OVERLAP_S, require_sink_owner
 from ...slack.config import Grant, WorkspaceConfig
 from ...slack.personas import USER_POST_NOTE, PersonaError
+from ...slack.push import notice_label
 from ...slack.slack import WorkspaceRuntime, slack_error
 from ...slack.writes import WriteError
 
@@ -45,7 +47,8 @@ class SlackActions(Block):
             return {}
         st = self.engine.status()
         return {"workspaces": st["workspaces"], "agents": st["agents"], "pending_approvals": st["pending_approvals"],
-                "sinks": {label: [s.get("name") for s in sinks] for label, sinks in st["sinks"].items()}}
+                "sinks": {label: [s.get("name") for s in sinks] for label, sinks in st["sinks"].items()},
+                "sink_status": st["sinks"]}
 
     def need(self) -> "SlackEngine":
         if self.engine is None:
@@ -105,6 +108,7 @@ class SlackActions(Block):
 
     def actions(self) -> list[Action]:
         return [
+            Action("sink_secret", "Slack sink signing", "Mint or rotate a Slack sink key or check its status.", self.sink_secret),
             Action("me", "Slack access", "Your Slack workspaces, identities and persona.", self.me, read_only=True),
             Action("workspaces", "Slack workspaces", "Workspaces you may use, with identities, write policies and connection status.", self.workspaces, read_only=True),
             Action("channels", "Slack channels", "Channels visible to an identity.", self.channels, read_only=True),
@@ -122,6 +126,14 @@ class SlackActions(Block):
             Action("write_requests", "Slack write requests", "Your write requests.", self.write_requests, read_only=True),
             Action("reply", "Reply in Slack", "Answer the latest message addressed to you on a Slack conversation, in its thread.", self.reply),
         ]
+
+    async def sink_secret(self, call: Call, *, workspace: str, name: str, action: str = "status",
+                          overlap_s: int = DEFAULT_OVERLAP_S, ordinal: int = 0) -> dict[str, Any]:
+        require_sink_owner(call)
+        sink = next((s for s in self.need().sinks.get(workspace, ()) if s.cfg.name == name and s.ordinal == ordinal), None)
+        if sink is None:
+            raise BlockError("Choose a configured Slack sink.")
+        return sink.signing.manage(call, action, overlap_s, f"{workspace}/{notice_label(name)}", sink.signing_notice_key)
 
     async def me(self, call: Call) -> dict[str, Any]:
         g = self.grant(call)

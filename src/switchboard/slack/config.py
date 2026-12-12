@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
 from ..signing import HEADER_NAME_RE
+from ..webhook_signing import signing_key
 
 IDENTITIES = ("bot", "user")
 POLICIES = ("free", "approval", "never")
@@ -43,6 +44,7 @@ class SinkConfig:
     secret: str | None = field(default=None, repr=False)
     signature: str | None = None
     header: str | None = None
+    signature_envelope: str | None = None
 
 
 @dataclass(frozen=True)
@@ -196,7 +198,9 @@ def _parse_sink(
     max_batch = int(raw.get("max_batch", 20))
     _need(1 <= max_batch <= 200, f"{where}.max_batch must be 1..200")
     signature = raw.get("signature")
-    _need(signature in (None, "stripe"), f"{where}.signature must be 'stripe' when set")
+    _need(signature in (None, "stripe", "standard"), f"{where}.signature accepts stripe or standard")
+    envelope = raw.get("signature_envelope")
+    _need(envelope in (None, "body"), f"{where}.signature_envelope accepts body")
     secret_env = raw.get("secret_env")
     header = raw.get("header") if signature == "stripe" else None
     if signature == "stripe":
@@ -204,12 +208,21 @@ def _parse_sink(
         _need(header is None or (isinstance(header, str) and HEADER_NAME_RE.fullmatch(header) is not None
                                  and header.lower() not in {"content-type", "idempotency-key"}),
               f"{where}.header must be a valid, non-reserved HTTP header name")
+    if signature == "standard":
+        _need(secret_env is None or (isinstance(secret_env, str) and bool(secret_env.strip())),
+              f"{where}.secret_env must name an environment variable")
     secret = secret_lookup(secret_env) if secret_env else None
-    _need(signature == "stripe" or not secret_env or bool(secret) or not env, f"{where}.secret_env names a variable that is not set")
+    if signature == "standard" and secret:
+        try:
+            signing_key(secret)
+        except ValueError:
+            raise ConfigError(f"{where}.secret_env must supply a Standard Webhooks signing key") from None
+    _need(signature is not None or not secret_env or bool(secret) or not env, f"{where}.secret_env names a variable that is not set")
     return SinkConfig(
         secret=secret or None,
         signature=signature,
         header=header,
+        signature_envelope=envelope,
         name=str(raw.get("name") or f"{label}-sink{idx}"),
         url=url,
         headers=headers,
