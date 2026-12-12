@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from .notice_title import NoticeTitle
+
 if TYPE_CHECKING:
     from .auth import Principal
     from .blocks import Call
@@ -82,7 +84,7 @@ def parse_config(raw: Any) -> FireCapsConfig:
 def owner_input(principal: Principal) -> bool:
     return principal.kind == "owner_session" or (
         principal.kind in CHAT_KINDS and principal.origin == principal.kind and principal.trust == "owner"
-        and principal.visibility_who is not None and principal.visibility_who.owner
+        and principal.visibility_who is not None and bool(principal.visibility_who.id) and principal.visibility_who.owner
     )
 
 
@@ -92,7 +94,7 @@ class FireCaps:
         self.store = core.store
         self.changed = asyncio.Event()
         self.store.x("""CREATE TABLE IF NOT EXISTS routine_fire_events (
-            target TEXT NOT NULL, at REAL NOT NULL)""")
+            target TEXT NOT NULL, at REAL NOT NULL, batch INTEGER UNIQUE)""")
         self.store.x("CREATE INDEX IF NOT EXISTS routine_fire_events_target ON routine_fire_events(target, at)")
         self.store.x("CREATE INDEX IF NOT EXISTS routine_fire_events_at ON routine_fire_events(at)")
         self.store.x("""CREATE TABLE IF NOT EXISTS routine_fire_batches (
@@ -100,6 +102,9 @@ class FireCaps:
             count INTEGER NOT NULL, claimed_at REAL, started INTEGER NOT NULL DEFAULT 0)""")
         self.store.x("""CREATE UNIQUE INDEX IF NOT EXISTS routine_fire_batches_pending
             ON routine_fire_batches(target) WHERE claimed_at IS NULL""")
+        self.store.x("""CREATE INDEX IF NOT EXISTS handles_routine_fire_batch
+            ON handles(json_extract(state, '$.routine_fire_batch'))
+            WHERE json_extract(state, '$.routine_fire_batch') IS NOT NULL""")
 
     def limits(self, address: Address) -> Limits:
         cfg = self.core.cfg.fire_caps
@@ -165,7 +170,7 @@ class FireCaps:
                                              (key,)).fetchone():
                     reason = "fire_coalesced"
             if not reason:
-                db.execute("INSERT INTO routine_fire_events VALUES (?,?)", (key, now))
+                db.execute("INSERT INTO routine_fire_events(target, at) VALUES (?,?)", (key, now))
                 return None
             row = db.execute("""INSERT INTO routine_fire_batches(target, handle, count) VALUES (?,?,1)
                 ON CONFLICT(target) WHERE claimed_at IS NULL DO UPDATE SET count=count+1 RETURNING id, count""",
@@ -198,11 +203,12 @@ class FireCaps:
         for row in self.store.q("""SELECT key, value FROM settings WHERE key GLOB 'fire-cap:*'
                 AND key NOT IN (SELECT key FROM owner_notices)"""):
             name = json.loads(row["value"])
-            self.core.owner_notice(row["key"], "Routine wakes queued", f"Daily wakes for {name} reached the limit. Messages wait in the inbox.")
+            self.core.owner_notice(row["key"], NoticeTitle("wakePending", "Routine wakes queued", block=name),
+                                   f"Daily wakes for {name} reached the limit. Messages wait in the inbox.")
 
     def attempt(self, batch: int, lease: float, *, started: bool) -> bool:
-        return bool(self.store.n("UPDATE routine_fire_batches SET started=?, claimed_at=? WHERE id=? AND claimed_at=?",
-                                 (int(started), lease, batch, lease)))
+        return bool(self.store.n("UPDATE routine_fire_batches SET started=? WHERE id=? AND claimed_at=?",
+                                 (int(started), batch, lease)))
 
     def _finish(self, batch: int, lease: float | None, outcome: str, reason: str | None = None) -> None:
         def finish(db: sqlite3.Connection) -> None:
@@ -226,17 +232,21 @@ class FireCaps:
             address = parse(row["target"], self.core.blocks)
             block = self.core.blocks.get(address.block) if address else None
             record = self.core.inbox.handle(row["handle"])
-            if row["started"]:
-                self._finish(row["id"], row["claimed_at"], "ambiguous", "expired in-flight lease")
-                continue
-            if not (address and block and record and block.routine_agent(address) == record["owner"]
+            if not (address and block and block.manifest.id in ROUTINE_BLOCKS and record and block.routine_agent(address) == record["owner"]
                     and self.core._routine_can_read(address, record["owner"], record["project"])):
                 self._finish(row["id"], row["claimed_at"], "skipped")
+                continue
+            if row["started"]:
+                self._finish(row["id"], row["claimed_at"], "ambiguous", "expired in-flight lease")
                 continue
             now = self.core.clock()
             action = block.verb("send")
 
             def claim(db: sqlite3.Connection) -> int | None:
+                if row["claimed_at"] is not None:
+                    db.execute("""DELETE FROM routine_fire_events WHERE batch=? AND EXISTS
+                        (SELECT 1 FROM routine_fire_batches WHERE id=? AND started=0 AND claimed_at=?)""",
+                        (row["id"], row["id"], row["claimed_at"]))
                 if self._hold(address, now) or (block.daily_cap is not None and
                         self.core.audit.count_today(block.name, action.name) >= block.daily_cap):
                     return None
@@ -244,7 +254,7 @@ class FireCaps:
                     AND NOT EXISTS (SELECT 1 FROM routine_fire_batches WHERE target=? AND id!=? AND claimed_at IS NOT NULL)
                     RETURNING count""", (now, row["id"], row["claimed_at"], row["target"], row["id"])).fetchone()
                 if claimed:
-                    db.execute("INSERT INTO routine_fire_events VALUES (?,?)", (str(address), now))
+                    db.execute("INSERT INTO routine_fire_events(target, at, batch) VALUES (?,?,?)", (str(address), now, row["id"]))
                     return claimed["count"]
                 return None
 

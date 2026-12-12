@@ -6,9 +6,11 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from conftest import OWNER, STATIC_KEY, Clock, base_config, new_core, principal
+from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, base_config, new_core, principal
+from switchboard.app import create_app
 from switchboard.auth import Principal
 from switchboard.blocks import Address
+from switchboard.chat_routing import RoutingStore, migrate as migrate_chat
 from switchboard.config import ConfigError
 from switchboard.visibility import Who
 
@@ -17,14 +19,15 @@ GROK = Address("grok-routine", "routine", "grok")
 TZ = ZoneInfo("America/New_York")
 EPOCH = datetime(2026, 10, 24, 12, tzinfo=TZ).timestamp()
 ENV = {"TEST_ROUTINE_TOKEN": "mock-routine-token",
+       "SWB_KEY_CAPY": STATIC_KEY,
        "TEST_WEBHOOK_URL": "https://example.test/incoming", "TEST_WEBHOOK_KEY": "mock-webhook-key"}
 
 
 def config(**overrides):
-    return base_config(version=2, timezone=TZ.key, blocks={
+    return base_config(version=2, timezone=TZ.key, agents={CLAUDE.id: {"label": "Claude Zinfra"}}, blocks={
         "mcp": {},
         "claude-routine": {"routines": {
-            CLAUDE.id: {"routine_id": "trig_MOCK", "token_env": "TEST_ROUTINE_TOKEN"},
+            CLAUDE.id: {"routine_id": "trig_MOCK", "token_env": "TEST_ROUTINE_TOKEN", "agent": CLAUDE.id},
             "claude-second": {"routine_id": "trig_SECOND", "token_env": "TEST_ROUTINE_TOKEN"},
         }},
         "grok-routine": {"routines": {GROK.id: {"url_env": "TEST_WEBHOOK_URL", "secret_env": "TEST_WEBHOOK_KEY"}}},
@@ -152,6 +155,33 @@ async def test_verified_owner_bypasses_and_counts(build):
     assert "Owner Slack" in posts[-1]["text"]
 
 
+async def test_chat_keeps_queued_message_and_owner_wakes_immediately(build):
+    clock = Clock(EPOCH)
+    core, posts = await build(clock, fire_caps={"burst": {"count": 1}})
+    migrate_chat(core.store)
+    assert (await send(core, "First item"))["fired"]
+    handle = core.inbox.open_handle(owner=CLAUDE.id, destination="slack", ref="chat", project=None, title="Chat", meta={})
+    routing = RoutingStore(core.store)
+    for index, trust in enumerate(("external", "owner"), 1):
+        sender = {"kind": "person", "label": "Sender", "user": f"U{index}", "workspace": "home", "origin": "slack", "trust": trust}
+        cursor = await core.inbox.add(handle, "message", {"event_id": str(index), "from": sender, "subject": "Chat",
+                                                        "text": f"Chat item {index}", "addressed_to_us": True, "trust": trust})
+        actor = Principal("slack", "slack-origin", "slack", origin="slack", trust=trust,
+                          visibility_who=Who(id=sender["user"], workspace="home", owner=trust == "owner"))
+        result = await routing.wake(core, actor, "slack", "home", handle, cursor)
+        assert core.inbox.item(cursor)["text"] == f"Chat item {index}"
+        if trust == "owner":
+            assert result["fired"] and "Chat item 2" in posts[-1]["text"]
+        else:
+            assert result["wake_queued"] and len(posts) == 1
+    assert not core.store.q("SELECT * FROM chat_wake_retries")
+    assert not core.owner_notices()
+    assert len(posts) == 2
+    clock.t += 600
+    await core.fire_caps.flush()
+    assert len(posts) == 3 and "1 item waits" in posts[-1]["text"]
+
+
 async def test_null_caps_and_per_routine_config(build):
     clock = Clock(EPOCH)
     core, posts = await build(clock, fire_caps={
@@ -166,20 +196,28 @@ async def test_null_caps_and_per_routine_config(build):
     assert status["daily_used"] == 205 and status["pending"] == 0 and len(posts) == 206
 
 
-def test_console_override_requires_owner_csrf_and_takes_effect(make):
-    core, client = make(config(), env=ENV, clock=Clock(EPOCH))
+async def test_console_override_requires_owner_csrf_and_takes_effect(build):
+    core, posts = await build(Clock(EPOCH))
     path = f"/api/agents/{CLAUDE.id}/fire-caps"
     update = {"burst_count": 1, "daily": None}
-    assert client.put(path, json=update, headers={"authorization": f"Bearer {STATIC_KEY}"}).status_code == 401
-    assert client.put(path, json=update, headers=OWNER).status_code == 403
-    csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
-    headers = {**OWNER, "X-CSRF-Token": csrf}
-    assert client.put(path, json={"burst_count": True, "daily": None}, headers=headers).status_code == 400
-    response = client.put(path, json=update, headers=headers)
-    assert response.status_code == 200
-    assert response.json()["burst"] == {"count": 1, "window_seconds": 600}
-    assert response.json()["daily"] is None
-    assert client.get(f"/api/agents/{CLAUDE.id}", headers=OWNER).json()["fire_caps"] == response.json()
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(core)), base_url=PUBLIC) as client:
+        assert (await client.put(path, json=update, headers={"authorization": f"Bearer {STATIC_KEY}"})).status_code == 401
+        assert (await client.put(path, json=update, headers=OWNER)).status_code == 403
+        csrf = (await client.get("/auth/session", headers=OWNER)).json()["csrf"]
+        headers = {**OWNER, "X-CSRF-Token": csrf}
+        assert (await client.put(path, json={"burst_count": True, "daily": None}, headers=headers)).status_code == 400
+        response = await client.put(path, json=update, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["burst"] == {"count": 1, "window_seconds": 600}
+        assert response.json()["daily"] is None
+        assert (await client.get(f"/api/agents/{CLAUDE.id}", headers=OWNER)).json()["fire_caps"] == response.json()
+        assert (await send(core, "Before cap"))["fired"]
+        assert (await core.send(principal("status-monitor"), to=f"agent:{CLAUDE.id}", task="After cap"))["wake_queued"]
+        assert (await send(core, "Independent routine", address=GROK))["fired"]
+        assert len(posts) == 2
+        assert (await client.put(path, json={"burst_count": None, "daily": None}, headers=headers)).status_code == 200
+        await core.fire_caps.flush()
+        assert len(posts) == 3
     assert core.fire_caps.status(Address(CLAUDE.block, "routine", "claude-second"))["daily"] == 200
 
 
