@@ -10,7 +10,7 @@ from . import Action, Block, BlockError, BlockRefused, Call, Manifest, TargetKin
 from .. import USER_AGENT
 from ..refusals import SCOPE_REQUIRED, TARGET_REQUIRED
 from ..subject import wake_text
-from ..trust import frame_sender
+from ..trust import acts_for_owner
 from ..visibility import Who
 
 log = logging.getLogger(__name__)
@@ -70,7 +70,7 @@ class ManagedAgentBlock(Block):
         return {"ref": ref, **({"text": extra.get("text", "")} if verb == "reply" else {})}
 
     def _allowed(self, principal: Any) -> bool:
-        who = principal.visibility_who or Who(owner=principal.trust == "owner")
+        who = principal.visibility_who or Who(owner=acts_for_owner(principal.trust))
         return self.core.visibility.allows(who, f"target:{self.name}:{SESSION}")
 
     def filter_targets(self, principal: Any, targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -111,6 +111,8 @@ class ManagedAgentBlock(Block):
         call.note(target=address)
         if call.dry_run:
             return {"to": address, "title": title}
+        if "from" not in call.handle_meta:
+            task, call.handle_meta = self.core.prepare_delivery(call.principal, task, meta=call.handle_meta)
         ref = self.core.inbox.open_handle(owner=call.principal.source, destination=self.name, ref=address,
                                           project=project, title=title, meta=call.handle_meta,
                                           handle=call.handle, status="working", target=address)
@@ -129,14 +131,15 @@ class ManagedAgentBlock(Block):
         if h["status"] == "working":
             raise BlockError(f"Wait for the current {self.title} turn to finish.")
         key = self._token(call, text)
-        return self._queue(call, ref, text, key, h["state"].get("provider", {}), h["project"])
+        brief, envelope = self.core.prepare_delivery(call.principal, text, record=h)
+        self.core.inbox.remember_delivery(ref, envelope)
+        return self._queue(call, ref, brief, key, h["state"].get("provider", {}), h["project"])
 
     def _queue(self, call: Call, ref: str, text: str, key: str, state: dict[str, str], project: str | None) -> dict[str, Any]:
-        sender = self.core.agents.label(call.principal.source)
-        _, brief = frame_sender(text, sender, call.principal.source, owner=call.principal.trust == "owner")
         framing = (f"Write your final answer here. SwB delivers it as a reply in conversation {ref}. "
                    + (f"The SwB project is {project}. " if project else "") + MEMORY_NEXT)
-        payload = wake_text("", brief, None, framing)
+        payload = wake_text("", text, None, framing)
+        self.core.provenance.delivered(self.manifest.id, (self.core.inbox.handle(ref)["meta"],))
         self.core.inbox.update_handle(ref, status="working", state={"provider": state}, open=True)
         task = asyncio.create_task(self._run(ref, payload, key, state))
         self._tasks[ref] = task

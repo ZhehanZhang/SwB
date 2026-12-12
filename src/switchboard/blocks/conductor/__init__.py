@@ -15,7 +15,8 @@ from ...core import CoreError
 from ...refusals import TARGET_REQUIRED
 from ...subject import display_subject
 from ...targets import SLUG_RE, slugify
-from ...trust import frame_sender
+from ...provenance import frame_delivery
+from ...trust import acts_for_owner
 from ...visibility import Who
 from .api import ConductorAPI, ConductorError, field, segment
 
@@ -131,7 +132,7 @@ class ConductorBlock(Block):
         return Address(self.name, "project", addr.id.lower()) if addr.kind in ("", "project") else addr
 
     def _allowed(self, principal: Principal, kind: str, ident: str) -> bool:
-        who = principal.visibility_who or Who(owner=principal.trust == "owner")
+        who = principal.visibility_who or Who(owner=acts_for_owner(principal.trust))
         address = self.target_address(kind, ident)
         return self.core.visibility.allows(who, f"target:{address}")
 
@@ -227,11 +228,10 @@ class ConductorBlock(Block):
                                              handle_meta={**call.handle_meta, "single_final_reply": True})
         conversation = mailbox["handle"]
         call.note(ref=conversation)
-        sender = self.core.agents.label(call.principal.source)
-        owner = call.principal.trust == "owner"
-        _, brief = frame_sender(task, sender, call.principal.source, owner=owner)
+        envelope = self.core.inbox.handle(conversation)["meta"]
+        _, brief = frame_delivery(task, envelope["from"])
         if repos:
-            _, context = frame_sender(f"Repos: {', '.join(repos)}", sender, call.principal.source, owner=owner)
+            _, context = frame_delivery(f"Repos: {', '.join(repos)}", envelope["from"])
             brief = f"{brief}\n\n{context}"
         message = (f"{brief}\n\n---\nWhen SwB tools are available, answer through SwB with "
                    f'reply(conversation="{conversation}", text=<answer>, final=true). '
@@ -248,6 +248,7 @@ class ConductorBlock(Block):
         if follow:
             self._changed.set()
         try:
+            self.core.provenance.delivered(AGENT, (envelope,))
             receipt = await self.api.request("POST", f"{path}/messages", body={"message": message, "messageId": message_id})
             cursor = field(receipt, "messageId")
             state = field(receipt, "state")

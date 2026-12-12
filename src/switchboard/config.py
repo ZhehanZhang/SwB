@@ -164,6 +164,7 @@ def _updates(raw: Any) -> UpdateConfig:
 
 
 DEFAULT_STUCK_HANDLE_S = 900
+DEFAULT_THIRD_PARTY_WINDOW_SECONDS = 900
 
 
 @dataclass
@@ -199,6 +200,7 @@ class Config:
     locale: str | None = None
     turn_cap: int | None = 200
     stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
+    third_party_window_seconds: int = DEFAULT_THIRD_PARTY_WINDOW_SECONDS
     mirror_dir: str | None = None
     mirror_debounce_s: float = 2.0
     memory_sync: bool = True
@@ -516,6 +518,12 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     stuck_handle_s = raw.get("stuck_handle_s", DEFAULT_STUCK_HANDLE_S)
     if type(stuck_handle_s) is not int or not 0 < stuck_handle_s < 2**63:
         raise ConfigError("Set stuck_handle_s to a positive whole number of seconds.")
+    trust = raw.get("trust", {})
+    if not isinstance(trust, dict):
+        raise ConfigError("Set trust to a mapping.")
+    third_party_window = trust.get("third_party_window_seconds", DEFAULT_THIRD_PARTY_WINDOW_SECONDS)
+    if type(third_party_window) is not int or not 0 < third_party_window < 2**63:
+        raise ConfigError("Set trust.third_party_window_seconds to a positive whole number of seconds.")
     proxies = raw["trusted_proxies"] if "trusted_proxies" in raw else [
         entry for entry in (env_value(env, "SWB_TRUSTED_PROXIES") or "").split(",") if entry.strip()
     ]
@@ -615,6 +623,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         locale=locale,
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
         stuck_handle_s=stuck_handle_s,
+        third_party_window_seconds=third_party_window,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,
         mirror_debounce_s=float(memory.get("mirror_debounce_s", 2.0)),
         memory_sync=bool(memory.get("sync", True)),

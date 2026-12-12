@@ -894,8 +894,10 @@ class ClaudeRoutineBlock(Block):
                 sender = handle["meta"].get("from") if handle else None
                 from ...memory_levels import NEXT
 
+                fields = {key: sender[key] for key in ("requester", "chain") if sender and key in sender}
+                self.core.provenance.delivered(source, ({"from": sender, **fields},))
                 return {"conversation": row["handle"], "routine": row["routine"], "project": row["project"], "text": row["text"],
-                        "from": sender, "trust": (sender or {}).get("trust", "unknown"), "memory": {"next": NEXT}}
+                        "from": sender, "trust": (sender or {}).get("trust", "unknown"), "memory": {"next": NEXT}, **fields}
         return {"conversation": None, "note": "nothing waiting" + (f" for {want}" if want else "")}
 
     async def pickup_action(self, call: Call, *, routine: str | None = None, claude_project: str | None = None,

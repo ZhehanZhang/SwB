@@ -53,6 +53,7 @@ from .modes import ChannelModes
 from .notice_title import NoticeTitle
 from .owner_delivery import OWNER_DELIVERY_PROBLEM, OwnerDelivery
 from .projects import Project, ProjectError, Projects
+from .provenance import Provenance, chain_fields, frame_delivery, handle_chain, third_party
 from .refusals import (CONVERSATION_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED, OWNER_NOTE_REQUIRED, OWNER_REQUIRED,
                        SCOPE_REQUIRED, TARGET_REQUIRED, PolicyRefusal)
 from .routes import Route, RouteError, Routes
@@ -60,7 +61,7 @@ from .sealed import check_sealed_keys, sealed_problems
 from .slack.avatar_files import AvatarFiles, agent_avatar
 from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
-from .trust import FramedText, frame_sender, memory_label, unframe_memory
+from .trust import FramedText, acts_for_owner, memory_label, neutralize, unframe_memory
 from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
 
@@ -148,7 +149,8 @@ class Switchboard:
         self.projects = Projects(self.store)
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
-        self.inbox = Inbox(self.store)
+        self.provenance = Provenance(self.store, self.cfg.third_party_window_seconds)
+        self.inbox = Inbox(self.store, self.provenance)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
         self.claude_channels: dict[object, Principal] = {}
@@ -778,21 +780,22 @@ class Switchboard:
             return {"to": f"agent:{to}", "mailbox": _session_target is None, "project": project_slug,
                     **self._wake_preview(principal, project_slug, wake)}
         label = self.agents.label(principal.source)
-        trust, display = frame_sender(text if framed else text[:20_000], label, principal.source, owner=principal.trust == "owner")
-        sender = {"kind": "agent", "agent": principal.source, "label": label,
-                  "auth": principal.kind, "client_id": principal.client_id, "origin": principal.origin,
-                  "trust": trust}
+        provenance = original or self._continuation(handle_meta)
+        sender = self.provenance.sender(principal, label, text, meta=handle_meta, record=provenance)
+        trust, display = frame_delivery(text if framed else text[:20_000], sender)
+        chain = chain_fields(sender["chain"])
         delivery_subject = mailbox_subject(title, label, text, trust=trust, reply=bool(in_reply_to))
-        meta = {**(handle_meta or {}), "from": sender, **({"in_reply_to": in_reply_to, "final": final, "root": root} if in_reply_to else {})}
+        meta = {**(handle_meta or {}), "from": sender, **chain,
+                **({"in_reply_to": in_reply_to, "final": final, "root": root} if in_reply_to else {})}
         if (_wake and not for_owner and not _session_target and _wake_address is None
                 and not self.wake_target(to, project_slug) and self.owner_delivery.can_read(to, project_slug)
                 and principal.allows_routing_scope(f"project:{project_slug}" if project_slug else GENERAL)
                 and (companion := session_routes(self.store).get(to))):
             meta["session_app_wake"] = companion
         title = (meta.pop("display_subject") if "display_subject" in meta else display_subject(title, text, "")) or None
-        data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust,
+        data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust, **chain,
                 **({"in_reply_to": in_reply_to, "final": final} if in_reply_to else {})}
-        if trust == "owner" and "chat_raw_text" in meta:
+        if acts_for_owner(trust) and "chat_raw_text" in meta:
             data["raw_text"] = meta["chat_raw_text"]
         if handle and not for_owner and _session_target is None and (existing := self.inbox.handle(handle)):
             if (existing["destination"], existing["owner"], existing["ref"], existing["project"], existing["target"]) != (
@@ -892,6 +895,7 @@ class Switchboard:
 
                 local = next((block for block in (self._on_demand | self.blocks).values() if isinstance(block, LocalBlock)), None)
                 if local is not None:
+                    self.provenance.delivered(record["owner"], (item,))
                     return await local.wake_session_mailbox(Call(principal, self, local.name, "wake"), record, item)
             if (chat_item is None and record["owner"] == "happy" and not record["meta"].get("for_owner")
                     and (local := self._on_demand.get("local")) and local.happy_binding()
@@ -899,7 +903,8 @@ class Switchboard:
                     and (not project or self.owner_delivery.can_read("happy", project))
                     and (item := self._mailbox_message(record["handle"])) and isinstance(text := item.get("text"), str)):
                 try:
-                    body = text if item.get("trust") == "owner" else FramedText(text)
+                    self.provenance.delivered(record["owner"], (item,))
+                    body = text if acts_for_owner(item.get("trust")) else FramedText(text)
                     return await self.invoke(principal, local.name, replace(local.verb("send"), handler=local.wake_happy_mailbox),
                                              {"text": body}, handle=record["handle"])
                 except DestinationError:
@@ -932,7 +937,7 @@ class Switchboard:
         if cursor is not None and (item := self.inbox.item(cursor)) is not None:
             sender, trust = item["from"], item["trust"]
             user = sender["user"] if principal.kind == "slack" else f"{principal.kind}:{sender['user']}"
-            who = Who(owner=trust == "owner", id=user, workspace=sender.get("workspace") or sender.get("space"))
+            who = Who(owner=acts_for_owner(trust), id=user, workspace=sender.get("workspace") or sender.get("space"))
             await self.wake_chat_item(replace(principal, trust=trust, visibility_who=who), handle, cursor)
 
     async def _fire_chat_item(self, call: Call, *, target: str, item: dict[str, Any]) -> dict[str, Any]:
@@ -942,6 +947,7 @@ class Switchboard:
             call.note(skip_audit=True)
             return {}
         principal = call.principal
+        self.provenance.delivered(record["owner"], (item,))
         sender = {**item["from"], "label": self.agents.label(principal.source), "origin": principal.origin, "trust": principal.trust}
         item = {**item, "from": sender}
         record = {**record, "meta": {**record["meta"], "from": sender}}
@@ -1024,8 +1030,8 @@ class Switchboard:
             item = {"subject": "Message for the owner" if record["meta"].get("for_owner") else "Watch digest",
                     "text": f"Read inbox(conversation=\"{handle}\") for this delivery.",
                     "from": {"label": "SwB", "origin": "system", "trust": "system"}}
-        elif task is not None and item.get("trust") == "owner":
-            item["text"] = task
+        elif task is not None and acts_for_owner(item.get("trust")):
+            item["text"] = neutralize(task) if item["trust"] == "owner-agent" else task
         if not item.get("subject"):
             item["subject"] = record["title"] or "Mailbox message"
         sender = item.get("from") or record["meta"].get("from") or {}
@@ -1079,6 +1085,7 @@ class Switchboard:
             if block.daily_cap is not None and self.audit.count_today(call.destination, call.action) >= block.daily_cap:
                 out = {"fired": False, "reason": "daily cap reached", "note": "Routine wake reached its daily cap."}
             else:
+                self.provenance.delivered(record["owner"], (item,))
                 out = await block.wake_mailbox(call, target, record, item)
         except WakeLeaseExpired:
             return superseded()
@@ -1425,6 +1432,18 @@ class Switchboard:
         root = self.inbox.handle(meta["root"]) if meta.get("root") and meta["root"] != handle["handle"] else None
         return bool(meta.get("listen") or (root and root["meta"].get("listen")))
 
+    def _continuation(self, meta: dict[str, Any] | None) -> dict[str, Any] | None:
+        fields = meta or {}
+        ref = fields.get("continuation_of") or fields.get("forward_of")
+        return self.inbox.handle(ref) if ref else None
+
+    def prepare_delivery(self, principal: Principal, text: str, *, meta: dict[str, Any] | None = None,
+                         record: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
+        sender = self.provenance.sender(principal, self.agents.label(principal.source), text, meta=meta,
+                                        record=record or self._continuation(meta))
+        _, display = frame_delivery(text, sender)
+        return display, {**(meta or {}), "from": sender, **chain_fields(sender["chain"])}
+
     async def send(self, principal: Principal, *, task: str, to: str | None = None, project: str | None = None, title: str | None = None,
                    files: list[dict[str, Any]] | None = None, repos: list[str] | None = None, new_conversation: bool | None = None,
                    forward: str | None = None, handle_meta: dict[str, Any] | None = None,
@@ -1454,8 +1473,8 @@ class Switchboard:
                 raise CoreRefused(MODE_REQUIRED, "listen conversations cannot be forwarded; use reply")
             meta = original["meta"]
             sender = meta.get("from") or {}
-            trust = meta.get("slack_trust") if sender.get("origin") == "slack" else sender.get("trust")
-            if trust != "owner":
+            trust = sender.get("trust")
+            if not acts_for_owner(trust) or third_party(handle_chain(original)):
                 raise CoreRefused(CONVERSATION_REQUIRED, "you can only forward an owner-trust conversation")
             if meta.get("boundary"):
                 raise CoreRefused(CONVERSATION_REQUIRED, f"conversation {forward} is bounded to {meta['boundary']} and cannot be forwarded")
@@ -1575,6 +1594,8 @@ class Switchboard:
             action = replace(action, handler=partial(self.send_routine_mailbox, target=addr.id, agent=plan.mailbox))
             kw = {"task": task, "title": title, "project": project}
         else:
+            if not dry_run and block.manifest.id not in ("local", "conductor", "dots"):
+                task, handle_meta = self.prepare_delivery(principal, task, meta=handle_meta)
             message = {"task": task, "title": title, "project": project, "repos": repos, "files": files, "new_thread": new_conversation}
             kw = block.send_args(addr if addr is not None and (addr.kind or addr.id) else None, {k: v for k, v in message.items() if v is not None})
         out = await self.invoke(principal, block.name, action, kw, handle=handle, handle_meta=handle_meta, dry_run=dry_run)
@@ -1618,7 +1639,8 @@ class Switchboard:
                 ORDER BY i.id""", (sender,)):
             d = json.loads(row["data"])
             if d.get("in_reply_to") == handle:
-                out.append({"text": d.get("text"), "final": d.get("final", True), "from": d.get("from"), "at": iso(row["at"])})
+                out.append({"text": d.get("text"), "final": d.get("final", True), "from": d.get("from"), "at": iso(row["at"]),
+                            **({"trust": d["trust"], **chain_fields(d["chain"])} if d.get("chain") else {})})
         return out
 
     def _conversation(self, principal: Principal, ref: str, *, read: bool = False) -> tuple[Block | None, dict[str, Any] | None]:
@@ -1693,14 +1715,12 @@ class Switchboard:
                                   channel=f"#{channel}", text=text[:500])
                     if meta.get("permalink"):
                         note += f"\n{meta['permalink']}"
-                    label = self.agents.label(principal.source)
-                    trust, display = frame_sender(note, label, principal.source, "in Slack")
-                    sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
-                              "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
-                    data = {"text": display, "from": sender, "trust": trust, "in_reply_to": h["handle"], "final": final is not False}
+                    display, envelope = self.prepare_delivery(principal, note, record=h)
+                    data = {"text": display, **envelope, "trust": envelope["from"]["trust"],
+                            "in_reply_to": h["handle"], "final": final is not False}
                     handle, recipient = self.inbox.store_owner_item(
                         source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale="en"),
-                        meta={"from": sender, "in_reply_to": h["handle"],
+                        meta={**envelope, "in_reply_to": h["handle"],
                               "display_title_key": "server.inbox.title.listenNote", "display_title_args": {}},
                         kind="message", data=data,
                     )
@@ -1720,6 +1740,7 @@ class Switchboard:
                         "to": f"agent:{out['to']}", "in_reply_to": h["handle"], "final": final is not False}
             if verb == "result":
                 replies = self.mailbox_replies(h["handle"], h["ref"])
+                self.provenance.delivered(principal.source, replies)
                 done = next((r for r in reversed(replies) if r.get("final", True)), None)
                 return {"conversation": h["handle"], "status": h["status"], "final": done, "replies": replies[-(kw.get("tail") or 10):]}
             if verb == "cancel":
@@ -1765,16 +1786,13 @@ class Switchboard:
         text = text.strip()
         if not 0 < len(text) <= 4000:
             raise CoreError("Enter a note with up to 4000 characters.")
-        label = self.agents.label(principal.source)
-        trust, display = frame_sender(text, label, principal.source, owner=principal.trust == "owner")
-        sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
-                  "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
+        display, envelope = self.prepare_delivery(principal, text, record=row)
         subject = i18n.t("owner.triage.subject", locale="en")
         try:
             note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title=subject,
-                                                         meta={"from": sender, "display_title_key": "server.inbox.title.triageNote",
+                                                         meta={**envelope, "display_title_key": "server.inbox.title.triageNote",
                                                                "display_title_args": {}}, kind="triage_note", data={
-                "text": display, "trust": trust, "conversation": conversation, "subject": subject, "from": sender,
+                "text": display, **envelope, "trust": envelope["from"]["trust"], "conversation": conversation, "subject": subject,
                 **{key: meta[key] for key in ("permalink", "block", "space", "channel")},
             })
         except sqlite3.Error as exc:

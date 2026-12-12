@@ -540,6 +540,7 @@ class Companions:
                 dropped("Companion busy.")
                 return
             try:
+                self.core.provenance.delivered(agent, (item,))
                 await self.invoke(companion, "webhook", "wake", args, timeout_s=WEBHOOK_WAKE_TIMEOUT_S, webhook_route=(agent, key_id))
             except CompanionError:
                 dropped("Webhook delivery failed.")

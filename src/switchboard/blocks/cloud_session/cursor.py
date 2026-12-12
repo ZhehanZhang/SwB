@@ -14,6 +14,7 @@ from starlette.responses import Response
 
 from ... import USER_AGENT
 from ...auth import Principal
+from ...trust import acts_for_owner
 from ...claims import valid_webhook_url
 from ...subject import lead_with_subject, wake_text
 
@@ -76,7 +77,7 @@ class CursorDriver:
 
     @staticmethod
     def _owner_request(record: dict[str, Any]) -> bool:
-        return record["meta"].get("from", {}).get("trust") == "owner"
+        return acts_for_owner(record["meta"].get("from", {}).get("trust"))
 
     def _webhook(self, lane: str) -> dict[str, str] | None:
         base = self.core.cfg.public_url
@@ -191,6 +192,7 @@ class CursorDriver:
             if not self.core.store.n("UPDATE cursor_jobs SET phase = 'starting' WHERE handle = ? AND phase = 'queued'", (handle,)):
                 return None
             try:
+                self.core.provenance.delivered(record["owner"], (item,))
                 response = await http.post(url, json=body, headers=headers)
             except httpx.HTTPError:
                 return "SwB could not confirm that Cursor started this run."

@@ -27,6 +27,7 @@ import httpx
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from mcp.server.extension import Extension, MethodBinding, ToolBinding
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
 from mcp_types import RequestParams
@@ -253,9 +254,10 @@ class EventsExtension(Extension):
     def tools(self) -> list[ToolBinding]:
         from . import READ
 
-        async def get_message(message_id: str) -> dict[str, Any]:
+        async def get_message(ctx: Context, message_id: str) -> dict[str, Any]:
             cursor = self.core.inbox.message_cursor(message_id)
-            item = self.core.inbox.item(cursor) if cursor is not None else None
+            principal = _principal(ctx.request_context)
+            item = self.core.inbox.item(cursor, source=principal.source if principal else None) if cursor is not None else None
             if item is None:
                 raise ToolError("message not found")
             from ...memory_levels import NEXT

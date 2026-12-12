@@ -21,6 +21,7 @@ from ...claims import valid_webhook_url
 from ...registrations import RegistrationError
 from ...subject import lead_with_subject, wake_text
 from ...targets import SLUG_RE
+from ...trust import acts_for_owner
 from . import bb, copilot, factory, paradev
 from .cursor import CursorDriver, PROJECT_ID, cursor_credential
 
@@ -320,7 +321,7 @@ class CloudSessionBlock(Block):
         if not key:
             return {**base, "fired": False, "outcome": "failed", "reason": "credentials_unavailable",
                     "note": f"Save the {secret_label}. The message is in the mailbox."}
-        owner = item["from"].get("trust") == "owner"
+        owner = acts_for_owner(item["from"].get("trust"))
         if owner:
             hint = (f'(SwB: this is an owner request; answer with reply(conversation="{handle}", text=..., final=true) through the SwB connector. '
                     'Read project memory with memory_search first, and save decisions and outcomes with memory_write. '

@@ -273,7 +273,7 @@ def test_listen_can_note_owner_without_posting_to_thread(opened):
         [note] = [item for item in core.inbox.read(owner="claude", since=0)["items"] if item.get("for_owner")]
         assert (f"<<<swb-untrusted\nNote from docs about name-ustranger in #{NAME}: " + "x" * 500
                 + f"\n{push['permalink']}\nswb-untrusted>>>") in note["text"]
-        assert note["resolved_by"] == "active" and note["trust"] == "external"
+        assert note["resolved_by"] == "active" and note["trust"] == "agent"
         assert core.inbox.handle(note["handle"])["title"] == "Listen note"
         assert not {"conversations_open", "chat_postMessage"}.intersection(world.names())
         assert core.inbox.handle(handle)["status"] == "answered"

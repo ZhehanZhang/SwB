@@ -6,11 +6,11 @@ import re
 from collections.abc import Iterable
 from html import unescape
 
-from .trust import CLOSE, OPEN, FramedText, neutralize
+from .trust import CLOSE, OPEN, FramedText, acts_for_owner, neutralize
 
 _HANDLE = re.compile(r"h_[a-z0-9_-]+", re.IGNORECASE)
 _EMBEDDED_HANDLE = re.compile(r"\bh_[0-9a-f]{16}\b", re.IGNORECASE)
-_FRAME_HEADER = re.compile(r"\[swb from .+, trust (?:external|known)\]")
+_FRAME_HEADER = re.compile(r"\[swb from .+, trust (?:external|known|agent|owner-agent)(?:, .+)?\]")
 
 
 def _plain(text: str) -> str:
@@ -56,7 +56,7 @@ def subject(sender: str, platform: str, where: str | None, text: str, *, verb: s
     sender, platform, place, text, verb = (_plain(value) for value in (sender, platform, where or "", text, verb))
     if not (sender or platform or place or verb):
         return _cut(text, 159)
-    trust_label = f" ({_plain(trust)})" if trust != "owner" else ""
+    trust_label = f" ({_plain(trust)})" if not acts_for_owner(trust) else ""
     location = " ".join(part for part in (platform, _cut(place, 45)) if part)
     prefix = " ".join(part for part in (_cut(sender, 44) + trust_label,
                                        ("on " if platform == "GitHub" else "in ") + location if location else "") if part)
@@ -70,7 +70,7 @@ def subject(sender: str, platform: str, where: str | None, text: str, *, verb: s
 def mailbox_subject(authored: str | None, sender: str, body: str, *, trust: str, reply: bool = False) -> str:
     return subject("", "", None, authored or "", verb="") or subject(
         sender, "", None, body, verb="replies" if reply else "asks",
-        trust="owner" if trust == "owner" and not isinstance(body, FramedText) else "external")
+        trust=trust if not isinstance(body, FramedText) or trust == "agent" else "external")
 
 
 def wake_text(subject: str, body: str, link: str | None, tail: str | None) -> str:

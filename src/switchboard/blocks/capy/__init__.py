@@ -585,6 +585,7 @@ class CapyBlock(Block):
                 if retry is None:
                     attach(thread_id, "pending", await api.latest_cursor(thread_id))
                 try:
+                    self.core.provenance.delivered(self.name, (meta,))
                     receipt = await send(lambda a: a.send_message(thread_id, "\n".join(body), files=uploaded or None, model=model,
                                                                   delivery=defaults.get("delivery") or self.delivery, client_key=client_key))
                 except (CapyError, DestinationError) as e:
@@ -599,6 +600,7 @@ class CapyBlock(Block):
                                   "status = CASE WHEN status = 'pending' THEN 'sent' ELSE status END WHERE handle = ?",
                                   (receipt.get("id"), json.dumps(bool(receipt.get("deduped"))), handle))
             else:
+                self.core.provenance.delivered(self.name, (meta,))
                 t = await send(lambda a: a.create_thread(request_id=str(uuid.UUID(digest[:32])), project_id=project_id, title=title, model=model,
                                                          message="\n".join(body) + ("\n\n(Attachments follow in the next message.)" if uploaded else ""),
                                                          captain_id=tgt.get("captain")))
@@ -961,15 +963,22 @@ class CapyBlock(Block):
             raise DestinationError("delivery must be queue, steer or interrupt")
         if not (text or "").strip():
             raise DestinationError("text is empty")
-        thread_id = self._thread_ref(thread_id, call)
+        ref = thread_id
+        thread_id = self._thread_ref(ref, call)
         call.note(target=thread_id, ref=thread_id, excerpt=text)
         await self.check_thread_allowed(thread_id)
+        record = self.core.inbox.handle(ref) if ref.startswith("h_") else next(iter(self.core.inbox.handles(
+            owner=call.principal.source, destination=self.name, predicates=[("h.ref = ?", [thread_id])], limit=1)), None)
+        text, envelope = self.core.prepare_delivery(call.principal, text.strip(), record=record)
         send = self.sending(call)
         client_key = uuid.uuid4().hex
         try:
+            self.core.provenance.delivered(self.name, (envelope,))
             r = await send(lambda a: a.send_message(thread_id, text.strip(), delivery=delivery, client_key=client_key))
         except CapyError as e:
             raise DestinationError(f"Capy API refused the reply: {e}") from e
+        if record:
+            self.core.inbox.remember_delivery(record["handle"], envelope)
         return {"thread_id": thread_id, "message_id": r.get("id"), "delivery": delivery}
 
     def _default_captain(self, principal: "Principal", project: "Project | None" = None) -> str | None:
