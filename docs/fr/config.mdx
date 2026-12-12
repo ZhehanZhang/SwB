@@ -168,7 +168,7 @@ Dans une clé, `*` représente un nom d'entrée ou un élément de liste.
 | `auth.cloudflare_access.team_domain` | Votre domaine d'équipe Cloudflare Access |
 | `auth.cloudflare_access.aud` | Balise d'audience qui identifie l'application Access |
 | `auth.redirect_uris` | Adresses de retour OAuth autorisées. Cette liste remplace la liste intégrée. Utilisez `/*` pour un chemin et ses sous-chemins |
-| `auth.source_names` | Associe une partie d'un hôte ou d'un nom de client OAuth au nom d'agent utilisé pour la connexion |
+| `auth.source_names` | Associe les domaines de redirection ou de métadonnées OAuth aux noms des agents. Chaque domaine couvre ses sous-domaines |
 | `auth.key_scopes` | Portées d'accès par clé ou par nom d'agent, comme `[project:example]`. Ces portées limitent les routes, les messages et les conversations. Elles limitent aussi l'accès à la mémoire des clés configurées et des clients OAuth. Pour les clés appairées, SwB ajoute les portées de mémoire nommées aux autorisations lors de l'appairage |
 | `auth.key_tools` | Associe un nom de clé aux outils MCP autorisés, par exemple `[send]` |
 | `auth.key_targets` | Cibles de message autorisées par nom de clé, par exemple `[agent:claude]`. Une clé soumise à cette limite doit nommer une cible autorisée |

@@ -79,7 +79,7 @@ Ersetzen Sie `swb.example.com` durch Ihren SwB-Hostnamen. Verwenden Sie diesen R
   starts_with(http.request.uri.path, "/hooks/") or
   starts_with(http.request.uri.path, "/.well-known/") or
   http.request.uri.path in {"/register" "/token" "/revoke" "/connect"} or
-  starts_with(http.request.uri.path, "/inbox/") or
+  http.request.uri.path in {"/inbox/poll" "/inbox/events"} or
   starts_with(http.request.uri.path, "/companion/")
 ))
 ```

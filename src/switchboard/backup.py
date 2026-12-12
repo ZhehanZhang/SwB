@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
 import sqlite3
+import stat
 import tarfile
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
@@ -13,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from . import __version__
-from .config import INSTANCE_CONFIG, INSTANCE_DB, LEGACY_INSTANCE_DB
+from .config import DEFAULT_BACKUP_KEEP, DEFAULT_BACKUP_MAX_AGE_DAYS, INSTANCE_CONFIG, INSTANCE_DB, LEGACY_INSTANCE_DB
 from .sealed import check_sealed_keys
 
 DATABASES = (INSTANCE_DB, "slack.db")
@@ -25,6 +27,8 @@ INSTANCE_FILES = (INSTANCE_CONFIG.as_posix(), ".env")
 MANIFEST = "manifest.json"
 SCHEMA_VERSION_KEY = "schema.swb_version"
 SCHEMA_GENERATION_KEY = "schema.generation"
+BACKUP_STAMP = r"[0-9]{8}T[0-9]{6}(?:[0-9]{6})?Z"
+log = logging.getLogger(__name__)
 
 
 class BackupError(ValueError):
@@ -46,6 +50,48 @@ def database_stamp(db: sqlite3.Connection) -> tuple[str | None, int]:
 
 def utc_stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+
+
+def _retention_candidates(directory: Path, pattern: str) -> list[tuple[datetime, Path, str]]:
+    if directory.is_symlink():
+        return []
+    paths = []
+    for path in directory.iterdir() if directory.is_dir() else ():
+        if not (match := re.fullmatch(pattern, path.name)):
+            continue
+        stamp = match["stamp"]
+        try:
+            created = datetime.strptime(stamp, "%Y%m%dT%H%M%SZ" if len(stamp) == 16 else "%Y%m%dT%H%M%S%fZ")
+            mode = path.stat(follow_symlinks=False).st_mode
+        except (FileNotFoundError, ValueError):
+            continue
+        if stat.S_ISREG(mode):
+            paths.append((created.replace(tzinfo=timezone.utc), path, match["kind"]))
+    return sorted(paths, reverse=True)
+
+
+def prune_database_backups(db_path: Path, *, keep: int = DEFAULT_BACKUP_KEEP,
+                           max_age_days: int = DEFAULT_BACKUP_MAX_AGE_DAYS) -> None:
+    """Limit automatic copies and age out regular pre-change copies by kind."""
+    root = db_path.parent
+    tree = root / "backups"
+    stem = re.escape(db_path.name)
+    try:
+        if not tree.is_symlink():
+            copies = _retention_candidates(tree / "auto", rf"{stem}\.pre-(?P<kind>.+)-(?P<stamp>{BACKUP_STAMP})")
+            recognized = [path for _, path, version in copies if version == "unversioned" or release_version(version)]
+            for path in recognized[max(1, keep):]:
+                path.unlink(missing_ok=True)
+        stems = f"{stem}|{re.escape(LEGACY_INSTANCE_DB)}" if db_path.name == INSTANCE_DB else stem
+        copies = _retention_candidates(root, rf"(?:{stems})\.pre-(?P<kind>update|migration|swb)-(?P<stamp>{BACKUP_STAMP})")
+        newest = set()
+        now = datetime.now(timezone.utc)
+        for created, path, kind in copies:
+            if kind in newest and (now - created).total_seconds() / 86400 > max_age_days:
+                path.unlink(missing_ok=True)
+            newest.add(kind)
+    except OSError as error:
+        log.warning("Database backup retention needs attention (%s).", type(error).__name__)
 
 
 def _read_database(path: Path) -> sqlite3.Connection:

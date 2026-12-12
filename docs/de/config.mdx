@@ -166,7 +166,7 @@ In einem Schlüssel steht `*` für einen Eintragsnamen oder ein Listenelement.
 | `auth.cloudflare_access.team_domain` | Ihre Team-Domain bei Cloudflare Access |
 | `auth.cloudflare_access.aud` | Audience-Tag, das die Access-Anwendung kennzeichnet |
 | `auth.redirect_uris` | Erlaubte OAuth-Rückleitungsadressen. Diese Liste ersetzt die eingebaute Liste. `/*` passt auf einen Pfad und seine Unterpfade |
-| `auth.source_names` | Zuordnung eines Teils des OAuth-Hosts oder Client-Namens zum Agentennamen für die Anmeldung |
+| `auth.source_names` | Ordnet OAuth Weiterleitungsdomains oder Metadatendomains Agentennamen zu. Subdomains sind eingeschlossen |
 | `auth.key_scopes` | Zugriffsbereiche nach Schlüssel- oder Agentenname, zum Beispiel `[project:example]`. Diese Bereiche begrenzen Routen, Nachrichten und Unterhaltungen. Sie begrenzen auch konfigurierte Schlüssel und OAuth-Clients beim Zugriff auf das Gedächtnis. Bei gekoppelten Schlüsseln fügt SwB die benannten Gedächtnisbereiche bei der Kopplung zu den Freigaben hinzu |
 | `auth.key_tools` | Zuordnung von Schlüsselnamen zu erlaubten MCP-Tools, zum Beispiel `[send]` |
 | `auth.key_targets` | Erlaubte Nachrichtenziele nach Schlüsselname, zum Beispiel `[agent:claude]`. Ein Schlüssel mit diesem Limit muss ein erlaubtes Ziel nennen |

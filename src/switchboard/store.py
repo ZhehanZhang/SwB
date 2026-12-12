@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from . import __version__
-from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database, database_stamp, release_version,
-                     utc_stamp)
-from .config import ConfigError
+from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database, database_stamp, prune_database_backups,
+                     release_version, utc_stamp)
+from .config import DEFAULT_BACKUP_KEEP, DEFAULT_BACKUP_MAX_AGE_DAYS, ConfigError
 
 log = logging.getLogger(__name__)
 SCHEMA_GENERATION = 3
@@ -483,7 +483,8 @@ def open_database(path: str | Path) -> sqlite3.Connection:
 class Store:
     """One SQLite file for projects, memories, OAuth state, and the audit log. Calls are short and serialized."""
 
-    def __init__(self, path: str | Path, clock: Callable[[], float] = time.time):
+    def __init__(self, path: str | Path, clock: Callable[[], float] = time.time, *,
+                 backup_keep: int = DEFAULT_BACKUP_KEEP, backup_max_age_days: int = DEFAULT_BACKUP_MAX_AGE_DAYS):
         self.path = str(path)
         self.clock = clock
         self._lock = threading.RLock()
@@ -501,6 +502,8 @@ class Store:
                      (SCHEMA_GENERATION_KEY, str(max(generation, SCHEMA_GENERATION)), self.clock())),
                 )
             self.db.commit()
+            if self.path != ":memory:":
+                prune_database_backups(Path(self.path), keep=backup_keep, max_age_days=backup_max_age_days)
         except BaseException:
             self.db.close()
             raise
@@ -520,9 +523,6 @@ class Store:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         version = old if previous else "unversioned"
         backup_database(path, directory / f"{path.name}.pre-{version}-{utc_stamp()}")
-        copies = sorted(directory.glob(f"{path.name}.pre-*"), key=lambda copy: copy.name.rsplit("-", 1)[-1], reverse=True)
-        for copy in copies[3:]:
-            copy.unlink()
 
     def close(self) -> None:
         self.db.close()

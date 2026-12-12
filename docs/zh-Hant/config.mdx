@@ -168,7 +168,7 @@ routes:
 | `auth.cloudflare_access.team_domain` | 你的 Cloudflare Access 團隊網域 |
 | `auth.cloudflare_access.aud` | 用來識別 Access 應用程式的 Audience 標籤 |
 | `auth.redirect_uris` | 允許的 OAuth 返回網址。這份清單會取代內建的清單。使用 `/*` 可比對某個路徑及其子路徑 |
-| `auth.source_names` | OAuth 主機名稱或用戶端名稱的片段，與登入時使用的代理名稱之間的對應表 |
+| `auth.source_names` | 將 OAuth 重新導向或用戶端中繼資料的網域對應至代理名稱。每個網域涵蓋其子網域 |
 | `auth.key_scopes` | 依金鑰名稱或代理名稱設定的存取範圍，例如 `[project:example]`。這些範圍會限制路由、訊息和對話。已設定的金鑰和 OAuth 用戶端使用記憶時，也受這些範圍限制。金鑰配對時，SwB 會把具名的記憶範圍加進配對金鑰的授權 |
 | `auth.key_tools` | 金鑰名稱與允許使用的 MCP 工具之間的對應表，例如 `[send]` |
 | `auth.key_targets` | 依金鑰名稱列出允許的訊息目標，例如 `[agent:claude]`。受此限制的金鑰需要指定一個允許的目標 |

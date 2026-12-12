@@ -137,7 +137,7 @@ class Switchboard:
             for suffix in ("", "-wal", "-shm"):
                 if Path(str(legacy) + suffix).exists():
                     Path(str(legacy) + suffix).rename(str(db) + suffix)
-        self.store = Store(db, clock=clock)
+        self.store = Store(db, clock=clock, backup_keep=self.cfg.backup_keep, backup_max_age_days=self.cfg.backup_max_age_days)
         try:
             check_sealed_keys(self.store.db, self.data_dir)
         except BaseException:

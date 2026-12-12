@@ -100,6 +100,7 @@
   "pages.authorize.owner": "owner",
   "pages.authorize.requestedScopes": "Requested scopes",
   "pages.authorize.returnsTo": "Returns to {host}",
+  "pages.authorize.selfDeclaredName": "Self-declared name",
   "pages.authorize.signedInAs": "Signed in as {account}",
   "pages.authorize.startAgain": "Start the connection again",
   "pages.claim.accessToken": "Access token",

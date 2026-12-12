@@ -100,6 +100,7 @@
   "pages.authorize.owner": "소유자",
   "pages.authorize.requestedScopes": "요청된 범위",
   "pages.authorize.returnsTo": "돌아갈 주소 {host}",
+  "pages.authorize.selfDeclaredName": "앱에서 제공한 이름",
   "pages.authorize.signedInAs": "로그인 계정 {account}",
   "pages.authorize.startAgain": "연결을 다시 시작하세요",
   "pages.claim.accessToken": "액세스 토큰",
