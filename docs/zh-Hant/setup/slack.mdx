@@ -317,13 +317,20 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 
 ### 事件傳遞 [#event-delivery]
 
+以擁有者身分登入。呼叫 `slack_sink_secret`，傳入 `workspace`、`name` 和 `action: mint`。開啟認領連結，把金鑰複製到接收端。連結有效 30 分鐘，金鑰會顯示一次。
+
+用 `action: status` 查看簽章狀態與金鑰建立後的時間。用 `action: rotate` 建立替換用的金鑰。用 `overlap_s` 設定 SwB 同時使用兩把金鑰簽署的時間。預設值為 86,400 秒。 如果接收端名稱重複，請傳入狀態顯示的 `ordinal`。同名的第一個接收端對應 `0`。
+
+現有接收端會繼續接收事件。設定報告會標示要啟用簽章的接收端。 若要在接收端查驗事件，請參閱[驗證事件簽章](/zh-Hant/docs/setup/webhooks#verify-signed-sinks)。
+
 | 鍵 | 用途 |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | 設定把 Slack 事件傳送到其他服務的 Webhook |
 | `blocks.slack.workspaces.*.sinks.*.name` | 在記錄和狀態中識別這個 Webhook 的名稱 |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | 存放 Webhook URL 的環境變數名稱 |
-| `blocks.slack.workspaces.*.sinks.*.signature` | 設為 `stripe` 時，以 Stripe 格式簽署請求 |
+| `blocks.slack.workspaces.*.sinks.*.signature` | 設為 `standard` 可使用 Standard Webhooks，設為 `stripe` 可使用 Stripe 格式 |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 存放簽署金鑰的環境變數名稱 |
+| `blocks.slack.workspaces.*.sinks.*.signature_envelope` | 設為 `body` 後，事件及其簽章會放在同一個 JSON 物件中 |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 要傳送的事件類型，可選 `watched`、`mention` 和 `dm`。預設三種都傳送 |
 | `blocks.slack.workspaces.*.sinks.*.targets` | 只傳送這些目標名稱的事件 |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 把事件收集成一個請求的秒數。預設值 `0` 會逐一傳送每個事件 |

@@ -151,6 +151,10 @@ blocks:
 
 **接收端**（sink）是用來接收事件副本的 URL。在 `watch` 模式下，SwB 會向每個相符的接收端傳送一個精簡的 JSON 事件。設有接收端路由的存放庫預設使用 `watch`。頻道模式和空間模式優先。SwB 會把其他詳細資料引述在 `metadata` 中。每個請求都以事件的傳遞 ID 作為 `Idempotency-Key`。遇到連線失敗、逾時和 HTTP 5xx 回應時，SwB 會重試。
 
+以擁有者身分登入。呼叫 `github_sink_secret`，傳入 `name` 和 `action: mint`。開啟認領連結，把金鑰複製到接收端。連結有效 30 分鐘，金鑰會顯示一次。
+
+用 `action: status` 查看簽章狀態與金鑰建立後的時間。用 `action: rotate` 建立替換用的金鑰。用 `overlap_s` 設定 SwB 同時使用兩把金鑰簽署的時間。預設值為 86,400 秒。 若要在接收端查驗事件，請參閱[驗證事件簽章](/zh-Hant/docs/setup/webhooks#verify-signed-sinks)。
+
 如果 Cloudflare Access 保護你的主機，放行 `/github/webhook`。這個路徑由 GitHub 簽章保護。
 
 在 `watch` 模式下，SwB 依 `modes.digest_minutes` 設定的間隔傳送摘要。同一空間的信箱累計收到 50 則事件時也會觸發傳送。
@@ -194,6 +198,9 @@ SwB 會檢查每個標題、內文或留言的作者。只有當文字的作者�
 | `blocks.github.secret_env` | 存放 Webhook 密鑰的變數名稱 |
 | `blocks.github.sinks` | 依事件接收端名稱區分的設定 |
 | `blocks.github.sinks.*.url_env` | 存放接收端網址的變數名稱 |
+| `blocks.github.sinks.*.signature` | 設為 `standard` 可使用 Standard Webhooks，設為 `stripe` 可使用 Stripe 格式 |
+| `blocks.github.sinks.*.secret_env` | 存放簽章金鑰的環境變數名稱 |
+| `blocks.github.sinks.*.signature_envelope` | 設為 `body` 後，事件及其簽章會放在同一個 JSON 物件中 |
 | `blocks.github.routes` | 存放庫名稱或 `owner/*` 與事件接收端清單的對應表 |
 | `blocks.github.owner_ids` | 預設清單，列出視為擁有者而受信任的 GitHub 使用者數字 ID |
 | `blocks.github.spaces` | 共用設定的具名存放庫集合。`acme/app` 這類名稱會選取對應的存放庫 |

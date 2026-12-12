@@ -317,13 +317,20 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 
 ### 事件投递 [#event-delivery]
 
+以所有者身份登录。调用 `slack_sink_secret`，传入 `workspace`、`name` 和 `action: mint`。打开认领链接，把密钥复制到接收端。链接有效期为 30 分钟，密钥只显示一次。
+
+用 `action: status` 查看签名状态和密钥使用时长。用 `action: rotate` 创建替换密钥。通过 `overlap_s` 设置 SwB 同时使用两把密钥签名的时长。默认值为 86,400 秒。 接收端同名时，传入状态中显示的 `ordinal`。同名接收端中的第一个对应 `0`。
+
+现有接收端会继续接收事件。设置报告会标出需要启用签名的接收端。 要在接收端检查事件，请参阅[验证事件签名](/zh-Hans/docs/setup/webhooks#verify-signed-sinks)。
+
 | 键 | 用途 |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | 设置把 Slack 事件发送到其他服务的 Webhook |
 | `blocks.slack.workspaces.*.sinks.*.name` | 在日志和状态中标识这个 Webhook 的名称 |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Webhook URL 的环境变量名 |
-| `blocks.slack.workspaces.*.sinks.*.signature` | 设为 `stripe` 时按 Stripe 格式为请求签名 |
+| `blocks.slack.workspaces.*.sinks.*.signature` | 使用 `standard` 选择 Standard Webhooks，使用 `stripe` 选择 Stripe 格式 |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 签名密钥的环境变量名 |
+| `blocks.slack.workspaces.*.sinks.*.signature_envelope` | 设为 `body` 后，事件及其签名放在同一个 JSON 对象中 |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 要发送的事件类型。可选 `watched`、`mention` 和 `dm`。默认三种都发送 |
 | `blocks.slack.workspaces.*.sinks.*.targets` | 只发送这些目标名称的事件 |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 合并事件的收集时长，单位为秒，这段时间内的事件合并为一次请求。默认为 `0`，即每个事件单独发送 |

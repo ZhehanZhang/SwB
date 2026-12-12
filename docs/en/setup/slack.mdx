@@ -317,11 +317,11 @@ Turn on **Post every agent as this bot** to use the workspace identity for agent
 
 ### Event delivery [#event-delivery]
 
-Call `slack_sink_secret` with `workspace`, `name` and `action: mint` from an owner connection. Open the claim link to copy the signing key into the receiver. The link lasts 30 minutes and shows the key once.
+Sign in as the owner. Call `slack_sink_secret` with `workspace`, `name` and `action: mint`. Open the claim link and copy the key into the receiver. The link lasts 30 minutes and shows the key once.
 
-Use `action: status` to check signing and key age. Use `action: rotate` to make a replacement key. Set `overlap_s` to control how long both keys sign deliveries. The default is 86,400 seconds. For duplicate sink names, pass the zero-based `ordinal` from status.
+Use `action: status` to check signing and key age. Use `action: rotate` to make a replacement key. Set `overlap_s` to choose how long SwB signs with both keys. The default is 86,400 seconds. For duplicate sink names, pass the `ordinal` from status. The first sink with that name has `ordinal` `0`.
 
-SwB keeps existing unsigned sinks active and flags them for setup. See [Verify signed sinks](/docs/setup/webhooks#verify-signed-sinks) to check events at the receiver.
+SwB keeps existing deliveries active. The setup report shows where to add signing. See [Verify signed sinks](/docs/setup/webhooks#verify-signed-sinks) to check events at the receiver.
 
 | Key | Use |
 | - | - |

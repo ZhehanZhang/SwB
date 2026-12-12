@@ -151,6 +151,10 @@ blocks:
 
 イベントのコピーを受け取る URL を**シンク**と呼びます。SwB は `watch` モードで、一致する各シンクにコンパクトな JSON のイベントを送ります。シンクのルートがあるリポジトリは、既定で `watch` を使います。チャンネルとスペースのモードが優先されます。SwB は追加の詳細を `metadata` に引用して入れます。各リクエストでは、イベントの配信 ID を `Idempotency-Key` に使います。SwB は、接続の失敗、タイムアウト、HTTP 5xx の応答のときに再試行します。
 
+オーナーとしてサインインしてください。`github_sink_secret` に `name` と `action: mint` を指定して呼び出します。受け取りリンクを開き、受信側にキーをコピーしてください。リンクは30分間有効で、キーを一度だけ表示します。
+
+`action: status` で署名の状態とキーの作成からの経過時間を確認できます。`action: rotate` で新しいキーを作成してください。SwB が両方のキーで署名する期間は `overlap_s` で設定します。既定値は86,400秒です。 受信側でイベントを確認する方法は、[シンクの署名を検証する](/ja/docs/setup/webhooks#verify-signed-sinks)を参照してください。
+
 Cloudflare Access でホストを保護している場合は、`/github/webhook` を通過させてください。このパスは GitHub の署名で保護されます。
 
 `watch` モードでは、`modes.digest_minutes` が経過するか、スペースのメールボックスに 50 件たまると、SwB が要約を送ります。
@@ -194,6 +198,9 @@ GitHub の会話の操作では、SwB の会話 ID を `conversation` か `handl
 | `blocks.github.secret_env` | Webhook シークレットを入れた変数の名前 |
 | `blocks.github.sinks` | イベントの受信側の名前ごとの設定 |
 | `blocks.github.sinks.*.url_env` | 受信側のアドレスを入れた変数の名前 |
+| `blocks.github.sinks.*.signature` | Standard Webhooks には `standard` を、Stripe には `stripe` を指定します |
+| `blocks.github.sinks.*.secret_env` | 署名キーを格納する環境変数の名前 |
+| `blocks.github.sinks.*.signature_envelope` | `body` を指定すると、イベントと署名が同じ JSON オブジェクトに入ります |
 | `blocks.github.routes` | リポジトリ名か `owner/*` を、イベントの受信側のリストに対応付けます |
 | `blocks.github.owner_ids` | オーナーとして信頼する、数値の GitHub ユーザー ID の既定のリスト |
 | `blocks.github.spaces` | 設定を共有するリポジトリの名前付きのまとまり。`acme/app` のような名前は、そのリポジトリを選びます |

@@ -102,6 +102,61 @@ SwB 默认要求接收端使用公网 HTTPS 和 443 端口。SwB 会拦截发往
 
 调用 `webhook_test` 并传入出站 Webhook 的名称，可以发送一条 `swb.test` 消息。
 
+### 验证事件签名 [#verify-signed-sinks]
+
+Slack 和 GitHub 的事件接收端会收到事件副本。接收端可通过签名确认事件来自 SwB。
+
+使用认领链接或 `secret_env` 提供的签名密钥。SwB 用 32 个随机字节生成受管密钥。密钥以 `whsec_` 开头，后面是这些字节的 base64 编码。
+
+受管密钥采用 Standard Webhooks 格式。为 Stripe 接收端生成密钥前，先配置接收端支持 Standard Webhooks。在两把密钥同时有效期间更换接收端的密钥。
+
+使用收到的原始请求正文和 Standard Webhooks 的三个请求头。先验证签名，再读取事件。接受发送时间与接收端时钟相差五分钟以内的请求。记录验证通过的投递 ID，每个 ID 处理一次。
+
+接收端仅读取正文时，将 `signature_envelope` 设为 `body`。SwB 会用 JSON 对象封装已签名的事件。解析 `payload` 前，先验证封装对象的字段。`payload` 字符串保存原始事件的 JSON。用于 Capy 自动化时，把完整封装控制在 8,000 个字符以内。收到请求头的接收端还可以验证原始外层正文。
+
+#### Python
+
+```python
+import base64, hmac, json, re, time
+
+def verify(key, event_id, timestamp, signatures, raw_body):
+    stamp = str(timestamp)
+    if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
+        return False
+    prefix = f"{event_id}.{stamp}.".encode()
+    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
+    expected = b"v1," + base64.b64encode(mac)
+    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+
+verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+envelope = json.loads(raw_body)
+verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
+                           envelope["webhook_signature"], envelope["payload"].encode())
+```
+
+#### Node.js
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(key, id, timestamp, signatures, rawBody) {
+  const stamp = String(timestamp);
+  if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
+  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
+    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
+  const expected = Buffer.from(`v1,${mac}`);
+  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
+    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+}
+
+const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const envelope = JSON.parse(rawBody);
+const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
+  envelope.webhook_signature, Buffer.from(envelope.payload));
+```
+
+使用适合接收端的验证方式。接受包含全部必填字段且 JSON 格式有效的请求。
+
 ### 入站响应 [#inbound-responses]
 
 | HTTP 状态码 | 含义 |

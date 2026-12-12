@@ -151,6 +151,10 @@ blocks:
 
 **싱크**는 이벤트 사본을 받는 URL입니다. SwB는 `watch` 모드에서 조건에 맞는 싱크마다 간결한 JSON 이벤트를 보냅니다. 싱크 라우트가 있는 저장소는 기본적으로 `watch`를 사용합니다. 채널 모드와 공간 모드가 이보다 우선합니다. SwB는 추가 정보를 `metadata`에 인용해 담습니다. 각 요청은 이벤트의 전달 ID를 `Idempotency-Key`로 사용합니다. SwB는 연결 실패, 시간 초과, HTTP 5xx 응답이 오면 다시 시도합니다.
 
+소유자로 로그인하세요. `github_sink_secret`에 `name`, `action: mint`를 전달하세요. 등록 링크를 열고 키를 수신처에 복사하세요. 링크는 30분 동안 유효하며 키를 한 번 보여 줍니다.
+
+`action: status`로 서명 상태와 키 생성 후 경과 시간을 확인하세요. `action: rotate`로 새 키를 만드세요. SwB가 두 키로 서명하는 기간을 `overlap_s`로 정하세요. 기본값은 86,400초입니다. 수신처에서 이벤트를 확인하려면 [싱크 서명 검증하기](/ko/docs/setup/webhooks#verify-signed-sinks)를 참고하세요.
+
 Cloudflare Access가 호스트를 보호하고 있다면 `/github/webhook`은 통과하게 하세요. 이 경로는 GitHub 서명이 보호합니다.
 
 `watch` 모드에서 SwB는 `modes.digest_minutes`가 지나거나 같은 공간과 우편함에 이벤트가 50개 쌓이면 요약을 보냅니다.
@@ -194,6 +198,9 @@ GitHub 대화 동작에서는 SwB 대화 ID를 `conversation`이나 `handle`에 
 | `blocks.github.secret_env` | 웹훅 시크릿을 담은 변수의 이름 |
 | `blocks.github.sinks` | 이벤트 수신처 이름별 설정 |
 | `blocks.github.sinks.*.url_env` | 수신처 주소를 담은 변수의 이름 |
+| `blocks.github.sinks.*.signature` | Standard Webhooks에는 `standard`를, Stripe에는 `stripe`를 사용합니다 |
+| `blocks.github.sinks.*.secret_env` | 서명 키를 담는 환경 변수의 이름 |
+| `blocks.github.sinks.*.signature_envelope` | `body`를 쓰면 이벤트와 서명을 하나의 JSON 객체에 담습니다 |
 | `blocks.github.routes` | 저장소 이름이나 `owner/*`를 이벤트 수신처 목록에 연결합니다 |
 | `blocks.github.owner_ids` | 소유자로 신뢰할 GitHub 숫자 사용자 ID의 기본 목록 |
 | `blocks.github.spaces` | 설정을 함께 쓰는 저장소 묶음. `acme/app` 같은 이름은 해당 저장소를 고릅니다 |

@@ -317,13 +317,20 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 
 ### イベントの配信 [#event-delivery]
 
+オーナーとしてサインインしてください。`slack_sink_secret` に `workspace`, `name` と `action: mint` を指定して呼び出します。受け取りリンクを開き、受信側にキーをコピーしてください。リンクは30分間有効で、キーを一度だけ表示します。
+
+`action: status` で署名の状態とキーの作成からの経過時間を確認できます。`action: rotate` で新しいキーを作成してください。SwB が両方のキーで署名する期間は `overlap_s` で設定します。既定値は86,400秒です。 同じ名前のシンクがある場合は、状態に表示される `ordinal` を指定してください。同じ名前の最初のシンクは `0` です。
+
+既存のシンクへの配信は続きます。設定レポートで署名の設定が必要なシンクを確認できます。 受信側でイベントを確認する方法は、[シンクの署名を検証する](/ja/docs/setup/webhooks#verify-signed-sinks)を参照してください。
+
 | キー | 用途 |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | Slack のイベントをほかのサービスに送る Webhook を設定します |
 | `blocks.slack.workspaces.*.sinks.*.name` | ログと状態の表示で Webhook を識別する名前 |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Webhook の URL の環境変数の名前 |
-| `blocks.slack.workspaces.*.sinks.*.signature` | `stripe` にすると、Stripe の形式でリクエストに署名します |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Standard Webhooks には `standard` を、Stripe には `stripe` を指定します |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 署名用のキーの環境変数の名前 |
+| `blocks.slack.workspaces.*.sinks.*.signature_envelope` | `body` を指定すると、イベントと署名が同じ JSON オブジェクトに入ります |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 送るイベントの種類。`watched`、`mention`、`dm` から選びます。既定では 3 つすべてを送ります |
 | `blocks.slack.workspaces.*.sinks.*.targets` | これらの送信先の名前のイベントだけを送ります |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 1 回のリクエストにまとめるイベントを集める時間（秒）。既定値の `0` では、イベントを 1 件ずつ送ります |
