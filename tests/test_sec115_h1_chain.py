@@ -1,10 +1,10 @@
 """The audit's H1 chain end to end, with real provenance and real owner grants."""
 
-from conftest import CAPTAIN, OWNER, SECOND_KEY, Clock, acall, base_config, error_text, payload
+from conftest import CAPTAIN, SECOND_KEY, Clock, acall, base_config, error_text, payload
 from switchboard.auth import Principal
 from switchboard.refusals import OWNER_REQUIRED
 from switchboard.trust import CLOSE, OPEN, acts_for_owner
-from test_sec115_trust_matrix import MEMBER_ID, OWNER_ID, TEXT, slack_source
+from test_sec115_trust_matrix import MEMBER_ID, TEXT, slack_source
 
 
 async def test_outsider_wake_cannot_borrow_owner_trust_or_owner_tools(amake, capy):
@@ -14,8 +14,8 @@ async def test_outsider_wake_cannot_borrow_owner_trust_or_owner_tools(amake, cap
     core, client = await amake(config, clock=clock)
     assert core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
 
-    owner, owner_text, owner_meta = slack_source(OWNER_ID, owner=True)
-    asked = await core.agent_send(owner, to="second", text=owner_text, handle_meta=owner_meta, _wake=False)
+    console = Principal("admin:owner@example.test", "test", "owner_session", origin="http")
+    asked = await core.agent_send(console, to="second", text=TEXT, _wake=False)
     from_owner = core._mailbox_message(asked["handle"])
     assert from_owner["trust"] == "owner" and from_owner["text"] == TEXT
     payload(await acall(client, SECOND_KEY, "inbox", {"conversation": asked["handle"]}))
@@ -52,10 +52,8 @@ async def test_outsider_wake_cannot_borrow_owner_trust_or_owner_tools(amake, cap
     assert delegated["thread_id"] == CAPTAIN
     assert core.inbox.handle(delegated["handle"])["meta"]["from"]["trust"] == "agent"
 
-    console = Principal("admin:owner@example.test", "test", "owner_session", origin="http")
     direct = await core.agent_send(console, to="chatgpt", text=TEXT)
     assert core._mailbox_message(direct["handle"])["trust"] == "owner"
-    assert client is not None and OWNER
 
     clock.t += 60
     assert core.provenance.third_party_trigger("second") is None

@@ -55,6 +55,11 @@ def approval_path(result):
     return urlsplit(link).path
 
 
+def plain_refusal(result):
+    assert OWNER_REQUIRED in error_text(result)
+    assert "approval_link" not in (result.get("structuredContent") or {})
+
+
 def approve(client, path, decision, *, headers=OWNER):
     page = client.get(path, headers=headers)
     assert page.status_code == 200, page.text
@@ -233,7 +238,7 @@ def test_one_call_approval_is_owner_only_csrf_checked_and_single_use(make, caplo
     assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
     active = {"second"}
     monkeypatch.setattr(core, "provenance", SimpleNamespace(third_party_trigger=lambda who: {} if who in active else None), raising=False)
-    approval_path(call(client, SECOND_KEY, "login_link"))
+    plain_refusal(call(client, SECOND_KEY, "login_link"))
     active.clear()
     approval_path(call(client, SECOND_KEY, "memory_export"))
     assert not call(client, SECOND_KEY, "login_link").get("isError")
@@ -277,7 +282,7 @@ def test_api_grant_revoke_and_config_limits(make, monkeypatch):
     assert core.auth.verify_bearer(OWNER_KEY).is_unrestricted_owner
     for credential in (SECOND_KEY, STATIC_KEY):
         assert not core.auth.verify_bearer(credential).is_unrestricted_owner
-        approval_path(call(client, credential, "login_link"))
+        plain_refusal(call(client, credential, "login_link"))
     active.clear()
     assert core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
     assert client.put(path, headers=headers, json={"scopes": ["general"]}).status_code == 200
