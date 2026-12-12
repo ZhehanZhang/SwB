@@ -118,6 +118,7 @@ def test_discovery_finds_dots_by_name_or_app_id_and_never_by_humans_or_itself(tm
 def test_connect_refreshes_relay_members_after_invite(tmp_path, monkeypatch):
     members = [BOT_USER]
     with started(tmp_path, in_channel=members) as (core, world, _, client):
+        core.cfg.owner_agents = ("full",)
         block = core.blocks["dots"]
         core.slack.runtime("a2a").connected = True
         start = tool(client, "connect", {"what": "dots"})

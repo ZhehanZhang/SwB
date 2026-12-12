@@ -1101,10 +1101,13 @@ async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, 
             else:
                 assert len(frames) == 1
                 assert f"Body\n{expected}" in outside
+        assert core.provenance.third_party_trigger("coordinator") is not None
+        clock.t += core.cfg.third_party_window_seconds
         assert payload(await acall(client, owner_key, "inbox", {"since_cursor": 0, "project": "demo"}))["items"] == [digest]
         assert payload(await acall(client, beta, "inbox", {"since_cursor": 0}))["items"] == ([digest] if target else [])
         assert payload(await acall(client, other, "inbox", {"since_cursor": 0}))["items"] == []
         assert "message not found" in error_text(await acall(client, other, "get_message", {"message_id": digest["message_id"]}))
+        clock.t += core.cfg.third_party_window_seconds
         [row] = payload(await acall(client, owner_key, "modes_status"))["spaces"]
         assert row["digest"]["pending"] == 0
         assert notifications == ["watch_digest"]

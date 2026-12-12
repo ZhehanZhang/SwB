@@ -1987,12 +1987,11 @@ class Switchboard:
 
     def check_memory_writer(self, principal: Principal, scope: str, writer: str | None) -> None:
         self.check_memory_scope(principal, scope)
-        if principal.is_memory_owner:
+        if principal.is_memory_owner or (writer is not None and writer == principal.memory_writer):
             return
         if scope == GENERAL:
             raise MemoryRefused(OWNER_REQUIRED)
-        if writer is None or writer != principal.memory_writer:
-            raise MemoryRefused(MEMORY_WRITER_REQUIRED)
+        raise MemoryRefused(MEMORY_WRITER_REQUIRED)
 
     def memory_actor(self, principal: Principal) -> dict[str, Any]:
         return {"source": principal.source, "writer": principal.memory_writer,
