@@ -139,7 +139,8 @@ def run(tmp_path):
             "group": {"owner_ids": [OWNER_ID], "chats": [GROUP]},
             "dm": {"owner_ids": [OWNER_ID], "default_target": "claude"}}}
         cfg = {"version": 2, "public_url": PUBLIC,
-               "auth": {"owner_emails": ["owner@example.test"], "cloudflare_access": {"team_domain": "access.example.test", "aud": "aud1"}},
+               "auth": {"owner_agents": ["claude"], "owner_emails": ["owner@example.test"],
+                        "cloudflare_access": {"team_domain": "access.example.test", "aud": "aud1"}},
                "blocks": {
                    "mcp": {"use": "mcp"}, "telegram": {**telegram, **config},
                    "claude-routine": {"use": "claude-routine", "routines": {

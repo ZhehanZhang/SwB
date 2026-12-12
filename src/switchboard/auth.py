@@ -115,11 +115,9 @@ class Principal:
 
     def allows(self, scope: str) -> bool:
         """Whether this caller has a grant for the memory scope."""
-        if self.is_memory_owner:
-            return True
         if self.kind == "connect":
             return scope in self.memory_grants
-        if scope.startswith("agent:") and scope != f"agent:{self.source}":
+        if not self.is_memory_owner and scope.startswith("agent:") and scope != f"agent:{self.source}":
             return scope in (self.scopes or ())
         return self.allows_routing_scope(scope)
 

@@ -55,7 +55,7 @@ async def test_delegate_wait_s_and_inbox(amake, capy):
 
 
 async def test_tasks_extension_end_to_end_and_across_restart(amake, capy):
-    core, c = await amake()
+    core, c = await amake(base_config(auth={"owner_agents": ["capy", "second"]}))
     disc = (await arpc(c, STATIC_KEY, "server/discover", modern=True)).json()["result"]
     assert "io.modelcontextprotocol/tasks" in disc["capabilities"]["extensions"]
     created = await acall(c, STATIC_KEY, "capy_delegate", {"task": "Long job", "wait_s": 30}, tasks=True)

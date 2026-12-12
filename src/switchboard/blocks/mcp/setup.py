@@ -248,7 +248,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
-                {"by": "person", "do": f"Ask the owner to run connect for {public_what}."}], **modes}
+                {"by": "person", "do": (f"Ask the owner to run connect for {public_what}." if what in NATIVE_DRIVERS
+                                         else f"Run connect for {public_what} from the owner's sign-in.")}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS or what == "mcp-client" else {}
         if what == "slack" and block is None and p.is_unrestricted_owner and core.cfg.public_url:
             from ..slack import create_app_link
