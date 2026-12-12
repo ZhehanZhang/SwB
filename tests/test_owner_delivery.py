@@ -228,7 +228,7 @@ async def test_pending_survives_restart_and_publishes_after_cursor_advance(insta
     assert core.health()["owner_delivery"] == {"pending": 1}
     assert "owner_delivery_pending" in core.health()["problems"]
     assert "owner_delivery" not in core.health(public=True)
-    assert "owner_delivery" not in core.health(replace(principal(), kind="connect"))
+    assert "owner_delivery" not in core.health(replace(principal(), kind="connect", owner_grant=False))
     await core.agent_send(principal(), to="grok", text="Other update")
     items(core, "grok", advance=True, since=None)
     await close(core)
