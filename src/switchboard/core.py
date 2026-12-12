@@ -42,7 +42,7 @@ from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
 from .env import env_value
-from .fire_caps import ROUTINE_BLOCKS, FireCaps, owner_input
+from .fire_caps import ROUTINE_BLOCKS, FireCaps
 from .hook_wake import HookWake
 from .i18n import format_number, owner_locale
 from .inbox import PENDING_OWNER_ROUTE, Inbox
@@ -1089,8 +1089,7 @@ class Switchboard:
         call.note(routine_wake_claim=claim, ref=handle, target=f"routine:{target}")
         block = self.destination(call.destination)
         try:
-            if (block.daily_cap is not None and self.audit.count_today(call.destination, call.action) >= block.daily_cap
-                    and not (block.manifest.id in ROUTINE_BLOCKS and owner_input(call.principal))):
+            if block.daily_cap is not None and self.audit.count_today(call.destination, call.action) >= block.daily_cap:
                 out = {"fired": False, "reason": "daily cap reached", "note": "Routine wake reached its daily cap."}
             else:
                 if block.manifest.id in ROUTINE_BLOCKS and not self.fire_caps.request(
@@ -1823,8 +1822,7 @@ class Switchboard:
                                   detail=detail or call.notes.get("detail"), target=call.notes.get("target"), ref=call.notes.get("ref"),
                                   title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")), conversation=conversation)
 
-        if (action.capped and dest.daily_cap is not None
-                and not (dest.manifest.id in ROUTINE_BLOCKS and owner_input(principal))):
+        if action.capped and dest.daily_cap is not None:
             used = self.audit.count_today(destination, action.name)
             if used >= dest.daily_cap:
                 call.note(excerpt=str(kwargs.get("task") or ""))
