@@ -39,6 +39,7 @@ type AgentAccess = Partial<Record<AccessKind, string[] | null>> & {
   source?: Partial<Record<AccessKind, string | null>>
   owner_access?: boolean
   owner_access_source?: string | null
+  owner_access_applies?: boolean
 }
 const accessLabels = { scopes: "agents.access.scopes", tools: "agents.access.tools", targets: "agents.access.targets" } as const
 
@@ -273,14 +274,14 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
         </form>
       </Section>}
       {accessQuery.data && <Section title={t("agents.access.title")}>
-        <Row label={t("agents.access.owner")}>
+        {accessQuery.data.owner_access_applies !== false && <Row label={t("agents.access.owner")}>
           <label className="inline-flex min-h-9 items-center">
             <input role="switch" type="checkbox" className="peer sr-only" aria-label={t("agents.access.owner")}
               checked={!!accessQuery.data.owner_access} disabled={busy || accessQuery.data.owner_access_source === "config"}
               onChange={event => saveOwnerAccess.mutate(event.currentTarget.checked)} />
             <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
           </label>
-        </Row>
+        </Row>}
         <form onSubmit={(event: FormEvent) => { event.preventDefault(); saveAccess.mutate() }}>
           {accessKinds.map(kind => {
             const fromConfig = accessQuery.data?.source?.[kind] === "config"

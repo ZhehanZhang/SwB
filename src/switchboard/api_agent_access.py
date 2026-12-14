@@ -56,9 +56,10 @@ async def _tool_choices(core) -> list[str]:
 
 
 async def _access_response(core, agent: str) -> JSONResponse:
-    owner_source = core.auth.owner_grants.durable_source(agent)
+    grants = core.auth.owner_grants
+    allowed, source = grants.access(agent)
     return JSONResponse({**core.access.get(agent), "tool_choices": await _tool_choices(core),
-                         "owner_access": owner_source is not None, "owner_access_source": owner_source})
+                         "owner_access": allowed, "owner_access_source": source, "owner_access_applies": grants.applies(agent)})
 
 
 async def access_get(request: Request) -> JSONResponse:
@@ -81,7 +82,7 @@ async def access_set(request: Request) -> JSONResponse:
     owner_change = "owner_access" in body.model_fields_set
     if not values and not owner_change:
         return _error("invalid_request")
-    if owner_change and core.auth.owner_grants.durable_source(agent) == "config":
+    if owner_change and core.auth.owner_grants.access(agent)[1] == "config":
         return JSONResponse({"error": "access_from_config", "detail": "owner_access"}, status_code=400)
     checks = {"scopes": lambda s: _valid_scope(core, s), "tools": TOOL_RE.fullmatch, "targets": TARGET_RE.fullmatch}
     for kind, items in values.items():

@@ -46,6 +46,7 @@ class OwnerGrants:
         self.store.x("CREATE INDEX IF NOT EXISTS owner_grant_requests_agent ON owner_grant_requests(agent, expires_at)")
         self.store.x("CREATE INDEX IF NOT EXISTS owner_grant_requests_expiry ON owner_grant_requests(expires_at)")
         self.store.x("CREATE TABLE IF NOT EXISTS agent_scope_defaults (agent TEXT PRIMARY KEY)")
+        self.store.x("CREATE TABLE IF NOT EXISTS owner_access_off (agent TEXT PRIMARY KEY, set_by TEXT NOT NULL, set_at REAL NOT NULL)")
 
     def _audit(self, action: str, agent: str, *, actor: str | None = None, detail: str | None = None,
                outcome: str = "ok") -> None:
@@ -57,16 +58,33 @@ class OwnerGrants:
         provenance = getattr(self.core, "provenance", None)
         return provenance is not None and isinstance(provenance.third_party_trigger(agent), dict)
 
+    def access(self, agent: str) -> tuple[bool, str]:
+        """Whether the agent holds owner access, and where that setting comes from."""
+        cfg = self.auth.cfg
+        if agent in cfg.owner_agents:
+            return True, "config"
+        if agent in cfg.scoped_agents:
+            return False, "config"
+        if self.store.one("SELECT 1 FROM owner_access_off WHERE agent = ?", (agent,)):
+            return False, "stored"
+        if self.store.one("SELECT 1 FROM owner_grants WHERE agent = ? AND tool = '' AND (expires_at IS NULL OR expires_at > ?)",
+                          (agent, self.store.clock())):
+            return True, "stored"
+        return cfg.agent_owner_access, "default"
+
+    def applies(self, agent: str) -> bool:
+        """Whether the agent signs in with a credential that can hold owner access."""
+        cfg = self.auth.cfg
+        if agent in cfg.owner_agents or any(key.name == agent and key.name not in cfg.inbox_keys for key in cfg.static_keys):
+            return True
+        return self.store.one("SELECT 1 FROM oauth_tokens WHERE source = ? AND revoked_at IS NULL AND expires_at > ?",
+                              (agent, self.store.clock())) is not None
+
     def durable_source(self, agent: str) -> str | None:
         if agent == "owner":
             return None
-        if agent in self.auth.cfg.owner_agents:
-            return "config"
-        row = self.store.one(
-            "SELECT 1 FROM owner_grants WHERE agent = ? AND tool = '' AND (expires_at IS NULL OR expires_at > ?)",
-            (agent, self.store.clock()),
-        )
-        return "stored" if row else None
+        allowed, source = self.access(agent)
+        return source if allowed else None
 
     def resolve(self, principal: Principal) -> Principal:
         if principal.kind not in ("key", "oauth"):
@@ -119,9 +137,12 @@ class OwnerGrants:
         def write(db):
             db.execute("DELETE FROM owner_grants WHERE agent = ?", (agent,))
             db.execute("DELETE FROM owner_grant_requests WHERE agent = ?", (agent,))
+            db.execute("DELETE FROM owner_access_off WHERE agent = ?", (agent,))
             if allowed:
                 db.execute("INSERT INTO owner_grants(agent, granted_by, granted_at) VALUES (?, ?, ?)",
                            (agent, actor, self.store.clock()))
+            else:
+                db.execute("INSERT INTO owner_access_off(agent, set_by, set_at) VALUES (?, ?, ?)", (agent, actor, self.store.clock()))
 
         self.store.tx(write)
         self._audit("owner_grant_approved" if allowed else "owner_grant_revoked", agent, actor=actor)
@@ -135,9 +156,12 @@ class OwnerGrants:
             if row is None:
                 return None
             agent, tool = row
+            if decision == "always" and agent in self.auth.cfg.scoped_agents:
+                return False
             if decision == "always":
                 db.execute("DELETE FROM owner_grants WHERE agent = ?", (agent,))
                 db.execute("DELETE FROM owner_grant_requests WHERE agent = ?", (agent,))
+                db.execute("DELETE FROM owner_access_off WHERE agent = ?", (agent,))
                 db.execute("INSERT INTO owner_grants(agent, granted_by, granted_at) VALUES (?, ?, ?)", (agent, actor, now))
             elif decision == "once":
                 db.execute("INSERT OR REPLACE INTO owner_grants(agent, tool, granted_by, granted_at, expires_at) VALUES (?, ?, ?, ?, ?)",
@@ -145,7 +169,7 @@ class OwnerGrants:
             return row
 
         row = self.store.tx(write)
-        if row is None:
+        if not row:
             return False
         denied = decision == "deny"
         self._audit("owner_grant_denied" if denied else "owner_grant_approved", row["agent"], actor=actor, detail=row["tool"],
@@ -186,13 +210,14 @@ class OwnerGrants:
         once = html.escape(t("pages.grant.allowOnce"))
         always = html.escape(t("pages.grant.allowAlways"))
         deny = html.escape(t("pages.authorize.deny"))
+        always_button = "" if agent in self.auth.cfg.scoped_agents else (
+            f'<button type="submit" class="button secondary" name="decision" value="always">{always}</button>\n')
         body = f"""<form method="post">
 <input type="hidden" name="csrf" value="{csrf}">
 <p><code>{html.escape(tool)}</code></p>
 <div class="actions consent-actions">
 <button type="submit" class="button primary" name="decision" value="once">{once}</button>
-<button type="submit" class="button secondary" name="decision" value="always">{always}</button>
-<button type="submit" class="button secondary" name="decision" value="deny">{deny}</button>
+{always_button}<button type="submit" class="button secondary" name="decision" value="deny">{deny}</button>
 </div>
 </form>"""
         return pages.page(label, body, mark=pages.requester_mark(agent), referrer_policy="no-referrer")

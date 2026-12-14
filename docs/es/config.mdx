@@ -146,9 +146,9 @@ En una clave, `*` representa el nombre de una entrada o un elemento de una lista
 | `locale` | Idioma de los mensajes y correos para el propietario. Tiene prioridad sobre la última elección del propietario. SwB usa `en` de forma predeterminada |
 | `turn_cap` | Turnos antes de que SwB pause una conversación. Valor predeterminado `200`. Usa `null` para quitar el límite |
 | `fire_caps` | Límites de activación para cada rutina. Usa `null` para quitar ambos límites |
-| `fire_caps.burst.count` | Activaciones que una rutina acepta en cada ventana. SwB agrupa las siguientes en una. Valor predeterminado `20`. Usa `null` en `fire_caps.burst` para quitar el límite |
+| `fire_caps.burst.count` | Activaciones que una rutina acepta en cada ventana. SwB agrupa las siguientes en una. Valor predeterminado `300`. Usa `null` en `fire_caps.burst` para quitar el límite |
 | `fire_caps.burst.window_seconds` | Duración de la ventana en segundos. Valor predeterminado `600` |
-| `fire_caps.daily` | Activaciones que una rutina acepta cada día. Los mensajes posteriores esperan en la bandeja de entrada y SwB envía una activación al día siguiente. Valor predeterminado `200`. Usa `null` para quitar el límite |
+| `fire_caps.daily` | Activaciones que una rutina acepta cada día. Los mensajes posteriores esperan en la bandeja de entrada y SwB envía una activación al día siguiente. Valor predeterminado `5000`. Usa `null` para quitar el límite |
 | `fire_caps.routines` | Límites para una rutina por nombre. Cada entrada acepta `burst` y `daily` |
 | `trust.third_party_window_seconds` | Segundos durante los que los mensajes de un agente llevan la confianza `agent` después de que el agente recibe contenido de un remitente distinto del propietario. Valor predeterminado `900` |
 | `backup.keep` | Copias automáticas de la base de datos que SwB conserva. Valor predeterminado `7` |
@@ -176,6 +176,8 @@ En una clave, `*` representa el nombre de una entrada o un elemento de una lista
 | `auth.redirect_uris` | Direcciones de retorno OAuth permitidas. Esta lista sustituye la lista integrada. Usa `/*` para incluir una ruta y sus subrutas |
 | `auth.source_names` | Asigna dominios de redirección o de metadatos de OAuth a nombres de agentes. Cada dominio incluye sus subdominios |
 | `auth.owner_agents` | Nombres de los agentes con acceso de propietario |
+| `auth.agent_owner_access` | Acceso de propietario para cada agente que inicia sesión con una clave u OAuth. Valor predeterminado `true`. El propietario cambia un agente en su página de la consola |
+| `auth.scoped_agents` | Nombres de los agentes que trabajan solo con acceso de agente. El acceso de agente cubre los mensajes, las conversaciones propias del agente y la memoria |
 | `auth.key_scopes` | Ámbitos de acceso por clave o nombre de agente, como `[project:example]`. Estos ámbitos limitan las rutas, los mensajes y las conversaciones. También limitan las claves configuradas y los clientes OAuth cuando usan la memoria. Para las claves emparejadas, SwB añade los ámbitos de memoria nombrados a las concesiones al emparejar |
 | `auth.key_tools` | Asigna a cada nombre de clave las herramientas MCP permitidas, por ejemplo `[send]` |
 | `auth.key_targets` | Destinos de mensajes permitidos por nombre de clave, por ejemplo `[agent:claude]`. Una clave con este límite debe indicar un destino permitido |

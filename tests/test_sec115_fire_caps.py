@@ -82,7 +82,7 @@ async def test_defaults_and_usage_profile(build):
     clock = Clock(EPOCH)
     core, posts = await build(clock)
     assert core.status()["fire_caps"][str(CLAUDE)] == {
-        "burst": {"count": 20, "window_seconds": 600}, "daily": 200, "burst_used": 0, "daily_used": 0, "pending": 0,
+        "burst": {"count": 300, "window_seconds": 600}, "daily": 5000, "burst_used": 0, "daily_used": 0, "pending": 0,
     }
     profile = [3, 3, 3, 3, 54, 3, 4, 4, 4, 10, 10, 11, 11, 11, 11, 11]
     assert sum(profile) == 156 and sum(profile[-7:]) == 75
@@ -234,7 +234,7 @@ async def test_console_override_requires_owner_csrf_and_takes_effect(build):
         assert (await client.put(path, json={"burst_count": None, "daily": None}, headers=headers)).status_code == 200
         await core.fire_caps.flush()
         assert len(posts) == 3
-    assert core.fire_caps.status(Address(CLAUDE.block, "routine", "claude-second"))["daily"] == 200
+    assert core.fire_caps.status(Address(CLAUDE.block, "routine", "claude-second"))["daily"] == 5000
 
 
 def test_invalid_config(make):

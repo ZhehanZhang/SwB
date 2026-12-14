@@ -146,9 +146,9 @@ In a key, `*` stands for an entry name or a list item.
 | `locale` | Language for owner messages and email. It takes priority over the owner's last saved choice. SwB uses `en` by default. |
 | `turn_cap` | Turns before SwB pauses a conversation. Default `200`. Set `null` to turn off the limit |
 | `fire_caps` | Wake limits for each routine. Set `null` to turn off both limits |
-| `fire_caps.burst.count` | Wakes that one routine accepts in each window. SwB groups later wakes into one. Default `20`. Set `fire_caps.burst` to `null` to turn off the limit |
+| `fire_caps.burst.count` | Wakes that one routine accepts in each window. SwB groups later wakes into one. Default `300`. Set `fire_caps.burst` to `null` to turn off the limit |
 | `fire_caps.burst.window_seconds` | Length of the window in seconds. Default `600` |
-| `fire_caps.daily` | Wakes that one routine accepts each day. Later messages wait in the inbox and SwB sends one wake the next day. Default `200`. Set `null` to turn off the limit |
+| `fire_caps.daily` | Wakes that one routine accepts each day. Later messages wait in the inbox and SwB sends one wake the next day. Default `5000`. Set `null` to turn off the limit |
 | `fire_caps.routines` | Limits for one routine by name. Each entry accepts `burst` and `daily` |
 | `trust.third_party_window_seconds` | Seconds that an agent's messages carry `agent` trust after the agent receives content from a sender other than the owner. Default `900` |
 | `backup.keep` | Automatic database copies that SwB keeps. Default `7` |
@@ -176,6 +176,8 @@ In a key, `*` stands for an entry name or a list item.
 | `auth.redirect_uris` | Allowed OAuth return addresses. This list replaces the built-in set. Use `/*` to match a path and its subpaths |
 | `auth.source_names` | Map OAuth redirect or client metadata domains to agent names. Each domain covers its subdomains |
 | `auth.owner_agents` | Names of the agents that hold owner access |
+| `auth.agent_owner_access` | Owner access for each agent that signs in with a key or OAuth. Default `true`. The owner changes one agent on its console page |
+| `auth.scoped_agents` | Names of the agents that work with agent access only. Agent access covers messages, the agent's own conversations and memory |
 | `auth.key_scopes` | Access scopes by key or agent name, such as `[project:example]`. These scopes limit routes, messages and conversations. They also limit configured keys and OAuth clients when they use memory. For paired keys, SwB adds named memory scopes to the grants at pairing |
 | `auth.key_tools` | Map from key name to allowed MCP tools, for example `[send]` |
 | `auth.key_targets` | Allowed message targets by key name, for example `[agent:claude]`. A key with this limit must name an allowed target |

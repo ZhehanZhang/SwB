@@ -20,9 +20,9 @@ version: 2
 turn_cap: 200
 fire_caps:
   burst:
-    count: 20
+    count: 300
     window_seconds: 600
-  daily: 200
+  daily: 5000
 stuck_handle_s: 900
 
 updates:
@@ -53,6 +53,9 @@ auth: {}
   #   "http://localhost/*", "http://127.0.0.1/*"]
   # Map an OAuth redirect or client metadata domain to an agent name.
   # source_names: {cursor.com: cursor}
+  # Agents that sign in with a key or OAuth hold owner access. Set false to give them agent access.
+  # agent_owner_access: true
+  # scoped_agents: [cursor]
   # Optional: limit bearer keys (by name, the part after SWB_KEY_) to memory scopes. Unlisted keys see every scope.
   # key_scopes: {example-agent: [project:example]}
   # inbox_keys: {channel: claude-code}         # inbox-only keys (/inbox/poll, /inbox/events) bound to one agent; this is the default
