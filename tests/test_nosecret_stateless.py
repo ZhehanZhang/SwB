@@ -73,6 +73,9 @@ def test_own_delivery_and_third_party_provenance(make):
     assert payload(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-private"}))["payload"] == json.loads(raw)
     assert payload(call(client, SECOND_KEY, "event_verify", {"webhook_id": "evt-owner", "body": raw.decode()}))["authentic"]
     assert error_text(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-owner"})) == DELIVERY_NOT_FOUND
+    core.deliveries.record("evt-sink", "sink", raw, agent=None, at=clock())
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-sink"}))["payload"] == json.loads(raw)
+    assert error_text(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-sink"})) == DELIVERY_NOT_FOUND
     assert not core.provenance.third_party_trigger("capy")
     assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-owner"}))["payload"] == json.loads(raw)
     assert core.provenance.third_party_trigger("capy")["requester"] == {

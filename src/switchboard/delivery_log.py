@@ -86,7 +86,8 @@ class DeliveryLog:
             payload = json.loads(text, parse_constant=_invalid_json_constant)
         except (ValueError, RecursionError):
             payload = text
-        self.core.provenance.delivered(principal.source, self._triggers(payload))
+        if row["kind"] != "sink":
+            self.core.provenance.delivered(principal.source, self._triggers(payload))
         return {**out, "payload": payload}
 
     @staticmethod
