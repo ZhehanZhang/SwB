@@ -42,6 +42,7 @@ from .config import Config, migrate_instance_db, Instance, load_config, retired_
 from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
+from .delivery_log import DeliveryLog
 from .env import env_value
 from .fire_caps import ROUTINE_BLOCKS, FireCaps
 from .hook_wake import HookWake
@@ -154,6 +155,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.provenance = Provenance(self.store, self.cfg.third_party_window_seconds)
+        self.deliveries = DeliveryLog(self)
         self.inbox = Inbox(self.store, self.provenance)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()

@@ -17,7 +17,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, InputRequiredResult, TextContent, Tool, ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainValidator, ValidationError, create_model, model_validator
 from starlette.routing import BaseRoute, Mount
 
 from ... import __version__
@@ -25,6 +25,7 @@ from ...audit import CONVERSATION_RE
 from ...auth import Principal
 from ...chat_admin import ChatRoutingAdmin
 from ...chat_routing import ChannelCaps
+from ...delivery_log import DELIVERY_NOT_FOUND
 from ...doc_links import rewrite_doc_links
 from ...guard import MCP_BODY_LIMIT
 from ...guidance import GuideTrigger, guide_bundle, guide_for
@@ -64,6 +65,16 @@ Scope = Annotated[str, Field(description="A granted scope: 'project:<slug>', 'ag
 ProjectArg = Annotated[str | None, Field(description="Project slug (project_list). Memory reads add general only when granted")]
 Namespace = Annotated[str, Field(description="Inside the scope: profile, decisions, notes, or e.g. notes/meetings; lowercase, up to 3 levels")]
 ScopesArg = Annotated[list[str] | None, Field(description="Exact granted scopes, e.g. ['agent:notes-bot'] or ['project:example', 'general']")]
+
+
+def _webhook_body(value: Any) -> str | None:
+    """Keep the exact string when the MCP SDK would parse JSON text in a union argument."""
+    if value is not None and not isinstance(value, str):
+        raise ValueError("Pass body as text.")
+    return value
+
+
+WebhookBody = Annotated[str, PlainValidator(_webhook_body, json_schema_input_type=str | None)]
 
 
 class FileIn(BaseModel):
@@ -389,6 +400,27 @@ class MCPBlock(Block):
             if p is None:
                 raise ToolError("unauthenticated")
             return p
+
+        @mcp.tool(title="Verify a webhook delivery",
+                  description="Check a webhook delivery with its webhook_id and either its exact payload text in body or its SHA-256 hash in body_sha256.",
+                  annotations=READ)
+        async def event_verify(ctx: Context, webhook_id: str, body_sha256: str | None = None, body: WebhookBody = None) -> dict[str, Any]:
+            principal = who(ctx)
+            if core.deliveries.limiter.blocked("verify", principal.source) is not None:
+                raise ToolError("Wait before checking another delivery.")
+            core.deliveries.limiter.hit("verify", principal.source)
+            try:
+                return core.deliveries.verify(webhook_id, body_sha256=body_sha256, body=body)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from None
+
+        @mcp.tool(title="Read a webhook delivery",
+                  description="Use the webhook as a wake-up. Pass its webhook_id to read the payload SwB sent.",
+                  annotations=READ)
+        async def event_get(ctx: Context, webhook_id: str) -> dict[str, Any]:
+            if (out := core.deliveries.get(who(ctx), webhook_id)) is None:
+                raise PolicyRefusal(DELIVERY_NOT_FOUND)
+            return out
 
         @mcp.tool(title="Read the SwB guide", description="Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.", annotations=READ)
         async def swb_guide(ctx: Context, trigger: GuideTrigger = "wake", include_docs: bool = False) -> dict[str, Any]:
