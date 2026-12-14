@@ -268,7 +268,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     if kind == "agent-tool":
         return [
             {"by": "person", "do": "Use MCP for the agent's inbox, replies and shared memory.", "optional": True},
-            {"by": "person", "do": "For MCP Events, subscribe to switchboard.message.created for the agent mailbox. Use a public HTTPS callback.",
+            {"by": "person", "do": "Subscribe to switchboard.message.created with a public HTTPS callback. "
+             "Pass the webhook ID to event_get to read the message from SwB.",
              "optional": True},
             code,
             {"by": "person", "do": "For a local webhook, save a manifest in ~/.config/swb/webhook/ with the agent name.",
@@ -290,7 +291,7 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
             {"by": "person", "do": "For an Orca bot, add SwB as the bot's own MCP server from its bot chat. "
              "Pair a separate bot with agent-tool and its own name.", "optional": True},
             {"by": "you", "do": 'For an Orca bot with a webhook URL, use webhook_create(direction="out", name="orca-bot"). '
-             "Ask the owner to save the bot URL and signing secret through the private claim link.",
+             "Ask the owner to save the bot URL through the private claim link. Use event_get to read deliveries from SwB.",
              "call": {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}, "optional": True},
         ])
     instruction, command = setup[kind]
