@@ -87,7 +87,7 @@ Set `channels.swb.enabled` to `false` when switching from the channel plugin.
 Restart the OpenClaw gateway.
 Use the `swb` server for the event automation.
 Subscribe to `switchboard.message.created` with `mailbox_id` set to `openclaw`.
-Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header through your signed-in SwB client. Read the mailbox message with `get_message` and the trusted event's `message_id`.
+Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client. Read the mailbox message with `get_message` and the trusted event's `message_id`.
 Answer with `reply` and the conversation handle.
 Use one delivery method per mailbox.
 

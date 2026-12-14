@@ -12,7 +12,7 @@ For a new connector, ask me to open https://grok.com/connectors. Ask me to use `
 
 Call `connect(what="grok")`. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step. Call `connect(what="grok")` again to check the sign-in.
 
-Call `swb_guide(trigger="setup")`. Subscribe to `switchboard.message.created` for the `grok` mailbox if this app supports MCP Events. Treat the webhook as a wake signal. Read the trusted event with `event_get` and its `webhook-id` header. Use the event's `message_id` with `get_message` to check the test.
+Call `swb_guide(trigger="setup")`. Subscribe to `switchboard.message.created` for the `grok` mailbox if this app supports MCP Events. Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client. Use the trusted event's `message_id` with `get_message` to check the test.
 
 When `connect` confirms the sign-in, call `setup_test`. Read the test with `get_message` or `inbox`. Answer with `reply` and the message's `handle`.
 

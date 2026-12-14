@@ -35,6 +35,7 @@ const claimLine = /^Ask me to enter (?:a token only through the SwB claim link t
 const agentStep = /Do each step marked "you" yourself\. ?/;
 const personStep = /Give me each step marked "person" (?:one at a time with the exact click path(?: and links)?|one at a time\. Include the exact click path, config and links|separately\. Include its exact click path and links)\. Wait for me to say done after each step\. ?/;
 const genericEvents = 'Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.';
+const eventWake = 'Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client.';
 
 type PickerChoice = { id: string; name: string; prompt: string };
 
@@ -87,6 +88,7 @@ export function combineSetupPrompts(
   let trust = '';
   const shared = new Map<RegExp, string>();
   let events = false;
+  let wakes = false;
   const sections: string[] = [];
 
   for (const choice of choices) {
@@ -106,6 +108,10 @@ export function combineSetupPrompts(
     if (prompt !== 'openclaw' && section.includes(genericEvents)) {
       events = true;
       section = section.replace(genericEvents, '');
+    }
+    if ((events || choices.length > 1) && section.includes(eventWake)) {
+      wakes = true;
+      section = section.replace(eventWake, '');
     }
 
     const names = sharing.map(({ name }) => name).join(', ');
@@ -128,6 +134,6 @@ export function combineSetupPrompts(
     '## Connect my apps\n\nUse the steps for each selected app in order. Tell me which app to use when a step belongs in a different app.',
     ...sharedSteps,
     ...sections,
-    ...(events ? [`## Events\n\n${genericEvents}`] : []),
+    ...(events || wakes ? [`## Events\n\n${[events && genericEvents, wakes && eventWake].filter(Boolean).join('\n\n')}`] : []),
   ].join('\n\n');
 }

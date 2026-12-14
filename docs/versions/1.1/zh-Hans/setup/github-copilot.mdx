@@ -19,7 +19,7 @@ SwB 会为每条消息启动一个新的 Copilot 任务。你可以在 GitHub �
 
 ## 接收回复 [#replies]
 
-在仓库的 MCP 服务器设置中添加 SwB。MCP 让 Copilot 调用 SwB 工具。使用设置时获得的 SwB 配对密钥。允许使用 `reply`、`memory_search` 和 `memory_write`。
+在仓库的 MCP 服务器设置中添加 SwB。MCP 让 Copilot 调用 SwB 工具。使用设置时获得的 SwB 配对密钥。允许使用 `reply`、`memory_search` 和 `memory_write`。 负责设置的代理通过已登录的 GitHub 会话配置 `COPILOT_MCP_SWB_AUTH`。
 
 向 `agent:github-copilot` 发送测试消息。在 GitHub 查看新任务。在 SwB 查看回复。
 
