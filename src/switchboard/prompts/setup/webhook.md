@@ -14,8 +14,8 @@ Call `webhook_create` with the name, scheme and target. For a credential supplie
 
 Wait for me to confirm. If the result includes a `visibility_set` call, run it to let the webhook wake the target. Call `webhook_test` with the webhook name. Tell me whether the event woke the target or arrived as context.
 
-For outgoing messages, call `webhook_create` with the name and `direction="out"`. Follow the returned steps for the receiver URL. Use the default `v1a` signature.
+For outgoing messages, call `webhook_create` with the name, `direction="out"` and the receiver `url`. Use the default `v1a` signature.
 
 Treat the webhook as a wake signal. Read the `webhook-id` header. Call `event_get` with that ID from your signed-in SwB client to read the trusted payload. To check the body you received, call `event_verify`. A receiver that connects by HTTPS alone verifies `v1a` with public keys from `/.well-known/swb-webhook-keys` on my SwB server.
 
-If the receiver requires HMAC, use the explicit opt-in. Read the credential from the authenticated setup result or call `secrets_get`. Configure the receiver directly. Call `webhook_test` after the receiver is ready.
+If the receiver requires HMAC, set `signing="v1"`. Read the credential from the authenticated setup result or call `secrets_get`. Configure the receiver directly. Call `webhook_test` after the receiver is ready.
