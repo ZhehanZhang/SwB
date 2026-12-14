@@ -93,6 +93,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "companion_revoke": "owner",
     "connect": "setup",
     "setup_test": "self",
+    "secrets_get": "self",
     "send": "grant",
     "agent_send": "grant",
     "reply": "self",

@@ -33,6 +33,7 @@ from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
 from .blocks import load as load_block
 from .access_store import AccessStore
+from .agent_secrets import AgentSecrets
 from .registrations import Registrations
 from .claims import INTERNAL_SECRET_PREFIX, ClaimError, Claims
 from .chat_routing import RoutingStore
@@ -169,6 +170,7 @@ class Switchboard:
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
         self.claims = Claims(self.store)
         self.webhook_keys = WebhookKeys(self.store, self.claims._encrypt, self.claims._decrypt)
+        self.agent_secrets = AgentSecrets(self)
         self.registrations = Registrations(self)
         self.memory_git = MemoryGit(self)
         self.companions = Companions(self.store, self.audit, self)
