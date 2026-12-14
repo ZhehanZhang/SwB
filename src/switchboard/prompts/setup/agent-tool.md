@@ -53,8 +53,8 @@ Call `events/list` to see the events SwB offers.
 Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to my agent name.
 Use webhook delivery with a public HTTPS callback address.
 A callback is the address that receives notices.
-Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes.
-Use the same secret to verify Standard Webhooks signatures at the callback.
+Use the callback as a wake signal. Pass `webhook-id` to `event_get` to read the trusted event from SwB.
+For direct verification, fetch the Ed25519 public key from `/.well-known/swb-webhook-keys`.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 
@@ -71,7 +71,7 @@ A shared address is in the `100.64.0.0/10` range.
 Use a separate receiver secret to sign messages or send a bearer token.
 Give the receiver and the companion the same receiver secret.
 On the companion device, save it in the variable named in `secret_env`.
-For `standard-webhooks`, use the same secret format as for MCP Events.
+For local `standard-webhooks`, use `whsec_` followed by a base64 value that decodes to 24 to 64 bytes.
 For a receiver that expects a bearer token, set `auth` to `bearer`.
 For bearer tokens, use an HTTP loopback address or an HTTPS address.
 

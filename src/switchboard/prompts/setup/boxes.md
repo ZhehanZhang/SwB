@@ -47,8 +47,8 @@ Call `events/list` to see the events SwB offers.
 Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to the agent name.
 Use webhook delivery with a public HTTPS callback address.
 A callback is the address that receives notices.
-Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes.
-Use the same secret to verify Standard Webhooks signatures at the callback.
+Use the callback as a wake signal. Pass `webhook-id` to `event_get` to read the trusted event from SwB.
+For direct verification, fetch the Ed25519 public key from `/.well-known/swb-webhook-keys`.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 

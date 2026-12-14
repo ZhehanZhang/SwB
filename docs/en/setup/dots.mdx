@@ -69,12 +69,14 @@ The dot calls `connect(what="chatgpt")` to check the OAuth sign-in. With OAuth, 
 
 If the dot supports MCP Events, it can subscribe to `switchboard.message.created` for the `chatgpt` mailbox. An event tells the dot when a message arrives. SwB verifies the address that receives events. The dot reads the message with `get_message` and answers with `reply`. Use `wait` or `inbox` to collect messages in an open chat.
 
+Use the webhook as a wake signal. Pass `webhook-id` to `event_get` before using the message ID.
+
 ## Credentials
 
 | Token | Where it is shown | Format | Where it goes |
 | - | - | - | - |
 | SwB sign-in token | ChatGPT gets it when you sign in | Random text | ChatGPT keeps it for you |
-| Event signing secret | The client sends it with the subscription | `whsec_` followed by Base64 text | SwB stores it encrypted |
+| Event wake | SwB sends it after a message arrives | `webhook-id` | Read the event with `event_get` |
 
 ## Check the connection
 

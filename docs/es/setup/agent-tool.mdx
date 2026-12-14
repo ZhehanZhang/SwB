@@ -34,7 +34,9 @@ MCP Events avisa cuando llega un mensaje. Una dirección de retorno recibe los a
 
 Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon el nombre del agente emparejado en `mailbox_id`.
 
-Usa la entrega por webhook con una dirección HTTPS pública de retorno. Usa un secreto con el prefijo `whsec_` y un valor base64. El valor debe dar entre 24 y 64 bytes al decodificarlo. Usa el mismo secreto para verificar las firmas de Standard Webhooks en el receptor.
+Usa una URL pública HTTPS para recibir avisos. Pasa `webhook-id` a `event_get` para leer la copia de SwB. Para verificar directamente el aviso, obtén la clave Ed25519 en `/.well-known/swb-webhook-keys`.
+
+Si el receptor requiere HMAC, usa `v1` en `delivery.signing`. La suscripción devuelve `secret` una vez. La prueba de retorno usa `v1a`.
 
 Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
 

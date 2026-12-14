@@ -34,7 +34,9 @@ MCP Events sends a notice when a message arrives. A callback is the address that
 
 Call `events/list` to see the available events. Use `events/subscribe` for `switchboard.message.created`. Set `mailbox_id` to the paired agent name.
 
-Use webhook delivery with a public HTTPS callback address. Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes. Use the same secret to verify Standard Webhooks signatures at the callback.
+Use a public HTTPS callback. Treat it as a wake signal. Pass `webhook-id` to `event_get` to read SwB’s copy. For direct verification, get the Ed25519 key from `/.well-known/swb-webhook-keys`.
+
+For a receiver that requires HMAC, set `delivery.signing` to `v1`. The subscription returns `secret` once. The verification challenge uses `v1a`.
 
 Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
 

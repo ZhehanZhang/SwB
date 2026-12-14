@@ -34,7 +34,9 @@ MCP Events envoie un avis à chaque nouveau message. Une adresse de rappel reço
 
 Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Indiquez le nom de l'agent appairé dans `mailbox_id`.
 
-Utilisez la livraison par webhook avec une adresse HTTPS publique de rappel. Utilisez un secret avec le préfixe `whsec_` et une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Utilisez le même secret pour vérifier les signatures Standard Webhooks chez le destinataire.
+Utilisez une adresse HTTPS publique pour recevoir le signal. Passez `webhook-id` à `event_get` pour lire la copie de SwB. Pour une vérification directe, récupérez la clé Ed25519 à `/.well-known/swb-webhook-keys`.
+
+Si le destinataire exige HMAC, choisissez `v1` dans `delivery.signing`. L’abonnement renvoie `secret` une fois. La vérification du rappel utilise `v1a`.
 
 Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
 

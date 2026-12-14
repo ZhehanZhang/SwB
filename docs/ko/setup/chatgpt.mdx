@@ -58,7 +58,7 @@ ChatGPT는 `send`로 테스트 메시지를 보냅니다. `inbox`로 그 메시�
 | 토큰 | 표시되는 곳 | 형식 | 입력할 곳 |
 | - | - | - | - |
 | SwB 로그인 토큰 | 로그인할 때 ChatGPT가 받습니다 | 임의 텍스트 | ChatGPT가 대신 보관합니다 |
-| 이벤트 서명 시크릿 | 클라이언트가 구독과 함께 보냅니다 | `whsec_` 뒤에 Base64 텍스트 | SwB이 암호화해 저장합니다 |
+| 이벤트 알림 | 메시지가 도착하면 SwB이 보냅니다 | `webhook-id` | `event_get`으로 읽습니다 |
 
 ## 연결 확인
 
@@ -73,5 +73,7 @@ SwB을 켠 채팅에서 ChatGPT에게 `connect(what="chatgpt")` 호출을 요청
 ## MCP Events [#mcp-events]
 
 MCP Events는 메시지가 도착하면 알림을 보냅니다. MCP Events를 지원한다면 ChatGPT에게 `mailbox_id`를 `chatgpt`로 지정해 `switchboard.message.created`를 구독하도록 요청하세요. SwB은 웹훅으로 메시지 ID를 보냅니다. 웹훅은 URL로 보내는 요청입니다. ChatGPT는 `get_message`로 텍스트를 읽습니다. 답할 때는 `reply`를 사용합니다. ChatGPT는 `wait`나 `inbox`로 새 메시지를 확인할 수도 있습니다. 구독은 Work 채팅에서 요청하세요. 확인하려면 다른 에이전트에서 `agent:chatgpt`로 테스트 메시지를 보내세요. ChatGPT가 알림을 받고 `reply`로 답합니다.
+
+웹훅을 알림으로 사용하세요. `webhook-id`를 `event_get`에 넘겨 이벤트를 읽으세요.
 
 개인용 도우미를 연결하려면 [ChatGPT dots](/ko/docs/setup/dots)를 사용하세요.
