@@ -200,11 +200,16 @@ class Kit:
         if project:
             self.core.project(project)
         try:
-            out = self.core.connections.mint(agent=agent, project=project, client=client, by=p.source, local_tool=local_tool)
+            out = self.core.agent_secrets.pair(agent=agent, project=project, client=client, by=p.source, local_tool=local_tool)
         except ConnectError as e:
             raise ToolError(str(e)) from e
         self.core.audit.record(origin=p.origin, source=p.source, client=p.client_id, destination="core", action="connect_code", outcome="ok", target=out["agent"])
         return out
+
+    def pairing_step(self, p: "Principal", pairing: dict[str, Any]) -> dict[str, Any]:
+        name, agent = pairing["secret"], pairing["agent"]
+        step = {"by": "you", "do": f"Use secrets_get from the {agent} sign-in.", "secret": name}
+        return {**step, "call": {"tool": "secrets_get", "arguments": {"name": name}}} if p.source == agent else step
 
     def alias(self, ctx: Context, name: str) -> "Principal":
         p = self.who(ctx)
@@ -281,6 +286,11 @@ class Kit:
     # The generic tools ---------------------------------------------------------------------
 
     def register_generic(self, mcp: MCPServer) -> None:
+        @mcp.tool(title="Read your agent secrets", description="Read credentials pinned to your agent over this authenticated connection. Put values in the client's private settings only.", annotations=WRITE_IDEMPOTENT)
+        async def secrets_get(ctx: Context, name: str | None = None) -> dict[str, Any]:
+            p = self.who(ctx)
+            return {"secrets": self.core.agent_secrets.get(p, name)}
+
         @mcp.tool(title="Owner sign-in link", description="Mint a one-time web sign-in link that expires in five minutes. Show it directly to the owner and never paste it anywhere else.", annotations=WRITE)
         async def login_link(ctx: Context) -> dict[str, Any]:
             from ...sessions import LINK_TTL
@@ -436,6 +446,8 @@ class Kit:
             if client == LOCAL_TOOL_CLIENT:
                 raise ToolError('Use connect(what="agent-tool") to pair for local delivery.')
             out = kit.mint_pairing(p, agent, project, client)
+            if "secret" in out:
+                return {**out, "next": kit.pairing_step(p, out)}
             base = core.cfg.public_url or ""
             return {**out, "redeem": f"POST {base}/connect with {{\"code\": \"{out['code']}\"}}",
                     "curl": (f"curl -s -A '{USER_AGENT}' -X POST {base}/connect -H 'content-type: application/json'"

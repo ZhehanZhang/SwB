@@ -173,7 +173,7 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     if not coding and guide_id == "other" and kind != "openclaw":
         instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
     setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
-    steps: list[dict[str, str]] = []
+    steps: list[dict[str, Any]] = []
     if (not principal.is_unrestricted_owner and agent == principal.source
             and (not project or core.project(project).slug == principal.project)):
         return {"done": [*done, "The client is signed in."], "next": []}
@@ -210,7 +210,10 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
                             "do": "Keep the existing key. For another client, ask the owner to mint a separate key with connect_code."}]}
                 return {"done": done, "next": [{"by": "person",
                         "do": f'To set up another machine or replace it, revoke it with connect_revoke(key_id="{key["id"]}"), then call connect again.'}, *channel]}
-            code = kit.mint_pairing(principal, agent, project, None, local_tool=local_tool)["code"]
+            pairing = kit.mint_pairing(principal, agent, project, None, local_tool=local_tool)
+            if "secret" in pairing:
+                return {"done": done, "next": [kit.pairing_step(principal, pairing)]}
+            code = pairing["code"]
             steps.append({"by": "you", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
     steps.append(setup)
     steps.extend(channel)
