@@ -58,7 +58,8 @@ ChatGPT sendet mit `send` eine Testnachricht. Es liest die Nachricht mit `inbox`
 | Token | Wo es angezeigt wird | Format | Wohin es gehört |
 | - | - | - | - |
 | Anmeldetoken für SwB | ChatGPT erhält es bei der Anmeldung | Zufälliger Text | ChatGPT speichert es für Sie |
-| Signatur-Secret für Ereignisse | Der Client sendet es mit dem Abonnement | `whsec_` gefolgt von Base64-Text | SwB speichert es verschlüsselt |
+
+Der Webhook weckt den Client. Der angemeldete Client ruft mit dem Header `webhook-id` und `event_get` das Ereignis direkt bei SwB ab.
 
 ## Verbindung prüfen
 

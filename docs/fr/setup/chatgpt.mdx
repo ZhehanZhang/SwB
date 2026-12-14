@@ -58,7 +58,8 @@ ChatGPT envoie un message de test avec `send`. Il le lit avec `inbox`. Une boît
 | Jeton | Où il apparaît | Format | Destination |
 | - | - | - | - |
 | Jeton de connexion SwB | ChatGPT l'obtient à votre connexion | Texte aléatoire | ChatGPT le conserve pour vous |
-| Secret de signature des événements | Le client l'envoie avec l'abonnement | `whsec_` suivi de texte Base64 | SwB le stocke chiffré |
+
+Le webhook réveille le client. Le client connecté lit l’événement auprès de SwB avec `event_get` et l’en-tête `webhook-id`.
 
 ## Vérifier la connexion
 

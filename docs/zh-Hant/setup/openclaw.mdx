@@ -73,7 +73,7 @@ MCP Events 會在新訊息送達時傳送通知。啟用 [OpenClaw MCP Events �
 
 回呼網址用來接收通知。將 `callbackOrigin` 設為公開的 HTTPS 來源網址。只將 `/plugins/mcp-events/callback/` 下的請求轉送到閘道。從頻道外掛程式切換時，將 `channels.swb.enabled` 設為 `false`。重新啟動閘道。
 
-在 OpenClaw 自動化作業中選擇 `swb` 作為伺服器。外掛程式透過 `events/list` 取得可用事件。選擇 `switchboard.message.created`。將 `mailbox_id` 設為 `openclaw`。外掛程式透過 `events/subscribe` 建立訂閱。用通知中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
+在 OpenClaw 自動化作業中選擇 `swb` 作為伺服器。外掛程式透過 `events/list` 取得可用事件。選擇 `switchboard.message.created`。將 `mailbox_id` 設為 `openclaw`。外掛程式透過 `events/subscribe` 建立訂閱。Webhook 用來喚醒用戶端。用戶端登入 SwB 後，將標頭中的 `webhook-id` 傳給 `event_get`，直接從 SwB 讀取事件。用可信事件中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
 
 ## 透過 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
 

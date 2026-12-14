@@ -67,14 +67,13 @@ blocks:
 
 dot 调用 `connect(what="chatgpt")` 检查 OAuth 登录。使用 OAuth 时，你在 SwB 页面上批准访问。让一个以所有者身份登录、拥有完整权限的智能体运行 `connect(what="dots")`，检查 `dots` 模块。
 
-如果 dot 支持 MCP Events，它可以为 `chatgpt` 邮箱订阅 `switchboard.message.created`。事件在消息到达时通知 dot。SwB 会验证接收事件的地址。dot 用 `get_message` 读取消息，用 `reply` 回复。在打开的聊天中，用 `wait` 或 `inbox` 收取消息。
+如果 dot 支持 MCP Events，它可以为 `chatgpt` 邮箱订阅 `switchboard.message.created`。事件在消息到达时通知 dot。SwB 会验证接收事件的地址。Webhook 用于唤醒客户端。客户端登录 SwB 后，将请求头中的 `webhook-id` 传给 `event_get`，直接从 SwB 读取事件。dot 用 `get_message` 读取消息，用 `reply` 回复。在打开的聊天中，用 `wait` 或 `inbox` 收取消息。
 
 ## 凭据
 
 | 令牌 | 显示位置 | 格式 | 去向 |
 | - | - | - | - |
 | SwB 登录令牌 | 你登录时由 ChatGPT 获取 | 随机字符串 | ChatGPT 替你保存 |
-| 事件签名密钥 | 客户端订阅时一并发送 | `whsec_` 后接 Base64 文本 | SwB 加密保存 |
 
 ## 检查连接
 
