@@ -284,9 +284,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
         steps.extend([
             {"by": "person", "do": "For an Orca bot, add SwB as the bot's own MCP server from its bot chat. "
              "Pair a separate bot with agent-tool and its own name.", "optional": True},
-            {"by": "you", "do": 'For an Orca bot with a webhook URL, use webhook_create(direction="out", name="orca-bot"). '
-             "Ask the owner to save the bot URL and signing secret through the private claim link.",
-             "call": {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}, "optional": True},
+            {"by": "you", "do": 'For an Orca bot with a webhook URL, call webhook_create(direction="out", name="orca-bot", url=...). '
+             "Read each wake with event_get and its webhook ID.", "optional": True},
         ])
     instruction, command = setup[kind]
     if kind == "amp":

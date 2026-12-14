@@ -13,12 +13,13 @@ a wake framed as external content. A target that refuses it gets a passive conte
 Outbound. A hook created with direction out is a send target, webhook:out:<name>. A send to it POSTs a JSON message to
 the owner's HTTPS URL, signed with the Standard Webhooks scheme, so any receiver can check it with a stock library.
 
-SwB never shows a secret. Secrets go in through claim links and stay sealed in the store.
+The default outbound signature uses the instance public key. Compatibility secrets stay sealed in the store.
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 import logging
@@ -40,7 +41,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ...auth import Principal
-from ...claims import ClaimInputError, Field, valid_webhook_url
+from ...claims import ClaimInputError, valid_webhook_url
 from ...config import REQUEST_BASE, ConfigError
 from ...connect import AGENT_RE
 from ...guard import RateLimiter, client_ip
@@ -246,9 +247,13 @@ class WebhookBlock(Block):
             core.store.x("ALTER TABLE webhooks ADD COLUMN public_url TEXT")
         for row in core.store.q("SELECT id, direction, verify FROM webhooks WHERE revoked_at IS NULL"):
             self._check_secret(dict(row))
+            if row["direction"] == "out" or row["verify"] in GENERATED:
+                core.store.tx(lambda db: self._close_links(db, _secret_names(row["id"])))
 
     def _check_secret(self, row: dict[str, Any]) -> None:
-        if row["direction"] == "out" or row["verify"] == "standard":
+        if row["direction"] == "out":
+            return
+        if row["verify"] == "standard":
             self.core.claims.register_name(_secret_names(row["id"])[0], _standard_secret)
         elif row["verify"] in ("hmac-sha256", "hmac-sha1"):
             self.core.claims.register_name(_secret_names(row["id"])[0], _strong_secret)
@@ -277,7 +282,8 @@ class WebhookBlock(Block):
     def _view(self, row: dict[str, Any]) -> dict[str, Any]:
         opts = json.loads(row["settings"] or "{}")
         current, _, url_name = _secret_names(row["id"])
-        ready = bool(self.core.secret(current)) and (row["direction"] == "in" or bool(self.core.secret(url_name)))
+        asymmetric = row["direction"] == "out" and row["verify"] == "v1a"
+        ready = (asymmetric or bool(self.core.secret(current))) and (row["direction"] == "in" or bool(self.core.secret(url_name)))
         out = {"name": row["name"], "id": row["id"], "direction": row["direction"],
                "verify": row["verify"] if row["direction"] == "in" else "standard", "secret": "set" if ready else "waiting",
                "events": row["events"], "refused": row["refused"], "last_event_at": _iso(row["last_event_at"]),
@@ -293,7 +299,7 @@ class WebhookBlock(Block):
                        **{key: opts[key] for key in ("header", "prefix", "encoding", "tolerance_s", "fields", "template", "event_field") if key in opts})
         else:
             out.update(address=f"{self.name}:out:{row['name']}", allow_private=opts.get("allow_private", False),
-                       senders=opts.get("senders", []))
+                       senders=opts.get("senders", []), signing="dual" if row["verify"] == "standard" else row["verify"])
         return out
 
     def hook_views(self, *, include_revoked: bool = False) -> list[dict[str, Any]]:
@@ -396,10 +402,21 @@ class WebhookBlock(Block):
             opts["senders"] = list(dict.fromkeys(senders))
         return opts
 
+    @staticmethod
+    def _receiver_url(url: Any, opts: dict[str, Any]) -> str:
+        if not isinstance(url, str) or not valid_webhook_url(url, allow_private=opts.get("allow_private") is True):
+            raise BlockError("Use an HTTPS receiver URL.")
+        return url
+
+    @staticmethod
+    def _signing_secret() -> str:
+        return "whsec_" + base64.b64encode(secrets.token_bytes(32)).decode()
+
     async def create(self, call: Call, *, name: str, direction: str = "in", verify: str | None = None, to: str | None = None,
                      project: str | None = None, header: str | None = None, prefix: str | None = None, encoding: str | None = None,
                      tolerance_s: int | None = None, fields: list[str] | None = None, template: str | None = None,
-                     event_field: str | None = None, allow_private: bool | None = None, senders: list[str] | None = None) -> dict[str, Any]:
+                     event_field: str | None = None, allow_private: bool | None = None, senders: list[str] | None = None,
+                     url: str | None = None, signing: str | None = None) -> dict[str, Any]:
         self._owner(call)
         name = str(name or "").strip().lower()
         if not NAME_RE.fullmatch(name):
@@ -415,18 +432,28 @@ class WebhookBlock(Block):
         opts = self._outbound_settings(direction, {}, allow_private, senders)
         if direction == "out":
             if any(value is not None for value in (verify, to, project, header, prefix, encoding, tolerance_s, fields, template, event_field)):
-                raise BlockError("Use the outbound webhook settings. Save the URL and signing secret through the link.")
-            self._insert("INSERT INTO webhooks(id, name, direction, verify, settings, created_at, created_by) VALUES (?, ?, 'out', 'standard', ?, ?, ?)",
-                         (hook_id, name, dumps(opts), now, actor), name)
-            self._check_secret({"id": hook_id, "direction": "out", "verify": "standard"})
-            url_kind = "webhook_private_url" if opts.get("allow_private") else "url"
-            link = self.core.claims.mint_group(f"Webhook {name}", [Field(url_name, "Webhook URL", url_kind),
-                                                                    Field(current, "Signing secret", "webhook_secret")],
-                                               self.core.base_url)
+                raise BlockError("Use the outbound webhook settings.")
+            mode = signing if signing is not None else "v1a"
+            if mode not in ("v1a", "v1"):
+                raise BlockError("Choose v1a or v1 signing.")
+            address = self._receiver_url(url, opts)
+            secret = self._signing_secret() if mode == "v1" else None
+
+            def save(db: Any) -> None:
+                db.execute("INSERT INTO webhooks(id, name, direction, verify, settings, created_at, created_by) VALUES (?, ?, 'out', ?, ?, ?, ?)",
+                           (hook_id, name, mode, dumps(opts), now, actor))
+                self.core.claims.save_secret(url_name, address, connection=db)
+                if secret:
+                    self.core.claims.save_secret(current, secret, connection=db)
+
+            try:
+                self.core.store.tx(save)
+            except sqlite3.IntegrityError:
+                raise BlockError("Choose an unused webhook name.") from None
             call.note(target=name, ref=hook_id)
-            return {**self._view(self._active(name)), "next": [
-                {"by": "person", "do": "Save the receiver's HTTPS URL and a signing secret.", "link": link},
-                {"by": "you", "do": f"Send to {self.name}:out:{name} after the link is used."}]}
+            return {**self._view(self._active(name)), **({"signing_secret": secret} if secret else {})}
+        if url is not None or signing is not None:
+            raise BlockError("Use the outbound webhook settings for the receiver URL or signing mode.")
         try:
             verify = v.scheme(verify)
             opts = v.settings(verify, header=header, prefix=prefix, encoding=encoding, tolerance_s=tolerance_s)
@@ -466,15 +493,17 @@ class WebhookBlock(Block):
         channel = f"channel:{self.name}/{name}"
         if self.core.visibility.explicit(channel) is None:
             self.core.visibility.set(channel, "shared", actor, now)
-        link = self._secret_link(current, verify, name)
+        secret = self._new_inbound_secret(current, verify)
         call.note(target=name, ref=hook_id)
         view = self._view(self._active(name))
-        steps = [{"by": "person", "do": self._secret_step(verify), "link": link},
-                 {"by": "person", "do": f"Paste {view['url']} into the provider's webhook settings."}]
+        steps = ([{"by": "you", "do": "Set the credential and webhook URL on the sender."}] if secret else [
+            {"by": "person", "do": self._secret_step(verify), "link": self._secret_link(current, name)},
+            {"by": "person", "do": f"Paste {view['url']} into the provider's webhook settings."},
+        ])
         if share := await self._target_step(name, to, addr):
             steps.append(share)
-        steps.append({"by": "you", "do": f"Call webhook_test with name {name} after the link is used."})
-        return {**view, "next": steps}
+        steps.append({"by": "you", "do": f"Call webhook_test with name {name} when the sender is ready."})
+        return {**view, "next": steps, **({"signing_secret": secret} if secret else {})}
 
     def _insert(self, sql: str, args: tuple[Any, ...], name: str) -> None:
         try:
@@ -490,19 +519,18 @@ class WebhookBlock(Block):
                          WHERE json_extract(field.value, '$.name') IN ({marks})
                       )""", names)
 
-    def _secret_link(self, current: str, verify: str, name: str) -> str:
-        label = f"Webhook secret for {name}"
-        if verify not in GENERATED:
-            return self.core.claims.mint(current, self.core.base_url, kind="webhook_secret", label=label)
-        self.core.claims.save_secret(current, secrets.token_hex(32))
-        return self.core.claims.mint(current, self.core.base_url, kind="reveal", label=label)
+    def _secret_link(self, current: str, name: str) -> str:
+        return self.core.claims.mint(current, self.core.base_url, kind="webhook_secret", label=f"Webhook secret for {name}")
+
+    def _new_inbound_secret(self, current: str, verify: str) -> str | None:
+        if verify in GENERATED:
+            secret = secrets.token_hex(32)
+            self.core.claims.save_secret(current, secret)
+            return secret
+        return None
 
     @staticmethod
     def _secret_step(verify: str, *, rotated: bool = False) -> str:
-        if verify == "path":
-            return "Open this link one time to see the secret SwB made. Add it to the end of the URL."
-        if verify in GENERATED:
-            return "Open this link one time to see the secret SwB made. Set the same secret in the sender."
         if rotated:
             return "Save the new secret here, then set it in the sender."
         if verify in v.PRESETS:
@@ -527,7 +555,7 @@ class WebhookBlock(Block):
         return {"webhooks": self.hook_views(include_revoked=include_revoked)}
 
     async def rotate(self, call: Call, *, name: str, grace_s: int = 0, allow_private: bool | None = None,
-                     senders: list[str] | None = None) -> dict[str, Any]:
+                     senders: list[str] | None = None, url: str | None = None, signing: str | None = None) -> dict[str, Any]:
         self._owner(call)
         if type(grace_s) is not int or not 0 <= grace_s <= MAX_GRACE_S:
             raise BlockError(f"grace_s must be a whole number of seconds from 0 to {MAX_GRACE_S}")
@@ -535,6 +563,28 @@ class WebhookBlock(Block):
         opts = self._outbound_settings(row["direction"], json.loads(row["settings"]), allow_private, senders)
         current, previous, url_name = _secret_names(row["id"])
         now = self.core.clock()
+        if row["direction"] == "out":
+            mode = signing if signing is not None else row["verify"]
+            if signing is not None and signing not in ("v1", "v1a"):
+                raise BlockError("Choose v1a or v1 signing.")
+            address = self._receiver_url(url, opts) if url is not None else None
+            secret = self._signing_secret() if mode != "v1a" else None
+            old = self.core.secret(current) if grace_s and secret else None
+
+            def save(db: Any) -> None:
+                if address is not None:
+                    self.core.claims.save_secret(url_name, address, connection=db)
+                self.core.claims.save_secret(current, secret, connection=db)
+                self.core.claims.save_secret(previous, old, connection=db)
+                db.execute("UPDATE webhooks SET verify = ?, rotated_at = ?, previous_until = ?, settings = ? WHERE id = ?",
+                           (mode, now, now + grace_s if old else None, dumps(opts), row["id"]))
+                self._close_links(db, (current, url_name))
+
+            self.core.store.tx(save)
+            call.note(target=row["name"], ref=row["id"])
+            return {**self._view(self._active(name)), **({"signing_secret": secret} if secret else {})}
+        if url is not None or signing is not None:
+            raise BlockError("Use the outbound webhook settings for the receiver URL or signing mode.")
         old = self.core.secret(current)
         if grace_s and old:
             self.core.claims.save_secret(previous, old)
@@ -544,16 +594,12 @@ class WebhookBlock(Block):
                           (now, now + grace_s if grace_s and old else None, dumps(opts), row["id"]))
         call.note(target=row["name"], ref=row["id"])
         self.core.store.tx(lambda db: self._close_links(db, (current, url_name)))
-        if row["direction"] == "in":
-            link = self._secret_link(current, row["verify"], row["name"])
-            step = self._secret_step(row["verify"], rotated=True)
-        else:
-            url_kind = "webhook_private_url" if opts.get("allow_private") else "url"
-            link = self.core.claims.mint_group(f"Webhook {row['name']}", [Field(url_name, "Webhook URL", url_kind, optional=True),
-                                                                           Field(current, "Signing secret", "webhook_secret")],
-                                               self.core.base_url)
-            step = "Save the new signing secret here, and a new URL if it changed. Then set the secret in the receiver."
-        return {**self._view(self._active(name)), "next": [{"by": "person", "do": step, "link": link}]}
+        if secret := self._new_inbound_secret(current, row["verify"]):
+            return {**self._view(self._active(name)), "signing_secret": secret,
+                    "next": [{"by": "you", "do": "Set the new credential on the sender."}]}
+        link = self._secret_link(current, row["name"])
+        return {**self._view(self._active(name)), "next": [
+            {"by": "person", "do": self._secret_step(row["verify"], rotated=True), "link": link}]}
 
     async def revoke(self, call: Call, *, name: str) -> dict[str, Any]:
         self._owner(call)
@@ -961,10 +1007,11 @@ class WebhookBlock(Block):
             "conversation": call.handle}}, call=call)
 
     async def _deliver(self, row: dict[str, Any], message: dict[str, Any], *, call: Call) -> dict[str, Any]:
-        current, previous, url_name = _secret_names(row["id"])
-        url, secret = self.core.secret(url_name), self.core.secret(current)
-        if not url or not secret:
-            raise BlockError(f"webhook {row['name']!r} waits for its URL and signing secret; open the link from webhook_create")
+        _, _, url_name = _secret_names(row["id"])
+        url = self.core.secret(url_name)
+        keys = self._secrets(row) if row["verify"] != "v1a" else []
+        if not url or (row["verify"] != "v1a" and not keys):
+            raise BlockError("Set the receiver URL and signing mode with webhook_rotate.")
         allow_private = json.loads(row["settings"]).get("allow_private") is True
         try:
             if not valid_webhook_url(url, allow_private=allow_private):
@@ -985,13 +1032,12 @@ class WebhookBlock(Block):
         except (httpx.InvalidURL, OSError, ValueError, TimeoutError):
             self._count(row["id"], refused=DESTINATION_REFUSED)
             raise BlockError(DESTINATION_REFUSED) from None
-        keys = [secret] + ([old] if row["previous_until"] and row["previous_until"] > self.core.clock()
-                           and (old := self.core.secret(previous)) and old != secret else [])
         msg_id = "msg_" + secrets.token_hex(12)
         body = _json({"id": msg_id, **message, "timestamp": _iso(self.core.clock())})
         if self.http is None:
             await self.start()
         status, delivered, retry_after = None, False, 0.0
+        recorded = False
         for delay in RETRY_DELAYS:
             if delay or retry_after:
                 await asyncio.sleep(max(delay, retry_after))
@@ -1002,7 +1048,16 @@ class WebhookBlock(Block):
             except v.VerifyError:
                 raise BlockError(f"webhook {row['name']!r} has an unusable signing secret; rotate it") from None
             headers = {"content-type": "application/json", "webhook-id": msg_id, "webhook-timestamp": str(stamp),
-                       "webhook-signature": signature, "host": receiver.netloc.decode("ascii")}
+                       "host": receiver.netloc.decode("ascii")}
+            if row["verify"] != "v1":
+                kid, sign = self.core.webhook_keys.signer()
+                headers["webhook-key-id"] = kid
+                primary = sign(msg_id, stamp, body)
+                signature = f"{primary} {signature}" if signature else primary
+            headers["webhook-signature"] = signature
+            if not recorded and (deliveries := getattr(self.core, "deliveries", None)) is not None:
+                deliveries.record(msg_id, "webhook", body, agent=row["created_by"].partition(":")[2] or None, at=stamp)
+                recorded = True
             try:
                 response = await self.http.post(pinned, content=body, headers=headers, extensions={"sni_hostname": host})
             except (httpx.TransportError, httpx.TimeoutException):

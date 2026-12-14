@@ -153,11 +153,10 @@ def test_address_status_lists_affected_connections_for_the_owner(server):
         token = sign_in(client)
         core.store.x("DELETE FROM oauth_client_usage")
         hook = payload(call(client, OWNER_KEY, "webhook_create", {"name": "alerts", "verify": "bearer", "to": "agent:claude"}))
-        payload(call(client, OWNER_KEY, "webhook_create", {"name": "outgoing", "direction": "out"}))
-        claim = next(step["link"] for step in hook["next"] if "link" in step)
-        revealed = client.post(urlsplit(claim).path, headers={"Authorization": f"Bearer {OWNER_KEY}"})
-        secret = core.secret(_secret_names(hook["id"])[0])
-        assert revealed.status_code == 200 and f"<code>{secret}</code>" in revealed.text
+        payload(call(client, OWNER_KEY, "webhook_create", {"name": "outgoing", "direction": "out", "url": "https://receiver.example.test/events"}))
+        secret = hook["signing_secret"]
+        assert secret and core.secret(_secret_names(hook["id"])[0]) == secret
+        assert all("link" not in step for step in hook["next"])
         code = payload(call(client, OWNER_KEY, "companion_code"))["code"]
         device = client.post("/companion/pair", json={"code": code, **hello}).json()
         core.blocks["claude-routine"].add(fire="trig_fixture", token="sk-ant-fixture-routine-token", project=None,

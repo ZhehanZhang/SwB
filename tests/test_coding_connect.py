@@ -203,8 +203,8 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
     if kind == "orca":
         assert any("companion in an Orca terminal" in step["do"] for step in steps)
         assert any("bot chat" in step["do"] for step in steps)
-        assert any(step.get("call") == {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}
-                   and step["optional"] and "private claim link" in step["do"] for step in steps)
+        assert any(step["optional"] and 'webhook_create(direction="out", name="orca-bot", url=...)' in step["do"]
+                   and "event_get" in step["do"] and "claim link" not in step["do"] for step in steps)
     elif kind == "amp":
         assert any(step.get("snippet") == "swb hook amp --install-plugin" for step in steps)
         assert any("amp mcp remote --personal" in step.get("snippet", "") for step in steps)
