@@ -42,7 +42,7 @@ body:
     id: version
     attributes:
       label: SwB version
-      placeholder: "1.1.4"
+      placeholder: "1.1.5"
     validations:
       required: true
   - type: input

@@ -2,6 +2,22 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.5] - 2026-12-14
+
+### Security
+
+Trust labels name the requester and the full agent chain. Verified owner input reads trust owner, agent sends on the owner's request read trust owner-agent, and sends that a third party started read trust agent. After an agent receives third-party content, its sends read trust agent for 900 seconds and its owner access pauses. [#282](https://github.com/ZhehanZhang/SwB/pull/282)
+
+Slack and GitHub sinks sign deliveries with Standard Webhooks through `slack_sink_secret` and `github_sink_secret`, with `signature_envelope: body` for body-only receivers. [#282](https://github.com/ZhehanZhang/SwB/pull/282)
+
+Event subscriptions need the inbox tool. OAuth clients map to a built-in agent by redirect host. Docker Compose runs with dropped capabilities, a read-only root and process and memory limits. SwB prunes old database copies. [#282](https://github.com/ZhehanZhang/SwB/pull/282)
+
+### Added
+
+Per-routine wake caps with defaults of 300 wakes per 10 minutes and 5000 per day, editable on the console agent page. [#282](https://github.com/ZhehanZhang/SwB/pull/282) [#283](https://github.com/ZhehanZhang/SwB/pull/283)
+
+Agents that sign in with a static key or OAuth hold owner access by default. The Owner access switch on the console agent page and `auth.agent_owner_access`, `auth.scoped_agents` and `auth.owner_agents` in config set it per agent. [#282](https://github.com/ZhehanZhang/SwB/pull/282) [#283](https://github.com/ZhehanZhang/SwB/pull/283)
+
 ## [1.1.4] - 2026-12-10
 
 ### Added
