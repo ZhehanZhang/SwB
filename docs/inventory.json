@@ -1142,6 +1142,13 @@
     },
     {
       "icon": null,
+      "id": "config_key:auth.agent_owner_access",
+      "key": "auth.agent_owner_access",
+      "kind": "config_key",
+      "label": "auth.agent_owner_access"
+    },
+    {
+      "icon": null,
       "id": "config_key:auth.cloudflare_access",
       "key": "auth.cloudflare_access",
       "kind": "config_key",
@@ -1188,6 +1195,13 @@
       "key": "auth.redirect_uris",
       "kind": "config_key",
       "label": "auth.redirect_uris"
+    },
+    {
+      "icon": null,
+      "id": "config_key:auth.scoped_agents",
+      "key": "auth.scoped_agents",
+      "kind": "config_key",
+      "label": "auth.scoped_agents"
     },
     {
       "icon": null,

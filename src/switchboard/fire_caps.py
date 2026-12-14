@@ -28,14 +28,14 @@ _BATCH_ID_SQL = "CASE WHEN json_valid(state) THEN json_extract(state, '$.routine
 
 @dataclass(frozen=True)
 class Burst:
-    count: int = 20
+    count: int = 300
     window_seconds: int = 600
 
 
 @dataclass(frozen=True)
 class Limits:
     burst: Burst | None = Burst()
-    daily: int | None = 200
+    daily: int | None = 5000
 
 
 @dataclass(frozen=True)

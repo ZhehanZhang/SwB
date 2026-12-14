@@ -313,7 +313,7 @@ def test_api_grant_revoke_and_config_limits(make, monkeypatch):
     assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
     assert not call(client, SECOND_KEY, "login_link").get("structuredContent")
     removed = client.put(path, headers=headers, json={"owner_access": False, "scopes": None}).json()
-    assert not removed["owner_access"] and removed["owner_access_source"] is None
+    assert not removed["owner_access"] and removed["owner_access_source"] == "stored"
     assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
     assert not core.store.one("SELECT 1 FROM owner_grant_requests WHERE agent = 'second'")
     approval_path(call(client, SECOND_KEY, "login_link"))

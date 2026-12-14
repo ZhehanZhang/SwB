@@ -53,7 +53,7 @@ def base_config(*, owner_agents: tuple[str, ...] = ("capy",), **over: Any) -> di
         "destinations": {"capy": {"daily_cap": 3, "default_route": {"captain": CAPTAIN}, "reconnect_base_s": 0.01}},
     }
     cfg.update(over)
-    cfg["auth"] = {"owner_agents": list(owner_agents), **cfg["auth"]}
+    cfg["auth"] = {"owner_agents": list(owner_agents), "agent_owner_access": False, **cfg["auth"]}
     return cfg
 
 

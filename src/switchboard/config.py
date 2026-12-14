@@ -195,6 +195,8 @@ class Config:
     refresh_token_ttl: int = 30 * 86400
     static_keys: tuple[StaticKey, ...] = ()
     owner_agents: tuple[str, ...] = ()
+    scoped_agents: tuple[str, ...] = ()
+    agent_owner_access: bool = True
     source_names: dict[str, str] = field(default_factory=dict)
     key_scopes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     key_tools: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -509,6 +511,11 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     auth = raw.get("auth") or {}
     if not isinstance(auth, dict):
         raise ConfigError("auth must be a mapping")
+    agent_owner_access = auth.get("agent_owner_access", True)
+    if not isinstance(agent_owner_access, bool):
+        raise ConfigError("Set auth.agent_owner_access to true or false.")
+    if {agent_name(name) for name in as_tuple(auth.get("owner_agents"))} & {agent_name(name) for name in as_tuple(auth.get("scoped_agents"))}:
+        raise ConfigError("List each agent in auth.owner_agents or auth.scoped_agents.")
     access = auth.get("cloudflare_access", {})
     access_env = env if access is not None else {}
     access = access or {}
@@ -635,6 +642,8 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         refresh_token_ttl=int(auth.get("refresh_token_ttl", 30 * 86400)),
         static_keys=tuple(keys),
         owner_agents=tuple(dict.fromkeys(agent_name(name) for name in as_tuple(auth.get("owner_agents")))),
+        scoped_agents=tuple(dict.fromkeys(agent_name(name) for name in as_tuple(auth.get("scoped_agents")))),
+        agent_owner_access=agent_owner_access,
         source_names={str(k): str(v) for k, v in (auth.get("source_names") or {}).items()},
         key_scopes={agent_name(k): tuple(str(s).strip().lower() for s in as_tuple(v)) for k, v in (auth.get("key_scopes") or {}).items()},
         key_tools={agent_name(k): tuple(str(s).strip().lower() for s in as_tuple(v)) for k, v in (auth.get("key_tools") or {}).items()},
