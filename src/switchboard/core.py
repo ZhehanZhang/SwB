@@ -65,6 +65,7 @@ from .subject import display_subject, mailbox_subject
 from .trust import FramedText, acts_for_owner, memory_label, neutralize, unframe_memory
 from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
+from .webhook_keys import WebhookKeys
 
 DestinationError = BlockError
 
@@ -167,6 +168,7 @@ class Switchboard:
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
         self.claims = Claims(self.store)
+        self.webhook_keys = WebhookKeys(self.store, self.claims._encrypt, self.claims._decrypt)
         self.registrations = Registrations(self)
         self.memory_git = MemoryGit(self)
         self.companions = Companions(self.store, self.audit, self)
