@@ -733,6 +733,11 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             finally:
                 await core.aclose()
 
+    from .webhook_keys import WEBHOOK_KEYS_PATH
+
+    async def public_webhook_keys(request: Request) -> JSONResponse:
+        return JSONResponse({"keys": core.webhook_keys.published()}, headers={"Cache-Control": "public, max-age=300"})
+
     limiter = RateLimiter()
     login = OwnerLogin(core.auth, limiter)
     origin_routes = sorted((r for o in core.origins.values() for r in o.routes()), key=lambda r: isinstance(r, Mount) and not r.path)
@@ -741,6 +746,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/slack/requests/{rid}/{verb}", slack_decide, methods=["POST"]),
             Route("/avatars/{name}", avatar, methods=["GET"]),
             Route("/healthz", healthz),
+            Route(WEBHOOK_KEYS_PATH, public_webhook_keys, methods=["GET"]),
             Route("/api/targets", targets),
             Route("/inbox/poll", inbox_poll, methods=["GET"]),
             Route("/inbox/events", inbox_events, methods=["GET"]),
