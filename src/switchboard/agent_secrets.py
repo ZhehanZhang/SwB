@@ -30,6 +30,9 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS agent_secrets (
     delivered_at REAL,
     PRIMARY KEY (agent, name)
 )"""
+ACTIVE = """(name NOT GLOB 'pairing:ak_*' OR EXISTS (
+    SELECT 1 FROM agent_keys WHERE id = substr(agent_secrets.name, 9) AND revoked_at IS NULL
+))"""
 
 
 class AgentSecrets:
@@ -66,7 +69,7 @@ class AgentSecrets:
         if recipient is None or self.suspended(principal.source):
             return []
         return [row["name"] for row in self.store.q(
-            "SELECT name FROM agent_secrets WHERE agent = ? AND delivered_at IS NULL ORDER BY name", (recipient,),
+                f"SELECT name FROM agent_secrets WHERE agent = ? AND {ACTIVE} AND delivered_at IS NULL ORDER BY name", (recipient,),
         )]
 
     def get(self, principal: Principal, name: str | None = None) -> dict[str, str]:
@@ -78,7 +81,7 @@ class AgentSecrets:
 
         def deliver(db: Connection) -> dict[str, str]:
             rows = db.execute(
-                "SELECT name, sealed FROM agent_secrets WHERE agent = ? AND (? IS NULL OR name = ?) ORDER BY name",
+                f"SELECT name, sealed FROM agent_secrets WHERE agent = ? AND {ACTIVE} AND (? IS NULL OR name = ?) ORDER BY name",
                 (recipient, name, name),
             ).fetchall()
             try:
@@ -90,11 +93,17 @@ class AgentSecrets:
                 db.executemany("UPDATE agent_secrets SET delivered_at = ? WHERE agent = ? AND name = ?",
                                ((now, recipient, key) for key in values))
                 for key in values:
-                    self.core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id,
+                    self.core.audit.record(origin=principal.origin, source=principal.source, client="-",
                                            destination="core", action="secret_delivered", outcome="ok", target=key)
             return values
 
         return self.store.tx(deliver)
+
+    def pending_pairing(self, key_id: str) -> str | None:
+        name = f"{PAIRING_PREFIX}{key_id}"
+        return name if self.store.one(
+            f"SELECT 1 FROM agent_secrets WHERE name = ? AND {ACTIVE} AND delivered_at IS NULL", (name,),
+        ) else None
 
     def pairing_recipient(self, agent: str) -> str | None:
         agent = agent.strip().lower()

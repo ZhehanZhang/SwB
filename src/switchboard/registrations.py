@@ -11,6 +11,11 @@ import json
 import secrets
 from typing import TYPE_CHECKING, Any
 
+from cryptography.fernet import InvalidToken
+
+from .agent_secrets import WAIT
+from .refusals import PolicyRefusal
+
 if TYPE_CHECKING:
     from .auth import Principal
     from .core import Switchboard
@@ -71,8 +76,13 @@ class Registrations:
         if row is None or not token or not secrets.compare_digest(row["poll_hash"] or "", hashlib.sha256(token.encode()).hexdigest()):
             raise RegistrationError("Unknown registration.")
         if row["status"] == "approved" and row["result"]:
-            self.core.store.x("UPDATE registrations SET result = NULL WHERE id = ?", (rid,))
-            return {"status": "approved", "code": row["result"]}
+            result = row["result"]
+            try:
+                code = self.core.claims._decrypt(result) if isinstance(result, bytes) else result
+            except InvalidToken:
+                raise RegistrationError("Request a new registration.") from None
+            if self.core.store.n("UPDATE registrations SET result = NULL WHERE id = ? AND result = ?", (rid, result)):
+                return {"status": "approved", "code": code}
         if row["status"] == "pending" and self.core.claims.pending(PREFIX + rid):
             return {"status": "pending"}
         return {"status": "expired" if row["status"] == "pending" else "used"}
@@ -137,26 +147,29 @@ class Registrations:
         )
         if row is None:
             return self.request(principal, block="core", kind="local-ade", target=target, label=label)
-        link = self.core.claims.mint(PREFIX + row["id"], self.core.cfg.public_url, kind=LOCAL_ADE_KEY, label=f"{label} key")
-        return {"by": "person", "do": f"Open this link to get the {label} key.", "link": link}
+        if recipient := self.core.agent_secrets.pairing_recipient(agent):
+            issued = self._deliver_local_ade(row["id"], target, recipient)
+            return {"by": "you", "do": f"Use secrets_get from the {agent} sign-in.", "secret": issued["secret"]}
+        if self.core.agent_secrets.suspended(principal.source):
+            raise PolicyRefusal(WAIT)
 
-    def claim_local_ade_key(self, code: str) -> str | None:
-        name = self.core.claims.take_reveal(code, LOCAL_ADE_KEY)
-        if not name or not self.owns(name):
-            return None
-        rid = name.removeprefix(PREFIX)
-        row = self.core.store.one(
-            "SELECT target FROM registrations WHERE id = ? AND block = 'core' AND kind = 'local-ade' "
-            "AND status = 'approved' AND result IS NULL", (rid,),
-        )
-        if row is None:
-            return None
-        target = json.loads(row["target"])
-        pairing = self.core.connections.mint(**target, client=None, by="approval:owner", local_tool=True)
-        key = self.core.connections.redeem(pairing["code"])
+        def deliver(db: Any, key: dict[str, Any]) -> dict[str, Any]:
+            db.execute("UPDATE registrations SET result = ? WHERE id = ?", (key["key_id"], row["id"]))
+            return {"by": "you", "do": f"Save the key in the {label} private settings.", "key": key["key"]}
+
+        issued = self.core.connections.issue(**target, client=None, by="approval:owner", local_tool=True, deliver=deliver)
+        self.core.changed()
+        return issued
+
+    def _deliver_local_ade(self, rid: str, target: dict[str, Any], recipient: str) -> dict[str, Any]:
+        key = self.core.agent_secrets.pair(**target, client=None, by="approval:owner", local_tool=True, recipient=recipient)
         self.core.store.x("UPDATE registrations SET result = ? WHERE id = ?", (key["key_id"], rid))
         self.core.changed()
-        return key["key"]
+        return key
+
+    def close_local_ade_link(self, code: str) -> bool:
+        name = self.core.claims.take_reveal(code, LOCAL_ADE_KEY)
+        return bool(name and self.owns(name))
 
     async def approved(self, name: str) -> None:
         rid = name.removeprefix(PREFIX)
@@ -178,9 +191,11 @@ class Registrations:
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
         if row["block"] == "core" and row["kind"] in ("session-app", "local-ade"):
+            target = json.loads(row["target"])
             if row["kind"] == "session-app":
-                target = json.loads(row["target"])
                 self.core.companions.bind_session_app(target["agent"], target["companion"], source=row["created_by"])
+            elif recipient := self.core.agent_secrets.pairing_recipient(target["agent"]):
+                self._deliver_local_ade(rid, target, recipient)
             self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
@@ -188,7 +203,7 @@ class Registrations:
             target = json.loads(row["target"])
             code = self.core.connections.mint(agent=target["agent"], project=target["project"], client=target["client"],
                                               by="approval:owner", ttl_s=PAIRING_TTL_S)["code"]
-            self.core.store.x("UPDATE registrations SET status = 'approved', result = ? WHERE id = ?", (code, rid))
+            self.core.store.x("UPDATE registrations SET status = 'approved', result = ? WHERE id = ?", (self.core.claims._encrypt(code), rid))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
         block = self.core.blocks.get(row["block"]) or self.core._on_demand.get(row["block"])
