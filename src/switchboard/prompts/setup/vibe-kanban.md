@@ -6,9 +6,9 @@ Shared memory comes first. Read project memory with memory_search at the start o
 
 Help me connect Vibe Kanban to my SwB server at https://swb.example.com/mcp.
 
-Call `connect(what="vibe-kanban")` from a SwB owner client. Give me the approval link. After I approve, call `connect` again to get the claim link. I will open it to get the key.
+Call `connect(what="vibe-kanban")` from a SwB owner client. Give me the approval link. After I approve, finish setup on the authenticated connection.
 
-Show me where to save the SwB address and key in the coding agent's private MCP settings. Keep the key private.
+Read the bearer credential from the authorized setup result or call `secrets_get` from the assigned agent's connection. Configure the client's private MCP settings directly.
 
 Run the companion on the computer that runs Vibe Kanban.
 

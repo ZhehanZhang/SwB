@@ -67,14 +67,13 @@ Abre tu dot en [chatgpt.com](https://chatgpt.com). Añádele el plugin de SwB.
 
 El dot llama a `connect(what="chatgpt")` para comprobar el inicio de sesión OAuth. Con OAuth, apruebas el acceso en una página de SwB. Pide a un agente con acceso completo de propietario que ejecute `connect(what="dots")` y compruebe el bloque `dots`.
 
-Si el dot admite MCP Events, puede suscribirse a `switchboard.message.created` para el buzón `chatgpt`. Un evento avisa al dot cuando llega un mensaje. SwB verifica la dirección que recibe los eventos. El dot lee el mensaje con `get_message` y responde con `reply`. Usa `wait` o `inbox` para recoger los mensajes en un chat abierto.
+Si el dot admite MCP Events, puede suscribirse a `switchboard.message.created` para el buzón `chatgpt`. Un evento avisa al dot cuando llega un mensaje. SwB verifica la dirección que recibe los eventos. El webhook activa al cliente. El cliente con sesión iniciada consulta el evento en SwB con `event_get` y el encabezado `webhook-id`. El dot lee el mensaje con `get_message` y responde con `reply`. Usa `wait` o `inbox` para recoger los mensajes en un chat abierto.
 
 ## Credenciales
 
 | Token | Dónde aparece | Formato | Dónde va |
 | - | - | - | - |
 | Token de inicio de sesión de SwB | ChatGPT lo recibe cuando inicias sesión | Texto aleatorio | ChatGPT lo guarda por ti |
-| Secreto de firma de eventos | El cliente lo envía con la suscripción | `whsec_` seguido de texto Base64 | SwB lo guarda cifrado |
 
 ## Comprobar la conexión
 

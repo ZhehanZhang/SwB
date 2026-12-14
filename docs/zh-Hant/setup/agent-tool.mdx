@@ -40,7 +40,7 @@ MCP Events 會在新訊息送達時傳送通知。回呼網址用來接收通知
 
 透過 `events/list` 查看可用事件。用 `events/subscribe` 訂閱 `switchboard.message.created`。將 `mailbox_id` 設為配對時選的代理名稱。
 
-使用 Webhook 傳遞時，請使用公開 HTTPS 回呼網址。密鑰由 `whsec_` 前綴和 base64 值組成。base64 部分解碼後應為 24 至 64 位元組。接收端使用同一把密鑰驗證 Standard Webhooks 簽章。
+請使用公開 HTTPS 回呼網址。Webhook 用來喚醒用戶端。用戶端登入 SwB 後，將標頭中的 `webhook-id` 傳給 `event_get`，直接從 SwB 讀取事件。用 `event_verify` 核對收到的本文。只透過 HTTPS 接收事件時，從 SwB 的 `/.well-known/swb-webhook-keys` 取得公開金鑰並驗證 `v1a` 簽章。
 
 用通知中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
 

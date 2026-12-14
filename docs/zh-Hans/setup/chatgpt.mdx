@@ -58,7 +58,8 @@ ChatGPT 用 `send` 发送测试消息。它用 `inbox` 读取这条消息。邮�
 | 令牌 | 显示位置 | 格式 | 去向 |
 | - | - | - | - |
 | SwB 登录令牌 | 你登录时由 ChatGPT 获取 | 随机字符串 | ChatGPT 替你保存 |
-| 事件签名密钥 | 客户端订阅时一并发送 | `whsec_` 后接 Base64 文本 | SwB 加密保存 |
+
+Webhook 用于唤醒客户端。客户端登录 SwB 后，将请求头中的 `webhook-id` 传给 `event_get`，直接从 SwB 读取事件。
 
 ## 检查连接
 

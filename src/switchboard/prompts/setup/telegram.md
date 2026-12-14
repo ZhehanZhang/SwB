@@ -28,6 +28,6 @@ After the bot connects, ask me which agent answers here. Use `targets` to show t
 
 Ask me to choose a test chat. Call `telegram_post` with the space label, chat ID and test text. Show me the result.
 
-Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.
+Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages. Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client.
 
 If you keep your own memory, set up memory sync as described at https://swb.one/docs/memory.

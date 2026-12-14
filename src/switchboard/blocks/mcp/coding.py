@@ -105,7 +105,7 @@ def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
     else:
         instruction = f"Merge this entry into {guide.where}." if guide.where else "Enter these settings in your remote MCP client (client-specific syntax unverified)."
         if not use_oauth:
-            instruction = instruction.rstrip(".") + ", replacing <key> locally with the pairing key and keeping it out of shared files."
+            instruction += " The client uses its bearer credential from the authenticated pairing response."
         auth = "" if use_oauth else guide.bearer
         snippet_url = json.dumps(url) if guide.where else url
         snippet = guide.snippet.replace("@auth", auth).replace("@url", snippet_url)
@@ -152,7 +152,7 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         settings = {"transport": "streamable-http", "url": url, "headers": {"Authorization": "Bearer ${SWB_KEY}"}}
         config = {
             "auth": "bearer",
-            "instruction": "Save the paired key as SWB_KEY in the OpenClaw gateway environment. Run this command to add SwB tools.",
+            "instruction": "Configure the gateway's SWB_KEY directly from the authenticated pairing response. Run this command to add SwB tools.",
             "snippet": f"openclaw mcp set swb {shlex.quote(json.dumps(settings))}",
         }
     else:
@@ -171,7 +171,7 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         ]
     instruction = config["instruction"]
     if not coding and guide_id == "other" and kind != "openclaw":
-        instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
+        instruction = "Add SwB in the client's MCP settings. The client uses its credential from the authenticated pairing response."
     setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
     steps: list[dict[str, Any]] = []
     if (not principal.is_unrestricted_owner and agent == principal.source
@@ -266,7 +266,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     if kind == "agent-tool":
         return [
             {"by": "person", "do": "Use MCP for the agent's inbox, replies and shared memory.", "optional": True},
-            {"by": "person", "do": "For MCP Events, subscribe to switchboard.message.created for the agent mailbox. Use a public HTTPS callback.",
+            {"by": "person", "do": "Use a public HTTPS callback for MCP Events. The agent reads each webhook-id with event_get "
+             "through its signed-in SwB client.",
              "optional": True},
             code,
             {"by": "person", "do": "For a local webhook, save a manifest in ~/.config/swb/webhook/ with the agent name.",
@@ -287,8 +288,10 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
         steps.extend([
             {"by": "person", "do": "For an Orca bot, add SwB as the bot's own MCP server from its bot chat. "
              "Pair a separate bot with agent-tool and its own name.", "optional": True},
-            {"by": "you", "do": 'For an Orca bot with a webhook URL, call webhook_create(direction="out", name="orca-bot", url=...). '
-             "Read each wake with event_get and its webhook ID.", "optional": True},
+            {"by": "you", "do": 'For an Orca bot with a webhook URL, use webhook_create(direction="out", name="orca-bot"). '
+             "Set the bot's receiver URL. Treat the webhook as a wake signal and read it with event_get. "
+             "For an HTTPS receiver, verify the signature with public keys at /.well-known/swb-webhook-keys.",
+             "call": {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}, "optional": True},
         ])
     instruction, command = setup[kind]
     if kind == "amp":
@@ -300,7 +303,7 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     steps.extend([code, {"by": "person", "do": instruction + " Enter the companion pairing code at its hidden prompt.",
                          "snippet": command, "optional": True}])
     if kind == "amp":
-        steps.append({"by": "person", "do": "For an Amp orb, add the remote MCP definition and enter the bearer key privately.",
+        steps.append({"by": "person", "do": "For an Amp orb, add the remote MCP definition. Amp uses the credential from its authenticated pairing response.",
                       "snippet": f"amp mcp remote --personal add swb {shlex.quote(base + '/mcp')} --auth bearer", "optional": True})
     if kind in {"orca", "paseo"}:
         check["do"] = f'When the companion is ready, call targets(block="local"). Send a test message to a {kind.capitalize()} driver session.'

@@ -39,7 +39,7 @@ MCP lets Copilot call SwB tools.
 Use the SwB address ending in `/mcp`.
 Use the `http` server type.
 Allow `reply`, `memory_search` and `memory_write`.
-Ask the administrator to store `Bearer <paired agent key>` as an Agents secret named `COPILOT_MCP_SWB_AUTH`.
+Use the repository's authenticated administration connection to configure `COPILOT_MCP_SWB_AUTH` as an Agents secret. Set its value directly from Copilot's authenticated pairing response.
 Use this configuration for the authorization header.
 
 ```json

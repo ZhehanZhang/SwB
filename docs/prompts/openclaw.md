@@ -30,7 +30,7 @@ If SwB returns a pairing code, redeem it in a private terminal within ten minute
 Use `POST /connect` with `{"code":"<pairing code>"}` in the request body.
 Send a `User-Agent` header that names OpenClaw.
 Read the response in memory.
-Save the returned `key` as `SWB_KEY` in the OpenClaw gateway environment.
+Configure the OpenClaw gateway's `SWB_KEY` directly from the authenticated pairing result. The gateway uses this key to sign in to SwB.
 Keep credentials private.
 
 ## Channel plugin
@@ -87,7 +87,7 @@ Set `channels.swb.enabled` to `false` when switching from the channel plugin.
 Restart the OpenClaw gateway.
 Use the `swb` server for the event automation.
 Subscribe to `switchboard.message.created` with `mailbox_id` set to `openclaw`.
-Read the message with `get_message` and the event's `message_id`.
+Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header through your signed-in SwB client. Read the mailbox message with `get_message` and the trusted event's `message_id`.
 Answer with `reply` and the conversation handle.
 Use one delivery method per mailbox.
 

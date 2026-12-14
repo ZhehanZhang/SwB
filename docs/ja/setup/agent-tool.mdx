@@ -42,7 +42,7 @@ MCP Events はメッセージの到着を通知します。コールバックは
 
 `events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` にペアリング時のエージェント名を指定してください。
 
-Webhook 配信では公開 HTTPS コールバックアドレスを使ってください。シークレットには `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側では同じシークレットで Standard Webhooks の署名を確認してください。
+公開 HTTPS コールバックアドレスを使います。Webhook がクライアントを起動します。SwB にサインインした状態で、ヘッダーの `webhook-id` を `event_get` に渡してイベントを取得します。受信した本文は `event_verify` で確認できます。HTTPS のみを使う受信側は、SwB の `/.well-known/swb-webhook-keys` にある公開鍵で `v1a` を検証します。
 
 通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
 

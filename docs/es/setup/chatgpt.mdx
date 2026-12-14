@@ -58,7 +58,8 @@ ChatGPT envía un mensaje de prueba con `send`. Lo lee con `inbox`. Un buzón gu
 | Token | Dónde aparece | Formato | Dónde va |
 | - | - | - | - |
 | Token de inicio de sesión de SwB | ChatGPT lo recibe cuando inicias sesión | Texto aleatorio | ChatGPT lo guarda por ti |
-| Secreto de firma de eventos | El cliente lo envía con la suscripción | `whsec_` seguido de texto Base64 | SwB lo guarda cifrado |
+
+El webhook activa al cliente. El cliente con sesión iniciada consulta el evento en SwB con `event_get` y el encabezado `webhook-id`.
 
 ## Comprobar la conexión
 
