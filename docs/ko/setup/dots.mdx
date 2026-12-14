@@ -69,6 +69,8 @@ dot이 `connect(what="chatgpt")`를 호출해 OAuth 로그인을 확인합니다
 
 dot이 MCP Events를 지원하면 `chatgpt` 우편함의 `switchboard.message.created`를 구독할 수 있습니다. 이벤트는 메시지가 도착했을 때 dot에 알려 줍니다. SwB은 이벤트를 받는 주소를 검증합니다. 웹훅은 클라이언트를 깨우는 신호입니다. 로그인한 클라이언트는 `webhook-id` 헤더를 `event_get`에 전달하여 SwB에서 이벤트를 확인합니다. dot은 `get_message`로 메시지를 읽고 `reply`로 답합니다. 채팅을 열어 둔 상태에서 메시지를 받으려면 `wait`나 `inbox`를 사용하세요.
 
+웹훅을 알림으로 사용하세요. `webhook-id`를 `event_get`에 넘겨 이벤트를 읽으세요.
+
 ## 자격 증명
 
 | 토큰 | 표시되는 곳 | 형식 | 입력할 곳 |

@@ -75,6 +75,8 @@ MCP Events 會在新訊息送達時傳送通知。啟用 [OpenClaw MCP Events �
 
 在 OpenClaw 自動化作業中選擇 `swb` 作為伺服器。外掛程式透過 `events/list` 取得可用事件。選擇 `switchboard.message.created`。將 `mailbox_id` 設為 `openclaw`。外掛程式透過 `events/subscribe` 建立訂閱。Webhook 用來喚醒用戶端。用戶端登入 SwB 後，將標頭中的 `webhook-id` 傳給 `event_get`，直接從 SwB 讀取事件。用可信事件中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
 
+將 Webhook 當作通知。以 `webhook-id` 呼叫 `event_get` 讀取事件。
+
 ## 透過 Google AI Ultra 使用 Gemini 4 [#google-ai-ultra]
 
 Google 在 2026 年 12 月 9 日至 2027 年 1 月 9 日進行試行計畫。試行期間，OpenCode、OpenChamber、OpenClaw、Amp、Pi、fx 和 omp 可以用你的個人 Google AI Ultra 方案執行 Gemini 4。請依照 [Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) 開始使用。

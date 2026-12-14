@@ -15,9 +15,9 @@ Ein Webhook sendet Daten an eine Webadresse. Geben Sie den Prompt `setup-webhook
 
 Nennen Sie dem Agenten den Absender und das Ziel für eingehende Ereignisse. Der Agent erstellt den Webhook mit der Prüfmethode des Absenders. Damit prüft SwB die Herkunft jedes Ereignisses.
 
-Nennen Sie dem Agenten die HTTPS-Adresse des Empfängers für ausgehende Nachrichten. Der Agent erstellt einen ausgehenden Webhook. SwB signiert die Nachrichten, damit der Empfänger sie prüfen kann.
+Nennen Sie dem Agenten die HTTPS-Adresse des Empfängers. Der Webhook weckt den Empfänger. Dieser liest die Nachricht mit `event_get` und `webhook-id` aus SwB.
 
-Melden Sie sich als Inhaber an. Öffnen Sie den Claim-Link von Ihrem Agenten. Für `bearer` und `path` zeigt der Link das Secret, das SwB erzeugt hat. Er zeigt das Secret ein einziges Mal. Tragen Sie das Secret beim Absender ein. Speichern Sie für andere Verfahren dort das Secret des Absenders. Tragen Sie für eingehende Ereignisse die SwB-Adresse beim Absender ein. Speichern Sie für ausgehende Nachrichten die Empfängeradresse über den Link.
+Speichern Sie den Schlüssel des Anbieters über seinen Claim-Link. Für `bearer` und `path` erhält der Agent `signing_secret` im Tool-Ergebnis und richtet es beim Absender ein.
 
 Bitten Sie den Agenten, `webhook_test` aufzurufen. Eine Beispielnachricht oder ein Beispielereignis zeigt, ob die Zustellung klappt.
 
@@ -60,17 +60,17 @@ Mit `fields` behalten Sie nur die Teile des Ereignisses, die das Ziel braucht. T
 
 Rufen Sie `webhook_list` auf, um Adresse, Zähler und Status des Secrets zu sehen. Setzen Sie `include_revoked` auf `true`, um auch widerrufene Webhooks anzuzeigen.
 
-Rufen Sie `webhook_rotate` mit dem Namen des Webhooks auf, um einen Claim-Link für ein neues Secret zu erhalten. Melden Sie sich als Inhaber bei SwB an. Öffnen Sie danach den Claim-Link. Für `bearer` und `path` zeigt der Link das neue Secret, das SwB erzeugt hat. Speichern Sie für andere Verfahren das neue Secret dort. Hinterlegen Sie das neue Secret beim Anbieter oder Empfänger. Bei einem Pfad-Secret aktualisieren Sie die URL beim Anbieter.
+Aktualisieren Sie den Webhook mit `webhook_rotate`. Nutzen Sie den Claim-Link für einen Anbieterschlüssel. Für `bearer` und `path` erhält der Agent den neuen Wert in `signing_secret`.
 
-Mit `grace_s` bleibt das alte Secret gültig, nachdem Sie seinen Ersatz gespeichert haben. Die Übergangsfrist beginnt mit dem Tool-Aufruf und dauert bis zu sieben Tage. Bei ausgehenden Webhooks signiert SwB nach dem Wechsel und während dieser Frist mit beiden Secrets. Wenn der Empfänger seine URL ändert, speichern Sie die neue URL über denselben Claim-Link.
+Mit `grace_s` bleibt der alte gemeinsame Schlüssel bis zu sieben Tage gültig. SwB signiert in dieser Zeit mit beiden gemeinsamen Schlüsseln.
 
-Bei einem ausgehenden Webhook ändern Sie seine Einstellungen mit `allow_private` und `senders`. Lassen Sie beide Felder weg, um ihre aktuellen Werte zu behalten.
+Aktualisieren Sie den Empfänger mit `url`, `allow_private` und `senders`.
 
 Rufen Sie `webhook_revoke` mit dem Namen des Webhooks auf, um den Webhook zu stoppen und seine gespeicherten Secrets zu löschen. Anfragen an eine widerrufene eingehende URL erhalten `410`.
 
 ### Nachrichten senden [#send-messages]
 
-Rufen Sie `webhook_create` mit `direction` auf `out` auf, um einen ausgehenden Webhook einzurichten.
+Rufen Sie `webhook_create` mit `direction="out"` und der Empfängeradresse in `url` auf.
 
 SwB verlangt standardmäßig einen öffentlichen HTTPS-Empfänger auf Port 443. SwB blockiert private, Loopback- und Link-Local-Adressen, auch Link-Local-Adressen für Metadaten von Cloud-Instanzen. Loopback-Adressen erreichen den SwB-Host. Link-Local-Adressen erreichen nur das lokale Netzwerk.
 
@@ -98,7 +98,7 @@ Verwenden Sie `send` und setzen Sie `to` auf `webhook:out:alerts`. SwB sendet di
 }
 ```
 
-Prüfen Sie den exakten Body mit einer Bibliothek für Standard Webhooks. Übergeben Sie die Header `webhook-id`, `webhook-timestamp` und `webhook-signature`. Sie enthalten die Delivery-ID, den Sendezeitpunkt und die Signatur.
+Der Webhook weckt den Empfänger. Lesen Sie die Nachricht mit `event_get`. Für die direkte Prüfung wählen Sie mit `webhook-key-id` den Schlüssel aus `/.well-known/swb-webhook-keys`. Prüfen Sie `webhook-signature` mit diesem Ed25519-Schlüssel als Standard Webhooks `v1a`. Wählen Sie `signing="v1"`, wenn der Empfänger HMAC benötigt. Das Tool gibt `signing_secret` einmal zurück. Bestehende HMAC-Webhooks senden beide Signaturen.
 
 Rufen Sie `webhook_test` mit dem Namen des ausgehenden Webhooks auf, um eine Nachricht `swb.test` zu senden.
 
@@ -255,7 +255,7 @@ Setzen Sie `header` auf `x-vercel-signature`. Setzen Sie `"encoding": "hex"`. Se
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | Ein zufälliges Secret, das SwB für diesen Webhook erzeugt |
 
-Fügen Sie in `configuration.yaml` einen [RESTful Command](https://www.home-assistant.io/integrations/rest_command/) hinzu. Setzen Sie die URL auf die Adresse von SwB. Speichern Sie den vollständigen Header-Wert `Bearer <secret>` unter `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Der Claim-Link von SwB zeigt nur das Secret selbst.
+Fügen Sie in `configuration.yaml` einen [RESTful Command](https://www.home-assistant.io/integrations/rest_command/) hinzu. Setzen Sie die URL auf die Adresse von SwB. Speichern Sie den vollständigen Header-Wert `Bearer <secret>` unter `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/).
 
 ```yaml
 rest_command:
@@ -282,7 +282,7 @@ Wählen Sie in [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/84
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | Ein zufälliges Secret, das SwB für diesen Webhook erzeugt |
 
-Verwenden Sie die Prüfung über den Pfad für Absender, die nur eine URL aufrufen können. SwB erzeugt ein zufälliges Pfad-Secret. Der Claim-Link zeigt es ein einziges Mal.
+Nutzen Sie die Pfadprüfung für Absender, die eine URL aufrufen. Das Tool gibt den erzeugten Pfadschlüssel als `signing_secret` zurück.
 
 Ersetzen Sie `<secret>` am Ende der URL durch dieses Secret. Behandeln Sie die gesamte URL als Secret. SwB lässt Pfad-Secrets in seinem Zugriffsprotokoll weg.
 

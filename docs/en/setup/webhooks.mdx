@@ -15,9 +15,9 @@ A webhook sends data to a web address. Give the `setup-webhook` prompt to an age
 
 To receive events, tell the agent the sender and the target that should receive them. The agent creates the webhook with the sender’s verification method. This lets SwB check where each event came from.
 
-To send messages, tell the agent the receiver’s HTTPS address. The agent creates an outbound webhook. SwB then signs messages so the receiver can verify them.
+Tell the agent the receiver’s HTTPS address. The webhook wakes the receiver. The receiver reads the message from SwB with `event_get` and the `webhook-id`.
 
-Sign in as the owner and open the claim link from the agent. For `bearer` and `path`, the link shows the secret that SwB made. It shows the secret one time. Copy the secret into the sender. For other methods, save the sender’s secret there. For incoming events, paste the SwB URL into the sender’s settings. For outgoing messages, save the receiver’s URL through the claim link.
+Save the provider’s credential through its claim link. For `bearer` and `path`, the agent gets `signing_secret` in the tool result and sets it on the sender.
 
 Ask your agent to run `webhook_test`. This sends a sample event or message so you can check delivery.
 
@@ -60,17 +60,17 @@ Set `fields` to keep only the parts of the event that the target needs. Use dots
 
 Call `webhook_list` to see the address, counts and secret status. Set `include_revoked` to `true` to include revoked webhooks.
 
-Call `webhook_rotate` with the webhook name to get a claim link for a new secret. Sign in to SwB as the owner. Then open the claim link. For `bearer` and `path`, the link shows the new secret that SwB made. For other methods, save the new secret there. Update the provider or receiver with the new secret. For a path secret, update the provider’s URL.
+Use `webhook_rotate` to update a webhook. For a provider credential, use the returned claim link. For `bearer` and `path`, the agent gets the replacement in `signing_secret`.
 
-Set `grace_s` to keep the old secret valid after you save its replacement. The grace period starts at the tool call and lasts up to seven days. For outbound webhooks, SwB signs with both secrets after the change and during that period. If the receiver changes its URL, save the new URL through the same claim link.
+Set `grace_s` to keep the old shared secret valid for up to seven days. SwB signs outbound deliveries with both shared secrets during this period.
 
-For an outbound webhook, use `allow_private` and `senders` to change its settings. Omit both fields to keep their current values.
+Use `url`, `allow_private` and `senders` to update an outbound receiver.
 
 Call `webhook_revoke` with the webhook name to stop the webhook and delete its saved secrets. Requests to a revoked inbound URL receive `410`.
 
 ### Send messages [#send-messages]
 
-Call `webhook_create` with `direction` set to `out` to set up an outbound webhook.
+Call `webhook_create` with `direction="out"` and the receiver address in `url`.
 
 SwB requires a public HTTPS receiver on port 443 by default. It blocks private, loopback and link-local addresses, including link-local addresses for cloud instance data. Loopback addresses reach the SwB host. Link-local addresses reach only the local network.
 
@@ -98,7 +98,7 @@ Use `send` with `to` set to `webhook:out:alerts`. SwB sends this JSON body in a 
 }
 ```
 
-Check the exact body with a Standard Webhooks library. Pass the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers. They supply the delivery ID, send time and signature.
+Use the webhook as a wake signal and read the message with `event_get`. For direct verification, match `webhook-key-id` to the key at `/.well-known/swb-webhook-keys`. Verify `webhook-signature` as Standard Webhooks `v1a` with that Ed25519 key. Select `signing="v1"` for a receiver that requires HMAC. The authenticated tool returns `signing_secret` once. Existing HMAC webhooks send both signatures.
 
 Call `webhook_test` with the outbound webhook name to send a `swb.test` message.
 
@@ -255,7 +255,7 @@ Set `header` to `x-vercel-signature`. Set `"encoding": "hex"`. Set `"prefix": ""
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | A random secret that SwB makes for this webhook |
 
-Add a [RESTful command](https://www.home-assistant.io/integrations/rest_command/) to `configuration.yaml`. Set the URL to the address from SwB. Save the full header value `Bearer <secret>` under `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). The SwB claim link shows the secret itself.
+Add a [RESTful command](https://www.home-assistant.io/integrations/rest_command/) to `configuration.yaml`. Set the URL to the address from SwB. Save the full header value `Bearer <secret>` under `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/).
 
 ```yaml
 rest_command:
@@ -282,7 +282,7 @@ In [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | A random secret that SwB makes for this webhook |
 
-Use path verification for senders that can only call a URL. SwB makes a random path secret. The claim link shows it one time.
+Use path verification for senders that call a URL. The authenticated tool returns the generated path secret in `signing_secret`.
 
 Replace `<secret>` at the end of the URL with that secret. Treat the whole URL as a secret. SwB keeps path secrets out of its access log.
 

@@ -69,6 +69,8 @@ dot は `connect(what="chatgpt")` を呼び出して、OAuth のサインイン�
 
 dot が MCP Events に対応している場合は、`chatgpt` のメールボックスについて `switchboard.message.created` を購読できます。イベントは、メッセージが届いたことを dot に知らせます。SwB は、イベントを受け取るアドレスを確認します。Webhook がクライアントを起動します。SwB にサインインした状態で、ヘッダーの `webhook-id` を `event_get` に渡してイベントを取得します。dot は `get_message` でメッセージを読み、`reply` で回答します。開いているチャットでメッセージを集めるときは、`wait` か `inbox` を使います。
 
+Webhook を合図として使います。`webhook-id` を `event_get` に渡してイベントを読み取ってください。
+
 ## 認証情報
 
 | トークン | 表示される場所 | 形式 | 入力する場所 |

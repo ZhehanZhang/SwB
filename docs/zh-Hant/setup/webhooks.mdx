@@ -15,9 +15,9 @@ Webhook 會將資料傳送到指定的網址。將設定提示詞 `setup-webhook
 
 若要接收事件，請告訴代理傳送服務和接收目標。代理會依照傳送方的驗證方式建立 Webhook。SwB 用此方式確認事件的來源。
 
-若要傳送訊息，請將接收方的 HTTPS 網址告訴代理。代理會建立傳出 Webhook。SwB 會簽署訊息，讓接收方驗證。
+將接收方的 HTTPS 網址告訴代理。Webhook 喚醒接收方。接收方以 `webhook-id` 呼叫 `event_get`，從 SwB 讀取訊息。
 
-以擁有者身分登入後，開啟代理提供的認領連結。使用 `bearer` 或 `path` 時，連結頁面會顯示 SwB 產生的密鑰，只顯示一次。把這組密鑰複製到傳送方。使用其他驗證方式時，在連結頁面儲存傳送方的密鑰。若要接收事件，請將 SwB 網址貼到傳送方的設定。若要傳送訊息，請在認領頁面儲存接收方的網址。
+透過認領連結儲存服務供應商的憑據。使用 `bearer` 或 `path` 時，代理從工具結果取得 `signing_secret` 並在傳送端設定。
 
 請代理執行 `webhook_test`。確認測試事件或訊息送達。
 
@@ -60,17 +60,17 @@ SwB 把內容標為 `external`，表示內容來自 SwB 外部。信任框架標
 
 呼叫 `webhook_list` 可查看網址、計數和密鑰狀態。把 `include_revoked` 設為 `true`，結果就會包含已撤銷的 Webhook。
 
-呼叫 `webhook_rotate` 並提供 Webhook 名稱，取得新密鑰的認領連結。先以擁有者身分登入 SwB，再開啟認領連結。使用 `bearer` 或 `path` 時，頁面會顯示 SwB 產生的新密鑰。使用其他驗證方式時，在那裡儲存新密鑰。接著把新密鑰更新到服務供應商或接收端。如果是路徑密鑰，更新服務供應商那邊的 URL。
+以 `webhook_rotate` 更新 Webhook。使用認領連結儲存服務供應商的憑據。使用 `bearer` 或 `path` 時，代理從 `signing_secret` 取得新值。
 
-設定 `grace_s` 後，舊密鑰在你儲存新密鑰後仍然有效。寬限期從工具呼叫時開始，最長 7 天。如果是傳出 Webhook，SwB 在變更後的寬限期內會同時用兩組密鑰簽署。如果接收端更換了 URL，用同一個認領連結儲存新 URL。
+設定 `grace_s` 可讓舊的共用密鑰繼續有效，最多七天。SwB 在此期間以兩組共用密鑰簽署。
 
-更換傳出 Webhook 的密鑰時，用 `allow_private` 和 `senders` 更新設定。省略的欄位會保留原值。
+以 `url`、`allow_private` 和 `senders` 更新接收端。
 
 呼叫 `webhook_revoke` 並提供 Webhook 名稱，停止這個 Webhook 並刪除它儲存的密鑰。傳入 URL 撤銷後，送往它的請求會收到 `410`。
 
 ### 傳送訊息 [#send-messages]
 
-若要設定傳出 Webhook，請呼叫 `webhook_create`，將 `direction` 設為 `out`。
+呼叫 `webhook_create`，設定 `direction="out"`，並把接收方網址填入 `url`。
 
 SwB 預設要求接收端使用公開 HTTPS 和 443 連接埠。SwB 會封鎖私有位址、回送位址及鏈路本機位址。雲端服務用來提供執行個體資料的鏈路本機位址也在此範圍內。回送位址指向 SwB 所在的主機。鏈路本機位址只能連到區域網路。
 
@@ -98,7 +98,7 @@ SwB 預設要求接收端使用公開 HTTPS 和 443 連接埠。SwB 會封鎖私
 }
 ```
 
-用 Standard Webhooks 函式庫驗證原始主體。傳入 `webhook-id`、`webhook-timestamp` 和 `webhook-signature` 標頭，它們分別提供傳遞 ID、傳送時間和簽章。
+將 Webhook 當作通知，再用 `event_get` 讀取訊息。若要直接驗證，請在 `/.well-known/swb-webhook-keys` 依 `webhook-key-id` 選擇金鑰。以該 Ed25519 金鑰驗證 `webhook-signature` 中的 Standard Webhooks `v1a` 簽章。接收方需要 HMAC 時，設定 `signing="v1"`。工具只傳回一次 `signing_secret`。現有 HMAC Webhook 會傳送兩種簽章。
 
 呼叫 `webhook_test` 並提供傳出 Webhook 的名稱，傳送一則 `swb.test` 訊息。
 
@@ -255,7 +255,7 @@ Linear 簽章中的十六進位字母，SwB 接受大寫和小寫。SwB 會檢�
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | SwB 為這個 Webhook 產生的隨機密鑰 |
 
-在 `configuration.yaml` 中加入 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)。把 URL 設為 SwB 提供的網址。把完整的標頭值 `Bearer <secret>` 存到 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) 的 `swb_webhook_auth` 下。SwB 認領連結只顯示密鑰本身。
+在 `configuration.yaml` 中加入 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)。把 URL 設為 SwB 提供的網址。把完整的標頭值 `Bearer <secret>` 存到 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) 的 `swb_webhook_auth` 下。
 
 ```yaml
 rest_command:
@@ -282,7 +282,7 @@ rest_command:
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | SwB 為這個 Webhook 產生的隨機密鑰 |
 
-傳送者只能呼叫 URL 時，使用路徑驗證。SwB 會產生一組隨機的路徑密鑰，並在認領連結中顯示一次。
+傳送方呼叫 URL 時可使用路徑驗證。工具會以 `signing_secret` 傳回產生的路徑密鑰。
 
 把 URL 結尾的 `<secret>` 換成這組密鑰。把整個 URL 當作密鑰保管。SwB 的存取記錄會略去路徑密鑰。
 

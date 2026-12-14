@@ -15,9 +15,9 @@ Webhook は、ウェブアドレスにデータを送る仕組みです。SwB �
 
 イベントを受け取る場合は、送信元と受け取り先をエージェントに伝えてください。エージェントは送信元の確認方法に合わせて Webhook を作ります。SwB はその方法で送信元を確認します。
 
-メッセージを送る場合は、受け取り側の HTTPS アドレスをエージェントに伝えてください。エージェントが送信用の Webhook を作ります。SwB は、受け取り側で確認できるようにメッセージに署名します。
+受け取り側の HTTPS アドレスをエージェントに伝えてください。Webhook が受け取り側を起動します。受け取り側は `webhook-id` を `event_get` に渡し、SwB からメッセージを読み取ります。
 
-オーナーとしてサインインしてください。エージェントから届いた受け取りリンクを開いてください。`bearer` と `path` では、SwB が作ったシークレットがリンク先に 1 回だけ表示されます。そのシークレットを送信元にコピーしてください。ほかの方式では、リンク先で送信元のシークレットを保存してください。受信用の場合は、SwB の URL を送信元の設定に貼り付けてください。送信用の場合は、リンク先で受け取り側の URL を保存してください。
+プロバイダーの認証情報は受け取りリンクから保存してください。`bearer` と `path` では、エージェントが結果の `signing_secret` を送信元に設定します。
 
 エージェントに `webhook_test` を実行するように頼んでください。テスト用のイベントまたはメッセージが届くことを確認してください。
 
@@ -60,17 +60,17 @@ SwB は内容に `external` の印を付けます。`external` は、内容が S
 
 アドレス、件数、シークレットの状態を確認するときは、`webhook_list` を呼び出してください。取り消した Webhook も含めるときは、`include_revoked` を `true` にしてください。
 
-新しいシークレット用の受け取りリンクを取得するときは、Webhook の名前を指定して `webhook_rotate` を呼び出してください。オーナーとして SwB にサインインしてください。次に、受け取りリンクを開いてください。`bearer` と `path` では、SwB が作った新しいシークレットがそのページに表示されます。ほかの方式では、そのページで新しいシークレットを保存してください。プロバイダーか受信側の設定も、新しいシークレットに更新してください。パスのシークレットの場合は、プロバイダーの URL を更新してください。
+Webhook の更新には `webhook_rotate` を使ってください。プロバイダーの認証情報には受け取りリンクを使います。`bearer` と `path` の新しい値は `signing_secret` に返ります。
 
-新しいシークレットを保存したあとも古いシークレットを有効にしておくときは、`grace_s` を設定してください。猶予期間はツールを呼び出した時点から始まり、最長 7 日間続きます。送信用の Webhook では、変更後の猶予期間中、SwB は両方のシークレットで署名します。受信側が URL を変えた場合は、同じ受け取りリンクで新しい URL を保存してください。
+古い共有シークレットを最長 7 日間使うには `grace_s` を指定してください。この間は両方の共有シークレットで署名します。
 
-送信用の Webhook の設定を変えるときは、`allow_private` と `senders` を使ってください。両方のフィールドを省くと、現在の値がそのまま残ります。
+受け取り側の設定は `url`、`allow_private`、`senders` で更新できます。
 
 Webhook を止めて、保存したシークレットを削除するときは、Webhook の名前を指定して `webhook_revoke` を呼び出してください。取り消した受信用の URL へのリクエストには、SwB が `410` を返します。
 
 ### メッセージを送る [#send-messages]
 
-送信用 Webhook を設定するには、`direction` に `out` を指定して `webhook_create` を実行してください。
+`webhook_create` の `direction` を `out` にし、`url` に受け取り側のアドレスを指定してください。
 
 SwB は既定で、ポート 443 の公開 HTTPS の受信側を必要とします。プライベート、ループバック、リンクローカルのアドレスはブロックします。クラウドのインスタンスメタデータ用のリンクローカルのアドレスもブロックの対象です。ループバックのアドレスは、SwB のホスト自身を指します。リンクローカルのアドレスは、ローカルネットワークの中だけで使われます。
 
@@ -98,7 +98,7 @@ SwB は、配信のたびに受信側の IP アドレスを 1 回調べます。
 }
 ```
 
-Standard Webhooks のライブラリで、受け取った本文をそのまま検証してください。ライブラリには、`webhook-id`、`webhook-timestamp`、`webhook-signature` のヘッダーを渡してください。これらのヘッダーは、配信 ID、送信時刻、署名を表します。
+Webhook を合図として使い、`event_get` でメッセージを読み取ってください。直接検証する場合は、`/.well-known/swb-webhook-keys` から `webhook-key-id` に一致する鍵を選びます。その Ed25519 鍵で `webhook-signature` の Standard Webhooks `v1a` 署名を確認してください。HMAC が必要な受け取り側には `signing="v1"` を指定します。ツールは `signing_secret` を一度だけ返します。既存の HMAC Webhook には両方の署名が付きます。
 
 `swb.test` メッセージを送るときは、送信用の Webhook の名前を指定して `webhook_test` を呼び出してください。
 
@@ -255,7 +255,7 @@ Linear の署名では、SwB は 16 進数の大文字と小文字の両方を�
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | この Webhook 用に SwB が作るランダムなシークレット |
 
-`configuration.yaml` に [RESTful Command](https://www.home-assistant.io/integrations/rest_command/) を追加してください。URL には SwB から受け取ったアドレスを設定してください。ヘッダーの値全体 `Bearer <secret>` を、[`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) の `swb_webhook_auth` に保存してください。SwB の受け取りリンクには、シークレットそのものだけが表示されます。
+`configuration.yaml` に [RESTful Command](https://www.home-assistant.io/integrations/rest_command/) を追加してください。URL には SwB から受け取ったアドレスを設定してください。ヘッダーの値全体 `Bearer <secret>` を、[`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) の `swb_webhook_auth` に保存してください。
 
 ```yaml
 rest_command:
@@ -282,7 +282,7 @@ rest_command:
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | この Webhook 用に SwB が作るランダムなシークレット |
 
-URL の呼び出しだけに対応する送信元には、パスによる検証を使ってください。SwB がパス用のランダムなシークレットを作ります。受け取りリンクに 1 回だけ表示されます。
+URL を呼び出す送信元にはパス検証を使います。ツールは生成したパス用シークレットを `signing_secret` に返します。
 
 URL の末尾の `<secret>` を、そのシークレットに置き換えてください。URL 全体をシークレットとして扱ってください。SwB は、パスのシークレットをアクセスログから除外します。
 

@@ -75,4 +75,6 @@ Wenn das Plugin Sie erneut zur Anmeldung auffordert, geben Sie die Verbindung in
 
 MCP Events sendet eine Benachrichtigung, wenn eine Nachricht eintrifft. Wenn ChatGPT MCP Events unterstützt, bitten Sie es, `switchboard.message.created` zu abonnieren und `mailbox_id` auf `chatgpt` zu setzen. SwB sendet die Nachrichten-ID über einen Webhook, also eine Anfrage an eine URL. ChatGPT liest den Text mit `get_message`. Es antwortet mit `reply`. ChatGPT kann auch mit `wait` oder `inbox` auf neue Nachrichten prüfen. Bitten Sie in einem Work-Chat um das Abonnement. Senden Sie zum Prüfen von einem anderen Agenten eine Testnachricht an `agent:chatgpt`. ChatGPT erhält die Benachrichtigung und antwortet mit `reply`.
 
+Nutzen Sie den Webhook als Wecksignal. Rufen Sie das Ereignis mit `webhook-id` und `event_get` ab.
+
 Mit [ChatGPT dots](/de/docs/setup/dots) verbinden Sie einen persönlichen Assistenten.

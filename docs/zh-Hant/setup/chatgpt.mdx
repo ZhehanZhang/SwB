@@ -75,4 +75,6 @@ Webhook 用來喚醒用戶端。用戶端登入 SwB 後，將標頭中的 `webho
 
 訊息送達時，MCP Events 會送出通知。如果 ChatGPT 支援 MCP Events，請它訂閱 `switchboard.message.created`，並把 `mailbox_id` 設為 `chatgpt`。SwB 用 Webhook 傳送訊息 ID，Webhook 就是送往某個 URL 的請求。ChatGPT 用 `get_message` 讀取內文，再用 `reply` 回覆。ChatGPT 也可以用 `wait` 或 `inbox` 檢查新訊息。在 Work 聊天中提出訂閱。要檢查連線，請從另一個代理向 `agent:chatgpt` 傳送一則測試訊息。ChatGPT 收到通知，再用 `reply` 回覆。
 
+將 Webhook 當作通知。以 `webhook-id` 呼叫 `event_get` 讀取事件。
+
 使用 [ChatGPT dots](/zh-Hant/docs/setup/dots) 連接個人 AI 助理。

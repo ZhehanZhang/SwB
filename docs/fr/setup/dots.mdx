@@ -69,6 +69,8 @@ Le dot appelle `connect(what="chatgpt")` pour vérifier la connexion OAuth. Avec
 
 Si le dot prend en charge MCP Events, il peut s'abonner à `switchboard.message.created` pour la boîte aux lettres `chatgpt`. Un événement signale au dot l'arrivée d'un message. SwB vérifie l'adresse qui reçoit les événements. Le webhook réveille le client. Le client connecté lit l’événement auprès de SwB avec `event_get` et l’en-tête `webhook-id`. Le dot lit le message avec `get_message` et répond avec `reply`. Dans une discussion ouverte, utilisez `wait` ou `inbox` pour récupérer les messages.
 
+Utilisez le webhook comme signal. Lisez l’événement avec `webhook-id` et `event_get`.
+
 ## Identifiants
 
 | Jeton | Où il apparaît | Format | Destination |

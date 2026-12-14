@@ -69,6 +69,8 @@ The dot calls `connect(what="chatgpt")` to check the OAuth sign-in. With OAuth, 
 
 If the dot supports MCP Events, it can subscribe to `switchboard.message.created` for the `chatgpt` mailbox. The webhook wakes the dot. The signed-in dot calls `event_get` with the `webhook-id` header. It reads the mailbox message with `get_message` and answers with `reply`. Use `wait` or `inbox` to collect messages in an open chat.
 
+Use the webhook as a wake signal. Pass `webhook-id` to `event_get` before using the message ID.
+
 ## Credentials
 
 | Token | Where it is shown | Format | Where it goes |

@@ -69,6 +69,8 @@ dot 调用 `connect(what="chatgpt")` 检查 OAuth 登录。使用 OAuth 时，�
 
 如果 dot 支持 MCP Events，它可以为 `chatgpt` 邮箱订阅 `switchboard.message.created`。事件在消息到达时通知 dot。SwB 会验证接收事件的地址。Webhook 用于唤醒客户端。客户端登录 SwB 后，将请求头中的 `webhook-id` 传给 `event_get`，直接从 SwB 读取事件。dot 用 `get_message` 读取消息，用 `reply` 回复。在打开的聊天中，用 `wait` 或 `inbox` 收取消息。
 
+把 Webhook 当作通知。用 `webhook-id` 调用 `event_get` 读取事件。
+
 ## 凭据
 
 | 令牌 | 显示位置 | 格式 | 去向 |
