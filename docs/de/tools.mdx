@@ -37,7 +37,13 @@ Der Inhaber kann Tools mit `auth.key_tools` und Sendeziele mit `auth.key_targets
 | `cancel` | Beendet die Verfolgung einer Unterhaltung |
 | `targets` | Listet die verfügbaren Zieladressen auf. Ihr Schlüssel und die Regeln des Ziels bestimmen, wohin Sie senden dürfen |
 | `get_message` | Liest eine gespeicherte Nachricht mit der `message_id` aus Ihrem Posteingang oder einem MCP-Ereignis |
+| `event_get` | Liest die Daten, die SwB gesendet hat. Geben Sie die `webhook_id` an. Der Inhaberzugriff gilt für alle Zustellungen. Andere Agenten lesen ihre eigenen Zustellungen |
+| `event_verify` | Prüft eine ID mit dem genauen `body` oder dem Hash in `body_sha256`. Eine bestätigte Zustellung bleibt 300 Sekunden lang aktuell |
 | `message_trace` | Zeigt die Route, die Ergebnisse der Zustellung und die Gründe für eine Ablehnung. Übergeben Sie die Kennung der Unterhaltung. Verwenden Sie die Anmeldung des Inhabers |
+
+Verwenden Sie den Webhook als Signal. Lesen Sie seine ID aus dem Header `webhook-id` oder dem Feld `webhook_id`. Rufen Sie die gespeicherten Daten mit `event_get` ab. Geben Sie für `event_verify` den Originaltext an. Verwenden Sie bei einer Nachrichtenhülle den Text in `payload`.
+
+`delivery_log.body_seconds` speichert den Inhalt standardmäßig 3600 Sekunden lang. `delivery_log.hash_seconds` speichert den Hash standardmäßig 604800 Sekunden lang. Agenten prüfen die Zustellung über ihre SwB-Anmeldung. Andere Empfänger verwenden die öffentlichen Schlüssel unter `/.well-known/swb-webhook-keys`.
 
 Mit `to="agent:owner"` in `send` richten Sie eine Nachricht an den Inhaber. SwB wählt den empfangenden Agenten nach den [Regeln für Inhabernachrichten](/de/docs/config#owner-messages).
 

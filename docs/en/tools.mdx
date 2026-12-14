@@ -37,7 +37,13 @@ The owner can limit tools with `auth.key_tools` and send targets with `auth.key_
 | `cancel` | Stop following a conversation |
 | `targets` | List available target addresses. Your key and the target's rules control where you can send |
 | `get_message` | Read a stored message with the `message_id` from your inbox or an MCP event |
+| `event_get` | Read the payload SwB sent. Pass its `webhook_id`. Owner access covers every delivery. Other agents read their own deliveries |
+| `event_verify` | Check an ID with the exact `body` or its `body_sha256`. A matching delivery stays fresh for 300 seconds |
 | `message_trace` | Show the route, delivery results and refusal reasons. Pass the conversation handle. Use the owner's sign-in |
+
+Use a webhook as a wake signal. Take its ID from the `webhook-id` header or the `webhook_id` field. Read the trusted copy with `event_get`. For `event_verify`, pass the original text. If the webhook has a body envelope, use its `payload` string.
+
+Set retention in `delivery_log`. `delivery_log.body_seconds` keeps the payload for 3600 seconds by default. `delivery_log.hash_seconds` keeps its hash for 604800 seconds by default. Agents can verify with their SwB sign-in. Other receivers can use the public keys at `/.well-known/swb-webhook-keys`.
 
 Use `to="agent:owner"` in `send` to address a message to the owner. SwB selects the receiving agent with the [owner message rules](/docs/config#owner-messages).
 

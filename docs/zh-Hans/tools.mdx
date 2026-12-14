@@ -37,7 +37,13 @@ description: SwB 为智能体提供的 MCP 工具。
 | `cancel` | 停止跟踪某个对话 |
 | `targets` | 列出可用的目标地址。你可以发送到哪里，由你的密钥和目标的规则共同决定 |
 | `get_message` | 凭收件箱或 MCP Events 中的 `message_id` 读取一条已保存的消息 |
+| `event_get` | 用 `webhook_id` 读取 SwB 发送的内容。所有者可以读取所有记录。其他代理可以读取自己的记录 |
+| `event_verify` | 用原始 `body` 或哈希值 `body_sha256` 核对标识。发送后 300 秒内的匹配记录标为近期 |
 | `message_trace` | 查看路由、送达结果和拒绝原因。传入对话标识。以所有者身份登录 |
+
+将 Webhook 用作通知。从 `webhook-id` 标头或 `webhook_id` 字段获取标识。用 `event_get` 读取 SwB 保存的内容。调用 `event_verify` 时传入原始文本。如果正文采用封装格式，请使用 `payload` 字符串。
+
+`delivery_log.body_seconds` 默认将正文保留 3600 秒。`delivery_log.hash_seconds` 默认将哈希值保留 604800 秒。代理通过 SwB 登录验证记录。其他接收方可使用 `/.well-known/swb-webhook-keys` 的公钥。
 
 在 `send` 中设置 `to="agent:owner"`，即可发消息给所有者。SwB 按[所有者消息规则](/zh-Hans/docs/config#owner-messages)选择接收消息的智能体。
 

@@ -170,6 +170,22 @@ DEFAULT_BACKUP_MAX_AGE_DAYS = 30
 DEFAULT_THIRD_PARTY_WINDOW_SECONDS = 900
 
 
+@dataclass(frozen=True)
+class DeliveryLogConfig:
+    body_seconds: int = 3600
+    hash_seconds: int = 604800
+
+
+def _delivery_log(raw: Any) -> DeliveryLogConfig:
+    if not isinstance(raw, dict) or raw.keys() - {"body_seconds", "hash_seconds"}:
+        raise ConfigError("Set delivery_log with body_seconds and hash_seconds.")
+    body = raw.get("body_seconds", DeliveryLogConfig.body_seconds)
+    digest = raw.get("hash_seconds", DeliveryLogConfig.hash_seconds)
+    if type(body) is not int or type(digest) is not int or not 0 <= body <= digest or digest <= 0:
+        raise ConfigError("Set delivery_log durations in whole seconds. Set hash_seconds at least as high as body_seconds and above zero.")
+    return DeliveryLogConfig(body, digest)
+
+
 @dataclass
 class Config:
     """Core settings plus the raw section each block reads for itself (blocks.<name>, with use: <block type>).
@@ -206,6 +222,7 @@ class Config:
     locale: str | None = None
     turn_cap: int | None = 200
     fire_caps: FireCapsConfig = field(default_factory=FireCapsConfig)
+    delivery_log: DeliveryLogConfig = DeliveryLogConfig()
     stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
     third_party_window_seconds: int = DEFAULT_THIRD_PARTY_WINDOW_SECONDS
     mirror_dir: str | None = None
@@ -653,6 +670,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         locale=locale,
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
         fire_caps=fire_caps,
+        delivery_log=_delivery_log(raw.get("delivery_log", {})),
         stuck_handle_s=stuck_handle_s,
         third_party_window_seconds=third_party_window,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,

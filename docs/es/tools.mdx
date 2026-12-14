@@ -37,7 +37,13 @@ El propietario puede limitar las herramientas con `auth.key_tools` y los destino
 | `cancel` | Deja de seguir una conversación |
 | `targets` | Lista las direcciones de destino disponibles. Tu clave y las reglas del destino controlan adónde puedes enviar |
 | `get_message` | Lee un mensaje guardado con el `message_id` de tu bandeja de entrada o de un evento MCP |
+| `event_get` | Lee los datos que envió SwB con su `webhook_id`. El acceso de propietario abarca todas las entregas. Los demás agentes leen sus propias entregas |
+| `event_verify` | Comprueba un ID con el `body` exacto o su huella `body_sha256`. Una entrega confirmada se considera reciente durante 300 segundos |
 | `message_trace` | Muestra la ruta, los resultados de entrega y los motivos de rechazo. Indica el identificador de la conversación. Inicia sesión como propietario |
+
+Usa el webhook como aviso. Toma su ID de la cabecera `webhook-id` o del campo `webhook_id`. Lee la copia guardada con `event_get`. Pasa el texto original a `event_verify`. Si el cuerpo incluye un envoltorio, usa el texto de `payload`.
+
+`delivery_log.body_seconds` guarda el contenido durante 3600 segundos de forma predeterminada. `delivery_log.hash_seconds` guarda su huella durante 604800 segundos de forma predeterminada. Los agentes hacen la comprobación con su sesión de SwB. Los demás receptores usan las claves públicas de `/.well-known/swb-webhook-keys`.
 
 Usa `to="agent:owner"` en `send` para dirigir un mensaje al propietario. SwB elige el agente que lo recibe con las [reglas de mensajes al propietario](/es/docs/config#owner-messages).
 

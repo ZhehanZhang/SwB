@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Literal
 
 from ...chat import ChatBlock
+from ...delivery_log import DELIVERY_READERS
 from ...memory import GENERAL, MemoryError_, MemoryPath, missing_path
 from ...refusals import (CONFIRMATION_REQUIRED, CONVERSATION_REQUIRED, GRANT_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED,
                          OWNER_REQUIRED, PROJECT_LINK_REQUIRED, ROUTE_TARGET_KIND, SCOPE_REQUIRED, TARGET_REQUIRED)
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from ...projects import Project
 
 Role = Literal["owner", "self", "grant", "owner_or_writer", "route", "setup", "companion"]
-ReadRole = Literal["message", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner"]
+ReadRole = Literal["message", "delivery", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner"]
 ReadPolicy = tuple[ReadRole, str | None]
 
 COMPANION_ROUTES: dict[str, Role] = {
@@ -31,6 +32,8 @@ COMPANION_ROUTES: dict[str, Role] = {
 
 READ_ROLES: dict[str, ReadPolicy] = {
     "get_message": ("message", "message_id"),
+    "event_verify": ("delivery", "webhook_id"),
+    "event_get": ("delivery", "webhook_id"),
     "message_trace": ("owner", "conversation"),
     "result": ("provider_ref", "conversation"),
     "status": ("provider_ref", "conversation"),
@@ -56,7 +59,7 @@ READ_ROLES: dict[str, ReadPolicy] = {
     "companion_list": ("owner", None),
     "chat_main": ("chat_routing", None),
 }
-REFERENCE_ARGS = frozenset({"id", "message_id", "conversation", "handle", "thread_id", "ref"})
+REFERENCE_ARGS = frozenset({"id", "message_id", "webhook_id", "conversation", "handle", "thread_id", "ref"})
 
 MUTATION_ROLES: dict[str, Role] = {
     "space_mode": "owner",
@@ -152,6 +155,8 @@ REFUSAL_DETAILS = frozenset({
 
 def catalog_refusal(p: Principal | None, name: str, tool: Tool | None, role: Role | None, read_role: ReadPolicy | None) -> str | None:
     if p is None or p.kind in ("inbox_key", "companion"):
+        return AUTH_REQUIRED
+    if read_role and read_role[0] == "delivery" and p.kind not in DELIVERY_READERS:
         return AUTH_REQUIRED
     if p.tools is not None and name not in p.tools:
         return TOOL_REQUIRED
