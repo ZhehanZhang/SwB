@@ -98,7 +98,7 @@ def test_signed_in_pairing_stays_off_owner_response_and_is_announced_to_agent(ma
     key = values[issued["secret"]]
     assert core.auth.verify_bearer(key).source == "claude"
     assert key not in json.dumps(core.audit.recent(limit=100))
-    assert payload(call(client, token, "connect", {"what": "claude"}))["secrets"] == []
+    assert "secrets" not in payload(call(client, token, "connect", {"what": "claude"}))
     assert core.connections.revoke(key_id=issued["key_id"]) == 1
     assert payload(call(client, token, "secrets_get", {"name": issued["secret"]})) == {"secrets": {}}
 

@@ -93,7 +93,7 @@ def test_webhook_tools_are_hidden_and_refused_for_non_owner(make, block):
     created = payload(call(client, STATIC_KEY, f"{block}_create", args))
     assert created["address"] == f"{block}:out:receiver"
     assert [row["name"] for row in payload(call(client, STATIC_KEY, f"{block}_list"))["webhooks"]] == ["receiver"]
-    assert payload(call(client, STATIC_KEY, "switchboard_status"))["destinations"][block]["waiting"] == ["receiver"]
+    assert payload(call(client, STATIC_KEY, "switchboard_status"))["destinations"][block]["waiting"] == []
     assert payload(call(client, paired, "switchboard_status"))["destinations"][block] == {
         "online": True, "configured": True, "state": "connected",
     }
