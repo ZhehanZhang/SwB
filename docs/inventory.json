@@ -4263,6 +4263,7 @@
       "input_properties": [
         "agent",
         "client",
+        "deliver",
         "project"
       ],
       "kind": "tool",
