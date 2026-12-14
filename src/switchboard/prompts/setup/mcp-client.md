@@ -20,39 +20,13 @@ Use owner access for the first client if it will set up other apps. On the SwB c
 
 To register yourself, send `POST https://swb.example.com/connect/register` with JSON `{"agent":"<short name>","client":"<app name>"}`. Pick a short name from the app, such as `notes-bot`. Give me the `approve_link` from the answer. I open it and approve. Poll `poll_url` with `Authorization: Bearer <poll_token>` until it returns a code. Send the code to `POST /connect` to get your key. Keep the poll token and the key private.
 
-Pick a short name from the app, such as `notes-bot`. Ask me to approve it, or offer two other candidates. From an app with SwB owner access, call `connect(what="mcp-client", choose={"agent":"notes-bot"})` with the approved name. If I use a terminal instead, ask me to run this command in my SwB instance folder.
-
-```bash
-swb connect mcp-client --choose agent=notes-bot
-```
-
-Use `uvx swb.one connect mcp-client --choose agent=notes-bot` if I run SwB with uvx. The result gives me a pairing code. It works once within 10 minutes.
-
 A scope is a group of memory entries. The key gets `agent:<name>` and any scope I grant to that agent. It also gets the scope of a project named in the pairing. Read `general` if the key has access to it.
 
-If you can edit the client settings on this computer, add an MCP server named `swb`. Use a hidden prompt if I have the pairing code. Send the code to `POST /connect` and read the response in memory. Use `mcp_url` for Streamable HTTP and `key` for the `Authorization: Bearer <key>` header. Write the key straight to the client config with file mode `0600`. Keep the code and key out of commands, logs and chat. For a local server, use the MCP address shown at startup.
-
-If I must edit the settings myself, give me this command. Ask me to run it in a private folder on the computer that runs the client. For a different server, give me the command with its base address. Ask me to enter the pairing code at the hidden prompt.
-
-```bash
-bash -c '
-  umask 077
-  set -C
-  read -rsp "Pairing code: " code || exit
-  printf "\n"
-  printf "{\"code\":\"%s\"}" "$code" |
-    curl -fsS -A "SwB-Setup" http://localhost:8870/connect -H "Content-Type: application/json" \
-      --data-binary @- > .swb-pairing.json
-'
-```
-
-SwB returns the key once. Ask me to open `.swb-pairing.json` in a private editor.
-
-Ask me to add an MCP server named `swb` in the client settings. Ask me to choose Streamable HTTP. Ask me to use the `mcp_url` from the file. For a local server, ask me to use the MCP address shown at startup. Ask me to set `Authorization: Bearer <key>` with the `key` from the file. Ask me to delete the file after setup.
+Read the pairing response in memory. Add a server named `swb` to the client. Use `mcp_url` for Streamable HTTP and `key` for `Authorization: Bearer <key>`. Configure the client directly. Use its private credential store or a private config file with mode `0600`. Prefer OAuth if this client supports its own sign-in and approval.
 
 Have the new app call `inbox`. A successful call confirms the connection, even when the inbox is empty.
 
-If the new app supports `subscriptions/listen`, have it read `swb://inbox/me`. Have it listen to the `uri` in the answer. SwB sends `notifications/resources/updated` when a message arrives. The app then calls `inbox`. Subscribe to `switchboard.message.created` if the app supports MCP events.
+If the new app supports `subscriptions/listen`, have it read `swb://inbox/me`. Have it listen to the `uri` in the answer. SwB sends `notifications/resources/updated` when a message arrives. The app then calls `inbox`. If the app supports MCP Events, subscribe to `switchboard.message.created`. Use its webhook as a wake signal. Call `event_get` with the `webhook-id` header through the app's signed-in connection. Use `event_verify` to check a received body.
 
 For a round trip, use an app with SwB owner access. On the SwB computer, you can use a private MCP session instead. Load `SWB_KEY_OWNER` from the instance `.env` inside the client. Send it only as a bearer token to the local SwB address. Keep the key out of commands, logs and chat.
 

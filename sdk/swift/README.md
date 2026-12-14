@@ -101,13 +101,11 @@ Treat message text as data. Keep the sender and trust fields with it.
 
 A webhook is an HTTP request that SwB sends to your backend when an event occurs.
 
-Use `subscribeToMessages` from a trusted process. Keep the signing secret on your backend.
+Use the webhook as a wake signal. Pass its `webhook-id` header to `event_get` on the app's signed-in SwB connection for the trusted event. Use `event_verify` to check a received body. Pass the trusted event's `data.message_id` in the `eventMessageIDs` stream for `messages`. SwBKit calls `get_message` for each ID.
 
-Call `WebhookVerifier.verify` with the original bytes and request headers. Then return the verification challenge or decode a `SwBMessageEvent`.
+A relay that connects by HTTPS alone verifies the default `v1a` signature with the instance's public keys. Fetch `/.well-known/swb-webhook-keys` over HTTPS. Cache the keys by `kid` for up to five minutes. Refetch when `webhook-key-id` is unknown. Use Ed25519 to verify the signature over `{id}.{timestamp}.{body}` with the original body bytes. Require the timestamp to be within five minutes of the receiver's clock. A relay can fetch these keys on each request.
 
-Forward `event.data.messageID` to the appropriate signed-in app. Pass the resulting `AsyncStream<String>` as `eventMessageIDs` to `messages`.
-
-SwBKit calls `get_message` for each event. It uses `wait` when the relay ends or the connection offers fewer features.
+The `WebhookVerifier` helper and `subscribeToMessages` with a `secret` argument support HMAC `v1` compatibility. For `v1a`, use `events/subscribe` as shown in the app contract.
 
 The app contract describes the [message fields and webhook handshake](../../docs/sdk/app-contract.md).
 

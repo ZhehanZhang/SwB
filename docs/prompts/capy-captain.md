@@ -14,12 +14,12 @@ Ask me to create a key that can list my Capy Captains. Ask me to save it through
 
 A service user is a Capy account for SwB. If `connect` asks for its key, open Capy's API settings. Ask me to create a key with read and write access. Ask me to give that user access to the project and the Captain. Ask me to share the device if the Captain runs on one. Ask me to save the key through the claim link. SwB uses the key at once.
 
-Ask me to enter keys only through the SwB claim links that connect returns. Keep keys out of this chat and tool arguments.
+Use the claim links from `connect` for the Capy API credentials.
 
 When `connect` reports `connected`, call `capy_captains`. Check the route with `routes_list`. Call `send` with a short test task and the chosen `project` if you set a project route. Use `wait` or `result` with the returned `conversation` to read the answer. Show me the answer.
 
 For a direct send, use the reserved name `captain` only when SwB finds exactly one Captain. Otherwise, use the chosen Captain's named alias or full address from `targets`.
 
-Call `swb_guide(trigger="setup")` from the Captain. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events.
+Call `swb_guide(trigger="setup")` from the Captain. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events. Treat the webhook as a wake signal. Use `event_get` with the `webhook-id` header from your signed-in SwB client.
 
 Offer the `swb-captain` skill if my app loads skills. Ask my app to follow the `setup-coordinator` prompt from my SwB server for the short agent instructions.

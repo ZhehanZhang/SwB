@@ -36,7 +36,7 @@ Redeem the one-time code with a JSON request to `POST /connect`.
 { "code": "<pairing code>" }
 ```
 
-Save the returned key as `SWB_KEY` in the OpenClaw gateway environment. Use your SwB server address in `channels.swb.url`.
+Configure the gateway's `SWB_KEY` directly from the authenticated pairing response. The gateway uses this key to sign in to SwB. Use your SwB server address in `channels.swb.url`.
 
 Use HTTPS for public addresses. HTTP works with loopback, private and shared IPv4 addresses.
 
@@ -73,3 +73,7 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 Use the gateway environment to supply the key. Give the OpenClaw agent the tools you want it to use.
 
 Send a test message from the owner client. Ask OpenClaw to read it with `inbox` and answer with `reply`.
+
+## Receive notices over HTTPS
+
+Treat an MCP Events webhook as a wake signal. Read `webhook-id` and call `event_get` through your signed-in SwB client. Use `event_verify` to check a received body. A receiver that connects by HTTPS alone uses the instance's public keys from `/.well-known/swb-webhook-keys`.

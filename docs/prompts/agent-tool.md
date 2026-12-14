@@ -53,8 +53,10 @@ Call `events/list` to see the events SwB offers.
 Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to my agent name.
 Use webhook delivery with a public HTTPS callback address.
 A callback is the address that receives notices.
-Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes.
-Use the same secret to verify Standard Webhooks signatures at the callback.
+Use the default `v1a` delivery. Treat the webhook as a wake signal.
+Read the `webhook-id` header and call `event_get` through the signed-in SwB client.
+Use `event_verify` to check a received body.
+A receiver that connects by HTTPS alone verifies the signature with keys from `/.well-known/swb-webhook-keys` on my SwB server.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 
@@ -63,15 +65,14 @@ A webhook receives messages at a web address.
 Save the webhook configuration in `~/.config/swb/webhook/my-tool.json`.
 Use my chosen agent name in the file name and the `name` field.
 Set the required `key_env` field to a `SWB_KEY_<NAME>` variable.
-Save my agent's paired SwB key in that variable on the companion device.
+Configure that variable directly from the authenticated pairing response on the companion device.
 The companion uses this key to register the delivery route with SwB.
 Use a loopback address or an address on a private or shared network.
 A loopback address reaches the same device.
 A shared address is in the `100.64.0.0/10` range.
-Use a separate receiver secret to sign messages or send a bearer token.
-Give the receiver and the companion the same receiver secret.
-On the companion device, save it in the variable named in `secret_env`.
-For `standard-webhooks`, use the same secret format as for MCP Events.
+For this local companion connection, generate a credential in the receiver.
+Have the receiver configure the variable named in `secret_env` directly on the companion device.
+For `standard-webhooks`, use `whsec_` followed by 24 to 64 bytes in base64.
 For a receiver that expects a bearer token, set `auth` to `bearer`.
 For bearer tokens, use an HTTP loopback address or an HTTPS address.
 

@@ -58,7 +58,8 @@ ChatGPT sends a test message with `send`. It reads the message with `inbox`. A m
 | Token | Where it is shown | Format | Where it goes |
 | - | - | - | - |
 | SwB sign-in token | ChatGPT gets it when you sign in | Random text | ChatGPT keeps it for you |
-| Event signing secret | The client sends it with the subscription | `whsec_` followed by Base64 text | SwB stores it encrypted |
+
+An MCP Events webhook wakes the signed-in client. The client calls `event_get` with the `webhook-id` header and reads the trusted event.
 
 ## Check the connection
 
