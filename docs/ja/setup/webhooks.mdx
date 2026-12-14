@@ -104,58 +104,73 @@ Standard Webhooks のライブラリで、受け取った本文をそのまま�
 
 ### シンクの署名を検証する [#verify-signed-sinks]
 
-Slack と GitHub のシンクは、イベントのコピーを受信側に送ります。受信側は署名を使って、SwB がイベントを送信したことを確認できます。
+Webhook を起動の合図として使います。配信 ID を読み取り、オーナー権限の SwB 接続で `event_get` を呼び出してください。元のイベントを取得できます。受け取ったデータを確認するには `event_verify` を使います。配信 ID はヘッダーの `webhook-id` または本文の `webhook_id` に入ります。
 
-受け取りリンクまたは `secret_env` の署名キーを使ってください。SwB はランダムな32バイトから管理用のキーを作成します。キーは `whsec_` で始まり、その後にバイト列を base64 で表した文字列が続きます。
+本文だけを受け取る場合は `signature_envelope: body` を指定してください。`webhook_key_id` と `webhook_signature` が `payload` と同じオブジェクトに入ります。`payload` は元の JSON 文字列です。Capy のオートメーションでは本文全体を8,000文字以内に収めてください。
 
-SwB が管理するキーは Standard Webhooks 形式を使います。Stripe のシンクでは、キーの作成前に受信側を Standard Webhooks に対応させてください。両方のキーが有効な間に、受信側のキーを切り替えてください。
+受信側で検証するには、SwB サーバーの `/.well-known/swb-webhook-keys` から公開キーを取得してください。`webhook-key-id` または `webhook_key_id` と `kid` が一致するキーを選びます。新しい ID を受け取ったらキー一覧を更新してください。秘密キーは SwB に保存されます。
 
-リクエスト本文を受け取ったまま使い、Standard Webhooks の3つのヘッダーを渡してください。イベントを読む前に署名を検証します。送信時刻と受信側の時刻の差が5分以内のリクエストを受け入れてください。検証済みの配信 ID を記録し、各 ID を一度だけ処理してください。
+SwB は `{id}.{timestamp}.` の UTF-8 バイト列に元の本文のバイト列を続けて署名します。本文内の署名は元の `payload` 文字列を対象にします。ヘッダーの署名は外側の本文を対象にします。イベントを読む前に `v1a` を検証してください。送信時刻と受信側の時刻の差が5分以内のリクエストを受け入れます。検証済みの配信 ID はそれぞれ一度だけ処理してください。
 
-受信側が本文だけを受け取る場合は、`signature_envelope: body` を指定してください。SwB は署名付きイベントを一つの JSON オブジェクトで包みます。`payload` を解析する前に、包んだオブジェクトの項目を検証してください。`payload` は元のイベントの JSON 文字列です。Capy のオートメーションでは、全体を8,000文字以内に収めてください。ヘッダーを受け取る場合は、外側の本文を受信したまま検証できます。
+オーナーは `webhook_keys` でインスタンスのキーを確認または更新できます。SwB は新しいキーで署名します。既定では以前の公開キーも7日間取得できます。
+
+共有キーを使う場合は `signature: standard` を指定してください。`secret_env` に `whsec_` キーを設定するか、オーナーとしてシンクのツールに `action: mint` を渡します。ツールは認証済みの接続でキーを返します。SwB は `v1a` と `v1` の署名を付けます。
 
 #### Python
 
 ```python
-import base64, hmac, json, re, time
+import base64, json, re, time
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-def verify(key, event_id, timestamp, signatures, raw_body):
+def verify(keys, kid, event_id, timestamp, signatures, body):
     stamp = str(timestamp)
     if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
         return False
-    prefix = f"{event_id}.{stamp}.".encode()
-    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
-    expected = b"v1," + base64.b64encode(mac)
-    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+    try:
+        jwk = next(key for key in keys if key["kid"] == kid)
+        if jwk["not_after"] is not None and time.time() >= jwk["not_after"]:
+            return False
+        sig = next(part[4:] for part in signatures.split() if part.startswith("v1a,"))
+        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(jwk["whpk"][5:], validate=True))
+        key.verify(base64.b64decode(sig, validate=True), f"{event_id}.{stamp}.".encode() + body)
+        return True
+    except (InvalidSignature, StopIteration, ValueError):
+        return False
 
-verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
-envelope = json.loads(raw_body)
-verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
-                           envelope["webhook_signature"], envelope["payload"].encode())
+verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+                  headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+e = json.loads(raw_body)
+verified_envelope = verify(keys, e["webhook_key_id"], e["webhook_id"], e["webhook_timestamp"],
+                           e["webhook_signature"], e["payload"].encode())
 ```
 
 #### Node.js
 
 ```js
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify as verifySignature } from "node:crypto";
 
-function verify(key, id, timestamp, signatures, rawBody) {
+function verify(keys, kid, id, timestamp, signatures, body) {
   const stamp = String(timestamp);
   if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
-  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
-    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
-  const expected = Buffer.from(`v1,${mac}`);
-  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
-    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+  const jwk = keys.find(key => key.kid === kid);
+  const sig = signatures.trim().split(/\s+/).find(part => part.startsWith("v1a,"));
+  if (!jwk || !sig || (jwk.not_after !== null && Date.now() / 1000 >= jwk.not_after)) return false;
+  const key = createPublicKey({ key: jwk, format: "jwk" });
+  return verifySignature(null, Buffer.concat([Buffer.from(`${id}.${stamp}.`), body]),
+    key, Buffer.from(sig.slice(4), "base64"));
 }
 
-const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
-const envelope = JSON.parse(rawBody);
-const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
-  envelope.webhook_signature, Buffer.from(envelope.payload));
+const verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+  headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const e = JSON.parse(rawBody);
+const verifiedEnvelope = verify(keys, e.webhook_key_id, e.webhook_id,
+  e.webhook_timestamp, e.webhook_signature, Buffer.from(e.payload));
 ```
 
 受信側に合う検証方法を選んでください。必須項目がそろい、JSON が有効なリクエストを受け入れてください。
+
+テストにはシード `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` を使います。ID は `evt_123`、時刻は `1700000000`、本文は `{"message":"café"}` です。期待する署名は `v1a,3tGzEFg4rVvU57t793hMlrErIJqZjKJTvppkGa7YpL0+Y1jKHWGPwQ3kOiVlD7kb15I2wpnJBQJx3l2KOK5cAg==` です。
 
 ### 受信時の応答 [#inbound-responses]
 

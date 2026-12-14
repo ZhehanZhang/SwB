@@ -54,7 +54,7 @@ def configure_sink(tmp_path, block, url, header, credential, **kwargs):
     return Switchboard(path, data, env=env, clock=lambda: NOW + 0.75, **kwargs)
 
 
-@pytest.mark.parametrize(("header", "credential"), [(None, "env"), ("X-Webhook-Signature", "claimed"), (None, None)])
+@pytest.mark.parametrize(("header", "credential"), [(None, "env"), ("X-Webhook-Signature", "claimed"), ("Webhook-Id", "env"), (None, None)])
 async def test_slack_stripe_sink_signs_delivered_bytes(tmp_path, monkeypatch, caplog, header, credential):
     monkeypatch.setattr(push, "time", SimpleNamespace(time=lambda: NOW + 0.75))
     seen = []
@@ -82,7 +82,7 @@ async def test_slack_stripe_sink_signs_delivered_bytes(tmp_path, monkeypatch, ca
         await core.aclose()
 
 
-@pytest.mark.parametrize(("header", "credential"), [(None, "env"), ("X-Webhook-Signature", "claimed"), (None, None)])
+@pytest.mark.parametrize(("header", "credential"), [(None, "env"), ("X-Webhook-Signature", "claimed"), ("Webhook-Id", "env"), (None, None)])
 async def test_github_stripe_sink_signs_delivered_bytes(tmp_path, caplog, header, credential):
     seen = []
 

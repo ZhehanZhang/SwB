@@ -220,8 +220,10 @@ class Sink:
             headers.update(signed_headers)
         elif self.signature_header and self.secret:
             headers[self.signature_header] = stripe_signature(self.secret, body, int(now))
-            headers["webhook-id"] = delivery
-        if "webhook-id" in headers and row["attempts"] == 0 and (delivery_log := getattr(self.core, "deliveries", None)) is not None:
+            if self.signature_header.lower() != "webhook-id":
+                headers["webhook-id"] = delivery
+        if (headers.get("webhook-id") == delivery and row["attempts"] == 0
+                and (delivery_log := getattr(self.core, "deliveries", None)) is not None):
             delivery_log.record(delivery, "sink", body, agent=None, at=now)
         status, after = None, 0.0
         try:

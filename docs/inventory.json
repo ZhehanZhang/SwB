@@ -5542,6 +5542,18 @@
       "name": "webhook_create"
     },
     {
+      "description": "Check or rotate the public webhook verification keys.",
+      "icon": null,
+      "id": "tool:webhook_keys",
+      "input_properties": [
+        "action",
+        "overlap_s"
+      ],
+      "kind": "tool",
+      "label": "Webhook signing keys",
+      "name": "webhook_keys"
+    },
+    {
       "description": "List webhook addresses, targets, event counts and credential state.",
       "icon": null,
       "id": "tool:webhook_list",

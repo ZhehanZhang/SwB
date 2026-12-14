@@ -153,9 +153,9 @@ Set `SWB_EXAMPLE_GITHUB_SINK_URL` to the receiver's address in your server envir
 
 A **sink** is a URL that receives a copy of an event. SwB sends each matching sink a compact JSON event in `watch` mode. A repository with a sink route uses `watch` by default. Channel and space modes take priority. SwB quotes additional details in `metadata`. Each request uses the event's delivery ID as its `Idempotency-Key`. SwB retries connection failures, timeouts and HTTP 5xx responses.
 
-Sign in as the owner. Call `github_sink_secret` with `name` and `action: mint`. Open the claim link and copy the key into the receiver. The link lasts 30 minutes and shows the key once.
+Treat the webhook as a wake-up. Read its delivery ID. Call `event_get` over your owner-level SwB connection to read the original event. Use `event_verify` to check a received payload.
 
-Use `action: status` to check signing and key age. Use `action: rotate` to make a replacement key. Set `overlap_s` to choose how long SwB signs with both keys. The default is 86,400 seconds. See [Verify signed sinks](/docs/setup/webhooks#verify-signed-sinks) to check events at the receiver.
+SwB signs sinks with an instance key by default. Use `github_sink_secret` with `name` to check signing. See [Verify signed sinks](/docs/setup/webhooks#verify-signed-sinks) for public verification and shared key settings.
 
 If Cloudflare Access protects your host, let `/github/webhook` through. The GitHub signature protects that path.
 
@@ -200,8 +200,8 @@ For GitHub conversation actions, pass the SwB conversation ID in `conversation` 
 | `blocks.github.secret_env` | Name of the variable that holds the webhook secret |
 | `blocks.github.sinks` | Settings by event receiver name |
 | `blocks.github.sinks.*.url_env` | Name of the variable that holds the receiver address |
-| `blocks.github.sinks.*.signature` | Set `standard` for Standard Webhooks or `stripe` for Stripe |
-| `blocks.github.sinks.*.secret_env` | Name of the variable that holds the signing key |
+| `blocks.github.sinks.*.signature` | Use the default instance key or select `standard` for shared key support or `stripe` for Stripe |
+| `blocks.github.sinks.*.secret_env` | Name of the environment variable for a shared signing key |
 | `blocks.github.sinks.*.signature_envelope` | Set `body` to put the event and its signature in one JSON object |
 | `blocks.github.routes` | Map from repo names or `owner/*` to lists of event receivers |
 | `blocks.github.owner_ids` | Default list of numeric GitHub user IDs trusted as owners |

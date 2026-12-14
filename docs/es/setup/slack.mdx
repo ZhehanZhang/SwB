@@ -317,19 +317,19 @@ Activa **Post every agent as this bot**. Así, las respuestas que pasan por el b
 
 ### Entrega de eventos [#event-delivery]
 
-Inicia sesión como propietario. Llama a `slack_sink_secret` con `workspace`, `name` y `action: mint`. Abre el enlace de entrega y copia la clave en el receptor. El enlace dura 30 minutos y muestra la clave una vez.
+Usa el webhook como aviso. Lee el ID de entrega y llama a `event_get` con tu conexión de propietario a SwB. La llamada devuelve el evento original. Usa `event_verify` para comprobar los datos recibidos.
 
-Usa `action: status` para consultar la firma y la antigüedad de la clave. Usa `action: rotate` para crear otra clave. Ajusta `overlap_s` para elegir cuánto tiempo firma SwB con ambas claves. El valor predeterminado es 86.400 segundos. Si varios receptores comparten nombre, indica el valor `ordinal` que aparece en el estado. El primero con ese nombre tiene el valor `0`.
+SwB firma las entregas con la clave de la instancia. Consulta [Verificar receptores con firma](/es/docs/setup/webhooks#verify-signed-sinks) para usar la verificación pública o configurar una clave compartida.
 
-SwB mantiene activas las entregas existentes. El informe de configuración indica dónde activar la firma. Consulta [Cómo verificar receptores con firma](/es/docs/setup/webhooks#verify-signed-sinks) para comprobar los eventos en el receptor.
+Consulta la firma con `slack_sink_secret`, `workspace` y `name`. Si varios receptores comparten nombre, indica `ordinal`. El primero tiene el valor `0`.
 
 | Clave | Uso |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | Configura webhooks que envían los eventos de Slack a otros servicios |
 | `blocks.slack.workspaces.*.sinks.*.name` | Nombre que identifica el webhook en los registros y en el estado |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Nombre de la variable de entorno de la URL del webhook |
-| `blocks.slack.workspaces.*.sinks.*.signature` | Usa `standard` para Standard Webhooks o `stripe` para Stripe |
-| `blocks.slack.workspaces.*.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Usa la clave de la instancia, `standard` para claves compartidas o `stripe` para Stripe |
+| `blocks.slack.workspaces.*.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma compartida |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Usa `body` para incluir el evento y su firma en el mismo objeto JSON |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Tipos de evento que se envían. Elige entre `watched`, `mention` y `dm`. De forma predeterminada se envían los tres |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Envía solo los eventos de estos nombres de destino |

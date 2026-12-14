@@ -366,7 +366,7 @@ class WebhookSink:
                 send_headers.update(signed_headers)
             elif stripe_header and secret:
                 send_headers[stripe_header] = stripe_signature(secret, body, int(now))
-            if signed_headers or secret:
+            if signed_headers or secret and (stripe_header or "").lower() != "webhook-id":
                 if not signed_headers:
                     send_headers = {name: value for name, value in send_headers.items() if name.lower() != "webhook-id"}
                     send_headers["webhook-id"] = event_id
