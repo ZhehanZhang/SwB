@@ -37,6 +37,7 @@ from ...refusals import PROJECT_LINK_REQUIRED, ROUTE_TARGET_KIND, PolicyRefusal
 from ...routes import RouteError
 from ...targets import CAPTAIN_SLUG, LEGACY_KINDS
 from ...trust import memory_label
+from ...webhook_keys import DEFAULT_OVERLAP_S as WEBHOOK_KEY_OVERLAP_S
 from .. import Block, Manifest
 from .events import EventsExtension, advertise_events
 from .policy import (BLOCK_ROLES, CONVERSATION_CONFLICT, CONVERSATION_REQUIRED, MEMORY_NOT_FOUND, OWNER_REQUIRED,
@@ -467,6 +468,21 @@ class MCPBlock(Block):
                 raise ToolError(e.display) from None
             except (CoreError, DestinationError, MemoryError_, ProjectError, RouteError, PermissionError) as e:
                 raise ToolError(str(e)) from e
+
+        @mcp.tool(title="Webhook signing keys", annotations=WRITE)
+        async def webhook_keys(ctx: Context, action: Literal["status", "rotate"] = "status",
+                               overlap_s: int = WEBHOOK_KEY_OVERLAP_S) -> dict[str, Any]:
+            """Check or rotate the public webhook verification keys."""
+            principal = who(ctx)
+            if action == "status":
+                return core.webhook_keys.status()
+            try:
+                result = core.webhook_keys.rotate(overlap_s)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from None
+            core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="core",
+                              action="webhook_keys", outcome="ok", target=result["kid"])
+            return result
 
         @mcp.tool(title="Channel modes", description="Read the modes and targets for channels and repositories you can see. See which agent handles triage.", annotations=READ)
         async def modes_status(ctx: Context) -> dict[str, Any]:

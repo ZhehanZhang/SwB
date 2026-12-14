@@ -59,6 +59,7 @@ READ_ROLES: dict[str, ReadPolicy] = {
 REFERENCE_ARGS = frozenset({"id", "message_id", "conversation", "handle", "thread_id", "ref"})
 
 MUTATION_ROLES: dict[str, Role] = {
+    "webhook_keys": "owner",
     "space_mode": "owner",
     "chat_main_set": "owner",
     "project_create": "owner",

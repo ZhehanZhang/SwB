@@ -34,7 +34,7 @@ from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockR
 from .blocks import load as load_block
 from .access_store import AccessStore
 from .registrations import Registrations
-from .claims import ClaimError, Claims
+from .claims import INTERNAL_SECRET_PREFIX, ClaimError, Claims
 from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions, session_routes
 from .config import Config, migrate_instance_db, Instance, load_config, retired_block_warning
@@ -65,6 +65,7 @@ from .subject import display_subject, mailbox_subject
 from .trust import FramedText, acts_for_owner, memory_label, neutralize, unframe_memory
 from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
+from .webhook_keys import WebhookKeys
 
 DestinationError = BlockError
 
@@ -167,6 +168,7 @@ class Switchboard:
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
         self.claims = Claims(self.store)
+        self.webhook_keys = WebhookKeys(self.store, self.claims._encrypt, self.claims._decrypt)
         self.registrations = Registrations(self)
         self.memory_git = MemoryGit(self)
         self.companions = Companions(self.store, self.audit, self)
@@ -356,6 +358,8 @@ class Switchboard:
         return path.read_bytes()
 
     def secret(self, name: str) -> str | None:
+        if isinstance(name, str) and name.startswith(INTERNAL_SECRET_PREFIX):
+            return None
         try:
             return self.claims.secret(name) or env_value(self.cfg.env, name)
         except InvalidToken:
