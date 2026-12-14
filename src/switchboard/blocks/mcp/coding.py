@@ -186,7 +186,9 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
             project = core.project(project).slug
         if not core.cfg.public_url:
             return {"done": done, "next": [{"by": "person", "do": "Give SwB its public HTTPS address."}]}
-        if any(k["agent"] == agent and k["project"] == project for k in core.connections.list(local_tool=True)):
+        if key := next((k for k in core.connections.list(local_tool=True) if k["agent"] == agent and k["project"] == project), None):
+            if name := core.agent_secrets.pending_pairing(key["id"]):
+                return {"done": done, "next": [kit.pairing_step(principal, {"secret": name, "agent": agent})]}
             steps = [{**setup, "optional": True}]
             if kind == MUSE_AGENT and not core.claims.secret(MUSE_EXEC_KEY):
                 steps.append({"by": "person", "do": "Save the Meta API key for headless Muse Code.",
@@ -288,10 +290,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
         steps.extend([
             {"by": "person", "do": "For an Orca bot, add SwB as the bot's own MCP server from its bot chat. "
              "Pair a separate bot with agent-tool and its own name.", "optional": True},
-            {"by": "you", "do": 'For an Orca bot with a webhook URL, use webhook_create(direction="out", name="orca-bot"). '
-             "Set the bot's receiver URL. Treat the webhook as a wake signal and read it with event_get. "
-             "For an HTTPS receiver, verify the signature with public keys at /.well-known/swb-webhook-keys.",
-             "call": {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}, "optional": True},
+            {"by": "you", "do": 'For an Orca bot with a webhook URL, call webhook_create(direction="out", name="orca-bot", url=...). '
+             "Read each wake with event_get and its webhook ID.", "optional": True},
         ])
     instruction, command = setup[kind]
     if kind == "amp":

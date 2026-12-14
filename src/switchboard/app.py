@@ -417,7 +417,11 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             actor = f"admin:{owner.label}"
         from .registrations import LOCAL_ADE_KEY
 
-        value = core.registrations.claim_local_ade_key(code) if claim["kind"] == LOCAL_ADE_KEY else core.claims.reveal(code)
+        if claim["kind"] == LOCAL_ADE_KEY:
+            if core.registrations.close_local_ade_link(code):
+                return pages.claim_message_page(t("pages.grant.approved"), 200)
+            return claim_error(request, 410, "claim_unavailable", "Request a new link")
+        value = core.claims.reveal(code)
         if value is None:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
@@ -529,10 +533,12 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         try:
             if project:
                 core.projects.get(project)
-            code = core.connections.mint(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}")
+            code = core.agent_secrets.pair(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}")
         except (ConnectError, ValueError):
             return pages.message_page(t("pages.pairing.unavailable"), "", 400)
         core.audit.record(origin="http", source=f"admin:{owner.label}", client=client_ip(request.scope), destination="core", action="connect_code", outcome="ok", target=code["agent"])
+        if "secret" in code:
+            return pages.claim_message_page(t("pages.claim.tokenSaved"), 200)
         return pages.connect_code_page(code, core.cfg.public_url or "")
 
     async def routine_claim(request: Request) -> Response:

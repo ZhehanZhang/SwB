@@ -213,7 +213,7 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
     elif kind == "agent-tool":
         assert any("swb hook <name>" in step["do"] for step in steps)
         assert any("~/.config/swb/ade/" in step["do"] for step in steps)
-        assert any("switchboard.message.created" in step["do"] for step in steps)
+        assert any("switchboard.message.created" in step["do"] and "event_get" in step["do"] for step in steps)
         assert any(step.get("snippet") == f"swb companion connect {PUBLIC} --cap webhook" for step in steps)
         assert any("0700" in step["do"] and "0600" in step["do"] for step in steps)
     again = payload(call(client, STATIC_KEY, "connect", {"what": kind, "choose": choices}))

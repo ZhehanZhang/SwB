@@ -1,11 +1,14 @@
 import json
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 
-from conftest import CHANNEL_KEY, PUBLIC, SECOND_KEY, STATIC_KEY, call, error_text, payload, rpc, sign_in
+from conftest import CHANNEL_KEY, OWNER, PUBLIC, SECOND_KEY, STATIC_KEY, call, default_env, error_text, payload, rpc, sign_in
 from switchboard.agent_secrets import SIGN_IN, WAIT
+from switchboard.config import ConfigError
 from switchboard.refusals import PolicyRefusal
+from test_e2e_dots_transcript import approve
 
 VALUE = "synthetic-secret-value"
 NAME = "event:fixture"
@@ -95,3 +98,48 @@ def test_signed_in_pairing_stays_off_owner_response_and_is_announced_to_agent(ma
     assert core.auth.verify_bearer(key).source == "claude"
     assert key not in json.dumps(core.audit.recent(limit=100))
     assert payload(call(client, token, "connect", {"what": "claude"}))["secrets"] == []
+    assert core.connections.revoke(key_id=issued["key_id"]) == 1
+    assert payload(call(client, token, "secrets_get", {"name": issued["secret"]})) == {"secrets": {}}
+
+
+def test_owner_console_pairing_sends_key_to_the_signed_in_agent(make):
+    core, client = make()
+    token = sign_in(client)["access_token"]
+    csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
+    response = client.post("/api/pairing/codes", headers={**OWNER, "X-CSRF-Token": csrf}, json={"agent": "claude"})
+    assert response.status_code == 200, response.text
+    issued = response.json()
+    assert "code" not in issued and "key" not in issued
+    key = payload(call(client, token, "secrets_get"))["secrets"][issued["secret"]]
+    assert core.auth.verify_bearer(key).source == "claude"
+
+
+def test_owner_approval_pins_native_key_for_signed_in_agent(make):
+    token = "native-fixture-key-" + "x" * 24
+    core, client = make(env={**default_env(), "SWITCHBOARD_KEY_ORCA": token})
+    setup = payload(call(client, STATIC_KEY, "connect", {"what": "orca"}))
+    approval = setup["next"][0]["link"]
+    assert core.agent_secrets.pending(core.auth.verify_bearer(token)) == []
+    approve(client, approval)
+    resumed = payload(call(client, STATIC_KEY, "connect", {"what": "orca"}))
+    step = resumed["next"][0]
+    assert "link" not in step and "secret" in step
+    checked = payload(call(client, token, "setup_test"))
+    assert checked["secrets"] == [step["secret"]]
+    key = payload(call(client, token, "secrets_get"))["secrets"][step["secret"]]
+    assert core.auth.verify_bearer(key).local_tool
+    assert core.auth.verify_bearer(key).source == "orca"
+    assert urlsplit(approval).path.startswith("/claim/")
+
+
+def test_recovery_requires_the_claim_key_for_pinned_secrets(make):
+    core, _ = make()
+    core.agent_secrets.pin("second", NAME, VALUE, "owner")
+    key = core.data_dir / "claim-key"
+    saved = key.with_suffix(".saved")
+    key.rename(saved)
+    try:
+        with pytest.raises(ConfigError, match="Missing claim-key"):
+            make()
+    finally:
+        saved.rename(key)

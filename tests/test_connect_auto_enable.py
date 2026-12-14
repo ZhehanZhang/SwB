@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import re
-from urllib.parse import urlparse
-
 import pytest
 
-from conftest import OWNER, base_config
+from conftest import base_config
 from switchboard.blocks.mcp.coding import NATIVE_ADE
 from switchboard.blocks.mcp.setup import BLOCKS
 from switchboard.companion.caps._session_apps import APP_CAPS
@@ -80,16 +77,13 @@ def test_native_ade_approval_and_credential_claim(make, what):
     assert approve(client, approval["link"]).status_code == 200
 
     pending = connect(client, what, project="sample")
-    [claim] = [step for step in pending["next"] if step.get("link")]
-    path = urlparse(claim["link"]).path
-    assert path != urlparse(approval["link"]).path
-    assert client.get(path).status_code in (302, 303, 307, 401)
-    page = client.get(path, headers=OWNER)
-    assert page.status_code == 200
-    key = re.search(rf"\b({KEY_PREFIX}[A-Za-z0-9_-]+)</code>", page.text)[1]
+    [issued] = [step for step in pending["next"] if step.get("key")]
+    assert issued["by"] == "you" and all(not step.get("link") for step in pending["next"])
+    key = issued["key"]
+    assert key.startswith(KEY_PREFIX)
+    assert key not in str(core.audit.recent())
     active = core.connections.verify(key)
     assert active["agent"] == what and active["project"] == "sample" and active["local_tool"] == 1
-    assert client.get(path, headers=OWNER).status_code == 410
     final = connect(client, what, project="sample")
     assert final["complete"] and key not in str(final)
     capability = "--cap muse" if what == "muse-code" else "--cap ade"

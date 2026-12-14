@@ -335,9 +335,11 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
             </span>
           </Row>
           {accessKey === key.id && <div className="flex flex-wrap items-center gap-2 border-b py-3">
-            {access.data && typeof access.data.code === "string" ? <>
-              <span className="font-mono text-mono-sm">{access.data.code}</span>
-              <CopyButton text={access.data.code} label={t("agents.access.code")} />
+            {access.data && (typeof access.data.code === "string" || typeof access.data.secret === "string") ? <>
+              {typeof access.data.code === "string" ? <>
+                <span className="font-mono text-mono-sm">{access.data.code}</span>
+                <CopyButton text={access.data.code} label={t("agents.access.code")} />
+              </> : <span>{t("agents.settings.saved")}</span>}
               <ConfirmAction title={t("agents.tokens.confirmRevoke", { id: key.id })} action={t("agents.tokens.revoke")}
                 onConfirm={() => { setAccessKey(undefined); revoke.mutate(key.id) }}>
                 <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
