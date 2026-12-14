@@ -577,6 +577,7 @@
   "tool:visibility_set": "docs/en/tools.mdx",
   "tool:wait": "docs/en/tools.mdx",
   "tool:webhook_create": "docs/en/setup/webhooks.mdx",
+  "tool:webhook_keys": "docs/en/setup/webhooks.mdx",
   "tool:webhook_list": "docs/en/setup/webhooks.mdx",
   "tool:webhook_revoke": "docs/en/setup/webhooks.mdx",
   "tool:webhook_rotate": "docs/en/setup/webhooks.mdx",

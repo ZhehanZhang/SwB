@@ -104,58 +104,73 @@ SwB 默认要求接收端使用公网 HTTPS 和 443 端口。SwB 会拦截发往
 
 ### 验证事件签名 [#verify-signed-sinks]
 
-Slack 和 GitHub 的事件接收端会收到事件副本。接收端可通过签名确认事件来自 SwB。
+把 Webhook 用作唤醒信号。读取投递 ID，通过所有者权限的 SwB 连接调用 `event_get`。该调用返回原始事件。用 `event_verify` 核对收到的数据。投递 ID 位于请求头的 `webhook-id` 或封装字段 `webhook_id`。
 
-使用认领链接或 `secret_env` 提供的签名密钥。SwB 用 32 个随机字节生成受管密钥。密钥以 `whsec_` 开头，后面是这些字节的 base64 编码。
+接收端仅读取正文时，将 `signature_envelope` 设为 `body`。封装包含 `webhook_key_id`、`webhook_signature` 和 `payload`。`payload` 字符串保存原始 JSON。用于 Capy 自动化时，把完整封装控制在 8,000 个字符以内。
 
-受管密钥采用 Standard Webhooks 格式。为 Stripe 接收端生成密钥前，先配置接收端支持 Standard Webhooks。在两把密钥同时有效期间更换接收端的密钥。
+接收端可从 SwB 服务器的 `/.well-known/swb-webhook-keys` 获取公钥，自行验证事件。选择 `kid` 与 `webhook-key-id` 或 `webhook_key_id` 一致的公钥。收到新的 ID 时刷新密钥列表。私钥保存在 SwB。
 
-使用收到的原始请求正文和 Standard Webhooks 的三个请求头。先验证签名，再读取事件。接受发送时间与接收端时钟相差五分钟以内的请求。记录验证通过的投递 ID，每个 ID 处理一次。
+SwB 将 `{id}.{timestamp}.` 的 UTF-8 字节与原始正文字节拼接后签名。封装内的签名对应原始 `payload` 字符串。HTTP 请求头的签名对应外层正文。读取事件前先验证 `v1a` 签名。接受发送时间与接收端时钟相差五分钟以内的请求。每个验证通过的投递 ID 处理一次。
 
-接收端仅读取正文时，将 `signature_envelope` 设为 `body`。SwB 会用 JSON 对象封装已签名的事件。解析 `payload` 前，先验证封装对象的字段。`payload` 字符串保存原始事件的 JSON。用于 Capy 自动化时，把完整封装控制在 8,000 个字符以内。收到请求头的接收端还可以验证原始外层正文。
+所有者可用 `webhook_keys` 查看或轮换实例密钥。SwB 用新密钥签名，默认继续发布旧公钥七天。
+
+需要共享密钥时，将 `signature` 设为 `standard`。在 `secret_env` 中设置 `whsec_` 密钥，或以所有者身份调用接收端工具并传入 `action: mint`。工具通过已认证的连接返回密钥。SwB 同时发送 `v1a` 和 `v1` 签名。
 
 #### Python
 
 ```python
-import base64, hmac, json, re, time
+import base64, json, re, time
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-def verify(key, event_id, timestamp, signatures, raw_body):
+def verify(keys, kid, event_id, timestamp, signatures, body):
     stamp = str(timestamp)
     if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
         return False
-    prefix = f"{event_id}.{stamp}.".encode()
-    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
-    expected = b"v1," + base64.b64encode(mac)
-    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+    try:
+        jwk = next(key for key in keys if key["kid"] == kid)
+        if jwk["not_after"] is not None and time.time() >= jwk["not_after"]:
+            return False
+        sig = next(part[4:] for part in signatures.split() if part.startswith("v1a,"))
+        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(jwk["whpk"][5:], validate=True))
+        key.verify(base64.b64decode(sig, validate=True), f"{event_id}.{stamp}.".encode() + body)
+        return True
+    except (InvalidSignature, StopIteration, ValueError):
+        return False
 
-verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
-envelope = json.loads(raw_body)
-verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
-                           envelope["webhook_signature"], envelope["payload"].encode())
+verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+                  headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+e = json.loads(raw_body)
+verified_envelope = verify(keys, e["webhook_key_id"], e["webhook_id"], e["webhook_timestamp"],
+                           e["webhook_signature"], e["payload"].encode())
 ```
 
 #### Node.js
 
 ```js
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify as verifySignature } from "node:crypto";
 
-function verify(key, id, timestamp, signatures, rawBody) {
+function verify(keys, kid, id, timestamp, signatures, body) {
   const stamp = String(timestamp);
   if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
-  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
-    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
-  const expected = Buffer.from(`v1,${mac}`);
-  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
-    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+  const jwk = keys.find(key => key.kid === kid);
+  const sig = signatures.trim().split(/\s+/).find(part => part.startsWith("v1a,"));
+  if (!jwk || !sig || (jwk.not_after !== null && Date.now() / 1000 >= jwk.not_after)) return false;
+  const key = createPublicKey({ key: jwk, format: "jwk" });
+  return verifySignature(null, Buffer.concat([Buffer.from(`${id}.${stamp}.`), body]),
+    key, Buffer.from(sig.slice(4), "base64"));
 }
 
-const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
-const envelope = JSON.parse(rawBody);
-const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
-  envelope.webhook_signature, Buffer.from(envelope.payload));
+const verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+  headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const e = JSON.parse(rawBody);
+const verifiedEnvelope = verify(keys, e.webhook_key_id, e.webhook_id,
+  e.webhook_timestamp, e.webhook_signature, Buffer.from(e.payload));
 ```
 
 使用适合接收端的验证方式。接受包含全部必填字段且 JSON 格式有效的请求。
+
+使用种子 `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f` 进行测试。ID 为 `evt_123`，时间为 `1700000000`，正文为 `{"message":"café"}`。预期签名为 `v1a,3tGzEFg4rVvU57t793hMlrErIJqZjKJTvppkGa7YpL0+Y1jKHWGPwQ3kOiVlD7kb15I2wpnJBQJx3l2KOK5cAg==`。
 
 ### 入站响应 [#inbound-responses]
 
