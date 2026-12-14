@@ -31,12 +31,13 @@ test('deduplicates shared steps while keeping each platform’s instructions', (
     'Do each step marked "you" yourself.',
     'Give me each step marked "person" one at a time.',
     'Otherwise, call wait or inbox to collect new messages.',
+    'Call `event_get` with the `webhook-id` header from your signed-in SwB client.',
   ]) assert.equal(count(prompt, shared), 1, shared);
   for (const specific of [
     'https://swb.one/docs/setup/chatgpt',
     'https://swb.one/docs/setup/dots',
-    'Subscribe to switchboard.message.created for the chatgpt mailbox',
-    'Subscribe to switchboard.message.created for the grok mailbox',
+    'Subscribe to `switchboard.message.created` for the `chatgpt` mailbox',
+    'Subscribe to `switchboard.message.created` for the `grok` mailbox',
     'Call `swb_guide(trigger="setup")` in the dot.',
     'Call `swb_guide(trigger="setup")` in the new client.',
     'SwB checks your callback address before it sends events.',

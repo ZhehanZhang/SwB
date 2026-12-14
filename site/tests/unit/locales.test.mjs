@@ -130,9 +130,9 @@ test('personal agent setup keeps the same delivery settings in every locale', ()
     [openclaw, 'existing-channels', ['openclaw channels status', 'Telegram', 'ClawBot', '/docs/setup/telegram']],
     [openclaw, 'setup-prompt', ['connect(what="openclaw")']],
     [openclaw, 'channel-plugin', ['dmPolicy', 'allowFrom', 'https://swb.example.com', 'http://127.0.0.1:8870']],
-    [openclaw, 'mcp-events', ['callbackOrigin', '/plugins/mcp-events/callback/', 'channels.swb.enabled', 'false']],
+    [openclaw, 'mcp-events', ['callbackOrigin', '/plugins/mcp-events/callback/', 'channels.swb.enabled', 'false', 'webhook-id', 'event_get']],
     ['setup/agent-tool.mdx', 'existing-channels', ['Telegram', 'ClawBot', 'MCP Events', '/docs/setup/telegram']],
-    ['setup/agent-tool.mdx', 'personal-agents', ['HTTPS', 'whsec_', '#local-webhook']],
+    ['setup/agent-tool.mdx', 'personal-agents', ['HTTPS', 'webhook-id', 'event_get', 'event_verify', 'v1a', '/.well-known/swb-webhook-keys', '#local-webhook']],
     ['companion.mdx', 'local-webhook', ['--cap webhook', '100.64.0.0/10', 'secret_env', 'whsec_', 'bearer', 'inbox']],
   ];
   for (const lang of locales) {
@@ -143,6 +143,7 @@ test('personal agent setup keeps the same delivery settings in every locale', ()
       for (const term of terms) assert.ok(section.includes(term), `${location} documents ${term}`);
       if (terms.includes('whsec_')) assert.match(section, /24[^.\n]{0,8}64/, `${location} documents the decoded length`);
       if (heading === 'personal-agents') {
+        assert.doesNotMatch(section, /whsec_/, location);
         assert.doesNotMatch(section, /\bdelivery\.(mode|url|secret)\b/, location);
         assert.match(section, /#local-webhook\)[^\n]*\n\n```sh\nswb companion connect https:\/\/swb\.example\.com --cap webhook\n```/, location);
         assert.match(section, /^### .+ \[#existing-channels\]$/m, location);

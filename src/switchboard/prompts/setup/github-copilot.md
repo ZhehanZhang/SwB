@@ -39,7 +39,7 @@ MCP lets Copilot call SwB tools.
 Use the SwB address ending in `/mcp`.
 Use the `http` server type.
 Allow `reply`, `memory_search` and `memory_write`.
-Use the repository's authenticated administration connection to configure `COPILOT_MCP_SWB_AUTH` as an Agents secret. Set its value directly from Copilot's authenticated pairing response.
+Use an authenticated GitHub CLI session with permission to update the repository's Agents secrets. Run `gh secret set COPILOT_MCP_SWB_AUTH --app agents --repo <owner/repo>`. Send `Bearer ` followed by the credential directly from the authenticated pairing response to the command's standard input.
 Use this configuration for the authorization header.
 
 ```json

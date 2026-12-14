@@ -268,8 +268,8 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     if kind == "agent-tool":
         return [
             {"by": "person", "do": "Use MCP for the agent's inbox, replies and shared memory.", "optional": True},
-            {"by": "person", "do": "Subscribe to switchboard.message.created with a public HTTPS callback. "
-             "Pass the webhook ID to event_get to read the message from SwB.",
+            {"by": "person", "do": "Use a public HTTPS callback for MCP Events. The agent subscribes to switchboard.message.created "
+             "for its mailbox. The agent reads each webhook-id with event_get through its signed-in SwB client.",
              "optional": True},
             code,
             {"by": "person", "do": "For a local webhook, save a manifest in ~/.config/swb/webhook/ with the agent name.",

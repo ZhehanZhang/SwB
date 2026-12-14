@@ -22,7 +22,7 @@ SENSITIVE = (
 NEAR = r"[^.!?\n]{0,115}"
 TRANSFER = r"\b(?:paste|copy|enter|type)\b"
 SET_VALUE = r"\b(?:save|store|set|put|add|configure|export)\b"
-HUMAN = r"\b(?:ask (?:me|the owner|the person|the user|them)(?: to)?|have (?:me|them)|you must)\b"
+HUMAN = r"\b(?:ask (?:me|the (?:owner|person|user|administrator)|them)(?: to)?|have (?:me|them)|you must)\b"
 RECEIVER = r"\b(?:in|on|into|at|to)\s+(?:the |its |your )?(?:receiver|callback|webhook endpoint)\b"
 ENV = r"\b(?:environment(?: variable)?|secret_env|(?:SWB|WEBHOOK|EVENT)_[A-Z0-9_]*(?:KEY|SECRET))\b"
 EVENT = r"\b(?:(?:mcp|swb) events|webhooks?|callbacks?|wakes?|receiv(?:e|ing) (?:swb )?(?:events|notices))\b"
@@ -109,6 +109,7 @@ def test_agent_sources_avoid_manual_secret_handoff():
     "Ask the owner to paste the webhook secret at the receiver.",
     "Give the person whsec_fixture and ask them to copy it.",
     "Enter the pairing key in the other app.",
+    "Ask the administrator to store the paired agent key as an Agents secret.",
     "Save the signing key in the receiver.",
     "For SwB events, export the key as SWB_EVENT_KEY in the environment.",
     "Store the key in your environment to receive SwB events.",

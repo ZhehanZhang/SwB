@@ -127,6 +127,8 @@ test('offers cloud and CLI setup from one GitHub Copilot choice', () => {
   assert.ok(prompt.includes('cloud_session_register(app="github-copilot"'));
   assert.ok(prompt.includes('agent:github-copilot'));
   assert.ok(prompt.includes('agent:copilot'));
+  assert.ok(prompt.includes('gh secret set COPILOT_MCP_SWB_AUTH --app agents --repo <owner/repo>'));
+  assert.match(prompt, /directly from the authenticated pairing response to the command's standard input/);
   assert.equal(read('docs/versions/1.1/prompts/github-copilot.md'), prompt);
   for (const prefix of ['docs', 'docs/versions/1.1']) {
     for (const lang of locales) {
