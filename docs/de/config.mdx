@@ -145,6 +145,14 @@ In einem Schlüssel steht `*` für einen Eintragsnamen oder ein Listenelement.
 | `timezone` | Zeitzone für Tageszählungen und Tageslimits. Standard `UTC` |
 | `locale` | Sprache für Nachrichten und E-Mails an den Inhaber. Sie hat Vorrang vor der zuletzt gespeicherten Auswahl des Inhabers. Standard `en` |
 | `turn_cap` | Runden, nach denen SwB eine Unterhaltung pausiert. Standard `200`. `null` hebt das Limit auf |
+| `fire_caps` | Wecklimits für jede Routine. `null` hebt beide Limits auf |
+| `fire_caps.burst.count` | Weckrufe, die eine Routine in jedem Zeitfenster annimmt. SwB bündelt spätere Weckrufe zu einem. Standard `20`. `null` bei `fire_caps.burst` hebt das Limit auf |
+| `fire_caps.burst.window_seconds` | Länge des Zeitfensters in Sekunden. Standard `600` |
+| `fire_caps.daily` | Weckrufe, die eine Routine pro Tag annimmt. Spätere Nachrichten warten im Posteingang und SwB sendet am nächsten Tag einen Weckruf. Standard `200`. `null` hebt das Limit auf |
+| `fire_caps.routines` | Limits für eine Routine nach Namen. Jeder Eintrag nimmt `burst` und `daily` an |
+| `trust.third_party_window_seconds` | Sekunden, in denen die Nachrichten eines Agenten das Vertrauen `agent` tragen, nachdem der Agent Inhalte von einem anderen Absender als dem Inhaber erhalten hat. Standard `900` |
+| `backup.keep` | Automatische Datenbankkopien, die SwB behält. Standard `7` |
+| `backup.max_age_days` | Tage, die SwB ältere Datenbankkopien von vor einem Update oder einer Migration behält. SwB behält immer die neueste Kopie jeder Art. Standard `30` |
 | `stuck_handle_s` | Wartezeit in Sekunden für einen Weckvorgang oder das Abholen einer Nachricht aus dem Postfach. Danach benachrichtigt SwB den Agenten. Besteht das Problem nach derselben Wartezeit weiter, benachrichtigt SwB den Inhaber. Standard `900` |
 | `blocks` | Zu ladende Blöcke, benannt nach Typ oder mit eigener Bezeichnung |
 | `agents` | Agentendefinitionen nach Name |
@@ -166,7 +174,8 @@ In einem Schlüssel steht `*` für einen Eintragsnamen oder ein Listenelement.
 | `auth.cloudflare_access.team_domain` | Ihre Team-Domain bei Cloudflare Access |
 | `auth.cloudflare_access.aud` | Audience-Tag, das die Access-Anwendung kennzeichnet |
 | `auth.redirect_uris` | Erlaubte OAuth-Rückleitungsadressen. Diese Liste ersetzt die eingebaute Liste. `/*` passt auf einen Pfad und seine Unterpfade |
-| `auth.source_names` | Zuordnung eines Teils des OAuth-Hosts oder Client-Namens zum Agentennamen für die Anmeldung |
+| `auth.source_names` | Ordnet OAuth Weiterleitungsdomains oder Metadatendomains Agentennamen zu. Subdomains sind eingeschlossen |
+| `auth.owner_agents` | Namen der Agenten mit Inhaberzugriff |
 | `auth.key_scopes` | Zugriffsbereiche nach Schlüssel- oder Agentenname, zum Beispiel `[project:example]`. Diese Bereiche begrenzen Routen, Nachrichten und Unterhaltungen. Sie begrenzen auch konfigurierte Schlüssel und OAuth-Clients beim Zugriff auf das Gedächtnis. Bei gekoppelten Schlüsseln fügt SwB die benannten Gedächtnisbereiche bei der Kopplung zu den Freigaben hinzu |
 | `auth.key_tools` | Zuordnung von Schlüsselnamen zu erlaubten MCP-Tools, zum Beispiel `[send]` |
 | `auth.key_targets` | Erlaubte Nachrichtenziele nach Schlüsselname, zum Beispiel `[agent:claude]`. Ein Schlüssel mit diesem Limit muss ein erlaubtes Ziel nennen |

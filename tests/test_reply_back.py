@@ -55,7 +55,7 @@ async def test_delegate_wait_s_and_inbox(amake, capy):
 
 
 async def test_tasks_extension_end_to_end_and_across_restart(amake, capy):
-    core, c = await amake()
+    core, c = await amake(base_config(auth={"owner_agents": ["capy", "second"]}))
     disc = (await arpc(c, STATIC_KEY, "server/discover", modern=True)).json()["result"]
     assert "io.modelcontextprotocol/tasks" in disc["capabilities"]["extensions"]
     created = await acall(c, STATIC_KEY, "capy_delegate", {"task": "Long job", "wait_s": 30}, tasks=True)
@@ -80,6 +80,15 @@ async def test_tasks_extension_end_to_end_and_across_restart(amake, capy):
     done = (await arpc(c2, STATIC_KEY, "tasks/get", {"taskId": tid}, modern=True)).json()["result"]
     assert done["status"] == "completed" and done["result"]["isError"] is False
     assert done["result"]["content"][0]["text"].startswith("Report attached.") and done["result"]["structuredContent"]["thread_id"] == CAPTAIN
+
+
+async def test_scoped_agent_can_read_its_own_task(amake):
+    core, c = await amake()
+    assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    created = await acall(c, SECOND_KEY, "capy_delegate", {"task": "Scoped job", "wait_s": 30}, tasks=True)
+    assert created["resultType"] == "task"
+    got = (await arpc(c, SECOND_KEY, "tasks/get", {"taskId": created["taskId"]}, modern=True)).json()["result"]
+    assert got["taskId"] == created["taskId"] and got["status"] == "working"
 
 
 async def test_without_the_extension_delegate_is_a_plain_result(amake):

@@ -31,6 +31,12 @@ services:
     networks:
       default:
         aliases: [swb]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    pids_limit: ${SWB_PIDS_LIMIT:-512}
+    mem_limit: ${SWB_MEM_LIMIT:-1g}
     restart: unless-stopped
 
   cloudflared:
@@ -41,4 +47,10 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     depends_on:
       - switchboard
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    pids_limit: ${SWB_TUNNEL_PIDS_LIMIT:-512}
+    mem_limit: ${SWB_TUNNEL_MEM_LIMIT:-1g}
     restart: unless-stopped

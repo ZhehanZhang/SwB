@@ -145,6 +145,14 @@ En una clave, `*` representa el nombre de una entrada o un elemento de una lista
 | `timezone` | Zona horaria para los recuentos y límites diarios. Valor predeterminado `UTC` |
 | `locale` | Idioma de los mensajes y correos para el propietario. Tiene prioridad sobre la última elección del propietario. SwB usa `en` de forma predeterminada |
 | `turn_cap` | Turnos antes de que SwB pause una conversación. Valor predeterminado `200`. Usa `null` para quitar el límite |
+| `fire_caps` | Límites de activación para cada rutina. Usa `null` para quitar ambos límites |
+| `fire_caps.burst.count` | Activaciones que una rutina acepta en cada ventana. SwB agrupa las siguientes en una. Valor predeterminado `20`. Usa `null` en `fire_caps.burst` para quitar el límite |
+| `fire_caps.burst.window_seconds` | Duración de la ventana en segundos. Valor predeterminado `600` |
+| `fire_caps.daily` | Activaciones que una rutina acepta cada día. Los mensajes posteriores esperan en la bandeja de entrada y SwB envía una activación al día siguiente. Valor predeterminado `200`. Usa `null` para quitar el límite |
+| `fire_caps.routines` | Límites para una rutina por nombre. Cada entrada acepta `burst` y `daily` |
+| `trust.third_party_window_seconds` | Segundos durante los que los mensajes de un agente llevan la confianza `agent` después de que el agente recibe contenido de un remitente distinto del propietario. Valor predeterminado `900` |
+| `backup.keep` | Copias automáticas de la base de datos que SwB conserva. Valor predeterminado `7` |
+| `backup.max_age_days` | Días que SwB conserva las copias anteriores de la base de datos hechas antes de una actualización o una migración. SwB conserva siempre la copia más reciente de cada tipo. Valor predeterminado `30` |
 | `stuck_handle_s` | Tiempo en segundos para que la rutina despierte o el agente recoja el mensaje del buzón. Al vencer el plazo, SwB avisa al agente. Si el problema continúa tras otro plazo igual, SwB avisa al propietario. Valor predeterminado `900` |
 | `blocks` | Bloques que se cargan, por tipo o por una etiqueta propia |
 | `agents` | Definiciones de agentes por nombre |
@@ -166,7 +174,8 @@ En una clave, `*` representa el nombre de una entrada o un elemento de una lista
 | `auth.cloudflare_access.team_domain` | El dominio de tu equipo en Cloudflare Access |
 | `auth.cloudflare_access.aud` | Etiqueta de audiencia que identifica la aplicación de Access |
 | `auth.redirect_uris` | Direcciones de retorno OAuth permitidas. Esta lista sustituye la lista integrada. Usa `/*` para incluir una ruta y sus subrutas |
-| `auth.source_names` | Asigna una parte de un host o de un nombre de cliente OAuth al nombre de agente que se usa al iniciar sesión |
+| `auth.source_names` | Asigna dominios de redirección o de metadatos de OAuth a nombres de agentes. Cada dominio incluye sus subdominios |
+| `auth.owner_agents` | Nombres de los agentes con acceso de propietario |
 | `auth.key_scopes` | Ámbitos de acceso por clave o nombre de agente, como `[project:example]`. Estos ámbitos limitan las rutas, los mensajes y las conversaciones. También limitan las claves configuradas y los clientes OAuth cuando usan la memoria. Para las claves emparejadas, SwB añade los ámbitos de memoria nombrados a las concesiones al emparejar |
 | `auth.key_tools` | Asigna a cada nombre de clave las herramientas MCP permitidas, por ejemplo `[send]` |
 | `auth.key_targets` | Destinos de mensajes permitidos por nombre de clave, por ejemplo `[agent:claude]`. Una clave con este límite debe indicar un destino permitido |

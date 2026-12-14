@@ -35,7 +35,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 const accessKinds = ["scopes", "tools", "targets"] as const
 type AccessKind = typeof accessKinds[number]
-type AgentAccess = Partial<Record<AccessKind, string[] | null>> & { source?: Partial<Record<AccessKind, string | null>> }
+type AgentAccess = Partial<Record<AccessKind, string[] | null>> & {
+  source?: Partial<Record<AccessKind, string | null>>
+  owner_access?: boolean
+  owner_access_source?: string | null
+}
 const accessLabels = { scopes: "agents.access.scopes", tools: "agents.access.tools", targets: "agents.access.targets" } as const
 
 function listValue(text: string) {
@@ -139,10 +143,28 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
     onSuccess: async () => { setAccessDraft({}); toast.success(t("agents.settings.saved")); await accessQuery.refetch(); await refresh() },
     onError: () => toast.error(t("agents.settings.saveFailed")),
   })
+  const saveOwnerAccess = useMutation({
+    mutationFn: (value: boolean) => send(`/api/agents/${encodeURIComponent(mailbox ?? "")}/access`, "PUT", { owner_access: value }),
+    onSuccess: async () => { await accessQuery.refetch(); toast.success(t("agents.settings.saved")) },
+    onError: () => toast.error(t("agents.settings.saveFailed")),
+  })
   const memory = useMutation({
     mutationFn: (levels: Partial<MemoryLevels>) => send("/api/agents/memory", "PATCH", { agent: agentName(agent, detail), ...levels }), ...saved,
   })
-  const busy = !csrf || memory.isPending || addAlias.isPending || removeAlias.isPending || saveAccess.isPending || mode.isPending || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
+  const caps = detail.fire_caps
+  const burstInitial = String(caps?.burst?.count ?? "")
+  const dailyInitial = String(caps?.daily ?? "")
+  const [burstDraft, setBurstDraft] = useState<string>()
+  const [dailyDraft, setDailyDraft] = useState<string>()
+  const burstValue = burstDraft ?? burstInitial
+  const dailyValue = dailyDraft ?? dailyInitial
+  const saveCaps = useMutation({
+    mutationFn: () => send(`/api/agents/${encodeURIComponent(agent.reference)}/fire-caps?${new URLSearchParams({ block: agent.block ?? "" })}`,
+      "PUT", { burst_count: burstValue ? Number(burstValue) : null, daily: dailyValue ? Number(dailyValue) : null }),
+    onSuccess: async () => { await saved.onSuccess(); setBurstDraft(undefined); setDailyDraft(undefined) },
+    onError: saved.onError,
+  })
+  const busy = !csrf || memory.isPending || saveCaps.isPending || addAlias.isPending || removeAlias.isPending || saveAccess.isPending || saveOwnerAccess.isPending || mode.isPending || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
   const target = agent.visibility_resource
   const current = typeof agent.visibility === "string" ? agent.visibility : agent.visibility ? "custom" : undefined
   const options = [
@@ -182,6 +204,22 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
             <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
           </label>
         </Row>}
+        {caps && <form onSubmit={event => { event.preventDefault(); saveCaps.mutate() }}>
+          <div className={row}>
+            <label htmlFor="routine-burst-cap" className="text-muted-foreground">{t("agents.settings.burstWakes")}</label>
+            <Input id="routine-burst-cap" type="number" min={1} max={2147483647} value={burstValue}
+              placeholder={t("agents.settings.unlimited")} disabled={busy} onChange={event => setBurstDraft(event.currentTarget.value)} />
+          </div>
+          <div className={row}>
+            <label htmlFor="routine-daily-cap" className="text-muted-foreground">{t("agents.settings.dailyWakes")}</label>
+            <Input id="routine-daily-cap" type="number" min={1} max={2147483647} value={dailyValue}
+              placeholder={t("agents.settings.unlimited")} disabled={busy} onChange={event => setDailyDraft(event.currentTarget.value)} />
+          </div>
+          <div className="flex justify-end py-2">
+            <Button type="submit" variant="outline" size="sm" className="min-h-9"
+              disabled={busy || burstValue === burstInitial && dailyValue === dailyInitial}>{t("console.save")}</Button>
+          </div>
+        </form>}
       </Section>}
       {detail.memory && <Section title={t("agents.settings.memory")}>
         <Row label={t("agents.memory.recall")}>
@@ -235,6 +273,14 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
         </form>
       </Section>}
       {accessQuery.data && <Section title={t("agents.access.title")}>
+        <Row label={t("agents.access.owner")}>
+          <label className="inline-flex min-h-9 items-center">
+            <input role="switch" type="checkbox" className="peer sr-only" aria-label={t("agents.access.owner")}
+              checked={!!accessQuery.data.owner_access} disabled={busy || accessQuery.data.owner_access_source === "config"}
+              onChange={event => saveOwnerAccess.mutate(event.currentTarget.checked)} />
+            <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
+          </label>
+        </Row>
         <form onSubmit={(event: FormEvent) => { event.preventDefault(); saveAccess.mutate() }}>
           {accessKinds.map(kind => {
             const fromConfig = accessQuery.data?.source?.[kind] === "config"

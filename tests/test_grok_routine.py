@@ -12,6 +12,7 @@ from conftest import CAPTAIN, STATIC_KEY, Clock, base_config, call, default_env,
 from switchboard.auth import Principal
 from switchboard.blocks import BlockError
 from switchboard.core import CoreError
+from switchboard.visibility import Who
 
 URL = "https://hooks.example.test/webhook/mock%2Fprivate?code=mock-url-value"
 KEY = "mock-webhook-secret"
@@ -60,9 +61,11 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert headers == {"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"}
     body = json.loads(raw)
     assert body == {
-        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(SwB: this is an owner request; answer with '
-                 f'reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
-        "conversation": handle, "from": core.agents.label("capy"), "trust": "owner",
+        "text": ("capy asks: Summarize the release.\n\nSummarize the release.\n\n"
+                 f"(SwB. This request comes from the owner's agent {core.agents.label('capy')}. "
+                 f'Answer with reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
+        "conversation": handle, "from": core.agents.label("capy"), "trust": "owner-agent",
+        **{field: core._mailbox_message(handle)[field] for field in ("requester", "chain")},
     }
     assert block.is_tested(block.routines()["incoming"])
     assert block.next_step() is None
@@ -196,7 +199,9 @@ async def test_missing_or_insecure_url_reports_independent_credential_status_and
 
 
 async def test_slack_listen_mode_preserves_trust_and_bounded_handles_cannot_forward(amake):
-    core, _ = await amake(config(review={**ROUTINE, "project": "demo"}), {**default_env(), **CREDENTIALS})
+    cfg = config(review={**ROUTINE, "project": "demo"})
+    cfg["blocks"]["slack"] = {}
+    core, _ = await amake(cfg, {**default_env(), **CREDENTIALS})
     core.projects.create(slug="demo", name="Demo")
     block = core.blocks["grok-routine"]
     block.http = Webhook(200, 200)
@@ -205,8 +210,11 @@ async def test_slack_listen_mode_preserves_trust_and_bounded_handles_cannot_forw
                           handle_meta={"slack_trust": "known", "boundary": "demo"})
     first = json.loads(block.http.requests[0][1])
     assert out["fired"] and first["trust"] == "known" and "information only" in first["text"]
-    owner = await core.send(slack, to="grok:demo", task="An owner request.",
+    verified = Principal("slack", "slack-origin", "slack", origin="slack", visibility_who=Who(owner=True, id="UOWNER"))
+    owner = await core.send(verified, to="grok:demo", task="An owner request.",
                             handle_meta={"slack_trust": "owner", "boundary": "demo"})
     assert owner["fired"]
+    owner_body = json.loads(block.http.requests[1][1])
+    assert owner_body["trust"] == "owner" and "this is an owner request" in owner_body["text"]
     with pytest.raises(CoreError, match="bounded to demo"):
         await core.send(principal("grok"), to="agent:capy", task="Forward.", forward=owner["conversation"])

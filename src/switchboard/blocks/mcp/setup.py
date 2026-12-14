@@ -16,6 +16,7 @@ from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
+from ...refusals import OWNER_REQUIRED, PolicyRefusal
 from .. import BlockError
 from ..local import DRIVER_CREDENTIALS, NATIVE_DRIVERS, LocalBlock
 from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps, session_app_steps
@@ -157,8 +158,6 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
                      "call": {"tool": "muse_hook_setup", "arguments": {}}, "optional": True}] if kind == "muse" else []
             return {"done": [*done, "The client is signed in."], "next": hook}
         return {"done": done, "next": [{"by": "person", "do": hosted_client_instruction(kind, resource)}]}
-    if not principal.is_unrestricted_owner:
-        return {"done": done, "next": [{"by": "person", "do": "Ask the owner to mint a pairing code from their own sign-in."}]}
     picked = choose.get("project")
     if picked is not None and not isinstance(picked, str):
         raise ToolError("choose.project must be a project slug")
@@ -166,6 +165,14 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         raise ToolError("project and choose.project must name the same SwB project")
     project = project or picked
     agent = choose.get("agent")
+    if not principal.is_unrestricted_owner:
+        if (agent is None or isinstance(agent, str) and agent.strip().lower() == principal.source) and (
+            project is None or core.project(project).slug == principal.project
+        ):
+            return {"done": [*done, "The client is signed in."], "next": []}
+        if principal.can_request_owner_grant:
+            raise PolicyRefusal(OWNER_REQUIRED)
+        return {"done": done, "next": [{"by": "person", "do": "Ask the owner to mint a pairing code from their own sign-in."}]}
     if agent is None:
         args = {"what": kind, "choose": {"agent": "<agent name>"}}
         if project:
@@ -234,12 +241,16 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
         block = next((b for b in (core._on_demand | core.blocks).values() if what in b.connect_kinds), None)
         if (what not in CLIENTS or what in NATIVE_DRIVERS) and not p.is_unrestricted_owner:
+            if what == "cursor" and p.kind == "oauth" and p.source == what and not choose and not project:
+                return {**result, "done": ["The client is signed in."], "next": [], "complete": True, "state": "connected"}
+            if p.can_request_owner_grant:
+                raise PolicyRefusal(OWNER_REQUIRED)
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
                 {"by": "person", "do": (f"Ask the owner to run connect for {public_what}." if what in NATIVE_DRIVERS
                                          else f"Run connect for {public_what} from the owner's sign-in.")}], **modes}
-        choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
+        choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS or what == "mcp-client" else {}
         if what == "slack" and block is None and p.is_unrestricted_owner and core.cfg.public_url:
             from ..slack import create_app_link
 

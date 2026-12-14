@@ -43,14 +43,18 @@ def test_muse_signs_in_as_a_hosted_oauth_agent(make):
     "https://grok.com/connectors/oauth/callback",
     MUSE_CALLBACK,
 ])
-def test_hosted_oauth_clients_have_the_same_tool_roles_as_owner(make, redirect):
+def test_hosted_oauth_clients_keep_agent_tools_and_request_owner_approval(make, redirect):
     _, client = make()
     token = sign_in(client, redirect=redirect)["access_token"]
     tools = rpc(client, token, "tools/list").json()["result"]["tools"]
     owner_tools = rpc(client, STATIC_KEY, "tools/list").json()["result"]["tools"]
-    assert tools == owner_tools
-    assert {"connect", "inbox", "wait", "get_message", "reply", "project_create"} <= {tool["name"] for tool in tools}
-    assert payload(call(client, token, "project_create", {"slug": "example", "name": "Example"}))["slug"] == "example"
+    names = {tool["name"] for tool in tools}
+    assert names < {tool["name"] for tool in owner_tools}
+    assert {"connect", "inbox", "wait", "get_message", "reply"} <= names
+    assert "project_create" not in names
+    refusal = call(client, token, "project_create", {"slug": "example", "name": "Example"})
+    assert refusal["isError"] and refusal["structuredContent"]["error"] == "owner_required"
+    assert refusal["structuredContent"]["approval_link"].startswith(f"{PUBLIC}/grant/")
 
 
 @pytest.mark.parametrize("owner_sign_in", [True, False])

@@ -229,7 +229,7 @@ def test_project_routine_refused_with_text_is_woken_without_it(tmp_path):
         assert got["conversation"] == out["conversation"] and got["text"].splitlines()[0] == "Capy asks: deploy status?"
         assert "Call swb_guide with trigger=message and follow its guidance for the SwB project beacon." in got["text"]
         assert got["project"] == "beacon"
-        assert got["trust"] == "owner" and got["from"]["agent"] == "capy"
+        assert got["trust"] == "owner-agent" and got["from"]["agent"] == "capy"
         assert payload(call(c, tok, "routine_pickup", {}))["conversation"] is None
         big = "y" * 30_000
         out2 = payload(call(c, STATIC_KEY, "send", {"task": big, "to": "claude", "project": "beacon"}))

@@ -151,6 +151,10 @@ Setzen Sie in Ihrer Serverumgebung `SWB_EXAMPLE_GITHUB_SINK_URL` auf die Adresse
 
 Ein **Sink** ist eine URL, die eine Kopie eines Ereignisses empfängt. SwB sendet jedem passenden Sink im Modus `watch` ein kompaktes JSON-Ereignis. Ein Repository mit einer Sink-Route nutzt standardmäßig `watch`. Kanal- und Raummodi haben Vorrang. Weitere Details zitiert SwB in `metadata`. Jede Anfrage verwendet die Delivery-ID des Ereignisses als `Idempotency-Key`. Bei Verbindungsfehlern, Zeitüberschreitungen und HTTP-5xx-Antworten versucht SwB es erneut.
 
+Melden Sie sich als Inhaber an. Rufen Sie `github_sink_secret` mit `name` und `action: mint` auf. Öffnen Sie den Claim-Link und hinterlegen Sie den Schlüssel beim Empfänger. Der Link gilt 30 Minuten und zeigt den Schlüssel einmal an.
+
+Mit `action: status` prüfen Sie die Signatur und das Alter des Schlüssels. Mit `action: rotate` erstellen Sie einen neuen Schlüssel. Geben Sie in `overlap_s` an, wie lange SwB mit beiden Schlüsseln signiert. Die Vorgabe ist 86.400 Sekunden. Unter [Signierte Sinks prüfen](/de/docs/setup/webhooks#verify-signed-sinks) erfahren Sie, wie der Empfänger die Ereignisse prüft.
+
 Wenn Cloudflare Access Ihren Host schützt, lassen Sie Anfragen an `/github/webhook` passieren. Die GitHub-Signatur schützt diesen Pfad.
 
 Im Modus `watch` sendet SwB eine Übersicht nach `modes.digest_minutes` oder sobald der Raum 50 Ereignisse für das Postfach gesammelt hat.
@@ -194,6 +198,9 @@ Für Aktionen in GitHub-Unterhaltungen übergeben Sie die Unterhaltungs-ID von S
 | `blocks.github.secret_env` | Name der Variablen mit dem Webhook-Secret |
 | `blocks.github.sinks` | Einstellungen nach Name des Ereignisempfängers |
 | `blocks.github.sinks.*.url_env` | Name der Variablen mit der Adresse des Empfängers |
+| `blocks.github.sinks.*.signature` | Mit `standard` signiert SwB nach Standard Webhooks. Mit `stripe` nutzt SwB das Stripe-Format |
+| `blocks.github.sinks.*.secret_env` | Name der Umgebungsvariablen für den Signaturschlüssel |
+| `blocks.github.sinks.*.signature_envelope` | Mit `body` stehen das Ereignis und seine Signatur im selben JSON-Objekt |
 | `blocks.github.routes` | Zuordnung von Repository-Namen oder `owner/*` zu Listen von Ereignisempfängern |
 | `blocks.github.owner_ids` | Standardliste numerischer GitHub-Benutzer-IDs, die als Inhaber gelten |
 | `blocks.github.spaces` | Benannte Gruppen von Repositories mit gemeinsamen Einstellungen. Ein Name wie `acme/app` wählt dieses Repository |

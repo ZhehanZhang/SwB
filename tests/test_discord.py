@@ -133,7 +133,8 @@ def discord(tmp_path):
     def build(*, settings=None, sockets=None, token=True, stored_token=None, access=True, slack=None, capy=None, public_url=PUBLIC, api=None):
         api = DiscordAPI() if api is None else api
         cfg = {"version": 2, "public_url": public_url,
-               "auth": {"owner_emails": ["owner@example.test"], "cloudflare_access": {"team_domain": "access.example.test", "aud": "test"}},
+               "auth": {"owner_agents": ["claude"], "owner_emails": ["owner@example.test"],
+                        "cloudflare_access": {"team_domain": "access.example.test", "aud": "test"}},
                "blocks": {"mcp": {"use": "mcp"},
                           "claude-routine": {"use": "claude-routine", "routines": {"build-check": {"routine_id": "trig_EXAMPLE", "token_env": "EXAMPLE_ROUTINE_TOKEN"}}},
                           "discord": {"use": "discord", "agents": {"claude": ["home"]}, "spaces": {"home": {"guild_id": GUILD, "owner_ids": [USER]}},

@@ -587,7 +587,8 @@ def test_restricted_wake_cannot_write_with_or_without_its_handle(intake, mode):
         sent = payload(call(chat.client, STATIC_KEY, "reply", {"conversation": handle, "text": "R" * 1800}))
         assert sent["delivered"]
         item = chat.core.inbox.read(owner=chat.block.platform, since=0, advance=False)["items"][-1]
-        assert len(item["text"]) == (1500 if mode == "assist" else 1800)
+        assert item["trust"] == "agent"
+        assert f"{OPEN}\n" + "R" * (1500 if mode == "assist" else 1800) + f"\n{CLOSE}" in item["text"]
         assert item["in_reply_to"] == handle
         if mode == "triage":
             [audit] = chat.core.audit.recent(action="triage.reply", outcome="ok")
@@ -605,7 +606,7 @@ def test_notify_owner_reaches_the_active_agent_mailbox(intake):
         assert out["delivered"] and out["to"] == "claude"
         [note] = [item for item in chat.core.inbox.read(owner="claude", since=0, advance=False)["items"] if item["kind"] == "triage_note"]
         assert note["for_owner"] is True and note["resolved_by"] == "active"
-        assert note["text"] == "A note" and note["permalink"].endswith("/100")
+        assert note["trust"] == "agent" and f"{OPEN}\nA note\n{CLOSE}" in note["text"] and note["permalink"].endswith("/100")
         assert note["kind"] == "triage_note" and note["handle"] == out["handle"]
         [audit] = chat.core.audit.recent(action="triage.notify_owner", outcome="ok")
         assert audit["ref"].endswith("/100")

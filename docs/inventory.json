@@ -1198,6 +1198,27 @@
     },
     {
       "icon": null,
+      "id": "config_key:backup",
+      "key": "backup",
+      "kind": "config_key",
+      "label": "backup"
+    },
+    {
+      "icon": null,
+      "id": "config_key:backup.keep",
+      "key": "backup.keep",
+      "kind": "config_key",
+      "label": "backup.keep"
+    },
+    {
+      "icon": null,
+      "id": "config_key:backup.max_age_days",
+      "key": "backup.max_age_days",
+      "kind": "config_key",
+      "label": "backup.max_age_days"
+    },
+    {
+      "icon": null,
       "id": "config_key:blocks",
       "key": "blocks",
       "kind": "config_key",
@@ -2850,6 +2871,41 @@
     },
     {
       "icon": null,
+      "id": "config_key:fire_caps",
+      "key": "fire_caps",
+      "kind": "config_key",
+      "label": "fire_caps"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst",
+      "key": "fire_caps.burst",
+      "kind": "config_key",
+      "label": "fire_caps.burst"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst.count",
+      "key": "fire_caps.burst.count",
+      "kind": "config_key",
+      "label": "fire_caps.burst.count"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.burst.window_seconds",
+      "key": "fire_caps.burst.window_seconds",
+      "kind": "config_key",
+      "label": "fire_caps.burst.window_seconds"
+    },
+    {
+      "icon": null,
+      "id": "config_key:fire_caps.daily",
+      "key": "fire_caps.daily",
+      "kind": "config_key",
+      "label": "fire_caps.daily"
+    },
+    {
+      "icon": null,
       "id": "config_key:locale",
       "key": "locale",
       "kind": "config_key",
@@ -3263,6 +3319,16 @@
       },
       "surfaces": [
         "console"
+      ]
+    },
+    {
+      "icon": null,
+      "id": "page:/grant/{token}",
+      "kind": "page",
+      "label": "Owner access",
+      "path": "/grant/{token}",
+      "surfaces": [
+        "server"
       ]
     },
     {
@@ -4335,6 +4401,19 @@
       "name": "github_reply"
     },
     {
+      "description": "Mint or rotate a GitHub sink key or check its status.",
+      "icon": null,
+      "id": "tool:github_sink_secret",
+      "input_properties": [
+        "action",
+        "name",
+        "overlap_s"
+      ],
+      "kind": "tool",
+      "label": "GitHub sink signing",
+      "name": "github_sink_secret"
+    },
+    {
       "description": "Check the GitHub webhook, repository modes and GitHub App installation permissions.",
       "icon": null,
       "id": "tool:github_status",
@@ -5203,6 +5282,21 @@
       "kind": "tool",
       "label": "Search Slack",
       "name": "slack_search"
+    },
+    {
+      "description": "Mint or rotate a Slack sink key or check its status.",
+      "icon": null,
+      "id": "tool:slack_sink_secret",
+      "input_properties": [
+        "action",
+        "name",
+        "ordinal",
+        "overlap_s",
+        "workspace"
+      ],
+      "kind": "tool",
+      "label": "Slack sink signing",
+      "name": "slack_sink_secret"
     },
     {
       "description": "Slugs that route a Slack mention: '@bot <slug> text' goes to that Captain, agent or project, and its thread stays with it. Found automatically (Captain > agent > project on a clash). refresh re-reads them now.",

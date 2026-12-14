@@ -31,6 +31,7 @@ from .agents import PRESETS, Agents, host_allowed
 from .config import Config, LOOPBACK_HOSTS, REQUEST_BASE
 from .guard import audit_client_ip
 from .i18n import t
+from .owner_grants import OwnerGrants
 from .refusals import CSRF_AUDIT_PATHS
 from .sessions import Owner, Sessions, SESSION_COOKIE, login_redirect
 from .store import Store, dumps
@@ -74,17 +75,27 @@ class Principal:
     trust: str = "owner"
     tools: tuple[str, ...] | None = None
     targets: tuple[str, ...] | None = None
-
-    @property
-    def is_unrestricted_owner(self) -> bool:
-        return (self.kind in ("key", "oauth") and self.trust == "owner"
-                and self.scopes is None and self.tools is None and self.targets is None)
     credential: str | None = field(default=None, repr=False, compare=False)
     memory_grants: tuple[str, ...] = field(default=(), repr=False)
     visibility_who: Who | None = field(default=None, repr=False)
     project: str | None = None
     local_tool: bool = False
     route_agent: str | None = field(default=None, repr=False)
+    owner_grant: bool = field(default=False, repr=False)
+
+    @property
+    def is_unrestricted_owner(self) -> bool:
+        return (self.kind == "owner_session" and self.trust == "owner") or (
+            self.can_receive_owner_grant and (self.owner_grant or (self.kind == "key" and self.source == "owner")))
+
+    @property
+    def can_receive_owner_grant(self) -> bool:
+        return (self.kind in ("key", "oauth") and self.trust == "owner"
+                and self.scopes is None and self.tools is None and self.targets is None)
+
+    @property
+    def can_request_owner_grant(self) -> bool:
+        return self.source != "owner" and self.can_receive_owner_grant
 
     @property
     def routing_identity(self) -> str:
@@ -92,7 +103,7 @@ class Principal:
 
     @property
     def is_memory_owner(self) -> bool:
-        return self.kind == "owner_session" or self.is_unrestricted_owner
+        return self.is_unrestricted_owner
 
     @property
     def memory_writer(self) -> str | None:
@@ -106,6 +117,8 @@ class Principal:
         """Whether this caller has a grant for the memory scope."""
         if self.kind == "connect":
             return scope in self.memory_grants
+        if not self.is_memory_owner and scope.startswith("agent:") and scope != f"agent:{self.source}":
+            return scope in (self.scopes or ())
         return self.allows_routing_scope(scope)
 
     def allows_private_memory(self, scope: str) -> bool:
@@ -198,19 +211,33 @@ def redirect_matches(requested: str, registered: list[str]) -> bool:
     return False
 
 
-def source_for(redirect_uri: str, client: Client, names: dict[str, str], agents: Agents | None = None) -> str:
-    """The agent an OAuth client signs in as: auth.source_names first, then the agents registry, then its client name."""
-    host = (urlparse(redirect_uri).hostname or "").lower()
+def source_for(redirect_uri: str, client: Client, names: dict[str, str], agents: Agents | None = None,
+               *, reserved: set[str] | None = None) -> str:
+    """Map trusted hosts to agents and give other clients their own mailboxes."""
+    redirect = urlparse(redirect_uri)
+    redirect_host = redirect.hostname or ""
+    clean_redirect = redirect.username is None and "\\" not in redirect_uri
+    host = redirect_host if clean_redirect and redirect.scheme == "https" else ""
     cimd_url = client.client_id if client.kind == "cimd" else ""
     cimd_host = (urlparse(cimd_url).hostname or "").lower()
-    for needle, name in names.items():
-        if needle and (needle in host or needle in cimd_host or needle.lower() in (client.name or "").lower()):
+    owner_host = redirect_host if clean_redirect and redirect.scheme == "http" and redirect_host in LOOPBACK_HOSTS else host
+    for domain, name in names.items():
+        allowed = (domain.lower(),)
+        if domain and (host_allowed(owner_host, allowed) or host_allowed(cimd_host, allowed)):
             return name
-    matched = (agents or Agents(PRESETS.values())).match(host, cimd_url)
-    if matched:
+    agents = agents or Agents(PRESETS.values())
+    if matched := agents.match(host, cimd_url):
         return matched
-    slug = re.sub(r"[^a-z0-9]+", "-", (client.name or "").lower()).strip("-")[:40]
-    return slug or f"oauth-{sha(client.client_id)[:12]}"
+    slug = re.sub(r"[^a-z0-9]+", "-", (client.name or "").lower()).strip("-")[:40].rstrip("-")
+    unavailable = {*PRESETS, *agents.ids(), *names.values(), *(reserved or ())}
+    if slug and slug not in unavailable:
+        return slug
+    base = f"{slug or 'oauth'}-{sha(client.client_id)[:12]}"
+    source, n = base, 1
+    while source in unavailable:
+        n += 1
+        source = f"{base}-{n}"
+    return source
 
 
 class Auth:
@@ -238,6 +265,7 @@ class Auth:
         self._jwks: Any = None
         self._cimd_cache: dict[str, tuple[float, Client]] = {}
         self.audit: Any = None
+        self.owner_grants = OwnerGrants(self)
 
     def failed(self, request: Request, endpoint: str, e: "OAuthError", client: str | None = None) -> None:
         """Record a refused OAuth step with its reason. Reasons name redirect URIs and hosts, never secrets."""
@@ -274,12 +302,13 @@ class Auth:
             if hmac.compare_digest(sha(token), sha(key.secret)):
                 if key.name in self.cfg.inbox_keys:
                     return Principal(source=self.cfg.inbox_keys[key.name], client_id=f"key:{key.name}", kind="inbox_key", scopes=())
-                return Principal(source=key.name, client_id=f"key:{key.name}", kind="key", **self._limits(key.name), credential=self._key_grant(key.secret))
+                return self.owner_grants.resolve(Principal(source=key.name, client_id=f"key:{key.name}", kind="key",
+                                                          **self._limits(key.name), credential=self._key_grant(key.secret)))
         row = self.connections.verify(token) if self.connections is not None else None
         if row is not None:
-            return Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
-                             memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"],
-                             local_tool=bool(row["local_tool"]), **self._limits(row["agent"]))
+            return self.owner_grants.resolve(Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
+                                                       memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"],
+                                                       local_tool=bool(row["local_tool"]), **self._limits(row["agent"])))
         if not (resource := self.cfg.resource):
             return None
         row = self.store.one(
@@ -291,7 +320,8 @@ class Auth:
             return None
         if REQUEST_BASE.get() and row["last_resource"] != resource:
             self._client_used(row["client_id"], resource)
-        return Principal(source=row["source"], client_id=row["client_id"], kind="oauth", **self._limits(row["source"]), credential=row["family"])
+        return self.owner_grants.resolve(Principal(source=row["source"], client_id=row["client_id"], kind="oauth",
+                                                  **self._limits(row["source"]), credential=row["family"]))
 
     def grant_active(self, *, source: str, kind: str, client_id: str, credential: str | None) -> bool:
         """Recheck a long-lived grant without retaining a bearer token."""
@@ -616,9 +646,29 @@ class Auth:
             q["state"] = state
         return RedirectResponse(_append(redirect_uri, q), status_code=302)
 
-    def issue_code(self, c: Client, p: dict[str, str]) -> str:
+    def _client_source(self, client: Client, redirect_uri: str) -> str:
+        reserved = {*self.cfg.inbox_keys.values(), *(k.name for k in self.cfg.static_keys)}
+        if self.connections is not None:
+            reserved.update(self.connections.agents())
+        reserved.update(r["source"] for r in self.store.q(
+            "SELECT agent AS source FROM routes WHERE agent IS NOT NULL "
+            "UNION SELECT substr(key, length('session.route.') + 1) FROM settings WHERE key GLOB 'session.route.*' "
+            "UNION SELECT source FROM oauth_tokens WHERE client_id != ? "
+            "UNION SELECT source FROM oauth_codes WHERE client_id != ?", (client.client_id, client.client_id),
+        ))
+        owner_agents = {*self.cfg.owner_agents, *(r["agent"] for r in self.store.q(
+            "SELECT agent FROM owner_grants WHERE expires_at IS NULL OR expires_at > ?", (self.store.clock(),),
+        ))}
+        if owner_agents:
+            prior = {r["source"] for r in self.store.q(
+                "SELECT DISTINCT source FROM oauth_tokens WHERE client_id = ? AND revoked_at IS NULL AND expires_at > ?",
+                (client.client_id, self.store.clock()),
+            )}
+            reserved.update(owner_agents - prior)
+        return source_for(redirect_uri, client, self.cfg.source_names, self.agents, reserved=reserved)
+
+    def issue_code(self, c: Client, p: dict[str, str], *, source: str) -> str:
         code = secrets.token_urlsafe(32)
-        source = source_for(p["redirect_uri"], c, self.cfg.source_names, self.agents)
         self.store.x(
             "INSERT INTO oauth_codes(code_hash, client_id, redirect_uri, challenge, resource, scope, source, expires_at) VALUES (?,?,?,?,?,?,?,?)",
             (sha(code), c.client_id, p["redirect_uri"], p["code_challenge"], self.normalize_resource(p.get("resource")), SCOPE, source, self.store.clock() + CODE_TTL),
@@ -700,6 +750,7 @@ class Auth:
             Route("/.well-known/openid-configuration", self.h_asm, methods=["GET"]),
             Route("/register", self.h_register, methods=["POST"]),
             pages.PageRoute("/authorize", self.h_authorize, pages.AUTHORIZE_TITLE, methods=["GET", "POST"]),
+            *self.owner_grants.routes(),
             Route("/token", self.h_token, methods=["POST"]),
             Route("/revoke", self.h_revoke, methods=["POST"]),
         ]
@@ -765,28 +816,32 @@ class Auth:
         if owner is None and (owner := await self.owner(request)) is None:
             return login_redirect(request)
 
+        source = self._client_source(c, params["redirect_uri"])
         if request.method == "POST":
             if form.get("decision") == "deny":
                 return self.error_redirect(params["redirect_uri"], state, OAuthError("access_denied", "the owner denied the request"))
             if form.get("decision") == "approve":
-                code = self.issue_code(c, params)
+                if params.get("_swb_source") != source:
+                    return pages.page(t("pages.authorize.startAgain"), status=400)
+                code = self.issue_code(c, params, source=source)
                 log.info("owner approved oauth client %s", c.client_id[:60])
                 q = {"code": code, "iss": self.cfg.issuer or ""}
                 if state:
                     q["state"] = state
                 return RedirectResponse(_append(params["redirect_uri"], q), status_code=302)
 
-        source = source_for(params["redirect_uri"], c, self.cfg.source_names, self.agents)
-        name = (c.name or "").strip() or self.agents.label(source, "") or t("pages.authorize.client", protocol="OAuth")
-        host = urlparse(params["redirect_uri"]).hostname or ""
-        agent = self.agents.match(host, c.client_id if c.kind == "cimd" else "") or ""
+        name = (c.name or "").strip()
+        redirect = urlparse(params["redirect_uri"])
+        host = (redirect.hostname or "") if redirect.scheme in {"http", "https"} else (
+            f"{redirect.scheme}://{redirect.hostname}" if redirect.hostname else redirect.scheme
+        )
         owner_name = owner.label if owner.via == "access" else (
             self.cfg.owner_emails[0] if len(self.cfg.owner_emails) == 1 else t("pages.authorize.owner")
         )
         scopes = tuple(dict.fromkeys(params.get("scope", SCOPE).split()))
-        return pages.authorize_page(name, host, owner_name, agent, self.sign(params), self.csrf(owner.csrf_key),
-                                    scopes if scopes != (SCOPE,) else (),
-                                    f"agent:{source}" if source not in self.agents else "")
+        signed = self.sign({**params, "_swb_source": source})
+        return pages.authorize_page(name, host, owner_name, source if source in self.agents else "", signed,
+                                    self.csrf(owner.csrf_key), scopes if scopes != (SCOPE,) else (), f"agent:{source}")
 
     async def h_token(self, request: Request) -> Response:
         if (d := self._disabled()) is not None:

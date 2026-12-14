@@ -46,13 +46,14 @@ def last_auth(capy: "FakeCapy", method: str, path_end: str) -> str:
     return [a for m, p, a in capy.auths if m == method and p.endswith(path_end)][-1]
 
 
-def base_config(**over: Any) -> dict[str, Any]:
+def base_config(*, owner_agents: tuple[str, ...] = ("capy",), **over: Any) -> dict[str, Any]:
     cfg = {
         "public_url": PUBLIC,
         "auth": {"owner_emails": ["owner@example.test"], "cloudflare_access": {"team_domain": "access-team.example.test", "aud": "aud1"}},
         "destinations": {"capy": {"daily_cap": 3, "default_route": {"captain": CAPTAIN}, "reconnect_base_s": 0.01}},
     }
     cfg.update(over)
+    cfg["auth"] = {"owner_agents": list(owner_agents), **cfg["auth"]}
     return cfg
 
 
@@ -312,7 +313,7 @@ async def amake(tmp_path, capy):
 
 
 def principal(source: str = "claude") -> Principal:
-    return Principal(source=source, client_id=f"test:{source}", kind="key")
+    return Principal(source=source, client_id=f"test:{source}", kind="key", owner_grant=True)
 
 
 async def eventually(pred, timeout: float = 3.0) -> None:

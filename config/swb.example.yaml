@@ -18,6 +18,11 @@ version: 2
 # A conversation pauses after this many turns.
 # A new send starts at zero. null switches it off.
 turn_cap: 200
+fire_caps:
+  burst:
+    count: 20
+    window_seconds: 600
+  daily: 200
 stuck_handle_s: 900
 
 updates:
@@ -46,8 +51,8 @@ auth: {}
   # redirect_uris: [https://claude.ai/api/mcp/auth_callback, https://claude.com/api/mcp/auth_callback,
   #   https://chatgpt.com/connector_platform_oauth_redirect, "https://chatgpt.com/connector/oauth/*",
   #   "http://localhost/*", "http://127.0.0.1/*"]
-  # Optional: map a redirect host / client name fragment to an agent name.
-  # source_names: {cursor: cursor}
+  # Map an OAuth redirect or client metadata domain to an agent name.
+  # source_names: {cursor.com: cursor}
   # Optional: limit bearer keys (by name, the part after SWB_KEY_) to memory scopes. Unlisted keys see every scope.
   # key_scopes: {example-agent: [project:example]}
   # inbox_keys: {channel: claude-code}         # inbox-only keys (/inbox/poll, /inbox/events) bound to one agent; this is the default
@@ -331,3 +336,6 @@ memory:
   backup:
     debounce_s: 30
     max_delay_s: 300
+
+# Database backup retention.
+# backup: {keep: 7, max_age_days: 30}

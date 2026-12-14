@@ -17,6 +17,7 @@ import yaml
 from .block_env import configured_env, default_blocks, env_blocks
 from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
+from .fire_caps import FireCapsConfig, parse_config as parse_fire_caps
 from .i18n import normalize_locale
 
 if TYPE_CHECKING:
@@ -164,6 +165,9 @@ def _updates(raw: Any) -> UpdateConfig:
 
 
 DEFAULT_STUCK_HANDLE_S = 900
+DEFAULT_BACKUP_KEEP = 7
+DEFAULT_BACKUP_MAX_AGE_DAYS = 30
+DEFAULT_THIRD_PARTY_WINDOW_SECONDS = 900
 
 
 @dataclass
@@ -190,6 +194,7 @@ class Config:
     access_token_ttl: int = 3600
     refresh_token_ttl: int = 30 * 86400
     static_keys: tuple[StaticKey, ...] = ()
+    owner_agents: tuple[str, ...] = ()
     source_names: dict[str, str] = field(default_factory=dict)
     key_scopes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     key_tools: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -198,12 +203,16 @@ class Config:
     timezone: str = "UTC"
     locale: str | None = None
     turn_cap: int | None = 200
+    fire_caps: FireCapsConfig = field(default_factory=FireCapsConfig)
     stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
+    third_party_window_seconds: int = DEFAULT_THIRD_PARTY_WINDOW_SECONDS
     mirror_dir: str | None = None
     mirror_debounce_s: float = 2.0
     memory_sync: bool = True
     backup_debounce_s: float = 30.0
     backup_max_delay_s: float = 300.0
+    backup_keep: int = DEFAULT_BACKUP_KEEP
+    backup_max_age_days: int = DEFAULT_BACKUP_MAX_AGE_DAYS
     blocks: dict[str, dict[str, Any]] = field(default_factory=default_blocks)
     blocks_from_file: bool = False
     disabled_blocks: frozenset[str] = frozenset()
@@ -513,9 +522,24 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     max_delay = backup.get("max_delay_s", 300)
     if any(type(delay) not in (float, int) or not 0 <= delay <= 86400 for delay in (debounce, max_delay)):
         raise ConfigError("Set memory.backup delays to seconds between 0 and 86400.")
+    retention = raw.get("backup", {})
+    if not isinstance(retention, dict):
+        raise ConfigError("Set backup to a mapping.")
+    backup_keep = retention.get("keep", DEFAULT_BACKUP_KEEP)
+    backup_max_age_days = retention.get("max_age_days", DEFAULT_BACKUP_MAX_AGE_DAYS)
+    if type(backup_keep) is not int or backup_keep < 1:
+        raise ConfigError("Set backup.keep to a positive whole number.")
+    if type(backup_max_age_days) is not int or backup_max_age_days < 0:
+        raise ConfigError("Set backup.max_age_days to zero or a positive whole number.")
     stuck_handle_s = raw.get("stuck_handle_s", DEFAULT_STUCK_HANDLE_S)
     if type(stuck_handle_s) is not int or not 0 < stuck_handle_s < 2**63:
         raise ConfigError("Set stuck_handle_s to a positive whole number of seconds.")
+    trust = raw.get("trust", {})
+    if not isinstance(trust, dict):
+        raise ConfigError("Set trust to a mapping.")
+    third_party_window = trust.get("third_party_window_seconds", DEFAULT_THIRD_PARTY_WINDOW_SECONDS)
+    if type(third_party_window) is not int or not 0 < third_party_window < 2**63:
+        raise ConfigError("Set trust.third_party_window_seconds to a positive whole number of seconds.")
     proxies = raw["trusted_proxies"] if "trusted_proxies" in raw else [
         entry for entry in (env_value(env, "SWB_TRUSTED_PROXIES") or "").split(",") if entry.strip()
     ]
@@ -587,6 +611,10 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     for name in retired:
         blocks.pop(name)
         block_env.pop(name, None)
+    try:
+        fire_caps = parse_fire_caps(raw.get("fire_caps", {}))
+    except ValueError as exc:
+        raise ConfigError(f"fire_caps: {exc}") from exc
     cfg = Config(
         visibility=dict(raw.get("visibility") or v2.get("visibility") or {}),
         public_url=public_url,
@@ -606,6 +634,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         access_token_ttl=int(auth.get("access_token_ttl", 3600)),
         refresh_token_ttl=int(auth.get("refresh_token_ttl", 30 * 86400)),
         static_keys=tuple(keys),
+        owner_agents=tuple(dict.fromkeys(agent_name(name) for name in as_tuple(auth.get("owner_agents")))),
         source_names={str(k): str(v) for k, v in (auth.get("source_names") or {}).items()},
         key_scopes={agent_name(k): tuple(str(s).strip().lower() for s in as_tuple(v)) for k, v in (auth.get("key_scopes") or {}).items()},
         key_tools={agent_name(k): tuple(str(s).strip().lower() for s in as_tuple(v)) for k, v in (auth.get("key_tools") or {}).items()},
@@ -614,12 +643,16 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         timezone=str(raw.get("timezone", "UTC")),
         locale=locale,
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
+        fire_caps=fire_caps,
         stuck_handle_s=stuck_handle_s,
+        third_party_window_seconds=third_party_window,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,
         mirror_debounce_s=float(memory.get("mirror_debounce_s", 2.0)),
         memory_sync=bool(memory.get("sync", True)),
         backup_debounce_s=float(debounce),
         backup_max_delay_s=float(max_delay),
+        backup_keep=backup_keep,
+        backup_max_age_days=backup_max_age_days,
         blocks=blocks,
         blocks_from_file=blocks_from_file,
         disabled_blocks=frozenset(disabled),

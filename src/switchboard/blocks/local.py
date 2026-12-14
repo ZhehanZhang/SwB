@@ -23,7 +23,8 @@ from ..guidance import guide_bundle
 from ..inbox import PENDING_OWNER_ROUTE
 from ..refusals import TARGET_REQUIRED
 from ..targets import NOT_TARGETS, SLUG_RE
-from ..trust import FramedText, frame_sender, neutralize
+from ..provenance import frame_delivery
+from ..trust import FramedText, acts_for_owner, frame_sender, neutralize
 from ..visibility import Who
 from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, TargetKind
 
@@ -407,7 +408,7 @@ class LocalBlock(Block):
         companion, harness, session = key
         principal = call.principal
         to = f"{self.name}:{kind}:{':'.join(key) if companion else ident}"
-        who = principal.visibility_who or Who(owner=principal.trust == "owner")
+        who = principal.visibility_who or Who(owner=acts_for_owner(principal.trust))
         if not who.owner:
             if (not known or (initial is not None and not agent)
                     or not self.core.visibility.allows(who, f"target:{to}")):
@@ -466,7 +467,9 @@ class LocalBlock(Block):
             return self._fallback(call, base, mailbox, reason)
         sender = self.core.agents.label(principal.source)
         body = task if isinstance(task, FramedText) else task.strip()[:20_000]
-        _, text = frame_sender(body, sender, principal.source, owner=principal.trust == "owner")
+        envelope = self.core.inbox.handle(conversation)["meta"]
+        _, text = frame_delivery(body, envelope["from"])
+        self.core.provenance.delivered(agent, (envelope,))
         remembered = self.core.companions.session_routes().get(agent) == companion
         cap = "acp" if row.cap == "rex" and remembered and "prompt" in (self.core.companions.actions(companion, "acp") or ()) else row.cap
         pending = self.wakes[conversation] = Pending(companion, cap, agent if cap in SESSION_APP_CAPS else session, agent, self.core.clock())

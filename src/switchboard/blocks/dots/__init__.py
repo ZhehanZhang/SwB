@@ -28,6 +28,7 @@ from .. import Action, Block, BlockError, Call, Manifest, TargetKind
 from ...audit import iso
 from ...notice_title import NoticeTitle
 from ...subject import display_subject
+from ...trust import acts_for_owner
 from ...targets import slugify
 
 if TYPE_CHECKING:
@@ -565,7 +566,8 @@ class DotsBlock(Block):
         engine = self.slack_engine
         sender = SLACK_SENDER.get() if p.kind == "slack" else None
         owner_slack = bool(sender) and sender.get("trust") == "owner"
-        owner_agent = p.kind in OWNER_KINDS
+        task, envelope = self.core.prepare_delivery(p, task, meta=call.handle_meta)
+        owner_agent = p.kind in OWNER_KINDS and acts_for_owner(envelope["from"]["trust"])
         if self.use_group_dm:
             as_him = owner_slack and self.owner_posts_as == "owner"
         else:
@@ -595,7 +597,7 @@ class DotsBlock(Block):
             text = f"{mention}{unlabel(task)}"
         else:
             text = f"{mention}{task}\n\n_from {label} via SwB_"
-        meta = {"dot": dot["slug"], "workspace": self.workspace, "channel": channel, "mode": mode, **call.handle_meta}
+        meta = {"dot": dot["slug"], "workspace": self.workspace, "channel": channel, "mode": mode, **envelope}
         display_title = (meta.pop("display_subject") if "display_subject" in meta else
                          display_subject(title, body, "", route_labels=(f"dot {dot['slug']}",))) or None
         if as_him:
@@ -615,6 +617,7 @@ class DotsBlock(Block):
                                              target=f"{self.name}:dot:{dot['user_id']}")
         call.note(target=f"dot:{dot['slug']}", ref=handle, title=display_title, excerpt=task)
         try:
+            self.core.provenance.delivered(dot["slug"], (envelope,))
             out = await engine.gate.submit(key, self.workspace, identity, "post_message", {"channel": channel, "text": text[:3900], "thread_ts": None},
                                            requester=slack_requester(p))
         except WriteError as exc:

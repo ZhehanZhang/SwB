@@ -8,6 +8,7 @@ import ipaddress
 import json
 import re
 import secrets
+import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -333,8 +334,17 @@ class Claims:
 
     def reveal(self, code: str) -> str | None:
         """Close a reveal link and return the secret it shows, once."""
-        name = self.take_reveal(code, "reveal")
-        return None if name is None else self.secret(name)
+        digest = _digest(code)
+
+        def take(db: sqlite3.Connection) -> str | None:
+            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = 'reveal' RETURNING name",
+                             (digest, self.store.clock())).fetchone()
+            if row is None:
+                return None
+            secret = db.execute("SELECT sealed FROM secrets WHERE name = ?", (row["name"],)).fetchone()
+            return None if secret is None or secret["sealed"] is None else self._decrypt(secret["sealed"])
+
+        return self.store.tx(take)
 
     def take_reveal(self, code: str, kind: str) -> str | None:
         digest = _digest(code)
@@ -407,24 +417,29 @@ class Claims:
         self.store.tx(save)
         return list(sealed)
 
-    def save_secret(self, name: str, value: str | None, *, replace: bool = True) -> None:
+    def save_secret(self, name: str, value: str | None, *, replace: bool = True,
+                    connection: sqlite3.Connection | None = None) -> None:
         if name != MEMORY_BACKUP_CREDENTIAL and not NAME_RE.fullmatch(name):
             raise ClaimError("A secret needs an environment variable name.")
+        execute = self.store.x if connection is None else connection.execute
         if value is None:
-            self.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+            execute("DELETE FROM secrets WHERE name = ?", (name,))
             return
         sealed = self._encrypt(value)
         conflict = "DO UPDATE SET sealed = excluded.sealed" if replace else "DO NOTHING"
-        self.store.x(f"INSERT INTO secrets(name, sealed) VALUES (?, ?) ON CONFLICT(name) {conflict}", (name, sealed))
+        execute(f"INSERT INTO secrets(name, sealed) VALUES (?, ?) ON CONFLICT(name) {conflict}", (name, sealed))
 
     def secret(self, name: str) -> str | None:
         row = self.store.one("SELECT sealed FROM secrets WHERE name = ?", (name,))
         if row is None or row["sealed"] is None:
             return None
+        return self._decrypt(row["sealed"])
+
+    def _decrypt(self, sealed: bytes) -> str:
         if self._cipher is None:
             raise InvalidToken
         try:
-            return self._cipher.decrypt(row["sealed"]).decode()
+            return self._cipher.decrypt(sealed).decode()
         except (TypeError, UnicodeError):
             raise InvalidToken from None
 

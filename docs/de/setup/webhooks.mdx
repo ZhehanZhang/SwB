@@ -102,6 +102,61 @@ Prüfen Sie den exakten Body mit einer Bibliothek für Standard Webhooks. Überg
 
 Rufen Sie `webhook_test` mit dem Namen des ausgehenden Webhooks auf, um eine Nachricht `swb.test` zu senden.
 
+### Signierte Sinks prüfen [#verify-signed-sinks]
+
+Slack- und GitHub-Sinks senden Kopien von Ereignissen an einen Empfänger. Anhand der Signatur prüft der Empfänger, ob das Ereignis von SwB stammt.
+
+Nutzen Sie den Signaturschlüssel aus dem Claim-Link oder aus `secret_env`. SwB erstellt verwaltete Schlüssel aus 32 zufälligen Bytes. Jeder Schlüssel beginnt mit `whsec_`. Darauf folgen die Bytes in Base64.
+
+Verwaltete Schlüssel nutzen stets Standard Webhooks. Bereiten Sie den Empfänger eines Stripe-Sinks auf Standard Webhooks vor, bevor Sie einen Schlüssel erstellen. Ersetzen Sie den Schlüssel beim Empfänger, solange beide Schlüssel aktiv sind.
+
+Nutzen Sie den exakten Anfrageinhalt und die drei Header von Standard Webhooks. Prüfen Sie die Signatur, bevor Sie das Ereignis lesen. Die Sendezeit darf höchstens fünf Minuten von der Empfängerzeit abweichen. Speichern Sie geprüfte Zustell-IDs und verarbeiten Sie jede ID einmal.
+
+Wenn der Empfänger allein den Anfrageinhalt liest, setzen Sie `signature_envelope: body`. SwB verpackt das signierte Ereignis in einem Umschlag. Prüfen Sie dessen Felder, bevor Sie `payload` auswerten. `payload` enthält das ursprüngliche Ereignis als JSON-Text. Begrenzen Sie den gesamten Umschlag für Capy-Automatisierungen auf 8.000 Zeichen. Ein Empfänger mit Headern kann den exakten äußeren Anfrageinhalt prüfen.
+
+#### Python
+
+```python
+import base64, hmac, json, re, time
+
+def verify(key, event_id, timestamp, signatures, raw_body):
+    stamp = str(timestamp)
+    if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
+        return False
+    prefix = f"{event_id}.{stamp}.".encode()
+    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
+    expected = b"v1," + base64.b64encode(mac)
+    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+
+verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+envelope = json.loads(raw_body)
+verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
+                           envelope["webhook_signature"], envelope["payload"].encode())
+```
+
+#### Node.js
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(key, id, timestamp, signatures, rawBody) {
+  const stamp = String(timestamp);
+  if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
+  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
+    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
+  const expected = Buffer.from(`v1,${mac}`);
+  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
+    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+}
+
+const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const envelope = JSON.parse(rawBody);
+const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
+  envelope.webhook_signature, Buffer.from(envelope.payload));
+```
+
+Nutzen Sie den Prüfaufruf, der zum Empfänger passt. Akzeptieren Sie Anfragen mit allen Pflichtfeldern und gültigem JSON.
+
 ### Antworten auf eingehende Anfragen [#inbound-responses]
 
 | HTTP-Status | Bedeutung |

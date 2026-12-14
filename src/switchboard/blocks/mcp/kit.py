@@ -211,7 +211,7 @@ class Kit:
         self.core.alias_used(name, p.source)
         return p
 
-    async def invoke(self, ctx: Context, block: str, action: str, **kw: Any) -> Any:
+    async def invoke(self, ctx: Context, block: str, action: str, /, **kw: Any) -> Any:
         from ...blocks import BlockError
 
         try:
@@ -244,7 +244,7 @@ class Kit:
         h = self.core.inbox.handle(handle) if handle else None
         owner, reader = self.inbox_reader(p, h)
         got = await self.core.inbox.wait(owner=owner, reader=reader, handle=handle, timeout=self.wait_caps.clamp(p.source, timeout_s),
-                                         project=project, destination=block, scopes=p.scopes, owner_digests=p.is_unrestricted_owner)
+                                         project=project, destination=block, scopes=p.scopes, owner_digests=p.is_unrestricted_owner, source=p.source)
         if handle:
             h = self.core.inbox.handle(handle)
             h = h if h and (p.is_unrestricted_owner or self.core.inbox.participant(h, p.source)) else None
@@ -258,7 +258,7 @@ class Kit:
         handle = handle.strip() if handle else None
         owner, reader = self.inbox_reader(p, self.core.inbox.handle(handle) if handle else None)
         out = self.core.inbox.read(owner=owner, reader=reader, handle=handle, since=since_cursor, limit=limit, advance=not peek,
-                                   project=project, destination=block, scopes=p.scopes, owner_digests=p.is_unrestricted_owner)
+                                   project=project, destination=block, scopes=p.scopes, owner_digests=p.is_unrestricted_owner, source=p.source)
         senders = [block] if block else [n for n, b in self.core.blocks.items() if b.verb("send") is not None]
         open_ = [h for name in senders for h in self.core.inbox.handles(owner=p.source, destination=name, open_only=True,
                                                                       project=project, scopes=p.scopes, limit=20)]

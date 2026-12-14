@@ -27,6 +27,7 @@ import httpx
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from mcp.server.extension import Extension, MethodBinding, ToolBinding
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.shared.exceptions import MCPError
 from mcp_types import RequestParams
@@ -244,18 +245,23 @@ class EventsExtension(Extension):
                 and (mailbox == p.source or p.is_unrestricted_owner))
 
     def _saved_principal(self, row: Row) -> Principal:
-        return Principal(row["source"], row["client_id"], row["kind"], trust=row["trust"],
-                         **self.core.auth._limits(row["source"]))
+        return self.core.auth.owner_grants.resolve(
+            Principal(row["source"], row["client_id"], row["kind"], trust=row["trust"], credential=row["credential"],
+                      **self.core.auth._limits(row["source"])),
+        )
 
     def _can_access(self, p: Principal | None, mailbox: Any) -> bool:
-        return _eligible(p) and self._grant(p) and self._visible(p, mailbox)
+        return (_eligible(p) and (p.tools is None or "inbox" in p.tools) and self._visible(p, mailbox)
+                and self.core.auth.grant_active(source=p.source, kind=p.kind, client_id=p.client_id,
+                                                credential=p.credential))
 
     def tools(self) -> list[ToolBinding]:
         from . import READ
 
-        async def get_message(message_id: str) -> dict[str, Any]:
+        async def get_message(ctx: Context, message_id: str) -> dict[str, Any]:
             cursor = self.core.inbox.message_cursor(message_id)
-            item = self.core.inbox.item(cursor) if cursor is not None else None
+            principal = _principal(ctx.request_context)
+            item = self.core.inbox.item(cursor, source=principal.source if principal else None) if cursor is not None else None
             if item is None:
                 raise ToolError("message not found")
             from ...memory_levels import NEXT
@@ -296,11 +302,6 @@ class EventsExtension(Extension):
             return open_aes(self.cipher, sealed, sid.encode())
         except (ValueError, TypeError):
             raise InvalidTag from None
-
-    def _grant(self, p: Principal | Row) -> bool:
-        if isinstance(p, Principal):
-            return self.core.auth.grant_active(source=p.source, kind=p.kind, client_id=p.client_id, credential=p.credential)
-        return self.core.auth.grant_active(source=p["source"], kind=p["kind"], client_id=p["client_id"], credential=p["credential"])
 
     def _subscription_id(self, p: Principal, url: str, arguments: str, raw: dict[str, str]) -> str:
         existing = self.store.one(
@@ -453,7 +454,7 @@ class EventsExtension(Extension):
         if isinstance(sender, dict) and sender.get("agent") == mailbox:
             return
         subs = self.store.q(
-            "SELECT id, source, client_id, kind, trust FROM mcp_event_subscriptions "
+            "SELECT id, source, client_id, kind, trust, credential FROM mcp_event_subscriptions "
             "WHERE mailbox = ? AND name = ? AND active = 1 AND refresh_before > ?",
             (mailbox, EVENT, at),
         )
@@ -504,8 +505,8 @@ class EventsExtension(Extension):
                 delay = min(2 * delay, 30.0)
 
     def _active(self, row: Row) -> bool:
-        return (bool(row["active"]) and row["refresh_before"] > self.store.clock() and self._grant(row)
-                and self._visible(self._saved_principal(row), row["mailbox"]))
+        return (bool(row["active"]) and row["refresh_before"] > self.store.clock()
+                and self._can_access(self._saved_principal(row), row["mailbox"]))
 
     def _notice(self, row: Row, reason: str) -> None:
         sid = row["id"]

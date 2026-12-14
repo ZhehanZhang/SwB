@@ -10,6 +10,7 @@ from ...auth import Principal
 from ...companion.caps._session_apps import APP_CAPS, APP_NAMES
 from ...companion.caps.muse import MUSE_AGENT, MUSE_EXEC_KEY
 from ...connect import AGENT_RE, RESERVED, public_https_prerequisite
+from ...refusals import OWNER_REQUIRED, PolicyRefusal
 from .kit import Kit
 
 
@@ -59,7 +60,9 @@ def session_app_steps(kit: Kit, principal: Principal, agent: str, choose: dict[s
     core = kit.core
     label, capability = APP_NAMES[agent], APP_CAPS[agent]
     if not principal.is_unrestricted_owner:
-        return {"done": [], "next": [{"by": "person", "do": f"Run connect for {label} from the owner's SwB sign-in."}]}
+        if principal.can_request_owner_grant:
+            raise PolicyRefusal(OWNER_REQUIRED)
+        return {"done": [], "next": [{"by": "person", "do": f"Ask the owner to run connect for {label}."}]}
     if not core.cfg.public_url:
         return {"done": [], "next": [{"by": "person", "do": public_https_prerequisite(core.cfg.owner_sign_in)}]}
     devices = [row["id"] for row in core.companions.list()
@@ -171,8 +174,13 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
     setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
     steps: list[dict[str, str]] = []
+    if (not principal.is_unrestricted_owner and agent == principal.source
+            and (not project or core.project(project).slug == principal.project)):
+        return {"done": [*done, "The client is signed in."], "next": []}
     if kind in NATIVE_ADE:
         if not principal.is_unrestricted_owner:
+            if principal.can_request_owner_grant:
+                raise PolicyRefusal(OWNER_REQUIRED)
             return {"done": done, "next": [{"by": "person", "do": "Ask the owner to connect this app in SwB."}]}
         if project:
             project = core.project(project).slug
@@ -188,6 +196,8 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         return {"done": done, "next": [core.registrations.local_ade_step(principal, agent, project, NATIVE_ADE[kind]), setup]}
     if not use_oauth:
         if not principal.is_unrestricted_owner:
+            if principal.can_request_owner_grant:
+                raise PolicyRefusal(OWNER_REQUIRED)
             steps.append({"by": "person", "do": "Ask the owner to run connect from their own sign-in to mint a pairing code."})
         else:
             if project:

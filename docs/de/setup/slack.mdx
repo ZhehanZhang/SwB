@@ -317,13 +317,20 @@ Aktivieren Sie **Post every agent as this bot**, um die Workspace-Identität fü
 
 ### Zustellung von Ereignissen [#event-delivery]
 
+Melden Sie sich als Inhaber an. Rufen Sie `slack_sink_secret` mit `workspace`, `name` und `action: mint` auf. Öffnen Sie den Claim-Link und hinterlegen Sie den Schlüssel beim Empfänger. Der Link gilt 30 Minuten und zeigt den Schlüssel einmal an.
+
+Mit `action: status` prüfen Sie die Signatur und das Alter des Schlüssels. Mit `action: rotate` erstellen Sie einen neuen Schlüssel. Geben Sie in `overlap_s` an, wie lange SwB mit beiden Schlüsseln signiert. Die Vorgabe ist 86.400 Sekunden. Bei Sinks mit gleichem Namen nutzen Sie den Wert `ordinal` aus dem Status. Der erste Sink dieses Namens hat den Wert `0`.
+
+SwB stellt bestehende Lieferungen weiter zu. Die Einrichtung zeigt, bei welchen Sinks Sie die Signatur aktivieren können. Unter [Signierte Sinks prüfen](/de/docs/setup/webhooks#verify-signed-sinks) erfahren Sie, wie der Empfänger die Ereignisse prüft.
+
 | Schlüssel | Zweck |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | Richtet Webhooks ein, die Slack-Ereignisse an andere Dienste senden |
 | `blocks.slack.workspaces.*.sinks.*.name` | Name, der den Webhook in Protokollen und im Status kennzeichnet |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Name der Umgebungsvariablen für die Webhook-URL |
-| `blocks.slack.workspaces.*.sinks.*.signature` | Mit `stripe` signiert SwB Anfragen im Stripe-Format |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Mit `standard` signiert SwB nach Standard Webhooks. Mit `stripe` nutzt SwB das Stripe-Format |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Name der Umgebungsvariablen für den Signaturschlüssel |
+| `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Mit `body` stehen das Ereignis und seine Signatur im selben JSON-Objekt |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Zu sendende Ereignistypen. Zur Wahl stehen `watched`, `mention` und `dm`. Standardmäßig sendet SwB alle drei |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Sendet nur Ereignisse für diese Zielnamen |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Sekunden, in denen SwB Ereignisse für eine Anfrage sammelt. Mit dem Standard `0` sendet SwB jedes Ereignis einzeln |

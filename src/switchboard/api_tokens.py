@@ -74,7 +74,7 @@ def _credential_refs(core: Switchboard) -> dict[str, tuple[str, DisplayText, lis
             add(block.api.private_key_env, "github", _credential_name("GitHub private key", "privateKey", platform="GitHub"), uses)
             for sink in (block.config.get("sinks") or {}).values():
                 add(sink.get("url_env"), "github", _credential_name("GitHub sink URL", "sinkUrl", platform="GitHub"), uses)
-                if sink.get("signature") == "stripe":
+                if sink.get("signature") in ("stripe", "standard"):
                     add(sink.get("secret_env"), "github",
                         _credential_name("GitHub sink signing secret", "sinkSigningSecret", platform="GitHub"), uses)
         elif kind == "claude-routine":

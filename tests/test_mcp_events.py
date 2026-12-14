@@ -178,7 +178,7 @@ async def test_subscribe_delivery_get_message_and_reply(amake, caplog):
     result = (await rpc(client, "tools/call", message, modern=True))["result"]["structuredContent"]
     assert result["text"] == "private inbox body"
     assert result["subject"] == "Capy asks: private inbox body"
-    assert result["from"]["agent"] == "capy" and result["from"]["trust"] == "owner"
+    assert result["from"]["agent"] == "capy" and result["from"]["trust"] == "owner-agent"
     reply = await core.verb(principal("second"), "reply", sent["conversation"], text="reply")
     assert reply["in_reply_to"] == sent["conversation"]
     audit = str(core.audit.recent(limit=100))
@@ -219,7 +219,8 @@ async def test_refresh_rotates_secrets_and_caches_verification(amake):
 async def test_visibility_scope_and_get_message_ownership(amake, monkeypatch):
     scoped_key = "r" * 32
     owner_key = "o" * 32
-    core, client = await amake(base_config(auth={"key_scopes": {"restricted": ["project:example"]}}),
+    core, client = await amake(base_config(auth={"owner_agents": ["capy", "fixture-owner"],
+                                                "key_scopes": {"restricted": ["project:example"]}}),
                                env={**default_env(), "SWITCHBOARD_KEY_RESTRICTED": scoped_key, "SWITCHBOARD_KEY_FIXTURE_OWNER": owner_key})
     receiver = Receiver()
     receiver.bind(core)

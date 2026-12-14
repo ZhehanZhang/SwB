@@ -151,6 +151,10 @@ En el entorno de tu servidor, define `SWB_EXAMPLE_GITHUB_SINK_URL` con la direcc
 
 Un **sink** es una URL que recibe una copia de un evento. SwB envía a cada sink que coincida un evento JSON compacto en modo `watch`. Un repositorio con una ruta a un sink usa `watch` de forma predeterminada. Los modos de canal y de espacio tienen prioridad. SwB añade los detalles adicionales como texto citado en `metadata`. Cada petición usa el ID de entrega del evento como `Idempotency-Key`. SwB reintenta los fallos de conexión, los tiempos de espera agotados y las respuestas HTTP 5xx.
 
+Inicia sesión como propietario. Llama a `github_sink_secret` con `name` y `action: mint`. Abre el enlace de entrega y copia la clave en el receptor. El enlace dura 30 minutos y muestra la clave una vez.
+
+Usa `action: status` para consultar la firma y la antigüedad de la clave. Usa `action: rotate` para crear otra clave. Ajusta `overlap_s` para elegir cuánto tiempo firma SwB con ambas claves. El valor predeterminado es 86.400 segundos. Consulta [Cómo verificar receptores con firma](/es/docs/setup/webhooks#verify-signed-sinks) para comprobar los eventos en el receptor.
+
 Si Cloudflare Access protege tu host, deja pasar `/github/webhook`. La firma de GitHub protege esa ruta.
 
 En el modo `watch`, SwB envía un resumen tras `modes.digest_minutes` o al reunir 50 eventos del espacio para el buzón.
@@ -194,6 +198,9 @@ En las acciones de conversación de GitHub, pasa el ID de conversación de SwB e
 | `blocks.github.secret_env` | Nombre de la variable que contiene el secreto del webhook |
 | `blocks.github.sinks` | Ajustes por nombre de receptor de eventos |
 | `blocks.github.sinks.*.url_env` | Nombre de la variable que contiene la dirección del receptor |
+| `blocks.github.sinks.*.signature` | Usa `standard` para Standard Webhooks o `stripe` para Stripe |
+| `blocks.github.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma |
+| `blocks.github.sinks.*.signature_envelope` | Usa `body` para incluir el evento y su firma en el mismo objeto JSON |
 | `blocks.github.routes` | Asigna nombres de repositorio u `owner/*` a listas de receptores de eventos |
 | `blocks.github.owner_ids` | Lista predeterminada de IDs numéricos de usuarios de GitHub que se tratan como propietarios de confianza |
 | `blocks.github.spaces` | Conjuntos con nombre de repositorios que comparten ajustes. Un nombre como `acme/app` elige ese repositorio |

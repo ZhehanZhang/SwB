@@ -44,7 +44,7 @@ from ...slack.slack import CHANNEL_ID_RE, WorkspaceRuntime
 from ...slack.writes import WriteError
 from ...subject import display_subject, wake_text
 from ...targets import CAPTAIN_SLUG, captain_selection_error
-from ...trust import CLOSE, OPEN, neutralize
+from ...trust import neutralize, unframe_sender
 
 SLACK_SENDER: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("slack_sender", default=None)
 """The verified Slack sender (from Slack ids, never text) of the message being delegated, for blocks that act on it."""
@@ -959,11 +959,9 @@ class SlackIntake(Block):
             return self._relay_problem(workspace, handle, "private target, shared channel, no owner DM")
         channel, thread_ts, to_dm = place
         text = data.get("raw_text") or item["text"]
-        if (data.get("from") or {}).get("kind") == "dot":
-            _, start, framed = text.partition(f"\n{OPEN}\n")
-            excerpt, end, _ = framed.partition(f"\n{CLOSE}\n")
-            if start and end:
-                text = excerpt
+        sender = data.get("from") or {}
+        if sender.get("kind") == "dot" or (data.get("in_reply_to") == handle and sender.get("trust") == "agent"):
+            text = unframe_sender(text)
         if to_dm:
             text = translate("owner.chat.sharedChannelReply", locale=owner_locale(self.core),
                              name=target.name if target else r["target"], text=text)

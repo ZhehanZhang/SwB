@@ -45,7 +45,7 @@ def test_tool_set_and_schemas(make):
 
 
 def test_capy_tools_only_with_the_capy_destination(make):
-    _, c = make(config={"public_url": "https://switchboard.example.test", "auth": {"owner_emails": ["o@example.test"]}})
+    _, c = make(config={"public_url": "https://switchboard.example.test", "auth": {"owner_emails": ["o@example.test"], "owner_agents": ["capy"]}})
     assert set(tools(c)) == CORE | GENERIC | COMPANION | WEBHOOK | HOOK | CLOUD
 
 

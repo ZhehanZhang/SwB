@@ -83,7 +83,7 @@ SwB 在 `/companion/pair` 檢查配對碼，其他 Companion 請求則檢查裝�
   starts_with(http.request.uri.path, "/hooks/") or
   starts_with(http.request.uri.path, "/.well-known/") or
   http.request.uri.path in {"/register" "/token" "/revoke" "/connect"} or
-  starts_with(http.request.uri.path, "/inbox/") or
+  http.request.uri.path in {"/inbox/poll" "/inbox/events"} or
   starts_with(http.request.uri.path, "/companion/")
 ))
 ```

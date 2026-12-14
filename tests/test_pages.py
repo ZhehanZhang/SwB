@@ -64,17 +64,17 @@ def test_access_assertion_does_not_sign_in_when_access_is_unconfigured(make):
         assert refused.status_code == 303 and refused.headers["location"] == f"/login?next={next_path}"
 
 
-def test_consent_shows_the_whole_mailbox_address_and_hides_known_ones(make):
+def test_consent_shows_the_whole_mailbox_address_for_every_client(make):
     config = base_config()
     address = "northwind-procurement-assistant-staging-environment-" + "x" * 40
-    config["auth"]["source_names"] = {"northwind": address}
+    config["auth"]["source_names"] = {"localhost": address}
     _, c = make(config=config)
     callback = "http://localhost:8765/callback"
     name = "Northwind procurement assistant staging environment"
     page, _ = consent(c, register(c, redirect=callback, client_name=name)["client_id"], redirect=callback)
     assert f'Mailbox <code>agent:{address}</code>' in page.text
     known, _ = consent(c, register(c)["client_id"])
-    assert 'class="mailbox"' not in known.text
+    assert 'Mailbox <code>agent:claude</code>' in known.text
 
 
 def test_browser_errors_use_the_shell_and_api_errors_stay_json(make):

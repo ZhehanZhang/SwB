@@ -17,6 +17,13 @@ services:
     networks:
       default:
         aliases: [swb]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    pids_limit: ${SWB_PIDS_LIMIT:-512}
+    mem_limit: ${SWB_MEM_LIMIT:-1g}
     restart: unless-stopped
 
   caddy:
@@ -34,6 +41,13 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    pids_limit: ${SWB_CADDY_PIDS_LIMIT:-512}
+    mem_limit: ${SWB_CADDY_MEM_LIMIT:-1g}
     restart: unless-stopped
 
 volumes:

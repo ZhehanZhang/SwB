@@ -79,7 +79,7 @@ class PageRoute(Route):
 
 def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", mark: str = "",
          main_attrs: str = "", script: str = "", field_assets: bool = False, csp: str = CSP,
-         branded_title: bool = False) -> HTMLResponse:
+         branded_title: bool = False, referrer_policy: str = "same-origin") -> HTMLResponse:
     form_assets = ('<link rel="stylesheet" href="/claim-assets/claim.css">'
                    '<script src="/claim-assets/claim.js" defer></script>') if field_assets else ""
     context = f'<p class="scope">{secondary}</p>' if secondary else ""
@@ -89,7 +89,7 @@ def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", 
 <html lang="{current_locale()}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
-<meta name="referrer" content="same-origin">
+<meta name="referrer" content="{referrer_policy}">
 {_BROWSER_META}
 <title>{html.escape(tab_title)}</title>
 <script src="/assets/theme.js"></script>
@@ -100,7 +100,7 @@ def page(title: str, body: str = "", status: int = 200, *, secondary: str = "", 
 <header><div class="marks">{CLAIM_BRAND}{mark}</div><h1>{html.escape(title)}</h1>{context}</header>
 {body}</main>{inline_script}</body></html>"""
     return HTMLResponse(doc, status_code=status, headers={
-        "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
+        "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": referrer_policy,
         "X-Content-Type-Options": "nosniff", "Content-Security-Policy": csp,
     })
 
@@ -130,13 +130,12 @@ document.addEventListener("keydown", event => {
 
 
 def authorize_page(name: str, host: str, account: str, agent: str, req: str, csrf: str,
-                   scopes: tuple[str, ...], address: str = "") -> HTMLResponse:
+                   scopes: tuple[str, ...], address: str) -> HTMLResponse:
     returns = t_html("pages.authorize.returnsTo", host=f"<code>{html.escape(host)}</code>")
     signed_in = html.escape(t("pages.authorize.signedInAs", account=account))
-    secondary = f'<span>{returns}</span> <span>{signed_in}</span>'
-    if address:
-        mailbox = t_html("pages.authorize.mailbox", address=f"<code>{html.escape(address)}</code>")
-        secondary += f' <span class="mailbox">{mailbox}</span>'
+    mailbox = t_html("pages.authorize.mailbox", address=f"<code>{html.escape(address)}</code>")
+    declared = f'<span>{html.escape(t("pages.authorize.selfDeclaredName"))}</span> ' if name else ""
+    secondary = f'{declared}<span>{returns}</span> <span>{signed_in}</span> <span class="mailbox">{mailbox}</span>'
     scope_icon = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/>'
                   '<path d="m11 12 8-8m-3 3 3 3"/></svg>')
     rows = "".join(f"<li>{scope_icon}<code>{html.escape(scope)}</code></li>" for scope in scopes)
@@ -151,7 +150,8 @@ def authorize_page(name: str, host: str, account: str, agent: str, req: str, csr
 <button type="submit" class="button secondary" name="decision" value="deny" formnovalidate>{html.escape(t("pages.authorize.deny"))}</button>
 </div>
 </form>"""
-    return page(t("pages.authorize.connect", name=name, product="SwB"), body, secondary=secondary, mark=requester_mark(agent),
+    return page(t("pages.authorize.connect", name=name or t("pages.authorize.client", protocol="OAuth"), product="SwB"),
+                body, secondary=secondary, mark=requester_mark(agent),
                 script=CONSENT_JS, csp=script_policy(CONSENT_JS))
 
 

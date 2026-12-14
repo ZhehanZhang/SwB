@@ -378,8 +378,11 @@ async def test_sink_delivery_retry_and_secretless_status(github, caplog):
             status = health.json()["blocks"]["github"]
             assert {key: status[key] for key in ("use", "kind", "level", "online", "configured", "secret_present", "routes", "dropped", "next_step", "sinks")} == {
                 "use": "github", "kind": "source", "level": {"in": "webhook", "out": None}, "online": True,
-                "configured": True, "secret_present": True, "routes": 1, "dropped": 0, "next_step": None,
-                "sinks": {"team": {"delivered": 2, "failed": 1, "pending": 0, "problem": "exhausted"}},
+                "configured": True, "secret_present": True, "routes": 1, "dropped": 0,
+                "next_step": "Run swb connect github to check GitHub setup.",
+                "sinks": {"team": {"delivered": 2, "failed": 1, "pending": 0, "problem": "exhausted",
+                                   "signed": False, "signature": None, "key_age_seconds": None,
+                                   "rotation_state": "unmanaged", "previous_valid_until": None}},
             }
             assert url not in health.text and SECRET not in health.text
             assert "credential-example" not in caplog.text and SECRET not in caplog.text
@@ -510,7 +513,9 @@ async def test_repointed_sink_does_not_receive_queued_payload_after_restart(gith
             job = sink_job(core, "retarget")
             assert job["outcome"] == "destination_changed" and job["body"] is None
             assert core.blocks["github"].status()["sinks"]["team"]["problem"] == "destination_changed"
-            [notice] = core.inbox.read(owner="claude")["items"]
+            notices = core.inbox.read(owner="claude")["items"]
+            [notice] = [item for item in notices if item["text"] != "Set up signing for sink team."]
+            assert sum(item["text"] == "Set up signing for sink team." for item in notices) == 1
             assert "receiver changed" in notice["text"]
             assert all(marker not in notice["text"] for marker in ("old-private-url", "new-private-url", "old private body"))
 
@@ -538,7 +543,8 @@ async def test_removed_sinks_settle_jobs_and_clear_old_notices_after_restart(git
                 job = sink_job(core, delivery, name)
                 assert job["outcome"] is None and job["body"]
             assert sink_job(core, delivery, "old terminal")["outcome"] == "receiver_missing"
-            assert [notice["key"] for notice in core.owner_notices()] == [old_notice]
+            unsigned = {sinks[name].signing_notice_key for name in ("configured", "removed")}
+            assert {notice["key"] for notice in core.owner_notices()} == {old_notice, *unsigned}
 
         config = {"sinks": {"configured": {}}, "routes": {"acme/app": ["configured"]}}
         async with github(config, clock=clock) as (core, _):
@@ -549,7 +555,7 @@ async def test_removed_sinks_settle_jobs_and_clear_old_notices_after_restart(git
             assert sink_job(core, delivery, "old terminal")["outcome"] == "receiver_missing"
             assert sink_job(core, delivery, "configured")["outcome"] == "receiver_missing"
             assert [notice["key"] for notice in core.owner_notices()] == [configured_notice]
-            assert {row["detail"] for row in core.audit.recent(action="owner_notice")} == {old_notice, configured_notice}
+            assert {row["detail"] for row in core.audit.recent(action="owner_notice")} == {old_notice, configured_notice, *unsigned}
             assert core.store.one("SELECT 1 FROM owner_notices WHERE key = ?", (removed_notice,)) is None
 
 
@@ -579,7 +585,9 @@ async def test_sparse_sink_survives_storage_error_when_recording_delivery(github
             await drained(core)
             assert calls == ["only-job", "only-job"] and failures == 1
             assert sink_job(core, "only-job")["outcome"] == "delivered"
-            assert sink.status() == {"delivered": 1, "failed": 0, "problem": None, "pending": 0}
+            assert sink.status() == {"delivered": 1, "failed": 0, "problem": None, "pending": 0, "signed": False,
+                                     "signature": None, "key_age_seconds": None, "rotation_state": "unmanaged",
+                                     "previous_valid_until": None}
 
 
 async def test_sink_setup_and_overflow_are_durable_and_grouped(github, monkeypatch):
@@ -607,7 +615,8 @@ async def test_sink_setup_and_overflow_are_durable_and_grouped(github, monkeypat
                 assert sink_job(core, "running", "receiver")["outcome"] == "receiver_missing"
                 assert sink_job(core, "running", "signing")["outcome"] == "signing_secret_missing"
                 notices = core.inbox.read(owner="claude")["items"]
-                assert len(notices) == 3 and all(item["from"]["origin"] == "system" for item in notices)
+                assert len(notices) == 4 and all(item["from"]["origin"] == "system" for item in notices)
+                assert sum(item["text"] == "Set up signing for sink team." for item in notices) == 1
                 assert "private-test-url" not in json.dumps(notices) and SECRET not in json.dumps(notices)
             finally:
                 release.set()
@@ -1035,7 +1044,7 @@ async def test_shared_assist_repo_notes_private_target_context_without_waking(gi
 async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, monkeypatch):
     repo = "acme/app"
     config = {"owner_ids": [42], "spaces": {repo: {"mode": "watch", "project": "demo", **({"target": target} if target else {})}}}
-    settings = {"blocks": {"mcp": {}, "github": config}, "modes": {"digest_minutes": 1}}
+    settings = {"blocks": {"mcp": {}, "github": config}, "modes": {"digest_minutes": 1}, "auth": {"owner_agents": ["coordinator"]}}
     owner_key = "example-coordinator-key-for-tests"
     clock = Clock()
     async with github(config, env={"GITHUB_WEBHOOK_SECRET": SECRET, "SWITCHBOARD_KEY_COORDINATOR": owner_key},
@@ -1092,10 +1101,13 @@ async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, 
             else:
                 assert len(frames) == 1
                 assert f"Body\n{expected}" in outside
+        assert core.provenance.third_party_trigger("coordinator") is not None
+        clock.t += core.cfg.third_party_window_seconds
         assert payload(await acall(client, owner_key, "inbox", {"since_cursor": 0, "project": "demo"}))["items"] == [digest]
         assert payload(await acall(client, beta, "inbox", {"since_cursor": 0}))["items"] == ([digest] if target else [])
         assert payload(await acall(client, other, "inbox", {"since_cursor": 0}))["items"] == []
         assert "message not found" in error_text(await acall(client, other, "get_message", {"message_id": digest["message_id"]}))
+        clock.t += core.cfg.third_party_window_seconds
         [row] = payload(await acall(client, owner_key, "modes_status"))["spaces"]
         assert row["digest"]["pending"] == 0
         assert notifications == ["watch_digest"]
@@ -1749,9 +1761,10 @@ async def test_github_triage_owner_note_matches_delivery_and_audit(github, monke
         assert out["ok"]
         [note] = core.inbox.read(owner="chatgpt", since=0)["items"]
         assert note["for_owner"] is True and note["resolved_by"] == "global"
-        assert note["trust"] == note["from"]["trust"] == "owner" and note["from"]["agent"] == "claude"
-        assert (note["handle"], note["kind"], note["conversation"], note["text"], note["permalink"]) == (
-            out["handle"], "triage_note", item["handle"], text, ISSUE["html_url"],
+        assert note["trust"] == note["from"]["trust"] == "agent" and note["from"]["agent"] == "claude"
+        assert f"{OPEN}\n{text}\n{CLOSE}" in note["text"]
+        assert (note["handle"], note["kind"], note["conversation"], note["permalink"]) == (
+            out["handle"], "triage_note", item["handle"], ISSUE["html_url"],
         )
         assert not core.inbox.read(owner="claude")["items"]
         assert [(row["outcome"], row["ref"]) for row in core.audit.recent(action="triage.notify_owner")] == [

@@ -135,7 +135,7 @@ def test_backup_rotation_stays_in_auto_folder(tmp_path, monkeypatch):
     other_file.write_bytes(b"keep")
     for patch in range(5):
         monkeypatch.setattr(store, "__version__", f"1.0.{patch}")
-        Store(path).close()
+        Store(path, backup_keep=3).close()
     copies = list((tmp_path / "backups/auto").glob(f"{INSTANCE_DB}.pre-*"))
     assert sorted(copy.name.split("-")[1] for copy in copies) == ["1.0.1", "1.0.2", "1.0.3"]
     assert outside.read_bytes() == other_file.read_bytes() == b"keep"

@@ -478,7 +478,7 @@ def test_passkey_delete_signs_out_its_sessions(make):
 def test_passkey_delete_keeps_last_method_without_upstream(make, upstream):
     config = base_config()
     if upstream != "access":
-        config["auth"] = {"oidc": OIDC_CONFIG} if upstream == "oidc" else {}
+        config["auth"] = {"owner_agents": ["capy"], **({"oidc": OIDC_CONFIG} if upstream == "oidc" else {})}
     _, client = make(config, env=OIDC_ENV)
     assert sign_in(client).status_code == 204
     first, second = Passkey(), Passkey()
