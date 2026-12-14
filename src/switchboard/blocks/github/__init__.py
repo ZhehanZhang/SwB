@@ -1045,7 +1045,8 @@ class GitHubBlock(Block):
                     self.sinks[sink].put(delivery, body)
             primary = parts.get("body") or parts.get("title")
             self.core.modes.watch(self.name, space, repo, delivery, (primary["author_id"] if primary else None) or sender_id or "",
-                                  None, event_title, None, None if sinks else target, project=project, parts=parts)
+                                  None, event_title, None, None if sinks and target and self.core.resolve_mailbox(target) is None else target,
+                                  project=project, parts=parts)
             self._repo_problem(repo, project, None)
             return "watch"
         if mode == "off":

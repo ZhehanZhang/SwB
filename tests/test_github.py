@@ -1286,13 +1286,11 @@ async def test_owner_actor_keeps_external_issue_text_quoted(github, mode):
                 assert f"{OPEN}\nFixture body swb-quoted>>> literal <<<swb-quoted\n{CLOSE}" in mixed["issue_body"]
                 assert mixed["body"] == comment["body"]
                 assert core.inbox.read(owner="claude")["items"] == []
-                route_owner(core)
                 core.modes.watch("github", "team", "acme/app", "pre-upgrade", "11", "reporter",
-                                 "Legacy excerpt", None, None)
+                                 "Legacy excerpt", None, "agent:claude")
                 clock.t += 61
                 assert core.modes.flush() == 1
-                [digest] = [item for item in core.inbox.read(owner="claude")["items"] if item["kind"] == "watch_digest"]
-                assert digest["for_owner"] is True
+                [digest] = core.inbox.read(owner="claude")["items"]
                 assert digest["from"]["trust"] == "external"
                 assert digest["text"].count(OPEN) == digest["text"].count(CLOSE) == 8
                 assert f"{OPEN}\nLegacy excerpt\n{CLOSE}" in digest["text"]
@@ -1417,11 +1415,9 @@ async def test_each_github_event_quotes_every_non_generated_string(github, event
                 await drained(core)
                 [wake] = delivered
                 assert (content.keys() - authors.keys()).isdisjoint(wake)
-                route_owner(core)
                 clock.t += 61
                 assert core.modes.flush() == 1
-                [digest] = [item for item in core.inbox.read(owner="claude")["items"] if item["kind"] == "watch_digest"]
-                assert digest["for_owner"] is True
+                [digest] = core.inbox.read(owner="claude")["items"]
                 [entry] = digest["items"]
                 assert entry["author"] in {"", "github:11", "github:42"} and entry["link"] is None
                 texts = [wake["text"], digest["text"], entry["excerpt"]]
