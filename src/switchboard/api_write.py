@@ -87,6 +87,7 @@ class _PairingCodeBody(_Body):
     agent: str
     project: str | None = None
     client: str | None = None
+    deliver: bool = False
 
 
 _Model = TypeVar("_Model", bound=_Body)
@@ -178,7 +179,8 @@ async def pairing_code(request: Request) -> JSONResponse:
     try:
         if body.project:
             core.project(body.project)
-        out = core.agent_secrets.pair(agent=body.agent, project=body.project, client=body.client, by=owner.source)
+        out = core.agent_secrets.pair(agent=body.agent, project=body.project, client=body.client, by=owner.source,
+                                      deliver=body.deliver)
     except (ConnectError, CoreError) as exc:
         return JSONResponse({"error": "code_not_created", "detail": str(exc)}, status_code=400)
     core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="core", action="connect_code",

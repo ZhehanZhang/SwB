@@ -85,7 +85,8 @@ def test_pin_survives_restart_and_oauth_refresh(make):
 def test_signed_in_pairing_stays_off_owner_response_and_is_announced_to_agent(make):
     core, client = make()
     token = sign_in(client)["access_token"]
-    issued = payload(call(client, STATIC_KEY, "connect_code", {"agent": "claude"}))
+    assert "code" in payload(call(client, STATIC_KEY, "connect_code", {"agent": "claude"}))
+    issued = payload(call(client, STATIC_KEY, "connect_code", {"agent": "claude", "deliver": True}))
     assert "code" not in issued and "key" not in issued and "link" not in issued
     assert issued["secret"] == f"pairing:{issued['key_id']}"
     assert payload(call(client, SECOND_KEY, "secrets_get")) == {"secrets": {}}
@@ -106,7 +107,7 @@ def test_owner_console_pairing_sends_key_to_the_signed_in_agent(make):
     core, client = make()
     token = sign_in(client)["access_token"]
     csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
-    response = client.post("/api/pairing/codes", headers={**OWNER, "X-CSRF-Token": csrf}, json={"agent": "claude"})
+    response = client.post("/api/pairing/codes", headers={**OWNER, "X-CSRF-Token": csrf}, json={"agent": "claude", "deliver": True})
     assert response.status_code == 200, response.text
     issued = response.json()
     assert "code" not in issued and "key" not in issued

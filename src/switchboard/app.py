@@ -533,7 +533,8 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         try:
             if project:
                 core.projects.get(project)
-            code = core.agent_secrets.pair(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}")
+            code = core.agent_secrets.pair(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}",
+                                           deliver=form.get("deliver") == "1")
         except (ConnectError, ValueError):
             return pages.message_page(t("pages.pairing.unavailable"), "", 400)
         core.audit.record(origin="http", source=f"admin:{owner.label}", client=client_ip(request.scope), destination="core", action="connect_code", outcome="ok", target=code["agent"])

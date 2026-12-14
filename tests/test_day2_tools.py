@@ -84,7 +84,7 @@ def test_rename_keeps_credentials_mailbox_memory_and_routes(make):
     core.visibility.set(f"target:{old}", "shared", "owner", core.clock())
     core.visibility.set(f"memory:{old_scope}", "private", "owner", core.clock())
     webhook = payload(call(client, STATIC_KEY, "webhook_create", {
-        "name": "fixture", "direction": "out", "senders": [old_scope],
+        "name": "fixture", "direction": "out", "senders": [old_scope], "url": "https://receiver.example.test/hook",
     }))
     assert webhook["address"] == "webhook:out:fixture"
     core.store.x("INSERT INTO hook_wakes(agent, token_hash, created_at, created_by) VALUES (?, 'fixture', 1, 'owner')", (old,))

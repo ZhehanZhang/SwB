@@ -82,7 +82,7 @@ def test_tools_list_and_dispatch_share_owner_and_key_roles(server, paired):
 def test_webhook_tools_are_hidden_and_refused_for_non_owner(make, block):
     core, client = make(base_config(version=2, blocks={block: {"use": "webhook"}}))
     paired = pair(client, "paired")
-    args = {"name": "receiver", "direction": "out"}
+    args = {"name": "receiver", "direction": "out", "url": "https://receiver.example.test/hook"}
     names = {f"{block}_{action}" for action in ("create", "list", "rotate", "revoke", "test")}
     assert names <= {t["name"] for t in rpc(client, STATIC_KEY, "tools/list").json()["result"]["tools"]}
     assert names.isdisjoint(t["name"] for t in rpc(client, paired, "tools/list").json()["result"]["tools"])

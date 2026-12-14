@@ -194,13 +194,14 @@ class Kit:
         return DEPRECATED.format(new=new) + text
 
     def mint_pairing(self, p: "Principal", agent: str, project: str | None, client: str | None,
-                     *, local_tool: bool = False) -> dict[str, Any]:
+                     *, local_tool: bool = False, deliver: bool = True) -> dict[str, Any]:
         if not p.is_unrestricted_owner:
             raise PolicyRefusal(OWNER_REQUIRED)
         if project:
             self.core.project(project)
         try:
-            out = self.core.agent_secrets.pair(agent=agent, project=project, client=client, by=p.source, local_tool=local_tool)
+            out = self.core.agent_secrets.pair(agent=agent, project=project, client=client, by=p.source, local_tool=local_tool,
+                                               deliver=deliver)
         except ConnectError as e:
             raise ToolError(str(e)) from e
         self.core.audit.record(origin=p.origin, source=p.source, client=p.client_id, destination="core", action="connect_code", outcome="ok", target=out["agent"])
@@ -441,11 +442,12 @@ class Kit:
 
         @mcp.tool(title="Connect a new agent", description="Mint a one-time pairing code (10 minutes) for an agent you are setting up, such as claude-code, codex or a laptop script. The client redeems it at POST /connect for its own bearer key; the owner can revoke it from the root page or connect_revoke. Only an unrestricted caller may mint codes.", annotations=WRITE)
         async def connect_code(ctx: Context, agent: Annotated[str, Field(description="Agent name it signs in as, lowercase-dashed, e.g. codex")], project: ProjectArg = None,
-                               client: Annotated[str | None, Field(description="What it is, e.g. codex-cli on the laptop")] = None) -> dict[str, Any]:
+                               client: Annotated[str | None, Field(description="What it is, e.g. codex-cli on the laptop")] = None,
+                               deliver: Annotated[bool, Field(description="Send the key to the signed-in agent through secrets_get")] = False) -> dict[str, Any]:
             p = kit.who(ctx)
             if client == LOCAL_TOOL_CLIENT:
                 raise ToolError('Use connect(what="agent-tool") to pair for local delivery.')
-            out = kit.mint_pairing(p, agent, project, client)
+            out = kit.mint_pairing(p, agent, project, client, deliver=deliver)
             if "secret" in out:
                 return {**out, "next": kit.pairing_step(p, out)}
             base = core.cfg.public_url or ""

@@ -124,8 +124,8 @@ class AgentSecrets:
         return f"{CONNECT_PREFIX}{rows[0]['id']}" if len(rows) == 1 else None
 
     def pair(self, *, agent: str, project: str | None, client: str | None, by: str,
-             local_tool: bool = False, recipient: str | None = None) -> dict[str, Any]:
-        recipient = recipient or self.pairing_recipient(agent)
+             local_tool: bool = False, recipient: str | None = None, deliver: bool = True) -> dict[str, Any]:
+        recipient = (recipient or self.pairing_recipient(agent)) if deliver else None
         if recipient is None:
             return self.core.connections.mint(agent=agent, project=project, client=client, by=by, local_tool=local_tool)
 
