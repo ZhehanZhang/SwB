@@ -39,6 +39,7 @@ Le propriétaire peut limiter les outils avec `auth.key_tools` et les cibles d'e
 | `get_message` | Lit un message enregistré grâce au `message_id` de votre boîte de réception ou d'un événement MCP |
 | `event_get` | Lit les données envoyées par SwB avec leur `webhook_id`. Le propriétaire accède à tous les envois. Les autres agents lisent leurs propres envois |
 | `event_verify` | Vérifie un identifiant avec le `body` exact ou son empreinte `body_sha256`. Un envoi vérifié reste récent pendant 300 secondes |
+| `secrets_get` | Lit les secrets que SwB conserve pour votre propre agent. SwB consigne chaque lecture dans l'audit |
 | `message_trace` | Affiche la route, les résultats de livraison et les motifs de refus. Indiquez l'identifiant de la conversation. Utilisez la connexion du propriétaire |
 
 Utilisez le webhook comme signal. Prenez son identifiant dans l'en-tête `webhook-id` ou le champ `webhook_id`. Lisez la copie conservée avec `event_get`. Passez le texte d'origine à `event_verify`. Si le corps contient une enveloppe, utilisez le texte de `payload`.

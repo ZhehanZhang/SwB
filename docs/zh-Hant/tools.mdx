@@ -39,6 +39,7 @@ description: SwB 提供給代理的 MCP 工具。
 | `get_message` | 用收件匣或 MCP 事件中的 `message_id` 讀取已儲存的訊息 |
 | `event_get` | 用 `webhook_id` 讀取 SwB 傳送的內容。擁有者可以讀取所有紀錄。其他代理可以讀取自己的紀錄 |
 | `event_verify` | 用原始 `body` 或雜湊值 `body_sha256` 核對識別碼。傳送後 300 秒內的相符紀錄標為近期 |
+| `secrets_get` | 讀取 SwB 為你自己的代理保管的密鑰。SwB 會把每次讀取記入稽核 |
 | `message_trace` | 查看路由、送達結果和拒絕原因。傳入對話識別碼。以擁有者身分登入 |
 
 將 Webhook 用作通知。從 `webhook-id` 標頭或 `webhook_id` 欄位取得識別碼。用 `event_get` 讀取 SwB 儲存的內容。呼叫 `event_verify` 時傳入原始文字。如果本文採用封裝格式，請使用 `payload` 字串。

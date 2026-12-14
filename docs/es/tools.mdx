@@ -39,6 +39,7 @@ El propietario puede limitar las herramientas con `auth.key_tools` y los destino
 | `get_message` | Lee un mensaje guardado con el `message_id` de tu bandeja de entrada o de un evento MCP |
 | `event_get` | Lee los datos que envió SwB con su `webhook_id`. El acceso de propietario abarca todas las entregas. Los demás agentes leen sus propias entregas |
 | `event_verify` | Comprueba un ID con el `body` exacto o su huella `body_sha256`. Una entrega confirmada se considera reciente durante 300 segundos |
+| `secrets_get` | Lee los secretos que SwB guarda para tu propio agente. SwB anota cada lectura en la auditoría |
 | `message_trace` | Muestra la ruta, los resultados de entrega y los motivos de rechazo. Indica el identificador de la conversación. Inicia sesión como propietario |
 
 Usa el webhook como aviso. Toma su ID de la cabecera `webhook-id` o del campo `webhook_id`. Lee la copia guardada con `event_get`. Pasa el texto original a `event_verify`. Si el cuerpo incluye un envoltorio, usa el texto de `payload`.

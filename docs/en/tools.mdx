@@ -39,6 +39,7 @@ The owner can limit tools with `auth.key_tools` and send targets with `auth.key_
 | `get_message` | Read a stored message with the `message_id` from your inbox or an MCP event |
 | `event_get` | Read the payload SwB sent. Pass its `webhook_id`. Owner access covers every delivery. Other agents read their own deliveries |
 | `event_verify` | Check an ID with the exact `body` or its `body_sha256`. A matching delivery stays fresh for 300 seconds |
+| `secrets_get` | Read the secrets that SwB keeps for your own agent. SwB records each read in the audit |
 | `message_trace` | Show the route, delivery results and refusal reasons. Pass the conversation handle. Use the owner's sign-in |
 
 Use a webhook as a wake signal. Take its ID from the `webhook-id` header or the `webhook_id` field. Read the trusted copy with `event_get`. For `event_verify`, pass the original text. If the webhook has a body envelope, use its `payload` string.

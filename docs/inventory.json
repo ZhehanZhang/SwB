@@ -5197,6 +5197,17 @@
       "name": "routine_remove"
     },
     {
+      "description": "Read credentials pinned to your agent over this authenticated connection. Put values in the client's private settings only.",
+      "icon": null,
+      "id": "tool:secrets_get",
+      "input_properties": [
+        "name"
+      ],
+      "kind": "tool",
+      "label": "Read your agent secrets",
+      "name": "secrets_get"
+    },
+    {
       "description": "Send work or leave a message in an agent's mailbox. Leave to empty to use a route, or choose a slug or address from targets. Use captain when exactly one Captain exists. For other cases, use its alias or full address. For agent:owner, SwB tries the most recent agent with owner-trusted activity in the last 30 minutes, then the project's main agent, then the global owner route. Give the goal, context, repos and completion criteria. Use wait with the returned conversation to read the reply. Use forward to hand off a conversation and route the final answer to its sender.",
       "icon": null,
       "id": "tool:send",
@@ -5563,7 +5574,7 @@
       "name": "wait"
     },
     {
-      "description": "Create a webhook and get a private credential link.",
+      "description": "Create a provider webhook or a signed outbound delivery.",
       "icon": null,
       "id": "tool:webhook_create",
       "input_properties": [
@@ -5577,9 +5588,11 @@
         "prefix",
         "project",
         "senders",
+        "signing",
         "template",
         "to",
         "tolerance_s",
+        "url",
         "verify"
       ],
       "kind": "tool",
@@ -5621,14 +5634,16 @@
       "name": "webhook_revoke"
     },
     {
-      "description": "Get a private link to replace a webhook secret.",
+      "description": "Update an outbound receiver or replace a webhook secret.",
       "icon": null,
       "id": "tool:webhook_rotate",
       "input_properties": [
         "allow_private",
         "grace_s",
         "name",
-        "senders"
+        "senders",
+        "signing",
+        "url"
       ],
       "kind": "tool",
       "label": "Rotate a webhook secret",
