@@ -36,7 +36,7 @@ from ...auth import Principal
 from ...delivery_health import record_push
 from ...notice_title import NoticeTitle
 from ...sealed import key_material, open_aes
-from ...webhook_signing import signing_key
+from ...webhook_signing import signing_key, standard_signature
 from .policy import can_read_conversation
 
 if TYPE_CHECKING:
@@ -221,14 +221,23 @@ class EventsExtension(Extension):
     def __init__(self, origin: MCPBlock, *, resolver: Resolver = _resolve, transport: httpx.AsyncBaseTransport | None = None):
         self.core = origin.core
         self.store = self.core.store
-        self.cipher = _cipher(self.store, self.core.data_dir / "mcp-events.key")
         self.resolver = resolver
         self.transport = transport
         self.wake = asyncio.Event()
         self.worker: asyncio.Task[None] | None = None
         with self.store._lock:
             self.store.db.executescript(SCHEMA)
+            for table, column, definition in (
+                ("mcp_event_subscriptions", "signing", "TEXT NOT NULL DEFAULT 'legacy'"),
+                ("mcp_event_deliveries", "recorded", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if column not in {row["name"] for row in self.store.db.execute(f"PRAGMA table_info({table})")}:
+                    self.store.db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
         self.core.inbox.listeners.append(self.enqueue)
+
+    @property
+    def cipher(self) -> AESGCM | None:
+        return _cipher(self.store, self.core.data_dir / "mcp-events.key")
 
     def start(self) -> None:
         self.worker = asyncio.create_task(self.run(), name="mcp-events")
@@ -290,16 +299,16 @@ class EventsExtension(Extension):
                                outcome="ok", target=EVENT, ref=sid)
 
     def _seal(self, sid: str, key: bytes) -> bytes:
-        if self.cipher is None:
+        if (cipher := self.cipher) is None:
             raise InvalidTag
         nonce = secrets.token_bytes(12)
-        return nonce + self.cipher.encrypt(nonce, key, sid.encode())
+        return nonce + cipher.encrypt(nonce, key, sid.encode())
 
     def _open(self, sid: str, sealed: bytes) -> bytes:
-        if self.cipher is None:
+        if (cipher := self.cipher) is None:
             raise InvalidTag
         try:
-            return open_aes(self.cipher, sealed, sid.encode())
+            return open_aes(cipher, sealed, sid.encode())
         except (ValueError, TypeError):
             raise InvalidTag from None
 
@@ -321,10 +330,10 @@ class EventsExtension(Extension):
         except PermissionError as e:
             raise MCPError(code=-32024, message=str(e)) from e
         arguments, url = _event_filter(params.name, params.arguments, params.delivery)
-        try:
-            key = signing_key(params.delivery.get("secret"))
-        except ValueError as exc:
-            raise MCPError(code=-32602, message=str(exc)) from None
+        requested = params.delivery.get("signing")
+        supplied = params.delivery.get("secret")
+        if requested not in (None, "v1", "v1a") or (requested is not None and supplied is not None):
+            raise MCPError(code=-32602, message="Choose v1a or v1 signing")
         cursor = None
         if params.cursor is not None:
             if not isinstance(params.cursor, str):
@@ -338,12 +347,32 @@ class EventsExtension(Extension):
             raise MCPError(code=-32602, message="Invalid subscription lifetime")
         callback = _callback_url(url)
         sid = self._subscription_id(p, url, arguments, params.arguments)
+        existing = self.store.one("SELECT * FROM mcp_event_subscriptions WHERE id = ?", (sid,))
+        mode = requested or ("legacy" if supplied is not None else existing["signing"] if existing else "v1a")
+        generated = False
+        try:
+            if supplied is not None:
+                key = signing_key(supplied)
+            elif mode == "v1a":
+                key = None
+            elif existing and existing["signing"] == mode:
+                key = self._open(sid, existing["secret"])
+            else:
+                key, generated = secrets.token_bytes(32), True
+            sealed = (existing["secret"] if existing and existing["signing"] == mode and supplied is None else
+                      self._seal(sid, key)) if key is not None else b""
+        except ValueError as exc:
+            raise MCPError(code=-32602, message=str(exc)) from None
+        except (InvalidTag, OSError):
+            raise MCPError(code=-32603, message="Stored webhook signing key is unreadable") from None
         verified = self.store.one("SELECT at FROM mcp_event_verifications WHERE source = ? AND client_id = ? AND url = ? AND at > ?",
                                   (p.source, p.client_id, url, self.store.clock() - DAY))
         if verified is None:
             challenge = secrets.token_urlsafe(32)
             event_id = "msg_verification_" + secrets.token_urlsafe(18)
-            outcome = await self._callback(callback, sid, event_id, _json({"type": "verification", "challenge": challenge}), (key,),
+            challenge_keys = (key,) if key is not None and not generated else ()
+            outcome = await self._callback(callback, sid, event_id, _json({"type": "verification", "challenge": challenge}), challenge_keys,
+                                           asymmetric=mode != "v1" or generated,
                                            challenge=challenge, allowed=lambda: self._can_access(p, mailbox))
         else:
             outcome = await self._callback(callback, sid)
@@ -361,24 +390,25 @@ class EventsExtension(Extension):
 
         def save(db: Connection) -> tuple[Row | None, str | None, bool]:
             old = db.execute("SELECT * FROM mcp_event_subscriptions WHERE id = ?", (sid,)).fetchone()
+            if ((old["secret"], old["signing"]) if old else None) != ((existing["secret"], existing["signing"]) if existing else None):
+                raise MCPError(code=-32024, message="Retry the concurrent subscription update")
             if old is None:
                 db.execute(
                     "INSERT INTO mcp_event_subscriptions (id, source, kind, client_id, trust, mailbox, credential, name, arguments, url, secret, "
-                    "refresh_before, created_at, updated_at, verified_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (sid, p.source, p.kind, p.client_id, p.trust, mailbox, p.credential, EVENT, arguments, url, self._seal(sid, key),
+                    "signing, refresh_before, created_at, updated_at, verified_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (sid, p.source, p.kind, p.client_id, p.trust, mailbox, p.credential, EVENT, arguments, url, sealed, mode,
                      expiry, now, now, verified_at),
                 )
             else:
-                old_key = self._open(sid, old["secret"])
-                previous = (old["previous_secret"], old["previous_until"]) if (old["previous_until"] or 0) > now else (None, None)
-                if not hmac.compare_digest(old_key, key):
+                previous = (old["previous_secret"], old["previous_until"]) if key is not None and (old["previous_until"] or 0) > now else (None, None)
+                if key is not None and old["secret"] and not hmac.compare_digest(self._open(sid, old["secret"]), key):
                     previous = (old["secret"], now + 3600)
                 if not self._active(old):
                     db.execute("DELETE FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,))
                 db.execute(
-                    "UPDATE mcp_event_subscriptions SET secret = ?, previous_secret = ?, previous_until = ?, refresh_before = ?, "
+                    "UPDATE mcp_event_subscriptions SET secret = ?, signing = ?, previous_secret = ?, previous_until = ?, refresh_before = ?, "
                     "updated_at = ?, verified_at = ?, kind = ?, trust = ?, credential = ?, active = 1 WHERE id = ?",
-                    (self._seal(sid, key), *previous, expiry, now, verified_at, p.kind, p.trust, p.credential, sid),
+                    (sealed, mode, *previous, expiry, now, verified_at, p.kind, p.trust, p.credential, sid),
                 )
             if verified is None:
                 db.execute("DELETE FROM mcp_event_verifications WHERE at <= ?", (now - DAY,))
@@ -409,6 +439,8 @@ class EventsExtension(Extension):
         self._audit("subscribe" if old is None else "refresh", sid, mailbox)
         self.wake.set()
         result: dict[str, Any] = {"id": sid, "refreshBefore": _iso(expiry), "cursor": next_cursor, "truncated": truncated}
+        if generated:
+            result["secret"] = "whsec_" + base64.b64encode(key).decode()
         if old is not None:
             result["deliveryStatus"] = {"active": bool(old["active"]),
                                         "lastDeliveryAt": _iso(old["last_delivery_at"]) if old["last_delivery_at"] is not None else None,
@@ -572,6 +604,7 @@ class EventsExtension(Extension):
                             (attempts, self.store.clock() + delay, event_id, job["attempts"])):
             return
         keys = ()
+        asymmetric = row["signing"] != "v1"
 
         def subscription() -> Row | None:
             return self.store.one(
@@ -580,7 +613,7 @@ class EventsExtension(Extension):
             )
 
         def allowed() -> bool:
-            nonlocal keys
+            nonlocal keys, asymmetric
             pending = subscription()
             if pending is None:
                 return False
@@ -590,13 +623,21 @@ class EventsExtension(Extension):
             if not self._can_deliver(pending, conversation):
                 self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
                 return False
-            keys = (self._open(sid, pending["secret"]),)
+            asymmetric = pending["signing"] != "v1"
+            keys = (self._open(sid, pending["secret"]),) if pending["secret"] else ()
             if pending["previous_secret"] and pending["previous_until"] > self.store.clock():
                 keys += (self._open(sid, pending["previous_secret"]),)
             return True
 
+        def record(at: int) -> None:
+            deliveries = getattr(self.core, "deliveries", None)
+            if deliveries is not None and not job["recorded"]:
+                deliveries.record(event_id, "event", job["body"], agent=row["mailbox"], at=at)
+                self.store.x("UPDATE mcp_event_deliveries SET recorded = 1 WHERE event_id = ?", (event_id,))
+
         try:
-            outcome = await self._callback(_callback_url(row["url"]), sid, event_id, job["body"], lambda: keys, allowed=allowed)
+            outcome = await self._callback(_callback_url(row["url"]), sid, event_id, job["body"], lambda: keys, allowed=allowed,
+                                           asymmetric=lambda: asymmetric, before_send=record)
         except (InvalidTag, MCPError):
             if (current := subscription()) is not None:
                 if self._active(current):
@@ -646,7 +687,8 @@ class EventsExtension(Extension):
 
     async def _callback(self, url: httpx.URL, sid: str, event_id: str | None = None, body: bytes = b"",
                         keys: tuple[bytes, ...] | Callable[[], tuple[bytes, ...]] = (), *, challenge: str | None = None,
-                        allowed: Callable[[], bool] | None = None) -> CallbackResult:
+                        allowed: Callable[[], bool] | None = None, asymmetric: bool | Callable[[], bool] = True,
+                        before_send: Callable[[int], None] | None = None) -> CallbackResult:
         if len(body) > MAX_BODY:
             return CallbackResult(413, "http_error", "http_4xx")
         token = _callback_logging.set(True)
@@ -665,13 +707,17 @@ class EventsExtension(Extension):
                     return CallbackResult()
                 if allowed is not None and not allowed():
                     return CallbackResult(reason="forbidden")
-                timestamp = str(int(self.store.clock()))
-                signed = b".".join((event_id.encode(), timestamp.encode(), body))
-                signatures = " ".join("v1," + base64.b64encode(hmac.digest(key, signed, "sha256")).decode()
-                                      for key in (keys() if callable(keys) else keys))
+                timestamp = int(self.store.clock())
+                signatures = standard_signature(keys() if callable(keys) else keys, event_id, timestamp, body)
                 headers = {"Content-Type": "application/json", "Accept-Encoding": "identity", "Host": url.netloc.decode(),
-                           "webhook-id": event_id, "webhook-timestamp": timestamp, "webhook-signature": signatures,
+                           "webhook-id": event_id, "webhook-timestamp": str(timestamp),
                            "X-MCP-Subscription-Id": sid}
+                if asymmetric() if callable(asymmetric) else asymmetric:
+                    kid, sign = self.core.webhook_keys.signer()
+                    headers["webhook-key-id"] = kid
+                    primary = sign(event_id, timestamp, body)
+                    signatures = f"{primary} {signatures}" if signatures else primary
+                headers["webhook-signature"] = signatures
                 address = addresses[0]
                 if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
                     address = address.ipv4_mapped
@@ -680,6 +726,8 @@ class EventsExtension(Extension):
                 })
                 transport = self.transport if self.transport is not None else httpx.AsyncHTTPTransport(verify=True, trust_env=False)
                 try:
+                    if before_send is not None:
+                        before_send(timestamp)
                     response = await transport.handle_async_request(request)
                     try:
                         return await _callback_result(response, challenge)

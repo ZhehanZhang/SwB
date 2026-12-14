@@ -1,6 +1,4 @@
-import json
 import logging
-import re
 from urllib.parse import urlsplit
 
 import pytest
@@ -8,12 +6,14 @@ from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, 
 from test_claims import OWNER_KEY, form_csrf
 
 from switchboard.blocks.webhook import _secret_names
+from switchboard.claims import Field
 
 
 def test_webhook_console_reports_hooks_and_credential_metadata(make):
     core, client = make()
     incoming = payload(call(client, STATIC_KEY, "webhook_create", {"name": "alerts", "verify": "path", "to": "agent:claude"}))
-    outgoing = payload(call(client, STATIC_KEY, "webhook_create", {"name": "receiver", "direction": "out"}))
+    outgoing = payload(call(client, STATIC_KEY, "webhook_create", {"name": "receiver", "direction": "out",
+                                                                  "url": "https://example.com/fixture-receiver", "signing": "v1"}))
     inbound_secret, _, _ = _secret_names(incoming["id"])
     outbound_secret, previous, outbound_url = _secret_names(outgoing["id"])
     values = {
@@ -50,11 +50,19 @@ def test_webhook_console_reports_hooks_and_credential_metadata(make):
 @pytest.mark.parametrize("direction", ["in", "out"])
 def test_revoking_a_webhook_invalidates_open_claim_forms(make, direction):
     core, client = make()
-    params = {"verify": "bearer", "to": "agent:claude"} if direction == "in" else {}
+    params = ({"verify": "bearer", "to": "agent:claude"} if direction == "in" else
+              {"url": "https://example.com/receiver", "signing": "v1"})
     hook = payload(call(client, STATIC_KEY, "webhook_create", {"name": "alerts", "direction": direction, **params}))
     other = payload(call(client, STATIC_KEY, "webhook_create", {"name": "other", "direction": direction, **params}))
-    path = urlsplit(hook["next"][0]["link"]).path
-    other_path = urlsplit(other["next"][0]["link"]).path
+    def old_claim(row):
+        secret, _, receiver = _secret_names(row["id"])
+        if direction == "in":
+            return core.claims.mint(secret, PUBLIC, kind="reveal")
+        return core.claims.mint_group("Legacy webhook", [Field(receiver, "Webhook URL", "url"),
+                                                         Field(secret, "Signing secret", "webhook_secret")], PUBLIC)
+
+    path = urlsplit(old_claim(hook)).path
+    other_path = urlsplit(old_claim(other)).path
     current, _, url = _secret_names(hook["id"])
     generated = core.secret(current)
     if direction == "out":
@@ -74,10 +82,10 @@ def test_revoking_a_webhook_invalidates_open_claim_forms(make, direction):
 
 def test_reveal_link_shows_the_generated_secret_once_to_the_signed_in_owner(make, caplog):
     core, client = make()
-    hook = payload(call(client, STATIC_KEY, "webhook_create", {"name": "alerts", "verify": "bearer", "to": "agent:claude"}))
-    path = urlsplit(hook["next"][0]["link"]).path
-    secret = core.secret(_secret_names(hook["id"])[0])
-    assert re.fullmatch(r"[0-9a-f]{64}", secret) and secret not in json.dumps(hook)
+    name = "WEBHOOK_LEGACY_FIXTURE_SECRET"
+    secret = "x" * 64
+    core.claims.save_secret(name, secret)
+    path = urlsplit(core.claims.mint(name, PUBLIC, kind="reveal")).path
 
     signed_out = client.get(path)
     assert signed_out.status_code in (302, 303, 307) and secret not in signed_out.text
@@ -92,7 +100,7 @@ def test_reveal_link_shows_the_generated_secret_once_to_the_signed_in_owner(make
     assert again.status_code == 410 and secret not in again.text
     assert secret not in caplog.text
     [row] = core.audit.recent(action="secret_reveal")
-    assert (row["outcome"], row["target"], row["source"]) == ("ok", _secret_names(hook["id"])[0], "admin:owner@example.test")
+    assert (row["outcome"], row["target"], row["source"]) == ("ok", name, "admin:owner@example.test")
     assert secret not in str(row)
 
 

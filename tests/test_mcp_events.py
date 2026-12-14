@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from switchboard.audit import iso
 from switchboard.auth import sha
@@ -61,7 +62,12 @@ class Receiver:
             assert request.headers["Host"] == "receiver.example.test:8443"
         message = f"{request.headers['webhook-id']}.{request.headers['webhook-timestamp']}.".encode() + request.content
         expected = ["v1," + base64.b64encode(hmac.new(k, message, hashlib.sha256).digest()).decode() for k in self.keys]
-        assert request.headers["webhook-signature"].split() == expected
+        primary, *legacy = request.headers["webhook-signature"].split()
+        assert primary.startswith("v1a,") and legacy == expected
+        key = next(k for k in self.signing_keys.published() if k["kid"] == request.headers["webhook-key-id"])
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(key["whpk"][5:])).verify(
+            base64.b64decode(primary[4:]), message,
+        )
         if item.get("type") == "verification":
             assert request.headers["webhook-id"].startswith("msg_verification_")
             assert len(base64.urlsafe_b64decode(item["challenge"] + "=")) == 32
@@ -75,6 +81,7 @@ class Receiver:
         return httpx.Response(answer)
 
     def bind(self, core):
+        self.signing_keys = core.webhook_keys
         events = core.blocks["mcp"].events
         events.resolver = self.resolve
         events.transport = httpx.MockTransport(self.post)

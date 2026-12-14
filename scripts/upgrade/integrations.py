@@ -251,8 +251,9 @@ async def install_fakes(core, work: Path, *, phase: str | None = None):
         sid = request.headers.get("x-mcp-subscription-id", "")
         signed = f"{event_id}.{timestamp}.".encode() + request.content
         signature = "v1," + base64.b64encode(hmac.digest(event_key, signed, "sha256")).decode()
+        signatures = request.headers.get("webhook-signature", "").split()
         if not (sid.startswith("sub_") and timestamp.isdigit()
-                and hmac.compare_digest(request.headers.get("webhook-signature", ""), signature)):
+                and any(hmac.compare_digest(value, signature) for value in signatures)):
             return httpx.Response(401)
         body = json.loads(request.content)
         if body.get("type") == "verification" and isinstance(body.get("challenge"), str):

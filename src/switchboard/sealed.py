@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 SEALED = {
     "block-secrets-key": ("block_secrets", "block, name, sealed", ""),
     "claim-key": ("secrets", "sealed", " WHERE sealed IS NOT NULL"),
-    "mcp-events.key": ("mcp_event_subscriptions", "id, secret, previous_secret", ""),
+    "mcp-events.key": ("mcp_event_subscriptions", "id, secret, previous_secret", " WHERE length(secret) > 0 OR previous_secret IS NOT NULL"),
     "routine-key": ("routines", "token", ""),
 }
 CIPHER_ERRORS = (InvalidTag, InvalidToken, ValueError, TypeError)
@@ -94,9 +94,10 @@ def sealed_problems(store: Store, data_dir: Path) -> list[str]:
                     if name == "block-secrets-key":
                         open_aes(cipher, base64.b64decode(row["sealed"]), block_aad(row["block"], row["name"])).decode()
                     elif name == "mcp-events.key":
-                        for value in (row["secret"], row["previous_secret"]):
-                            if value is not None:
-                                open_aes(cipher, value, row["id"].encode())
+                        if row["secret"]:
+                            open_aes(cipher, row["secret"], row["id"].encode())
+                        if row["previous_secret"] is not None:
+                            open_aes(cipher, row["previous_secret"], row["id"].encode())
                     else:
                         open_aes(cipher, base64.b64decode(row["token"]), b"routine").decode()
         except (OSError, *CIPHER_ERRORS):
