@@ -352,7 +352,6 @@ class GitHubBlock(Block):
         problems = [] if self.online else [f"{self.name}: webhook secret is missing"]
         if step := self._credential_step():
             problems.append(step)
-        problems.extend(step for sink in self.sinks.values() if (step := sink.signing_setup_step()))
         return problems
 
     def has_write_credential(self) -> bool:
@@ -501,9 +500,6 @@ class GitHubBlock(Block):
         credential = choice.get("credential")
         steps = (self._replacement_steps(principal, replacement, credential) if replacement
                  else await self._setup_steps(kind, principal, present, credential, done))
-        if principal.is_unrestricted_owner:
-            steps.extend({"by": "person", "do": step} for sink in self.sinks.values()
-                         if (step := sink.signing_setup_step()))
         slugs = await self.core.modes.status_slugs(principal)
         modes = self.core.modes.status(principal, self.name, slugs=slugs)
         counts = self._repository_counts(modes)
@@ -608,7 +604,7 @@ class GitHubBlock(Block):
         require_sink_owner(call)
         if (sink := self.sinks.get(name)) is None:
             raise BlockError("Choose a configured GitHub sink.")
-        return sink.signing.manage(call, action, overlap_s, sink.notice_name, sink.signing_notice_key)
+        return sink.signing.manage(call, action, overlap_s, sink.notice_name)
 
     async def status_action(self, call: Call) -> dict[str, Any]:
         principal = call.principal

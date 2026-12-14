@@ -133,7 +133,7 @@ class SlackActions(Block):
         sink = next((s for s in self.need().sinks.get(workspace, ()) if s.cfg.name == name and s.ordinal == ordinal), None)
         if sink is None:
             raise BlockError("Choose a configured Slack sink.")
-        return sink.signing.manage(call, action, overlap_s, f"{workspace}/{notice_label(name)}", sink.signing_notice_key)
+        return sink.signing.manage(call, action, overlap_s, f"{workspace}/{notice_label(name)}")
 
     async def me(self, call: Call) -> dict[str, Any]:
         g = self.grant(call)

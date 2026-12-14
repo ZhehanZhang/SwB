@@ -173,11 +173,8 @@ def test_work_mode_diverts_only_after_durable_admission(opened, capy, status, le
         assert bool(sent) == (status is None)
         [sink] = core.slack.sinks["team"]
         assert sink.enqueued(push["id"]) == (status is not None)
-        suffix = "setup:missing-or-invalid-destination-URL" if status is None else "delivery:rejected"
-        failure_notice = f"slack:sink:team:feed:{suffix}"
         for _ in range(100):
-            keys = {notice["key"] for notice in core.owner_notices()}
-            if sink.status()["queued"] == 0 and (status == 204 or failure_notice in keys):
+            if sink.status()["queued"] == 0 and (status == 204 or core.owner_notices()):
                 break
             client.portal.call(asyncio.sleep, 0.01)
         if status is None:
@@ -185,13 +182,13 @@ def test_work_mode_diverts_only_after_durable_admission(opened, capy, status, le
         else:
             [body] = hooks.bodies("/a")
             assert body["id"] == push["id"] and "_sink_admission" not in body
-        notices = {notice["key"]: notice for notice in core.owner_notices()}
-        expected = {sink.signing_notice_key} if status is not None else set()
-        if status != 204:
-            expected.add(failure_notice)
-            notice = notices[failure_notice]
+        if status == 204:
+            assert core.owner_notices() == []
+        else:
+            [notice] = core.owner_notices()
+            suffix = "setup:missing-or-invalid-destination-URL" if status is None else "delivery:rejected"
+            assert notice["key"] == f"slack:sink:team:feed:{suffix}"
             assert "private report" not in repr(notice)
-        assert notices.keys() == expected
 
 
 def test_sink_notice_groups_failures_and_reopens_after_delivery(opened):
@@ -199,8 +196,6 @@ def test_sink_notice_groups_failures_and_reopens_after_delivery(opened):
     with opened(channels=[], hooks=hooks, sink_default_target=None) as (core, client, _, _):
         [sink] = core.slack.sinks["team"]
         key = "slack:sink:team:feed:delivery:rejected"
-        [setup] = core.owner_notices()
-        assert setup["key"] == sink.signing_notice_key
 
         async def deliver(ts, status):
             hooks.status = status
@@ -214,14 +209,14 @@ def test_sink_notice_groups_failures_and_reopens_after_delivery(opened):
                     await asyncio.sleep(0.01)
 
         client.portal.call(deliver, TS, 403)
-        [first] = [notice for notice in core.owner_notices() if notice != setup]
+        [first] = core.owner_notices()
         assert first["key"] == key
         client.portal.call(deliver, "1700000500.000003", 404)
-        assert {notice["handle"] for notice in core.owner_notices()} == {setup["handle"], first["handle"]}
+        assert core.owner_notices() == [first]
         client.portal.call(deliver, "1700000500.000004", 204)
-        assert core.owner_notices() == [setup]
+        assert core.owner_notices() == []
         last_id = client.portal.call(deliver, "1700000500.000005", 403)
-        [last] = [notice for notice in core.owner_notices() if notice != setup]
+        [last] = core.owner_notices()
         assert last["key"] == key and last["handle"] != first["handle"]
         stored = core.store.one("SELECT data FROM owner_delivery_pending WHERE handle = ?", (last["handle"],))
         assert last_id in stored["data"] and "private payload" not in stored["data"]

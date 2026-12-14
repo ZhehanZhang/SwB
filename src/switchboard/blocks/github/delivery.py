@@ -13,7 +13,6 @@ import aiohttp
 from ...notice_title import NoticeTitle
 from ...signing import stripe_signature
 from ...sink_secrets import SinkSigning
-from ...webhook_signing import signed_webhook
 
 if TYPE_CHECKING:
     from ...core import Switchboard
@@ -75,7 +74,6 @@ def initialize(core: Switchboard) -> None:
 
 def settle_removed_sinks(core: Switchboard, sinks: dict[str, Sink]) -> None:
     configured_notices = {sink.notice_key for sink in sinks.values()}
-    configured_notices.update(sink.signing_notice_key for sink in sinks.values() if not sink.setup_problem)
 
     def write(db: sqlite3.Connection) -> None:
         pending = {row["sink"] for row in db.execute("SELECT DISTINCT sink FROM github_sink_jobs WHERE outcome IS NULL")}
@@ -116,7 +114,7 @@ class Sink:
                  signature: str | None = None, envelope: bool = False):
         self.core, self.name = core, name
         self.url, self.signature_header, self.secret = url, signature_header, secret
-        self.signing = SinkSigning(("github", block, name), secret, signature, core.claims)
+        self.signing = SinkSigning(("github", block, name), secret, signature, core.claims, core.webhook_keys)
         self.envelope = envelope
         self.endpoint = hashlib.sha256(url.encode(errors="replace")).hexdigest() if url else None
         self.notice_name = name if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name) else hashlib.sha256(name.encode(errors="replace")).hexdigest()[:12]
@@ -132,9 +130,6 @@ class Sink:
         if self.signing.missing():
             return "signing_secret_missing"
         return None
-
-    def signing_setup_step(self) -> str | None:
-        return self.signing.setup_step(self.notice_name) if self.url else None
 
     def pending(self) -> int:
         return self.core.store.one("SELECT count(*) AS n FROM github_sink_jobs WHERE sink = ? AND outcome IS NULL", (self.name,))["n"]
@@ -199,9 +194,6 @@ class Sink:
 
     async def run(self, http: aiohttp.ClientSession) -> None:
         await self.core.updates.wait_until_live()
-        self.signing.report_setup(self.core.owner_notice if not self.setup_problem else None,
-                                  self.core.owner_notice_clear, self.signing_notice_key,
-                                  NoticeTitle("githubSinkAttention", "GitHub sink needs attention"), self.notice_name)
         while True:
             try:
                 self.changed.clear()
@@ -223,14 +215,17 @@ class Sink:
             self._finish(delivery, problem, row["attempts"])
             return
         headers = {"Idempotency-Key": delivery, "User-Agent": "SwB-GitHub", "Content-Type": "application/json"}
-        if keys := self.signing.keys(now):
-            body, signed_headers = signed_webhook(keys, delivery, int(now), body, envelope=self.envelope)
+        send_body, signed_headers = self.signing.request(delivery, now, body, envelope=self.envelope)
+        if signed_headers:
             headers.update(signed_headers)
         elif self.signature_header and self.secret:
             headers[self.signature_header] = stripe_signature(self.secret, body, int(now))
+            headers["webhook-id"] = delivery
+        if "webhook-id" in headers and row["attempts"] == 0 and (delivery_log := getattr(self.core, "deliveries", None)) is not None:
+            delivery_log.record(delivery, "sink", body, agent=None, at=now)
         status, after = None, 0.0
         try:
-            async with http.post(self.url, data=body, headers=headers, allow_redirects=False) as response:
+            async with http.post(self.url, data=send_body, headers=headers, allow_redirects=False) as response:
                 status = response.status
                 if status == 429:
                     after = _retry_after(response.headers.get("Retry-After"), self.core.clock())
