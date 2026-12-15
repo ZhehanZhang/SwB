@@ -389,23 +389,27 @@ async def test_owner_delivery_to_sender_does_not_wake_its_own_routine(wake_core,
     core, _, anthropic = wake_core
     sender = principal("claude")
 
-    async def route_owner():
-        await core.set_route(sender, destination="agent", agent="owner", project=None, target={"agent": "claude"},
+    async def route_owner(agent):
+        await core.set_route(sender, destination="agent", agent="owner", project=None, target={"agent": agent},
                              defaults=None, allow_override=True)
 
     if not pending:
-        await route_owner()
+        await route_owner("claude")
         preview = await core.send(sender, to="agent:owner", task="Owner note", dry_run=True)
-        assert preview["to"] == "agent:claude" and "wake_target" not in preview
+        assert preview["to"] == "agent:owner" and preview["status"] == "pending_owner_route" and "wake_target" not in preview
     out = await core.send(sender, to="agent:owner", task="Owner note")
-    assert out["delivered"] is not pending
+    assert not out["delivered"] and out["status"] == "pending_owner_route"
     if pending:
-        await route_owner()
-        core.inbox.flush_owner_delivery()
-        await asyncio.sleep(0)
+        await route_owner("claude")
+    core.inbox.flush_owner_delivery()
     record = core.inbox.handle(out["handle"])
-    assert (record["owner"], record["ref"], record["status"]) == ("claude", "claude", "delivered")
+    assert (record["owner"], record["ref"], record["status"]) == ("", "claude", "pending_owner_route")
     assert not (await core.wake_mailbox(out["handle"]))["fired"]
+    await route_owner("capy")
+    core.inbox.flush_owner_delivery()
+    await asyncio.sleep(0)
+    record = core.inbox.handle(out["handle"])
+    assert (record["owner"], record["ref"], record["status"]) == ("capy", "claude", "delivered")
     assert not anthropic.fired and not record["state"]
 
 
