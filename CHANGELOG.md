@@ -2,6 +2,20 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.6] - 2026-12-15
+
+### Security
+
+SwB signs Slack and GitHub sinks, MCP event subscriptions and outbound webhooks with an instance Ed25519 key (Standard Webhooks `v1a`). Public keys are at `/.well-known/swb-webhook-keys`, and `webhook_keys` rotates the key. Existing HMAC receivers keep their `v1` signature. [#286](https://github.com/ZhehanZhang/SwB/pull/286)
+
+### Added
+
+`event_verify` and `event_get` let a receiver with nothing stored confirm and read a delivery. `secrets_get` returns the secrets pinned to an agent, and `connect_code` accepts `deliver=true`. SwB-generated secrets no longer use claim links. [#286](https://github.com/ZhehanZhang/SwB/pull/286)
+
+### Fixed
+
+A sink-routed GitHub repository whose project route points to a Capy Captain sends its watch digest to the owner without a watch target notice. [#287](https://github.com/ZhehanZhang/SwB/pull/287)
+
 ## [1.1.5] - 2026-12-14
 
 ### Security
