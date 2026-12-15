@@ -420,7 +420,7 @@ class Switchboard:
             block, name, tag = self.blocks[row["block"]], row["name"], row["tag"]
 
             def deliver(db: sqlite3.Connection) -> str | None:
-                resolution = self.owner_delivery.resolve(None)
+                resolution = self.owner_delivery.resolve(None, exclude="switchboard")
                 if (resolution is None or tag != block.credential_version(name)
                         or not db.execute("UPDATE credential_rejections SET notified = 1 WHERE block = ? AND name = ? AND tag = ? "
                                           "AND active = 1 AND notified = 0", (block.name, name, tag)).rowcount):
@@ -607,6 +607,7 @@ class Switchboard:
         self._start_background()
 
     def _start_background(self) -> None:
+        self.inbox.repair_owner_delivery()
         self.spawn(self.modes.run(), name="watch-digests", critical=True)
         self.spawn(self.fire_caps.run(), name="routine-fire-caps", critical=True)
         self.memory_git.start()
@@ -784,8 +785,8 @@ class Switchboard:
             raise CoreError(reason)
         if dry_run:
             if for_owner:
-                resolution = self.owner_delivery.resolve(project_slug)
-                wake = self.wake_target(resolution[0], project_slug) if resolution and _wake and resolution[0] != principal.source else None
+                resolution = self.owner_delivery.resolve(project_slug, exclude=principal.source)
+                wake = self.wake_target(resolution[0], project_slug) if resolution and _wake else None
                 return {"to": f"agent:{resolution[0]}" if resolution else "agent:owner", "mailbox": True, "project": project_slug,
                         **self._wake_preview(principal, project_slug, wake),
                         **({"status": PENDING_OWNER_ROUTE} if resolution is None else {"resolved_by": resolution[1]})}
@@ -1605,7 +1606,7 @@ class Switchboard:
         block = self.blocks.get(destination)
         if addr is not None and addr.block == "agent":
             mailbox = addr.id
-            recipient = self.owner_delivery.resolve(project) if mailbox == "owner" else (mailbox,)
+            recipient = self.owner_delivery.resolve(project, exclude=principal.source) if mailbox == "owner" else (mailbox,)
             if recipient and recipient[0] != principal.source:
                 wake = self.wake_target(recipient[0], project)
         elif block and block.wakes_agents:

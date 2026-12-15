@@ -14,14 +14,17 @@ WAKE_REASONS = frozenset({
     "provider refused the wake", "rate_limited", "request_unconfirmed", "wake out of scope",
 })
 
-_CANDIDATE = """h.destination = 'mailbox' AND h.status = 'delivered' AND h.owner != 'switchboard'
+_SELF_ADDRESSED_OWNER_ITEM = """json_extract(h.meta, '$.for_owner') IS 1
+    AND (h.owner = h.ref OR h.owner IS json_extract(h.meta, '$.from.agent'))"""
+_CANDIDATE = f"""h.destination = 'mailbox' AND h.status = 'delivered' AND h.owner != 'switchboard'
     AND CASE WHEN json_valid(h.meta) AND json_valid(h.state) THEN
     json_extract(h.meta, '$.owner_archived') IS NOT 1
     AND json_extract(h.meta, '$.notice') IS NULL
     AND json_extract(h.state, '$.routine') IS NULL
     AND json_extract(h.state, '$.routine_wake') IS NOT 'fired'
     AND json_extract(h.state, '$.delivery_picked_up') IS NOT 1
-    ELSE 0 END"""
+    ELSE 0 END
+    AND CASE WHEN json_valid(h.meta) THEN NOT ({_SELF_ADDRESSED_OWNER_ITEM}) ELSE 0 END"""
 _CANDIDATE_TABLE = "handles h INDEXED BY handles_delivery_unpicked"
 _FIRST_ITEM = """JOIN inbox i ON i.id = (
     SELECT id FROM inbox WHERE handle = h.handle AND owner = h.owner

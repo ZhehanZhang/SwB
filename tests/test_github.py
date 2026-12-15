@@ -1717,9 +1717,8 @@ async def test_github_mcp_write_tools_use_the_guarded_conversation(github, field
             "/repos/acme/app/issues/7/comments", "/repos/acme/app/issues/7/labels", "/repos/acme/app/issues/7",
             "/repos/acme/app/issues/7/comments",
         ]
-        [note] = core.inbox.read(owner="claude")["items"]
-        assert note["for_owner"] is True and note["resolved_by"] == "active"
-        assert note["conversation"] == item["handle"] and note["permalink"] == ISSUE["html_url"]
+        assert core.inbox.read(owner="claude")["items"] == []
+        assert core.inbox.pending_owner_count() == 1
 
 
 async def test_github_mcp_conversation_alias_preserves_refusals(github):
