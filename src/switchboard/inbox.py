@@ -330,8 +330,10 @@ class Inbox:
             return
         released = self.store.tx(write)
         for handle, kind, data, redelivered_from in released:
+            if redelivered_from:
+                continue
             self.owner_delivery.schedule(handle)
-            if kind == "message" and not redelivered_from:
+            if kind == "message":
                 for copy in self.record_reply(handle, kind, data):
                     self.owner_delivery.schedule(copy)
         if released:

@@ -123,7 +123,7 @@ async def test_startup_repairs_unpicked_owner_items_once(instance, monkeypatch, 
         assert core.inbox.pending_owner_count() == 1
         route(core, "grok", agent="owner")
         core.inbox.flush_owner_delivery()
-    wake.assert_called_once_with(repaired)
+    wake.assert_not_called()
     assert core.inbox.pending_owner_count() == 0
     [note] = items(core, "grok")
     assert (note["handle"], note["text"], note["resolved_by"]) == (repaired, "Check this feedback", "global")
@@ -133,4 +133,4 @@ async def test_startup_repairs_unpicked_owner_items_once(instance, monkeypatch, 
     monkeypatch.setattr(core.owner_delivery, "schedule", wake)
     await core.start()
     assert items(core, "grok") == [note]
-    wake.assert_called_once_with(repaired)
+    wake.assert_not_called()
