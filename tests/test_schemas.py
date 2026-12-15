@@ -12,7 +12,7 @@ CORE = {"memory_level", "memory_write", "memory_search", "memory_read", "memory_
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",
         "memory_export", "memory_import", "memory_backup_status", "memory_backup_configure",
         "memory_backup_now", "memory_backup_restore", "swb_guide", "report_issue"}
-GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect", "setup_test",
+GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect", "setup_test", "secrets_get", "event_get", "event_verify", "webhook_keys",
            "connect_code", "connect_list", "connect_revoke", "agent_rename", "visibility_list", "visibility_set", "login_link"}
 COMPANION = {"companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke"}
 CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", "capy_reply", "capy_result", "capy_captain_digest", "capy_captains", "capy_cancel"}

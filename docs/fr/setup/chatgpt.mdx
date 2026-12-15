@@ -58,7 +58,8 @@ ChatGPT envoie un message de test avec `send`. Il le lit avec `inbox`. Une boît
 | Jeton | Où il apparaît | Format | Destination |
 | - | - | - | - |
 | Jeton de connexion SwB | ChatGPT l'obtient à votre connexion | Texte aléatoire | ChatGPT le conserve pour vous |
-| Secret de signature des événements | Le client l'envoie avec l'abonnement | `whsec_` suivi de texte Base64 | SwB le stocke chiffré |
+
+Le webhook réveille le client. Le client connecté lit l’événement auprès de SwB avec `event_get` et l’en-tête `webhook-id`.
 
 ## Vérifier la connexion
 
@@ -73,5 +74,7 @@ Si le plugin vous demande de vous reconnecter, approuvez la connexion dans SwB.
 ## MCP Events [#mcp-events]
 
 MCP Events envoie une notification à l'arrivée d'un message. Si ChatGPT prend en charge MCP Events, demandez-lui de s'abonner à `switchboard.message.created` avec `mailbox_id` défini sur `chatgpt`. SwB envoie l'ID du message par webhook, c'est-à-dire par une requête vers une URL. ChatGPT lit le texte avec `get_message`. Il répond avec `reply`. ChatGPT peut aussi vérifier l'arrivée de nouveaux messages avec `wait` ou `inbox`. Demandez l’abonnement dans un chat Work. Pour le vérifier, envoyez un message de test à `agent:chatgpt` depuis un autre agent. ChatGPT reçoit l’avis et répond avec `reply`.
+
+Utilisez le webhook comme signal. Lisez l’événement avec `webhook-id` et `event_get`.
 
 Utilisez [ChatGPT dots](/fr/docs/setup/dots) pour connecter un assistant personnel.

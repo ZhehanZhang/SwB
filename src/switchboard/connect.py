@@ -12,6 +12,7 @@ import hashlib
 import re
 import secrets
 import sqlite3
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -67,6 +68,13 @@ def new_code() -> tuple[str, str]:
     return f"{raw[:5]}-{raw[5:]}", _sha(raw)
 
 
+def pairing_agent(agent: str) -> str:
+    agent = (agent or "").strip().lower()
+    if not AGENT_RE.fullmatch(agent) or agent in RESERVED:
+        raise ConnectError(f"agent must be lowercase letters, digits and dashes (not {', '.join(sorted(RESERVED - {'-'}))})")
+    return agent
+
+
 class Connections:
     def __init__(self, store: Store, key_scopes: dict[str, tuple[str, ...]] | None = None):
         self.store = store
@@ -119,9 +127,7 @@ class Connections:
 
     def mint(self, *, agent: str, project: str | None, client: str | None, by: str, ttl_s: float = CODE_TTL_S,
              local_tool: bool = False) -> dict[str, Any]:
-        agent = (agent or "").strip().lower()
-        if not AGENT_RE.match(agent) or agent in RESERVED:
-            raise ConnectError(f"agent must be lowercase letters, digits and dashes (not {', '.join(sorted(RESERVED - {'-'}))})")
+        agent = pairing_agent(agent)
         code, code_hash = new_code()
         now = self.store.clock()
         if local_tool:
@@ -140,22 +146,32 @@ class Connections:
             now = self.store.clock()
             if row is None or row["used_at"] is not None or row["expires_at"] < now:
                 raise ConnectError("that code is unknown, used or expired; mint a new one")
-            key = KEY_PREFIX + secrets.token_urlsafe(32)
-            kid = "ak_" + secrets.token_hex(6)
             db.execute("UPDATE connect_codes SET used_at = ? WHERE code_hash = ?", (now, row["code_hash"]))
-            db.execute("INSERT INTO agent_keys(id, agent, key_hash, project, client, local_tool, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                       (kid, row["agent"], _sha(key), row["project"], row["client"], row["local_tool"], row["created_by"], now))
-            scopes = {f"agent:{row['agent']}", *self.key_scopes.get(row["agent"], ())}
-            if row["project"]:
-                scopes.add("project:" + row["project"].strip().lower().removeprefix("project:"))
-            if "*" in scopes:
-                scopes.remove("*")
-                scopes.update({"general", *("project:" + p["slug"] for p in db.execute("SELECT slug FROM projects WHERE private = 0"))})
-            db.executemany("INSERT INTO paired_memory_grants(key_id, scope) VALUES (?, ?)",
-                           ((kid, scope) for scope in sorted(scopes)))
-            return {"agent": row["agent"], "project": row["project"], "client": row["client"], "key_id": kid, "key": key}
+            return self._issue(db, row["agent"], row["project"], row["client"], row["created_by"], bool(row["local_tool"]), now)
 
         return self.store.tx(run)
+
+    def issue(self, *, agent: str, project: str | None, client: str | None, by: str, local_tool: bool,
+              deliver: Callable[[sqlite3.Connection, dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
+        agent = pairing_agent(agent)
+        return self.store.tx(lambda db: deliver(
+            db, self._issue(db, agent, project, LOCAL_TOOL_CLIENT if local_tool else client, by, local_tool, self.store.clock()),
+        ))
+
+    def _issue(self, db: sqlite3.Connection, agent: str, project: str | None, client: str | None,
+               by: str, local_tool: bool, now: float) -> dict[str, Any]:
+        key = KEY_PREFIX + secrets.token_urlsafe(32)
+        kid = "ak_" + secrets.token_hex(6)
+        db.execute("INSERT INTO agent_keys(id, agent, key_hash, project, client, local_tool, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                   (kid, agent, _sha(key), project, client, local_tool, by, now))
+        scopes = {f"agent:{agent}", *self.key_scopes.get(agent, ())}
+        if project:
+            scopes.add("project:" + project.strip().lower().removeprefix("project:"))
+        if "*" in scopes:
+            scopes.remove("*")
+            scopes.update({"general", *("project:" + p["slug"] for p in db.execute("SELECT slug FROM projects WHERE private = 0"))})
+        db.executemany("INSERT INTO paired_memory_grants(key_id, scope) VALUES (?, ?)", ((kid, scope) for scope in sorted(scopes)))
+        return {"agent": agent, "project": project, "client": client, "key_id": kid, "key": key}
 
     def verify(self, token: str) -> dict[str, Any] | None:
         if not token.startswith(KEY_PREFIX):

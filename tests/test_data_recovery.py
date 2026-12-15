@@ -87,12 +87,13 @@ def test_mcp_and_cli_status_report_unreadable_sealed_values(tmp_path, key, repla
 
 
 def test_keys_for_an_empty_store_can_be_recreated(tmp_path):
-    with TestClient(create_app(Switchboard(data_dir=tmp_path, env=ENV))):
-        pass
+    with TestClient(create_app(Switchboard(data_dir=tmp_path, env=ENV))) as client:
+        assert client.app.starlette.state.core.blocks["mcp"].events.cipher is not None
     for key in ("claim-key", "mcp-events.key"):
         (tmp_path / key).unlink()
     with TestClient(create_app(Switchboard(data_dir=tmp_path, env=ENV))) as client:
         _save_sealed(client.app.starlette.state.core, "block-secrets-key")
+        assert client.app.starlette.state.core.blocks["mcp"].events.cipher is not None
         assert all((tmp_path / key).is_file() for key in ("claim-key", "mcp-events.key", "block-secrets-key"))
 
 

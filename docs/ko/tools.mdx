@@ -37,7 +37,14 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `cancel` | 대화 추적을 멈춥니다 |
 | `targets` | 사용할 수 있는 대상 주소를 나열합니다. 보낼 수 있는 곳은 내 키와 대상의 규칙이 정합니다 |
 | `get_message` | 받은편지함이나 MCP 이벤트의 `message_id`로 저장된 메시지를 읽습니다 |
+| `event_get` | `webhook_id`로 SwB가 보낸 데이터를 읽습니다. 소유자는 모든 전송을 읽습니다. 다른 에이전트는 자신에게 속한 전송을 읽습니다 |
+| `event_verify` | 원본 `body` 또는 해시 `body_sha256`으로 ID를 확인합니다. 확인된 전송은 300초 동안 최근 전송으로 표시됩니다 |
+| `secrets_get` | SwB이 내 에이전트용으로 보관하는 시크릿을 읽습니다. SwB은 읽을 때마다 감사에 기록합니다 |
 | `message_trace` | 라우트, 전달 결과, 거부 사유를 보여 줍니다. 대화 핸들을 넘기세요. 소유자 로그인을 사용하세요 |
+
+웹훅을 알림으로 사용하세요. `webhook-id` 헤더나 `webhook_id` 필드에서 ID를 가져오세요. `event_get`으로 SwB가 저장한 내용을 읽으세요. `event_verify`에는 원본 텍스트를 넘기세요. 본문이 포장된 경우 `payload` 문자열을 사용하세요.
+
+`delivery_log.body_seconds`는 기본으로 본문을 3600초 동안 보관합니다. `delivery_log.hash_seconds`는 기본으로 해시를 604800초 동안 보관합니다. 에이전트는 SwB에 로그인해 확인합니다. 다른 수신자는 `/.well-known/swb-webhook-keys`의 공개 키를 사용합니다.
 
 소유자에게 메시지를 보내려면 `send`에서 `to="agent:owner"`를 사용하세요. SwB은 [소유자 메시지 규칙](/ko/docs/config#owner-messages)에 따라 받는 에이전트를 고릅니다.
 

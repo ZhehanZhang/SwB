@@ -417,7 +417,11 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             actor = f"admin:{owner.label}"
         from .registrations import LOCAL_ADE_KEY
 
-        value = core.registrations.claim_local_ade_key(code) if claim["kind"] == LOCAL_ADE_KEY else core.claims.reveal(code)
+        if claim["kind"] == LOCAL_ADE_KEY:
+            if core.registrations.close_local_ade_link(code):
+                return pages.claim_message_page(t("pages.grant.approved"), 200)
+            return claim_error(request, 410, "claim_unavailable", "Request a new link")
+        value = core.claims.reveal(code)
         if value is None:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
@@ -529,10 +533,13 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         try:
             if project:
                 core.projects.get(project)
-            code = core.connections.mint(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}")
+            code = core.agent_secrets.pair(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}",
+                                           deliver=form.get("deliver") == "1")
         except (ConnectError, ValueError):
             return pages.message_page(t("pages.pairing.unavailable"), "", 400)
         core.audit.record(origin="http", source=f"admin:{owner.label}", client=client_ip(request.scope), destination="core", action="connect_code", outcome="ok", target=code["agent"])
+        if "secret" in code:
+            return pages.claim_message_page(t("pages.claim.tokenSaved"), 200)
         return pages.connect_code_page(code, core.cfg.public_url or "")
 
     async def routine_claim(request: Request) -> Response:
@@ -733,6 +740,11 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             finally:
                 await core.aclose()
 
+    from .webhook_keys import WEBHOOK_KEYS_PATH
+
+    async def public_webhook_keys(request: Request) -> JSONResponse:
+        return JSONResponse({"keys": core.webhook_keys.published()}, headers={"Cache-Control": "public, max-age=300"})
+
     limiter = RateLimiter()
     login = OwnerLogin(core.auth, limiter)
     origin_routes = sorted((r for o in core.origins.values() for r in o.routes()), key=lambda r: isinstance(r, Mount) and not r.path)
@@ -741,6 +753,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/slack/requests/{rid}/{verb}", slack_decide, methods=["POST"]),
             Route("/avatars/{name}", avatar, methods=["GET"]),
             Route("/healthz", healthz),
+            Route(WEBHOOK_KEYS_PATH, public_webhook_keys, methods=["GET"]),
             Route("/api/targets", targets),
             Route("/inbox/poll", inbox_poll, methods=["GET"]),
             Route("/inbox/events", inbox_events, methods=["GET"]),

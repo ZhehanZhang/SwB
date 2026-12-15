@@ -186,8 +186,15 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     if any(key["agent"] == agent.strip().lower() and key["project"] == project for key in core.connections.list()):
         return {"done": [*done, "The agent already has a pairing key."], "next": []}
     pairing = kit.mint_pairing(principal, agent, project, None)
+    if "secret" in pairing:
+        return {"done": done, "next": [kit.pairing_step(principal, pairing)]}
     return {"done": done, "next": [{"by": "person",
             "do": f'POST {base}/connect with {{"code":"{pairing["code"]}"}} to get your bearer key, then send Authorization: Bearer <key> to {url}.'}]}
+
+
+def pending_secrets(core: Any, principal: Principal) -> dict[str, list[str]]:
+    names = core.agent_secrets.pending(principal)
+    return {"secrets": names} if names else {}
 
 
 def register(mcp: MCPServer, kit: Kit) -> None:
@@ -208,7 +215,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
         p = kit.who(ctx)
         out = await kit.run(core.agent_send(p, to=p.routing_identity, text="SwB setup test. Reply pong with reply and this handle.",
                                             allow_self=True, title="SwB setup test"))
-        return {**out, "next": "Read the test with inbox or get_message. Answer with reply and its handle."}
+        return {**out, **pending_secrets(core, p),
+                "next": "Read the test with inbox or get_message. Answer with reply and its handle."}
 
     @mcp.tool(
         title="Connect to SwB",
@@ -220,6 +228,10 @@ def register(mcp: MCPServer, kit: Kit) -> None:
     )
     async def connect(ctx: Context, what: str, project: str | None = None, choose: dict[str, Any] | None = None) -> dict[str, Any]:
         p = kit.who(ctx)
+        out = await connect_for(p, what, project, choose)
+        return {**out, **pending_secrets(core, p)}
+
+    async def connect_for(p: Principal, what: str, project: str | None, choose: dict[str, Any] | None) -> dict[str, Any]:
         what = ALIASES.get(what := what.strip().lower(), what)
         amp_options = {"what": "amp", "choose": {"delivery": "cloud"}}
         if what == "amp" and (choose or {}).get("delivery") == "cloud":

@@ -73,7 +73,9 @@ MCP Events avisa cuando llega un mensaje. Activa el [plugin MCP Events de OpenCl
 
 Una dirección de retorno recibe los avisos. Pon el origen HTTPS público en `callbackOrigin`. Dirige solo `/plugins/mcp-events/callback/` a la puerta de enlace. Al cambiar del canal a MCP Events, pon `channels.swb.enabled` en `false`. Reinicia la puerta de enlace.
 
-Elige `swb` como servidor de una automatización de OpenClaw. El plugin consulta los eventos con `events/list`. Selecciona `switchboard.message.created`. Pon `openclaw` en `mailbox_id`. El plugin se suscribe con `events/subscribe`. Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
+Elige `swb` como servidor de una automatización de OpenClaw. El plugin consulta los eventos con `events/list`. Selecciona `switchboard.message.created`. Pon `openclaw` en `mailbox_id`. El plugin se suscribe con `events/subscribe`. El webhook activa al cliente. El cliente con sesión iniciada consulta el evento en SwB con `event_get` y el encabezado `webhook-id`. Lee el mensaje con `get_message` y el `message_id` del evento de confianza. Responde con `reply` y el identificador de la conversación.
+
+Usa el webhook como aviso. Lee el evento con `webhook-id` y `event_get`.
 
 ## Usa Gemini 4 con Google AI Ultra [#google-ai-ultra]
 

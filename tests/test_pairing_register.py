@@ -15,8 +15,11 @@ def test_agent_pairs_itself_after_one_approval(make):
     assert client.get(poll, headers=bearer).status_code == 202
     assert client.get(poll, headers={"Authorization": "Bearer wrong"}).status_code == 404
     approve(client, out["approve_link"])
+    sealed = core.store.one("SELECT result FROM registrations WHERE kind = 'pairing'")["result"]
+    assert isinstance(sealed, bytes)
     got = client.get(poll, headers=bearer)
     assert got.status_code == 200 and got.json()["code"]
+    assert got.json()["code"].encode() not in sealed
     assert client.get(poll, headers=bearer).status_code == 410
     key = client.post("/connect", json={"code": got.json()["code"]}).json()
     assert key["agent"] == "night-coder" and key["key"]

@@ -317,19 +317,19 @@ Aktivieren Sie **Post every agent as this bot**, um die Workspace-Identität fü
 
 ### Zustellung von Ereignissen [#event-delivery]
 
-Melden Sie sich als Inhaber an. Rufen Sie `slack_sink_secret` mit `workspace`, `name` und `action: mint` auf. Öffnen Sie den Claim-Link und hinterlegen Sie den Schlüssel beim Empfänger. Der Link gilt 30 Minuten und zeigt den Schlüssel einmal an.
+Der Webhook dient als Wecksignal. Lesen Sie die Zustell-ID und rufen Sie `event_get` mit einem SwB-Zugang für Inhaber auf. Der Aufruf liefert das ursprüngliche Ereignis. Mit `event_verify` prüfen Sie empfangene Nutzdaten.
 
-Mit `action: status` prüfen Sie die Signatur und das Alter des Schlüssels. Mit `action: rotate` erstellen Sie einen neuen Schlüssel. Geben Sie in `overlap_s` an, wie lange SwB mit beiden Schlüsseln signiert. Die Vorgabe ist 86.400 Sekunden. Bei Sinks mit gleichem Namen nutzen Sie den Wert `ordinal` aus dem Status. Der erste Sink dieses Namens hat den Wert `0`.
+SwB signiert Sinks standardmäßig mit dem Schlüssel der Instanz. Unter [Signierte Sinks prüfen](/de/docs/setup/webhooks#verify-signed-sinks) finden Sie die öffentliche Prüfung und die Einstellungen für gemeinsame Schlüssel.
 
-SwB stellt bestehende Lieferungen weiter zu. Die Einrichtung zeigt, bei welchen Sinks Sie die Signatur aktivieren können. Unter [Signierte Sinks prüfen](/de/docs/setup/webhooks#verify-signed-sinks) erfahren Sie, wie der Empfänger die Ereignisse prüft.
+Mit `slack_sink_secret`, `workspace` und `name` prüfen Sie den Signaturstatus. Bei gleichen Namen geben Sie `ordinal` an. Der erste Sink hat den Wert `0`.
 
 | Schlüssel | Zweck |
 | - | - |
 | `blocks.slack.workspaces.*.sinks` | Richtet Webhooks ein, die Slack-Ereignisse an andere Dienste senden |
 | `blocks.slack.workspaces.*.sinks.*.name` | Name, der den Webhook in Protokollen und im Status kennzeichnet |
 | `blocks.slack.workspaces.*.sinks.*.url_env` | Name der Umgebungsvariablen für die Webhook-URL |
-| `blocks.slack.workspaces.*.sinks.*.signature` | Mit `standard` signiert SwB nach Standard Webhooks. Mit `stripe` nutzt SwB das Stripe-Format |
-| `blocks.slack.workspaces.*.sinks.*.secret_env` | Name der Umgebungsvariablen für den Signaturschlüssel |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Nutzen Sie den Standardschlüssel der Instanz, `standard` für gemeinsame Schlüssel oder `stripe` für Stripe |
+| `blocks.slack.workspaces.*.sinks.*.secret_env` | Name der Umgebungsvariablen für einen gemeinsamen Signaturschlüssel |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Mit `body` stehen das Ereignis und seine Signatur im selben JSON-Objekt |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Zu sendende Ereignistypen. Zur Wahl stehen `watched`, `mention` und `dm`. Standardmäßig sendet SwB alle drei |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Sendet nur Ereignisse für diese Zielnamen |

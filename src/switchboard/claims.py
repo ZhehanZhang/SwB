@@ -28,6 +28,7 @@ MEMORY_BACKUP_CREDENTIAL = "memory.backup.credential"
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
 CODE_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 UNUSABLE = "This link is invalid, expired, or already used. Ask for a new link."
+INTERNAL_SECRET_PREFIX = "SWB_INTERNAL_"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS secrets (
   name TEXT PRIMARY KEY,
@@ -250,6 +251,8 @@ class Claims:
 
     def mint(self, name: str, public_url: str | None, *, url: bool = False, kind: str = "token", label: str = "",
              replacement_tag: bytes | None = None, connection: Any = None) -> str:
+        if name.startswith(INTERNAL_SECRET_PREFIX) or kind == "reveal" and name.startswith("SWB_SINK_"):
+            raise ClaimError("Choose a provider credential name.")
         if name != MEMORY_BACKUP_CREDENTIAL and not NAME_RE.fullmatch(name):
             raise ClaimError("A claim needs an environment variable name.")
         if not public_url:
@@ -278,7 +281,9 @@ class Claims:
         row = self.store.one("SELECT name, expires_at, require_https, kind, label, replacement_tag FROM claim_links "
                              "WHERE code_hash = ? AND expires_at > ?",
                              (_digest(code), self.store.clock()))
-        if row is None or (row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
+        if (row is None or row["name"].startswith(INTERNAL_SECRET_PREFIX)
+                or row["kind"] == "reveal" and row["name"].startswith("SWB_SINK_")
+                or row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
             raise ClaimUnavailable(UNUSABLE)
         details = {k: row[k] for k in row.keys() if k != "replacement_tag"}
         if row["replacement_tag"] is not None:
@@ -322,7 +327,8 @@ class Claims:
             row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? "
                              "RETURNING rowid, name, require_https, replacement_tag",
                              (digest, self.store.clock())).fetchone()
-            if row is None or (row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
+            if (row is None or row["name"].startswith(INTERNAL_SECRET_PREFIX)
+                    or row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
                 raise ClaimUnavailable(UNUSABLE)
             db.execute("UPDATE claim_links SET resolved = 1 WHERE name = ? AND rowid < ?", (row["name"], row["rowid"]))
             db.execute("""INSERT INTO secrets(name, sealed, require_https) VALUES (?, ?, ?)
@@ -339,7 +345,7 @@ class Claims:
         def take(db: sqlite3.Connection) -> str | None:
             row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = 'reveal' RETURNING name",
                              (digest, self.store.clock())).fetchone()
-            if row is None:
+            if row is None or row["name"].startswith((INTERNAL_SECRET_PREFIX, "SWB_SINK_")):
                 return None
             secret = db.execute("SELECT sealed FROM secrets WHERE name = ?", (row["name"],)).fetchone()
             return None if secret is None or secret["sealed"] is None else self._decrypt(secret["sealed"])
@@ -352,14 +358,16 @@ class Claims:
         def take(db: Any) -> str | None:
             row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = ? RETURNING name",
                              (digest, self.store.clock(), kind)).fetchone()
-            return None if row is None else row["name"]
+            return None if row is None or row["name"].startswith(INTERNAL_SECRET_PREFIX) else row["name"]
 
         return self.store.tx(take)
 
     def mint_group(self, title: str, fields: list[Field], public_url: str | None, provider: str = "") -> str:
         """One link whose form saves every field together, after each one is checked."""
         names = [f.name for f in fields]
-        if not fields or len(set(names)) != len(names) or not all(NAME_RE.fullmatch(f.name) and self._known_kind(f.kind) for f in fields):
+        if not fields or len(set(names)) != len(names) or not all(
+            NAME_RE.fullmatch(f.name) and not f.name.startswith(INTERNAL_SECRET_PREFIX) and self._known_kind(f.kind) for f in fields
+        ):
             raise ClaimError("A grouped claim needs distinct environment variable names.")
         if not public_url:
             raise ClaimError("A claim link needs public_url configured.")
@@ -376,8 +384,10 @@ class Claims:
                              (_digest(code), self.store.clock()))
         if row is None:
             return None
-        return {"title": row["title"], "provider": row["provider"], "expires_at": row["expires_at"],
-                "fields": [Field(**f) for f in json.loads(row["fields"])]}
+        fields = [Field(**f) for f in json.loads(row["fields"])]
+        if any(field.name.startswith(INTERNAL_SECRET_PREFIX) for field in fields):
+            return None
+        return {"title": row["title"], "provider": row["provider"], "expires_at": row["expires_at"], "fields": fields}
 
     async def consume_group(self, code: str, values: dict[str, str]) -> list[str]:
         found = self.group(code)
@@ -419,6 +429,8 @@ class Claims:
 
     def save_secret(self, name: str, value: str | None, *, replace: bool = True,
                     connection: sqlite3.Connection | None = None) -> None:
+        if name.startswith(INTERNAL_SECRET_PREFIX):
+            raise ClaimError("Choose a provider credential name.")
         if name != MEMORY_BACKUP_CREDENTIAL and not NAME_RE.fullmatch(name):
             raise ClaimError("A secret needs an environment variable name.")
         execute = self.store.x if connection is None else connection.execute
@@ -430,6 +442,8 @@ class Claims:
         execute(f"INSERT INTO secrets(name, sealed) VALUES (?, ?) ON CONFLICT(name) {conflict}", (name, sealed))
 
     def secret(self, name: str) -> str | None:
+        if isinstance(name, str) and name.startswith(INTERNAL_SECRET_PREFIX):
+            return None
         row = self.store.one("SELECT sealed FROM secrets WHERE name = ?", (name,))
         if row is None or row["sealed"] is None:
             return None
@@ -444,6 +458,8 @@ class Claims:
             raise InvalidToken from None
 
     def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
+        if isinstance(name, str) and name.startswith(INTERNAL_SECRET_PREFIX):
+            return None
         row = self.store.one("SELECT sealed FROM secrets WHERE name = ?", (name,))
         if row is None or row["sealed"] is None or self._cipher is None:
             return None

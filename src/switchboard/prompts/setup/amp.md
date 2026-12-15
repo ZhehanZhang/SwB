@@ -49,7 +49,7 @@ Keep credentials private.
 Merge the MCP settings from `connect` into `~/.config/amp/settings.json`.
 Use the `amp.mcpServers` key.
 If I use an Amp orb, add a remote MCP server for that cloud workspace.
-Enter the bearer key at Amp's private prompt.
+Supply the credential directly to Amp from its authenticated pairing response.
 
 ```sh
 amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer

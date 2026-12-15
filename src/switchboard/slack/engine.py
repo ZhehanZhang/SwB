@@ -34,6 +34,7 @@ from .writes import Actor, NoticeFailure, WriteDecisionError, WriteError, WriteG
 
 if TYPE_CHECKING:
     from ..claims import Claims
+    from ..core import Switchboard
 
 log = logging.getLogger("switchboard.slack")
 
@@ -68,6 +69,7 @@ class SlackEngine:
         notice_namespace: str = "slack",
         claims: Claims | None = None,
         block_name: str = "slack",
+        core: Switchboard | None = None,
     ):
         self.env = dict(os.environ) if env is None else dict(env)
         self.data_dir = Path(data_dir)
@@ -86,6 +88,7 @@ class SlackEngine:
         self.owner_notice_clear = owner_notice_clear
         self.notice_namespace = notice_namespace
         self.claims, self.block_name = claims, block_name
+        self.core = core
         self.runtimes: dict[str, WorkspaceRuntime] = {}
         self.sinks: dict[str, list[WebhookSink]] = {}
         self.gate = WriteGate(self)
@@ -195,7 +198,7 @@ class SlackEngine:
                 self.sinks[label].append(WebhookSink(label, sink, self.http, store=self.store, owner_notice=self.owner_notice,
                                                      owner_notice_clear=self.owner_notice_clear, notice_namespace=self.notice_namespace,
                                                      retention_days=self.config.event_retention_days, ordinal=ordinals[sink.name],
-                                                     claims=self.claims, block_name=self.block_name))
+                                                     claims=self.claims, block_name=self.block_name, core=self.core))
                 ordinals[sink.name] += 1
             await rt.validate()
         if wait_until_live is None:
@@ -738,7 +741,6 @@ class SlackEngine:
                 problems.append(f"{label}: missing {', '.join(st['missing_env'])}")
             if st["errors"]:
                 problems.append(f"{label}: {st['errors'][-1]}")
-        problems.extend(step for sinks in self.sinks.values() for sink in sinks if (step := sink.signing_setup_step()))
         return {
             "status": "degraded" if problems else "ok",
             "problems": problems,

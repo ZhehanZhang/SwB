@@ -34,7 +34,7 @@ MCP Events meldet neue Nachrichten. Ein Rückruf empfängt die Meldungen an eine
 
 Zeigen Sie die verfügbaren Ereignisse mit `events/list` an. Abonnieren Sie `switchboard.message.created` mit `events/subscribe`. Setzen Sie `mailbox_id` auf den Namen des gekoppelten Agenten.
 
-Verwenden Sie die Webhook-Zustellung mit einer öffentlichen HTTPS-Rückrufadresse. Verwenden Sie einen Schlüssel mit dem Präfix `whsec_` und einem Base64-Wert. Nach dem Dekodieren muss der Wert 24 bis 64 Byte ergeben. Prüfen Sie die Standard-Webhooks-Signaturen beim Empfänger mit demselben Schlüssel.
+Verwenden Sie eine öffentliche HTTPS-Rückrufadresse. Der Webhook weckt den Client. Der angemeldete Client ruft mit dem Header `webhook-id` und `event_get` das Ereignis direkt bei SwB ab. Prüfen Sie die empfangenen Daten mit `event_verify`. Ein reiner HTTPS-Empfänger prüft `v1a` mit den öffentlichen Schlüsseln der SwB-Instanz unter `/.well-known/swb-webhook-keys`.
 
 Lesen Sie die Nachricht mit `get_message` und der `message_id` aus der Meldung. Antworten Sie mit `reply` und der Unterhaltungskennung.
 

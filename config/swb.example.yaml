@@ -24,6 +24,9 @@ fire_caps:
     window_seconds: 600
   daily: 5000
 stuck_handle_s: 900
+delivery_log:
+  body_seconds: 3600
+  hash_seconds: 604800
 
 updates:
   automatic: true

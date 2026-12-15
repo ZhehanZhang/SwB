@@ -15,9 +15,9 @@ Collez le prompt de configuration `setup-webhook` dans votre agent SwB avec acc�
 
 Pour recevoir des événements, indiquez à l’agent leur émetteur et leur cible. L’agent crée le webhook avec la méthode de vérification de l’émetteur. SwB peut ainsi vérifier l’origine des événements.
 
-Pour envoyer des messages, indiquez à l’agent l’adresse HTTPS du destinataire. L’agent crée un webhook sortant. SwB signe les messages pour que le destinataire puisse les vérifier.
+Indiquez à l’agent l’adresse HTTPS du destinataire. Le webhook réveille le destinataire. Celui-ci lit le message dans SwB avec `event_get` et `webhook-id`.
 
-Connectez-vous en tant que propriétaire. Ouvrez le lien de saisie fourni par l’agent. Pour `bearer` et `path`, le lien affiche le secret créé par SwB. Il l’affiche une seule fois. Copiez ce secret dans l’émetteur. Pour les autres méthodes, enregistrez le secret de l’émetteur. Pour recevoir des événements, collez l’URL de SwB dans les paramètres de l’émetteur. Pour envoyer des messages, enregistrez l’URL du destinataire depuis le lien.
+Enregistrez le secret du fournisseur par son lien de saisie. Pour `bearer` et `path`, l’agent reçoit `signing_secret` dans le résultat et le configure chez l’émetteur.
 
 Demandez à votre agent d’appeler `webhook_test`. Un événement ou un message de test vous permet de vérifier la livraison.
 
@@ -60,17 +60,17 @@ Définissez `fields` pour garder uniquement les parties de l'événement utiles 
 
 Appelez `webhook_list` pour voir l'adresse, les compteurs et l'état du secret. Définissez `include_revoked` sur `true` pour inclure les webhooks révoqués.
 
-Appelez `webhook_rotate` avec le nom du webhook pour obtenir un lien de saisie pour un nouveau secret. Pour `bearer` et `path`, le lien affiche le nouveau secret créé par SwB. Pour les autres méthodes, enregistrez le nouveau secret par ce lien. Mettez à jour le fournisseur ou le destinataire avec le nouveau secret. Pour un secret de chemin, mettez à jour l'URL chez le fournisseur.
+Mettez à jour le webhook avec `webhook_rotate`. Utilisez le lien de saisie pour le secret du fournisseur. Pour `bearer` et `path`, l’agent reçoit la nouvelle valeur dans `signing_secret`.
 
-Définissez `grace_s` pour garder l'ancien secret valide après l'enregistrement de son remplaçant. La période de grâce commence à l'appel de l'outil et dure jusqu'à sept jours. Pour les webhooks sortants, SwB signe avec les deux secrets après le changement et pendant cette période. Si le destinataire change d'URL, enregistrez la nouvelle URL par le même lien de saisie.
+Utilisez `grace_s` pour garder l’ancien secret actif jusqu’à sept jours. SwB signe les envois avec les deux secrets pendant cette période.
 
-Pour un webhook sortant, utilisez `allow_private` et `senders` pour changer ses paramètres. Omettez les deux champs pour garder leurs valeurs actuelles.
+Mettez à jour le destinataire avec `url`, `allow_private` et `senders`.
 
 Appelez `webhook_revoke` avec le nom du webhook pour arrêter le webhook et supprimer ses secrets enregistrés. Les requêtes vers une URL entrante révoquée reçoivent le code `410`.
 
 ### Envoyer des messages [#send-messages]
 
-Appelez `webhook_create` avec `direction` réglé sur `out` pour configurer un webhook sortant.
+Appelez `webhook_create` avec `direction="out"` et l’adresse du destinataire dans `url`.
 
 Par défaut, SwB exige un destinataire HTTPS public sur le port 443. Il bloque les adresses privées, de bouclage et de liaison locale, y compris celles qui donnent accès aux données des instances cloud. Les adresses de bouclage mènent à l'hôte SwB. Les adresses de liaison locale mènent uniquement au réseau local.
 
@@ -98,64 +98,79 @@ Utilisez `send` avec `to` défini sur `webhook:out:alerts`. SwB envoie ce corps 
 }
 ```
 
-Vérifiez le corps exact avec une bibliothèque Standard Webhooks. Transmettez-lui les en-têtes `webhook-id`, `webhook-timestamp` et `webhook-signature`. Ils fournissent l'ID de livraison, l'heure d'envoi et la signature.
+Utilisez le webhook comme signal et lisez le message avec `event_get`. Pour vérifier le message directement, repérez la clé `webhook-key-id` dans `/.well-known/swb-webhook-keys`. Vérifiez `webhook-signature` au format Standard Webhooks `v1a` avec cette clé Ed25519. Choisissez `signing="v1"` si le destinataire exige HMAC. L’outil renvoie `signing_secret` une fois. Les webhooks HMAC existants envoient les deux signatures.
 
 Appelez `webhook_test` avec le nom du webhook sortant pour envoyer un message `swb.test`.
 
 ### Vérifier les événements signés [#verify-signed-sinks]
 
-Les récepteurs Slack et GitHub reçoivent des copies des événements. La signature permet de vérifier que SwB a envoyé l’événement.
+Utilisez le webhook comme signal de réveil. Lisez l’ID de livraison et appelez `event_get` avec votre connexion SwB de propriétaire. Cet appel renvoie l’événement d’origine. Utilisez `event_verify` pour contrôler les données reçues. L’ID de livraison figure dans l’en-tête `webhook-id` ou dans le champ `webhook_id` de l’enveloppe.
 
-Utilisez la clé de signature du lien de saisie ou de `secret_env`. SwB crée les clés qu’il gère à partir de 32 octets aléatoires. Chaque clé commence par `whsec_`, suivi de ces octets en base64.
+Si le récepteur reçoit le corps seul, indiquez `signature_envelope: body`. L’enveloppe contient `webhook_key_id`, `webhook_signature` et `payload`. Le texte de `payload` contient le JSON d’origine. Limitez l’enveloppe à 8 000 caractères pour les automatisations Capy.
 
-Les clés gérées par SwB utilisent le format Standard Webhooks. Préparez le récepteur Stripe à ce format avant de créer une clé. Remplacez la clé chez le récepteur pendant que les deux clés sont actives.
+Pour une vérification autonome, consultez `/.well-known/swb-webhook-keys` sur votre serveur SwB. Choisissez la clé publique dont le `kid` correspond à `webhook-key-id` ou `webhook_key_id`. Actualisez la liste à chaque nouvel ID. La clé privée reste sur SwB.
 
-Utilisez le corps exact de la requête et les trois en-têtes Standard Webhooks. Vérifiez la signature avant de lire l’événement. Acceptez un écart maximal de cinq minutes entre l’heure d’envoi et l’horloge du récepteur. Enregistrez les ID de livraison vérifiés et traitez chacun une fois.
+SwB signe les octets UTF-8 de `{id}.{timestamp}.` suivis des octets exacts du corps. La signature de l’enveloppe couvre le texte d’origine de `payload`. Les en-têtes signent le corps externe. Vérifiez `v1a` avant de lire l’événement. Acceptez un écart maximal de cinq minutes avec votre horloge. Traitez chaque ID de livraison vérifié une fois.
 
-Si le récepteur lit le corps seul, indiquez `signature_envelope: body`. SwB place l’événement signé dans une enveloppe. Vérifiez les champs de l’enveloppe avant de lire `payload`. Ce champ contient le JSON d’origine sous forme de texte. Pour les automatisations Capy, limitez l’enveloppe complète à 8 000 caractères. Le récepteur qui reçoit les en-têtes peut vérifier le corps externe exact.
+En tant que propriétaire, utilisez `webhook_keys` pour consulter ou changer la clé de l’instance. SwB signe avec la nouvelle clé. La clé publique précédente reste disponible sept jours par défaut.
+
+Pour une clé partagée, indiquez `signature: standard`. Placez une clé `whsec_` dans `secret_env` ou appelez l’outil du récepteur avec `action: mint` en tant que propriétaire. L’outil renvoie la clé sur la connexion authentifiée. SwB joint les signatures `v1a` et `v1`.
 
 #### Python
 
 ```python
-import base64, hmac, json, re, time
+import base64, json, re, time
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-def verify(key, event_id, timestamp, signatures, raw_body):
+def verify(keys, kid, event_id, timestamp, signatures, body):
     stamp = str(timestamp)
     if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
         return False
-    prefix = f"{event_id}.{stamp}.".encode()
-    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
-    expected = b"v1," + base64.b64encode(mac)
-    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+    try:
+        jwk = next(key for key in keys if key["kid"] == kid)
+        if jwk["not_after"] is not None and time.time() >= jwk["not_after"]:
+            return False
+        sig = next(part[4:] for part in signatures.split() if part.startswith("v1a,"))
+        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(jwk["whpk"][5:], validate=True))
+        key.verify(base64.b64decode(sig, validate=True), f"{event_id}.{stamp}.".encode() + body)
+        return True
+    except (InvalidSignature, StopIteration, ValueError):
+        return False
 
-verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
-envelope = json.loads(raw_body)
-verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
-                           envelope["webhook_signature"], envelope["payload"].encode())
+verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+                  headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+e = json.loads(raw_body)
+verified_envelope = verify(keys, e["webhook_key_id"], e["webhook_id"], e["webhook_timestamp"],
+                           e["webhook_signature"], e["payload"].encode())
 ```
 
 #### Node.js
 
 ```js
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify as verifySignature } from "node:crypto";
 
-function verify(key, id, timestamp, signatures, rawBody) {
+function verify(keys, kid, id, timestamp, signatures, body) {
   const stamp = String(timestamp);
   if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
-  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
-    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
-  const expected = Buffer.from(`v1,${mac}`);
-  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
-    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+  const jwk = keys.find(key => key.kid === kid);
+  const sig = signatures.trim().split(/\s+/).find(part => part.startsWith("v1a,"));
+  if (!jwk || !sig || (jwk.not_after !== null && Date.now() / 1000 >= jwk.not_after)) return false;
+  const key = createPublicKey({ key: jwk, format: "jwk" });
+  return verifySignature(null, Buffer.concat([Buffer.from(`${id}.${stamp}.`), body]),
+    key, Buffer.from(sig.slice(4), "base64"));
 }
 
-const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
-const envelope = JSON.parse(rawBody);
-const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
-  envelope.webhook_signature, Buffer.from(envelope.payload));
+const verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+  headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const e = JSON.parse(rawBody);
+const verifiedEnvelope = verify(keys, e.webhook_key_id, e.webhook_id,
+  e.webhook_timestamp, e.webhook_signature, Buffer.from(e.payload));
 ```
 
 Utilisez l’appel de vérification qui correspond au récepteur. Acceptez les requêtes avec tous les champs requis et un JSON valide.
+
+Testez avec la graine `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`. Utilisez l’ID `evt_123`, l’heure `1700000000` et le corps `{"message":"café"}`. La signature attendue est `v1a,3tGzEFg4rVvU57t793hMlrErIJqZjKJTvppkGa7YpL0+Y1jKHWGPwQ3kOiVlD7kb15I2wpnJBQJx3l2KOK5cAg==`.
 
 ### Réponses aux requêtes entrantes [#inbound-responses]
 
@@ -240,7 +255,7 @@ Définissez `header` sur `x-vercel-signature`. Définissez `"encoding": "hex"`. 
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | Un secret aléatoire que SwB crée pour ce webhook |
 
-Ajoutez une [commande RESTful](https://www.home-assistant.io/integrations/rest_command/) à `configuration.yaml`. Indiquez l'adresse fournie par SwB comme URL. Enregistrez la valeur complète de l'en-tête `Bearer <secret>` sous `swb_webhook_auth` dans [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Le lien de saisie SwB affiche uniquement le secret lui-même.
+Ajoutez une [commande RESTful](https://www.home-assistant.io/integrations/rest_command/) à `configuration.yaml`. Indiquez l'adresse fournie par SwB comme URL. Enregistrez la valeur complète de l'en-tête `Bearer <secret>` sous `swb_webhook_auth` dans [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/).
 
 ```yaml
 rest_command:
@@ -267,7 +282,7 @@ Dans [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/849632644698
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | Un secret aléatoire que SwB crée pour ce webhook |
 
-Utilisez la vérification par chemin pour les expéditeurs qui se limitent à appeler une URL. SwB crée un secret de chemin aléatoire. Le lien de saisie l'affiche une seule fois.
+Utilisez la vérification par chemin pour les émetteurs qui appellent une URL. L’outil donne le secret du chemin dans `signing_secret`.
 
 À la fin de l'URL, remplacez `<secret>` par ce secret. Traitez l'URL entière comme un secret. SwB exclut les secrets de chemin de son journal d'accès.
 

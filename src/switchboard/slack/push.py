@@ -19,12 +19,13 @@ import httpx
 from ..notice_title import NoticeTitle
 from ..signing import STRIPE_SIGNATURE_HEADER, stripe_signature
 from ..sink_secrets import SinkSigning
-from ..webhook_signing import SIGNATURE_HEADERS, signed_webhook
+from ..webhook_signing import SIGNATURE_HEADERS
 from .config import SinkConfig
 from .events import render_payload
 
 if TYPE_CHECKING:
     from ..claims import Claims
+    from ..core import Switchboard
     from .store import Store
 
 log = logging.getLogger("switchboard.slack.push")
@@ -85,7 +86,8 @@ class WebhookSink:
     def __init__(self, workspace: str, cfg: SinkConfig, http: httpx.AsyncClient, retries: int = 4, *,
                  store: Store | None = None, owner_notice: OwnerNotice | None = None,
                  owner_notice_clear: OwnerNoticeClear | None = None, notice_namespace: str = "slack",
-                 retention_days: int = 14, ordinal: int = 0, claims: Claims | None = None, block_name: str = "slack"):
+                 retention_days: int = 14, ordinal: int = 0, claims: Claims | None = None, block_name: str = "slack",
+                 core: Switchboard | None = None):
         self.workspace = workspace
         self.cfg = cfg
         self.http = http
@@ -98,7 +100,9 @@ class WebhookSink:
         self._notice_name = notice_label(cfg.name)
         self.ordinal = ordinal
         self._notice_prefix = f"{notice_namespace}:sink:{workspace}:{self._notice_name}" + (f":{ordinal}" if ordinal else "")
-        self.signing = SinkSigning(("slack", block_name, workspace, cfg.name, ordinal), cfg.secret, cfg.signature, claims)
+        self.core = core
+        self.signing = SinkSigning(("slack", block_name, workspace, cfg.name, ordinal), cfg.secret, cfg.signature,
+                                   claims, core.webhook_keys if core is not None else None)
         self.signing_notice_key = f"{self._notice_prefix}:setup:unsigned"
         self._notice_problems = set((*SETUP_PROBLEMS.values(), *DELIVERY_PROBLEMS.values())) if owner_notice_clear is not None else set()
         self._ready = asyncio.Event()
@@ -123,9 +127,6 @@ class WebhookSink:
     @property
     def _config_error(self) -> str | None:
         return self._url_error or ("missing signing credential" if self.signing.missing() else None)
-
-    def signing_setup_step(self) -> str | None:
-        return self.signing.setup_step(f"{self.workspace}/{self._notice_name}") if self._url_error is None else None
 
     def accepts(self, event: dict[str, Any]) -> bool:
         if event["kind"] not in self.cfg.kinds:
@@ -179,10 +180,8 @@ class WebhookSink:
 
     def start(self) -> None:
         if self._task is None and self.store is not None:
-            self.signing.report_setup(self.owner_notice if self._config_error is None else None,
-                                      self.owner_notice_clear, self.signing_notice_key,
-                                      NoticeTitle("slackWebhookDelivery", "Slack webhook delivery issue"),
-                                      f"{self.workspace}/{self._notice_name}")
+            if self.owner_notice_clear is not None:
+                self.owner_notice_clear(self.signing_notice_key)
             self._task = asyncio.create_task(self.run(), name=f"sink:{self._notice_name}")
 
     async def stop(self) -> None:
@@ -358,16 +357,21 @@ class WebhookSink:
         for attempt in range(1, self.retries + 1):
             now = time.time()
             signing_now = self.signing.clock() if self.signing.claims is not None else now
-            send_body, send_headers = body, dict(headers)
-            if keys := self.signing.keys(signing_now):
+            send_body, signed_headers = self.signing.request(event_id, signing_now, body, envelope=self.cfg.signature_envelope == "body")
+            send_headers = dict(headers)
+            if signed_headers:
                 signing_headers = SIGNATURE_HEADERS | {"x-swb-timestamp", "x-swb-signature",
                                                        "x-switchboard-timestamp", "x-switchboard-signature"}
                 send_headers = {name: value for name, value in send_headers.items() if name.lower() not in signing_headers}
-                send_body, signed_headers = signed_webhook(keys, event_id, int(signing_now), body,
-                                                          envelope=self.cfg.signature_envelope == "body")
                 send_headers.update(signed_headers)
             elif stripe_header and secret:
                 send_headers[stripe_header] = stripe_signature(secret, body, int(now))
+            if signed_headers or secret and (stripe_header or "").lower() != "webhook-id":
+                if not signed_headers:
+                    send_headers = {name: value for name, value in send_headers.items() if name.lower() != "webhook-id"}
+                    send_headers["webhook-id"] = event_id
+                if attempt == 1 and (delivery_log := getattr(self.core, "deliveries", None)) is not None:
+                    delivery_log.record(event_id, "sink", body, agent=None, at=signing_now)
             private = _private_webhook_request.set(True)
             try:
                 resp = await self.http.post(self.cfg.url, content=send_body, headers=send_headers, timeout=15, follow_redirects=False)

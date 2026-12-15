@@ -37,7 +37,14 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `cancel` | 会話の追跡をやめます |
 | `targets` | 使える送信先のアドレスを一覧表示します。送れる相手は、キーと送信先のルールで決まります |
 | `get_message` | インボックスか MCP イベントにある `message_id` を使って、保存済みのメッセージを読みます |
+| `event_get` | `webhook_id` を指定して SwB が送信したデータを読みます。オーナーは全件を読めます。ほかのエージェントは自分の分を読みます |
+| `event_verify` | 元の `body` またはそのハッシュ `body_sha256` で ID を確認します。一致した配信は送信から300秒間、新着として扱われます |
+| `secrets_get` | SwB が自分のエージェント用に保管しているシークレットを読み取ります。SwB は読み取りを監査に記録します |
 | `message_trace` | ルート、配信結果、拒否の理由を表示します。会話のハンドルを渡してください。オーナーのサインインを使ってください |
+
+Webhook を通知として使います。ヘッダーの `webhook-id` またはフィールドの `webhook_id` を取得します。`event_get` で SwB が保存した内容を読みます。`event_verify` には元のテキストを渡します。本文がエンベロープの場合は、`payload` の文字列を使います。
+
+`delivery_log.body_seconds` の既定値は3600秒で、本文の保存期間を指定します。`delivery_log.hash_seconds` の既定値は604800秒で、ハッシュの保存期間を指定します。エージェントは SwB にサインインして確認します。ほかの受信側は `/.well-known/swb-webhook-keys` の公開鍵を使います。
 
 オーナー宛てのメッセージを送るときは、`send` で `to="agent:owner"` を使ってください。SwB は、[オーナー宛てメッセージのルール](/ja/docs/config#owner-messages)に従って、受け取るエージェントを選びます。
 

@@ -24,6 +24,6 @@ After the workspace connects, ask me which agent answers here. Use `targets` to 
 
 When `connect` reports `connected`, check access with `slack_workspaces`. Ask me to choose a test channel. Call `slack_post` with the workspace, channel, test text and chosen identity. Show me whether SwB sent the message or queued it for approval.
 
-Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.
+Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages. Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client.
 
 If you keep your own memory, set up memory sync as described at https://swb.one/docs/memory.

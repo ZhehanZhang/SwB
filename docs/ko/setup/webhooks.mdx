@@ -15,9 +15,9 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 이벤트를 받으려면 보낼 서비스와 받을 대상을 에이전트에게 알려 주세요. 에이전트는 발신 서비스의 검증 방식으로 웹훅을 만듭니다. SwB는 이 방식으로 발신자를 확인합니다.
 
-메시지를 보내려면 수신자의 HTTPS 주소를 에이전트에게 알려 주세요. 에이전트가 발신 웹훅을 만듭니다. SwB는 수신자가 확인할 수 있도록 메시지에 서명합니다.
+수신자의 HTTPS 주소를 에이전트에게 알려 주세요. 웹훅은 수신자를 깨웁니다. 수신자는 `webhook-id`를 `event_get`에 넘겨 SwB에서 메시지를 읽습니다.
 
-소유자로 로그인한 다음 에이전트가 준 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 시크릿이 링크에 한 번 표시됩니다. 그 시크릿을 발신 서비스에 복사하세요. 다른 방식에서는 링크에서 발신 서비스의 시크릿을 저장하세요. 이벤트를 받으려면 발신 서비스의 설정에 SwB URL을 붙여 넣으세요. 메시지를 보내려면 등록 링크에서 수신자 URL을 저장하세요.
+제공업체의 인증 정보는 등록 링크에서 저장하세요. `bearer`와 `path`의 경우 에이전트는 도구 결과의 `signing_secret`을 발신자에 설정합니다.
 
 에이전트에게 `webhook_test`를 실행해 달라고 요청하세요. 테스트 이벤트나 메시지가 도착하는지 확인하세요.
 
@@ -60,17 +60,17 @@ SwB는 내용을 `external`로 표시합니다. `external`은 SwB 외부에서 �
 
 주소, 횟수, 시크릿 상태를 보려면 `webhook_list`를 호출하세요. 폐기한 웹훅도 포함하려면 `include_revoked`를 `true`로 설정하세요.
 
-새 시크릿용 등록 링크를 받으려면 웹훅 이름으로 `webhook_rotate`를 호출하세요. 소유자로 SwB에 로그인하세요. 그다음 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 새 시크릿이 그곳에 표시됩니다. 다른 방식에서는 그곳에 새 시크릿을 저장하세요. 제공업체나 수신처에도 새 시크릿을 반영하세요. 경로 시크릿이면 제공업체의 URL을 업데이트하세요.
+웹훅을 업데이트하려면 `webhook_rotate`를 사용하세요. 제공업체의 인증 정보는 등록 링크를 사용하세요. `bearer`와 `path`의 새 값은 `signing_secret`으로 받습니다.
 
-새 시크릿을 저장한 뒤에도 이전 시크릿을 계속 유효하게 두려면 `grace_s`를 설정하세요. 유예 기간은 도구를 호출한 시점에 시작하고 최대 7일 동안 이어집니다. 발신 웹훅이면 시크릿을 바꾼 뒤 유예 기간 동안 SwB가 두 시크릿으로 모두 서명합니다. 수신처의 URL이 바뀌면 같은 등록 링크로 새 URL을 저장하세요.
+기존 공유 시크릿을 최대 7일간 유지하려면 `grace_s`를 설정하세요. 이 기간에는 두 공유 시크릿으로 모두 서명합니다.
 
-발신 웹훅의 설정을 바꾸려면 `allow_private`와 `senders`를 사용하세요. 현재 값을 유지하려면 두 필드를 생략하세요.
+수신자는 `url`, `allow_private`, `senders`로 업데이트하세요.
 
 웹훅을 멈추고 저장된 시크릿을 삭제하려면 웹훅 이름으로 `webhook_revoke`를 호출하세요. 폐기한 수신 URL로 온 요청은 `410`을 받습니다.
 
 ### 메시지 보내기 [#send-messages]
 
-발신 웹훅을 설정하려면 `direction`을 `out`으로 지정해 `webhook_create`를 호출하세요.
+`direction="out"`을 지정하고 수신자 주소를 `url`에 넣어 `webhook_create`를 호출하세요.
 
 SwB는 기본으로 443번 포트의 공개 HTTPS 수신처를 요구합니다. 비공개 주소, 루프백 주소, 링크 로컬 주소는 막습니다. 클라우드 인스턴스 데이터를 제공하는 링크 로컬 주소도 여기에 포함됩니다. 루프백 주소는 SwB 호스트로 연결됩니다. 링크 로컬 주소는 로컬 네트워크에만 연결됩니다.
 
@@ -98,64 +98,79 @@ SwB는 전달할 때마다 수신처의 IP 주소를 한 번 조회합니다. �
 }
 ```
 
-Standard Webhooks 라이브러리로 받은 본문을 그대로 검증하세요. `webhook-id`, `webhook-timestamp`, `webhook-signature` 헤더를 넘기세요. 이 헤더는 전달 ID, 보낸 시각, 서명을 담고 있습니다.
+웹훅을 알림으로 사용하고 `event_get`으로 메시지를 읽으세요. 직접 검증하려면 `/.well-known/swb-webhook-keys`에서 `webhook-key-id`와 일치하는 키를 찾으세요. 그 Ed25519 키로 `webhook-signature`의 Standard Webhooks `v1a` 서명을 확인하세요. HMAC이 필요한 수신자는 `signing="v1"`을 지정하세요. 도구는 `signing_secret`을 한 번 반환합니다. 기존 HMAC 웹훅은 두 서명을 함께 보냅니다.
 
 `swb.test` 메시지를 보내려면 발신 웹훅 이름으로 `webhook_test`를 호출하세요.
 
 ### 싱크 서명 검증하기 [#verify-signed-sinks]
 
-Slack과 GitHub 싱크는 이벤트 사본을 수신처로 보냅니다. 수신처는 서명을 검증해 SwB가 이벤트를 보냈는지 확인할 수 있습니다.
+웹훅을 시작 신호로 사용하세요. 전달 ID를 읽고 소유자 권한의 SwB 연결에서 `event_get`을 호출하세요. 이 호출은 원본 이벤트를 반환합니다. 받은 데이터는 `event_verify`로 확인하세요. 전달 ID는 헤더의 `webhook-id` 또는 본문의 `webhook_id`에 들어 있습니다.
 
-등록 링크에서 받은 서명 키나 `secret_env`의 키를 사용하세요. SwB는 무작위 32바이트로 관리 키를 만듭니다. 키는 `whsec_`로 시작하고 그 뒤에 바이트의 base64 값이 이어집니다.
+수신처가 본문만 받는다면 `signature_envelope: body`로 설정하세요. `webhook_key_id`와 `webhook_signature`가 `payload`와 같은 객체에 들어갑니다. `payload`는 원본 JSON 문자열입니다. Capy 자동화에서는 전체 본문을 8,000자 이내로 유지하세요.
 
-SwB 관리 키는 Standard Webhooks 형식을 사용합니다. Stripe 싱크의 키를 만들기 전에 수신처가 Standard Webhooks를 받도록 설정하세요. 두 키가 활성 상태인 동안 수신처의 키를 교체하세요.
+수신처에서 직접 검증하려면 SwB 서버의 `/.well-known/swb-webhook-keys`에서 공개 키를 가져오세요. `kid`가 `webhook-key-id` 또는 `webhook_key_id`와 일치하는 키를 선택하세요. 새 ID를 받으면 키 목록을 갱신하세요. 비공개 키는 SwB에 보관됩니다.
 
-받은 요청 본문 그대로와 Standard Webhooks 헤더 세 개를 사용하세요. 이벤트를 읽기 전에 서명을 검증하세요. 발송 시각과 수신처 시각의 차이가 5분 이내인 요청을 받아들이세요. 검증된 전달 ID를 저장하고 각 ID를 한 번씩 처리하세요.
+SwB는 `{id}.{timestamp}.`의 UTF-8 바이트 뒤에 정확한 본문 바이트를 붙여 서명합니다. 본문 안의 서명은 원본 `payload` 문자열을 검증합니다. HTTP 헤더의 서명은 바깥쪽 본문을 검증합니다. 이벤트를 읽기 전에 `v1a`를 검증하세요. 발송 시각과 수신처 시각의 차이가 5분 이내인 요청을 받아들이세요. 검증한 전달 ID는 각각 한 번 처리하세요.
 
-수신처가 본문만 받는다면 `signature_envelope: body`로 설정하세요. SwB는 서명한 이벤트를 JSON 객체로 감쌉니다. `payload`를 읽기 전에 객체의 필드를 검증하세요. `payload` 문자열에는 원본 이벤트 JSON이 담깁니다. Capy 자동화에서는 전체 본문을 8,000자 이내로 유지하세요. 헤더를 받는 수신처는 바깥쪽 본문을 그대로 검증할 수 있습니다.
+소유자는 `webhook_keys`로 인스턴스 키를 확인하거나 교체할 수 있습니다. SwB는 새 키로 서명합니다. 이전 공개 키는 기본적으로 7일 동안 제공됩니다.
+
+공유 키가 필요하면 `signature: standard`로 설정하세요. `secret_env`에 `whsec_` 키를 설정하거나 소유자로 싱크 도구에 `action: mint`를 전달하세요. 도구는 인증된 연결에서 키를 반환합니다. SwB는 `v1a`와 `v1` 서명을 함께 보냅니다.
 
 #### Python
 
 ```python
-import base64, hmac, json, re, time
+import base64, json, re, time
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-def verify(key, event_id, timestamp, signatures, raw_body):
+def verify(keys, kid, event_id, timestamp, signatures, body):
     stamp = str(timestamp)
     if not re.fullmatch(r"[0-9]{1,16}", stamp) or abs(time.time() - int(stamp)) > 300:
         return False
-    prefix = f"{event_id}.{stamp}.".encode()
-    mac = hmac.digest(base64.b64decode(key[6:], validate=True), prefix + raw_body, "sha256")
-    expected = b"v1," + base64.b64encode(mac)
-    return any(hmac.compare_digest(expected, part.encode()) for part in signatures.split())
+    try:
+        jwk = next(key for key in keys if key["kid"] == kid)
+        if jwk["not_after"] is not None and time.time() >= jwk["not_after"]:
+            return False
+        sig = next(part[4:] for part in signatures.split() if part.startswith("v1a,"))
+        key = Ed25519PublicKey.from_public_bytes(base64.b64decode(jwk["whpk"][5:], validate=True))
+        key.verify(base64.b64decode(sig, validate=True), f"{event_id}.{stamp}.".encode() + body)
+        return True
+    except (InvalidSignature, StopIteration, ValueError):
+        return False
 
-verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
-envelope = json.loads(raw_body)
-verified_envelope = verify(key, envelope["webhook_id"], envelope["webhook_timestamp"],
-                           envelope["webhook_signature"], envelope["payload"].encode())
+verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+                  headers["webhook-timestamp"], headers["webhook-signature"], raw_body)
+e = json.loads(raw_body)
+verified_envelope = verify(keys, e["webhook_key_id"], e["webhook_id"], e["webhook_timestamp"],
+                           e["webhook_signature"], e["payload"].encode())
 ```
 
 #### Node.js
 
 ```js
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createPublicKey, verify as verifySignature } from "node:crypto";
 
-function verify(key, id, timestamp, signatures, rawBody) {
+function verify(keys, kid, id, timestamp, signatures, body) {
   const stamp = String(timestamp);
   if (!/^[0-9]{1,16}$/.test(stamp) || Math.abs(Date.now() / 1000 - Number(stamp)) > 300) return false;
-  const mac = createHmac("sha256", Buffer.from(key.slice(6), "base64"))
-    .update(`${id}.${stamp}.`).update(rawBody).digest("base64");
-  const expected = Buffer.from(`v1,${mac}`);
-  return signatures.trim().split(/\s+/).map(s => Buffer.from(s))
-    .some(part => part.length === expected.length && timingSafeEqual(part, expected));
+  const jwk = keys.find(key => key.kid === kid);
+  const sig = signatures.trim().split(/\s+/).find(part => part.startsWith("v1a,"));
+  if (!jwk || !sig || (jwk.not_after !== null && Date.now() / 1000 >= jwk.not_after)) return false;
+  const key = createPublicKey({ key: jwk, format: "jwk" });
+  return verifySignature(null, Buffer.concat([Buffer.from(`${id}.${stamp}.`), body]),
+    key, Buffer.from(sig.slice(4), "base64"));
 }
 
-const verified = verify(key, headers["webhook-id"], headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
-const envelope = JSON.parse(rawBody);
-const verifiedEnvelope = verify(key, envelope.webhook_id, envelope.webhook_timestamp,
-  envelope.webhook_signature, Buffer.from(envelope.payload));
+const verified = verify(keys, headers["webhook-key-id"], headers["webhook-id"],
+  headers["webhook-timestamp"], headers["webhook-signature"], rawBody);
+const e = JSON.parse(rawBody);
+const verifiedEnvelope = verify(keys, e.webhook_key_id, e.webhook_id,
+  e.webhook_timestamp, e.webhook_signature, Buffer.from(e.payload));
 ```
 
 수신처에 맞는 검증 호출을 사용하세요. 필수 필드를 모두 갖춘 유효한 JSON 요청을 받아들이세요.
+
+테스트에는 시드 `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`를 사용하세요. ID는 `evt_123`, 시각은 `1700000000`, 본문은 `{"message":"café"}`입니다. 예상 서명은 `v1a,3tGzEFg4rVvU57t793hMlrErIJqZjKJTvppkGa7YpL0+Y1jKHWGPwQ3kOiVlD7kb15I2wpnJBQJx3l2KOK5cAg==`입니다.
 
 ### 수신 응답 [#inbound-responses]
 
@@ -240,7 +255,7 @@ SwB는 서명된 본문의 `webhookTimestamp`를 확인합니다. 기본 허용 
 | - | - | - |
 | `bearer` | `Authorization: Bearer <secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
 
-`configuration.yaml`에 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)를 추가하세요. URL은 SwB가 준 주소로 설정하세요. 헤더 값 전체인 `Bearer <secret>`을 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/)의 `swb_webhook_auth`에 저장하세요. SwB 등록 링크에는 시크릿 값만 표시됩니다.
+`configuration.yaml`에 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)를 추가하세요. URL은 SwB가 준 주소로 설정하세요. 헤더 값 전체인 `Bearer <secret>`을 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/)의 `swb_webhook_auth`에 저장하세요.
 
 ```yaml
 rest_command:
@@ -267,7 +282,7 @@ rest_command:
 | - | - | - |
 | `path` | `/hooks/<id>/<secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
 
-URL만 호출할 수 있는 발신자에는 경로 검증을 사용하세요. SwB가 임의 경로 시크릿을 만듭니다. 등록 링크에 한 번 표시됩니다.
+URL을 호출하는 발신자에는 경로 검증을 사용하세요. 도구는 생성한 경로 시크릿을 `signing_secret`으로 반환합니다.
 
 URL 끝의 `<secret>`을 그 시크릿으로 바꾸세요. URL 전체를 시크릿처럼 다루세요. SwB는 접근 로그에서 경로 시크릿을 가립니다.
 

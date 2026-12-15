@@ -1,6 +1,6 @@
 # SwB app contract
 
-This reference covers the app interface in SwB 1.1.3. An app connects to an SwB server that the owner controls.
+An app connects to an SwB server that the owner controls.
 
 ## Server discovery
 
@@ -102,7 +102,7 @@ Revocation returns HTTP `200` and ends access for the matched token and its rela
 ## Pairing
 
 Pairing exchanges a one-time code for a key for one agent. A paired key stays active until the owner revokes it.
-The owner can give the app a code from SwB. The `connect_code` tool takes `agent` and optional `project` and `client`. It returns `code`, `agent`, `project`, `client`, `expires_in_s`, `redeem`, and `curl`. Its code lasts ten minutes.
+The `connect_code` tool takes `agent` and optional `project` and `client`. When the result has a `secret` name, the assigned agent calls `secrets_get` with that `name` on its signed-in connection. Read the credential from the returned `secrets` object. When the result has a `code`, the app can redeem it for ten minutes.
 
 An app can also ask the owner to approve pairing. Send `POST /connect/register` with JSON `agent` and optional `project` and `client`.
 Use an agent name of 1 to 40 lowercase letters, digits, or hyphens. Start with a letter or digit.
@@ -308,16 +308,15 @@ Send these JSON-RPC `params` with `events/subscribe`.
   "arguments": {"mailbox_id": "example-agent"},
   "delivery": {
     "mode": "webhook",
-    "url": "https://app.example.com/swb/events",
-    "secret": "<whsec_base64_secret>"
+    "url": "https://app.example.com/swb/events"
   },
   "ttlMs": 86400000,
   "cursor": "0"
 }
 ```
 
-Use a public HTTPS receiver. Use a `whsec_` secret with 24 to 64 bytes encoded in standard base64. Keep the secret at the receiver.
-On first verification, SwB sends a signed JSON request with `type="verification"` and `challenge`. Verify the signature.
+Use a public HTTPS receiver. SwB uses the `v1a` signature by default.
+On first verification, SwB sends signed JSON with `type="verification"` and `challenge`. Verify it with the public keys described below.
 Return HTTP `2xx` and JSON `{"challenge":"<received_challenge>"}`. SwB can reuse verification for the same client and URL for one day.
 
 `events/subscribe` returns `id`, `refreshBefore`, `cursor`, and `truncated`. The `cursor` can be `null`.
@@ -353,7 +352,8 @@ SwB posts JSON with these fields for a message event.
 }
 ```
 
-The `X-MCP-Subscription-Id` header identifies the subscription. Use `get_message` with `data.message_id` to read the inbox item.
+The `X-MCP-Subscription-Id` header identifies the subscription. Treat the webhook as a wake signal. Read `webhook-id` from its headers.
+Call `event_get` on the app's signed-in MCP connection to read the trusted event. Use `get_message` with `data.message_id` from that result to read the inbox item.
 SwB keeps the same `eventId` on retries. Use it to recognize repeat deliveries.
 Return HTTP `2xx` after accepting the event. HTTP `410` stops the subscription.
 SwB retries timeouts, connection failures, HTTP `408`, `429`, and `5xx` after 15, 60, 240, and 540 seconds.
@@ -365,9 +365,9 @@ Find the block's tool names with `tools/list`. The default names use the `webhoo
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `webhook_create` | `name`, `direction?="in"`, `verify?`, `to?`, `project?`, `header?`, `prefix?`, `encoding?`, `tolerance_s?`, `fields?`, `template?`, `event_field?`, `allow_private?`, `senders?` | Hook details and `next` with a credential claim link |
+| `webhook_create` | `name`, `direction?="in"`, `url?`, `signing?`, `verify?`, `to?`, `project?`, `header?`, `prefix?`, `encoding?`, `tolerance_s?`, `fields?`, `template?`, `event_field?`, `allow_private?`, `senders?` | Hook details and setup steps |
 | `webhook_list` | `include_revoked?=false` | `webhooks` |
-| `webhook_rotate` | `name`, `grace_s?=0`, `allow_private?`, `senders?` | Hook details and `next` with a replacement credential link |
+| `webhook_rotate` | `name`, `grace_s?=0`, `allow_private?`, `senders?` | Hook details and rotation steps |
 | `webhook_revoke` | `name` | `ok`, `name`, `revoked` |
 | `webhook_test` | `name` | Test result with `ok` and `status` |
 
@@ -375,36 +375,51 @@ The hook details give `id`, `name`, `direction`, `verify`, and `secret` state. T
 Inbound details give `url`, `to`, `project`, and `last_dispatch`. Outbound details give `address`, `allow_private`, and `senders`.
 
 For a Standard Webhooks input, use `direction="in"`, `verify="standard"`, and `to` for the target. `verify="svix"` is an alias.
-Save the signing secret through the returned link. POST JSON to the returned `/hooks/<id>` URL with the signing headers.
+Use the claim link for the sender's credential. POST JSON to the returned `/hooks/<id>` URL with the signing headers.
 HTTP `200` with `{"ok":true}` confirms acceptance for dispatch. A repeat delivery returns HTTP `200` with `{"ok":true,"duplicate":true}`.
 HTTP `401` reports a signature failure. HTTP `400` reports an invalid request body.
 The default timestamp tolerance is 300 seconds. Set `tolerance_s` from 1 to 3600 seconds to change it.
 
-For output, use `direction="out"`. Save the receiver URL and secret through the returned link. Send a message to the returned `address` with `send`.
+For output, use `direction="out"` and set `url` to the receiver address. Send a message to the returned `address` with `send`.
 The default address format is `webhook:out:<name>`.
 The JSON request contains `id`, `type="swb.message"`, `timestamp`, and `data`. The data contains `subject`, `text`, `from`, `trust`, `project`, and `conversation`.
 The block delivery result includes `ok`, `delivered`, `status`, `webhook`, and `id`.
 
-### Signing and verification
+### Read a delivery from SwB
 
-MCP Events and Standard Webhooks send these headers.
+Treat webhooks as wake signals. On your signed-in MCP connection, call `event_get` with `webhook_id` for the payload held by SwB.
+The owner and the agent assigned to the delivery can read it. An owner-level caller can read Captain sink deliveries.
+Read the returned `payload`. If `expired` is true, SwB retains the digest and delivery details.
+Use `event_verify` with `webhook_id` and either `body_sha256` in hexadecimal or the original UTF-8 `body` to check the received content.
+The result contains `authentic`, `fresh`, `kind`, and `sent_at`. Require `authentic` and `fresh` to be true.
+This path works for receivers that keep their state only in SwB.
+
+### Verify a delivery with public keys
+
+Use this path for receivers that accept HTTPS deliveries and use a public verification endpoint. SwB sends these headers.
 
 ```http
 webhook-id: <delivery_id>
 webhook-timestamp: <unix_seconds>
-webhook-signature: v1,<base64_hmac_sha256>
+webhook-key-id: <kid>
+webhook-signature: v1a,<standard_base64_ed25519_signature>
 ```
 
-Compute the signature from the delivery ID, timestamp, and original request body bytes. Join the three parts with periods.
+Fetch `/.well-known/swb-webhook-keys` from the configured SwB instance over HTTPS. Cache its public keys by `kid` for up to five minutes.
+Refetch the keys when `webhook-key-id` is unknown. Match it to a key in `keys`. Use the `x` field as the raw Ed25519 public key in base64url.
+Use a previous key only through its `not_after` time. SwB publishes a previous key for seven days by default.
+
+Require the timestamp to be within five minutes of the receiver's clock. Verify the Ed25519 signature against the original body bytes.
 
 ```text
 signed_bytes = UTF8(webhook-id + "." + webhook-timestamp + ".") + raw_body
-webhook-signature = "v1," + BASE64(HMAC_SHA256(key_bytes, signed_bytes))
 ```
 
-For a `whsec_` secret, use the decoded base64 bytes after the prefix. The Webhooks block also accepts a plain secret as UTF-8 bytes.
-Check the timestamp against the receiver's allowed time range. Compare the signatures in constant time.
-Split the signature header on spaces. A request can carry two valid signatures during a change of secret. Accept a match for a current or allowed previous key.
-For MCP Events, repeat `events/subscribe` with the new secret. SwB signs with both keys for one hour after the change.
-For the Webhooks block, use `webhook_rotate` with `grace_s` to keep the old key valid for up to seven days.
+Use `webhook-id` to recognize repeated deliveries if your receiver stores state.
+
+### HMAC compatibility
+
+Use HMAC `v1` only if a third-party receiver requires it. Set `signing="v1"` in `webhook_create` or in the `delivery` object for `events/subscribe`. Use the authenticated setup result or `secrets_get` for an assigned credential.
+Verify HMAC-SHA256 over the same signed bytes. Decode the signature after `v1,` from standard base64 and compare it in constant time.
+For a `whsec_` value, decode the base64 bytes after the prefix.
 The SwB inbound block accepts `svix-id`, `svix-timestamp`, and `svix-signature` as alternate headers.

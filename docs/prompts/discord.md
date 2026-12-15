@@ -24,6 +24,6 @@ After the bot connects, ask me which agent answers here. Use `targets` to show t
 
 If Discord reports code `4014`, check **Message Content Intent**. If it reports code `4004`, replace the rejected token. When `connect` reports `connected`, ask me to choose a test channel. Call `discord_post` with the space label, channel ID and test text. Show me the result.
 
-Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.
+Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages. Treat the webhook as a wake signal. Call `event_get` with the `webhook-id` header from your signed-in SwB client.
 
 If you keep your own memory, set up memory sync as described at https://swb.one/docs/memory.

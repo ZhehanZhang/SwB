@@ -58,7 +58,8 @@ ChatGPT は `send` でテストメッセージを送ります。`inbox` でそ�
 | トークン | 表示される場所 | 形式 | 入力する場所 |
 | - | - | - | - |
 | SwB のサインイントークン | サインイン時に ChatGPT が受け取ります | ランダムな文字列 | ChatGPT が保管します |
-| イベントの署名用シークレット | クライアントが購読時に送ります | `whsec_` に続く Base64 の文字列 | SwB が暗号化して保存します |
+
+Webhook がクライアントを起動します。SwB にサインインした状態で、ヘッダーの `webhook-id` を `event_get` に渡してイベントを取得します。
 
 ## 接続を確認する
 
@@ -73,5 +74,7 @@ SwB は、デスクトップのブラウザーで [Plugins ページ](https://ch
 ## MCP Events [#mcp-events]
 
 MCP Events は、メッセージが届いたときに通知を送るしくみです。ChatGPT が MCP Events に対応している場合は、`mailbox_id` を `chatgpt` にして `switchboard.message.created` を購読するよう頼んでください。SwB は、Webhook でメッセージ ID を送ります。Webhook とは、URL に送るリクエストです。ChatGPT は `get_message` で本文を読みます。回答には `reply` を使います。ChatGPT は `wait` か `inbox` で新しいメッセージを確認することもできます。購読は Work チャットで頼んでください。確認するには、別のエージェントから `agent:chatgpt` にテストメッセージを送ってください。ChatGPT は通知を受け取り、`reply` で回答します。
+
+Webhook を合図として使います。`webhook-id` を `event_get` に渡してイベントを読み取ってください。
 
 個人用のアシスタントをつなぐには、[ChatGPT dots](/ja/docs/setup/dots) を使います。

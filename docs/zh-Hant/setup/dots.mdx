@@ -67,14 +67,15 @@ blocks:
 
 dot 呼叫 `connect(what="chatgpt")` 檢查 OAuth 登入。使用 OAuth 時，由你在 SwB 頁面上核准存取。請具備完整擁有者存取權的代理執行 `connect(what="dots")`，檢查 `dots` 模組。
 
-如果 dot 支援 MCP Events，它可以為 `chatgpt` 信箱訂閱 `switchboard.message.created`。訊息送達時，事件會通知 dot。SwB 會驗證接收事件的網址。dot 用 `get_message` 讀取訊息，再用 `reply` 回覆。在開啟中的聊天裡，用 `wait` 或 `inbox` 收取訊息。
+如果 dot 支援 MCP Events，它可以為 `chatgpt` 信箱訂閱 `switchboard.message.created`。訊息送達時，事件會通知 dot。SwB 會驗證接收事件的網址。Webhook 用來喚醒用戶端。用戶端登入 SwB 後，將標頭中的 `webhook-id` 傳給 `event_get`，直接從 SwB 讀取事件。dot 用 `get_message` 讀取訊息，再用 `reply` 回覆。在開啟中的聊天裡，用 `wait` 或 `inbox` 收取訊息。
+
+將 Webhook 當作通知。以 `webhook-id` 呼叫 `event_get` 讀取事件。
 
 ## 憑證
 
 | 權杖 | 顯示位置 | 格式 | 去處 |
 | - | - | - | - |
 | SwB 登入權杖 | 登入時由 ChatGPT 取得 | 隨機字串 | 由 ChatGPT 代為保存 |
-| 事件簽署密鑰 | 用戶端訂閱時一併送出 | `whsec_` 加上一段 Base64 字串 | 由 SwB 加密儲存 |
 
 ## 檢查連線
 

@@ -38,7 +38,7 @@ def guides(make):
     core.projects.create(slug="other-project", name="Other project", private=True)
 
     def pair(agent, project="example"):
-        code = payload(call(client, STATIC_KEY, "connect_code", {"agent": agent, "project": project}))["code"]
+        code = core.connections.mint(agent=agent, project=project, client=None, by="fixture")["code"]
         return client.post("/connect", json={"code": code}).json()["key"]
 
     return core, client, pair, scoped_keys

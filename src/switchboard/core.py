@@ -33,14 +33,16 @@ from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
 from .blocks import load as load_block
 from .access_store import AccessStore
+from .agent_secrets import AgentSecrets
 from .registrations import Registrations
-from .claims import ClaimError, Claims
+from .claims import INTERNAL_SECRET_PREFIX, ClaimError, Claims
 from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions, session_routes
 from .config import Config, migrate_instance_db, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
+from .delivery_log import DeliveryLog
 from .env import env_value
 from .fire_caps import ROUTINE_BLOCKS, FireCaps
 from .hook_wake import HookWake
@@ -65,6 +67,7 @@ from .subject import display_subject, mailbox_subject
 from .trust import FramedText, acts_for_owner, memory_label, neutralize, unframe_memory
 from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
+from .webhook_keys import WebhookKeys
 
 DestinationError = BlockError
 
@@ -152,6 +155,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.provenance = Provenance(self.store, self.cfg.third_party_window_seconds)
+        self.deliveries = DeliveryLog(self)
         self.inbox = Inbox(self.store, self.provenance)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
@@ -167,6 +171,8 @@ class Switchboard:
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
         self.claims = Claims(self.store)
+        self.webhook_keys = WebhookKeys(self.store, self.claims._encrypt, self.claims._decrypt)
+        self.agent_secrets = AgentSecrets(self)
         self.registrations = Registrations(self)
         self.memory_git = MemoryGit(self)
         self.companions = Companions(self.store, self.audit, self)
@@ -356,6 +362,8 @@ class Switchboard:
         return path.read_bytes()
 
     def secret(self, name: str) -> str | None:
+        if isinstance(name, str) and name.startswith(INTERNAL_SECRET_PREFIX):
+            return None
         try:
             return self.claims.secret(name) or env_value(self.cfg.env, name)
         except InvalidToken:

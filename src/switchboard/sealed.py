@@ -20,23 +20,38 @@ if TYPE_CHECKING:
 SEALED = {
     "block-secrets-key": ("block_secrets", "block, name, sealed", ""),
     "claim-key": ("secrets", "sealed", " WHERE sealed IS NOT NULL"),
-    "mcp-events.key": ("mcp_event_subscriptions", "id, secret, previous_secret", ""),
+    "mcp-events.key": ("mcp_event_subscriptions", "id, secret, previous_secret", " WHERE length(secret) > 0 OR previous_secret IS NOT NULL"),
     "routine-key": ("routines", "token", ""),
 }
 CIPHER_ERRORS = (InvalidTag, InvalidToken, ValueError, TypeError)
+CLAIM_SEALED = (
+    ("agent_secrets", "sealed", ""),
+    ("registrations", "result AS sealed", " WHERE kind = 'pairing' AND typeof(result) = 'blob'"),
+)
+
+
+def _sources(name: str) -> tuple[tuple[str, str, str], ...]:
+    return (SEALED[name], *CLAIM_SEALED) if name == "claim-key" else (SEALED[name],)
+
+
+def _has_source(db: Connection, table: str, tables: set[str]) -> bool:
+    return table in tables and (table != "registrations" or any(row[1] == "result" for row in db.execute("PRAGMA table_info(registrations)")))
 
 
 def _rows(store: Store, name: str):
-    table, columns, where = SEALED[name]
-    if not store.one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)):
-        return []
-    return store.q(f"SELECT {columns} FROM {table}{where}")
+    rows = []
+    with store._lock:
+        tables = _tables(store.db)
+        for table, columns, where in _sources(name):
+            if _has_source(store.db, table, tables):
+                rows.extend(store.q(f"SELECT {columns} FROM {table}{where}"))
+    return rows
 
 
 def _require_key(db: Connection, path: Path, tables: set[str]) -> None:
-    table, _, where = SEALED[path.name]
-    if table in tables and db.execute(f"SELECT 1 FROM {table}{where} LIMIT 1").fetchone():
-        raise ConfigError(f"Missing {path.name} in {path.parent}. Restore the original key file and start SwB again.")
+    for table, _, where in _sources(path.name):
+        if _has_source(db, table, tables) and db.execute(f"SELECT 1 FROM {table}{where} LIMIT 1").fetchone():
+            raise ConfigError(f"Missing {path.name} in {path.parent}. Restore the original key file and start SwB again.")
 
 
 def _tables(db: Connection) -> set[str]:
@@ -94,9 +109,10 @@ def sealed_problems(store: Store, data_dir: Path) -> list[str]:
                     if name == "block-secrets-key":
                         open_aes(cipher, base64.b64decode(row["sealed"]), block_aad(row["block"], row["name"])).decode()
                     elif name == "mcp-events.key":
-                        for value in (row["secret"], row["previous_secret"]):
-                            if value is not None:
-                                open_aes(cipher, value, row["id"].encode())
+                        if row["secret"]:
+                            open_aes(cipher, row["secret"], row["id"].encode())
+                        if row["previous_secret"] is not None:
+                            open_aes(cipher, row["previous_secret"], row["id"].encode())
                     else:
                         open_aes(cipher, base64.b64decode(row["token"]), b"routine").decode()
         except (OSError, *CIPHER_ERRORS):
