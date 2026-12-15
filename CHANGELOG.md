@@ -2,6 +2,16 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.7] - 2026-12-15
+
+### Fixed
+
+Owner items never return to the agent that wrote them. Owner delivery skips the author and uses the next active owner surface, the project route or the global route. A one-time startup repair delivers unread self-addressed owner items without waking routines, and the stuck-delivery check ignores them. [#291](https://github.com/ZhehanZhang/SwB/pull/291)
+
+### Changed
+
+The site deploy checks every live route after each deploy. [#290](https://github.com/ZhehanZhang/SwB/pull/290)
+
 ## [1.1.6] - 2026-12-15
 
 ### Security

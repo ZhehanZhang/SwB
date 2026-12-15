@@ -26,4 +26,4 @@ body:
     id: version
     attributes:
       label: SwB version
-      placeholder: "1.1.6"
+      placeholder: "1.1.7"
