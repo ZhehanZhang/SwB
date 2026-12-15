@@ -64,18 +64,18 @@ class OwnerDelivery:
 
         if project:
             route = store.one("SELECT target FROM routes WHERE destination = 'agent' AND agent = '' AND project = ?", (project,))
-            if route and (agent := json.loads(route["target"]).get("agent")) != exclude and self.can_read(agent, project):
+            if route and (agent := json.loads(route["target"]).get("agent")) and agent != exclude and self.can_read(agent, project):
                 return agent, "project"
             mode = self.core.modes.cfg.projects.get(project)
             section = self.core.modes._section(block, space) if block and space else {}
             for target in (mode.target if mode else None, section.get("default_target")):
                 if target:
                     agent = self.core.resolve_mailbox(str(target))
-                    if agent != exclude and self.can_read(agent, project):
+                    if agent and agent != exclude and self.can_read(agent, project):
                         return agent, "project"
 
         route = store.one("SELECT target FROM routes WHERE destination = 'agent' AND agent = 'owner' AND project = ''")
-        if route and (agent := json.loads(route["target"]).get("agent")) != exclude and self.can_read(agent, project):
+        if route and (agent := json.loads(route["target"]).get("agent")) and agent != exclude and self.can_read(agent, project):
             return agent, "global"
         return None
 
