@@ -1108,6 +1108,45 @@ async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, 
         assert notifications == ["watch_digest"]
 
 
+@pytest.mark.parametrize(("with_sink", "stale_notice"), [(True, False), (True, True), (False, False)])
+async def test_watch_target_notice_depends_on_sink_route(github, with_sink, stale_notice):
+    repo = "acme/app"
+    target = f"capy:captain:{CAPTAIN}"
+    clock = Clock()
+
+    async def handler(request):
+        return web.Response(status=204)
+
+    async with sink_server(handler) as server:
+        config = {"spaces": {"team": {"repo": repo, "mode": "watch", "project": "example"}},
+                  "sinks": {"team": {"url": str(server.make_url("/sink"))}},
+                  "routes": {repo: ["team"]} if with_sink else {}}
+        settings = {"blocks": {"capy": {}, "github": config}, "modes": {"digest_minutes": 1}}
+        async with github(config, settings=settings, clock=clock) as (core, client):
+            core.projects.create(slug="example", name="Example")
+            core.routes.set(destination="capy", agent=None, project="example", target={"captain": CAPTAIN},
+                            defaults=None, allow_override=False, note="", by="test")
+            route_owner(core)
+            [row] = core.modes.status(block="github")["spaces"]
+            assert row["target"] == target
+            assert core.resolve_mailbox(target) is None
+            subject = "Watch target needs attention for github."
+            if stale_notice:
+                core.modes.watch("github", "team", repo, "old", "11", None, "Old excerpt", None, target, project="example")
+                assert subject in [notice["subject"] for notice in core.owner_notices()]
+
+            response = await send(client, repo=repo, sender={"id": 11, "type": "User"}, action="opened")
+            assert response.status_code == 200
+            await drained(core)
+            assert (sink_job(core, "example-1").get("outcome") == "delivered") is with_sink
+            assert (subject in [notice["subject"] for notice in core.owner_notices()]) is (not with_sink)
+
+            clock.t += 61
+            assert core.modes.flush() == 1
+            [digest] = [item for item in core.inbox.read(owner="claude")["items"] if item["kind"] == "watch_digest"]
+            assert (digest["for_owner"], digest["channel"], digest["count"]) == (True, repo, 2 if stale_notice else 1)
+
+
 @pytest.mark.parametrize("agent", [None, "github"])
 async def test_assist_delivers_through_locked_capy_route(github, capy, agent, monkeypatch):
     config = {"spaces": {"team": {"repo": "acme/app", "mode": "assist", "project": "example"}}}
