@@ -10,6 +10,7 @@ import secrets
 from typing import TYPE_CHECKING, Any, Callable
 
 from .audit import iso
+from .delivery_health import _FIRST_ITEM, _PICKED_UP, _SELF_ADDRESSED_OWNER_ITEM
 from .provenance import Provenance, chain_fields, item_chain, third_party
 from .store import Store
 from .trust import frame_parts, frame_sender, join_parts, neutralize
@@ -249,7 +250,9 @@ class Inbox:
         handle = handle or self.new_handle()
 
         def write(db: Any) -> str | None:
-            resolved = resolution or self.owner_delivery.resolve(project, data.get("block"), data.get("space"))
+            resolved = resolution if resolution and resolution[0] != source else self.owner_delivery.resolve(
+                project, data.get("block"), data.get("space"), exclude=source,
+            )
             at = self.store.clock()
             db.execute("""INSERT INTO handles(handle, owner, destination, ref, project, title, meta, created_at, updated_at, open, status)
                         VALUES (?, '', 'mailbox', ?, ?, ?, ?, ?, ?, 0, ?)""",
@@ -270,20 +273,49 @@ class Inbox:
                 self.owner_delivery.schedule(handle)
         return handle, recipient
 
+    def repair_owner_delivery(self) -> None:
+        def write(db: Any) -> bool:
+            if not db.execute("""INSERT OR IGNORE INTO settings (key, value, updated_at, updated_by)
+                                 VALUES ('delivery.owner_sender_repair', '1', ?, 'system')""", (self.store.clock(),)).rowcount:
+                return False
+            rows = db.execute(f"""SELECT h.handle, h.owner, h.ref, i.id, i.kind, i.data
+                FROM handles h {_FIRST_ITEM} WHERE h.destination = 'mailbox' AND h.status = 'delivered' AND h.owner != ''
+                AND CASE WHEN json_valid(h.meta) THEN ({_SELF_ADDRESSED_OWNER_ITEM})
+                    AND json_extract(h.meta, '$.owner_archived') IS NOT 1
+                    AND json_extract(h.meta, '$.redelivered_from') IS NULL ELSE 0 END
+                AND NOT {_PICKED_UP} ORDER BY i.id""").fetchall()
+            for row in rows:
+                handle, owner, kind = row["handle"], row["owner"], row["kind"]
+                data = json.loads(row["data"])
+                data.pop("resolved_by", None)
+                db.execute("""UPDATE handles SET owner = '', target = NULL, status = ?, state = '{}',
+                              meta = json_set(json_remove(meta, '$.resolved_by'), '$.redelivered_from', ?) WHERE handle = ?""",
+                           (PENDING_OWNER_ROUTE, owner, handle))
+                db.execute("DELETE FROM inbox WHERE id = ?", (row["id"],))
+                db.execute("INSERT INTO owner_delivery_pending(handle, kind, data) VALUES (?, ?, ?)", (handle, kind, json.dumps(data)))
+                self.owner_delivery.audit(handle, row["ref"], kind, data, None, None)
+            return bool(rows)
+
+        if self.store.tx(write):
+            self.flush_owner_delivery()
+
     def flush_owner_delivery(self) -> None:
         self.owner_delivery.core.flush_credential_rejections()
 
-        def write(db: Any) -> list[tuple[str, str, dict[str, Any]]]:
+        def write(db: Any) -> list[tuple[str, str, dict[str, Any], str | None]]:
             db.execute("""DELETE FROM owner_delivery_pending WHERE NOT EXISTS (
                 SELECT 1 FROM handles h WHERE h.handle = owner_delivery_pending.handle AND h.status = ?)""", (PENDING_OWNER_ROUTE,))
             released = []
             resolutions = {}
-            for row in db.execute("""SELECT h.handle, h.ref, h.project, p.kind, p.data FROM owner_delivery_pending p
+            for row in db.execute("""SELECT h.handle, h.ref, h.project, p.kind, p.data,
+                    json_extract(h.meta, '$.redelivered_from') AS redelivered_from FROM owner_delivery_pending p
                     JOIN handles h ON h.handle = p.handle ORDER BY p.rowid""").fetchall():
                 data = json.loads(row["data"])
-                group = row["project"], data.get("block"), data.get("space")
+                exclude = row["redelivered_from"] or row["ref"]
+                context = row["project"], data.get("block"), data.get("space")
+                group = (*context, exclude)
                 if group not in resolutions:
-                    resolutions[group] = self.owner_delivery.resolve(*group)
+                    resolutions[group] = self.owner_delivery.resolve(*context, exclude=exclude)
                 if (resolved := resolutions[group]) is None:
                     continue
                 handle, kind = row["handle"], row["kind"]
@@ -291,15 +323,15 @@ class Inbox:
                 self._publish_owner_item(db, handle, kind, data, recipient, step)
                 self.owner_delivery.audit(handle, row["ref"], kind, data, recipient, step)
                 db.execute("DELETE FROM owner_delivery_pending WHERE handle = ?", (handle,))
-                released.append((handle, kind, data))
+                released.append((handle, kind, data, row["redelivered_from"]))
             return released
 
         if self.store.one("SELECT 1 FROM owner_delivery_pending LIMIT 1") is None:
             return
         released = self.store.tx(write)
-        for handle, kind, data in released:
+        for handle, kind, data, redelivered_from in released:
             self.owner_delivery.schedule(handle)
-            if kind == "message":
+            if kind == "message" and not redelivered_from:
                 for copy in self.record_reply(handle, kind, data):
                     self.owner_delivery.schedule(copy)
         if released:

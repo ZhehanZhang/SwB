@@ -26,6 +26,7 @@ from test_discord import USER as DISCORD_OWNER
 from test_discord import discord as _discord_fixture
 from test_discord import message as discord_message
 from test_github import ISSUE, SECRET, signed
+from test_owner_delivery import oauth
 from test_telegram import GROUP, FakeBotAPI, update
 from test_telegram import OWNER_ID as TELEGRAM_OWNER
 from test_telegram import STRANGER as TELEGRAM_STRANGER
@@ -598,13 +599,15 @@ def test_restricted_wake_cannot_write_with_or_without_its_handle(intake, mode):
 def test_notify_owner_reaches_the_active_agent_mailbox(intake):
     with intake("triage") as chat:
         chat.client.portal.call(chat.core.modes.set, principal(), chat.block.name, "home", "triage", chat.channel, ["notify_owner"])
+        token, _ = oauth(chat.core)
+        call(chat.client, token, "switchboard_status")
         chat.send(100, "Feedback to summarize")
         handle = chat.core.store.one("SELECT handle FROM chat_relays")["handle"]
         bad = call(chat.client, STATIC_KEY, "agent_send", {"conversation": handle, "to": "someone-else", "text": "A note"})
         assert "Choose the owner as the target." in error_text(bad)
         out = payload(call(chat.client, STATIC_KEY, "reply", {"conversation": handle, "text": "A note", "to_owner": True}))
-        assert out["delivered"] and out["to"] == "claude"
-        [note] = [item for item in chat.core.inbox.read(owner="claude", since=0, advance=False)["items"] if item["kind"] == "triage_note"]
+        assert out["delivered"] and out["to"] == "chatgpt"
+        [note] = [item for item in chat.core.inbox.read(owner="chatgpt", since=0, advance=False)["items"] if item["kind"] == "triage_note"]
         assert note["for_owner"] is True and note["resolved_by"] == "active"
         assert note["trust"] == "agent" and f"{OPEN}\nA note\n{CLOSE}" in note["text"] and note["permalink"].endswith("/100")
         assert note["kind"] == "triage_note" and note["handle"] == out["handle"]
@@ -616,9 +619,10 @@ def test_notify_owner_reaches_the_active_agent_mailbox(intake):
 def test_owner_note_has_a_subject_in_mcp_inbox(make):
     core, client = make(config(), env=default_env())
     meta = core.modes.meta("discord", "home", DISCORD_CHANNEL, "triage", ["notify_owner"], None, None, "agent:capy")
-    handle = core.inbox.open_handle(owner="capy", destination="mailbox", ref="discord", project=None, title="Feedback",
+    handle = core.inbox.open_handle(owner="second", destination="mailbox", ref="discord", project=None, title="Feedback",
                                     meta={"channel_mode": meta})
-    out = payload(call(client, STATIC_KEY, "reply", {"conversation": handle, "text": "A note", "to_owner": True}))
+    call(client, STATIC_KEY, "switchboard_status")
+    out = payload(call(client, SECOND_KEY, "reply", {"conversation": handle, "text": "A note", "to_owner": True}))
     [note] = payload(call(client, STATIC_KEY, "inbox"))["items"]
     assert (note["handle"], note["subject"], note["text"]) == (out["handle"], "Triage note", "A note")
 

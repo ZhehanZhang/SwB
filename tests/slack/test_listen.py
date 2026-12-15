@@ -9,7 +9,7 @@ import pytest
 import yaml
 from starlette.testclient import TestClient
 
-from conftest import call, error_text, payload, use_capy
+from conftest import STATIC_KEY, call, error_text, payload, use_capy
 from slackfix import BOT_ID, BOT_USER, ENV, KEY_FULL, OWNER_A, TEAM_A, FakeWorld, Hooks
 from switchboard.app import create_app
 from switchboard.core import CoreError, Switchboard
@@ -53,7 +53,7 @@ def opened(tmp_path):
             fires.append((request.url.path, json.loads(request.content)["text"]))
             return httpx.Response(200, json={"claude_code_session_id": "session_example"})
 
-        env = {**ENV, "SWITCHBOARD_KEY_CLAUDE": KEY_FULL, "ROUTINE_TOKEN": "example-token"}
+        env = {**ENV, "SWITCHBOARD_KEY_CLAUDE": KEY_FULL, "SWITCHBOARD_KEY_CAPY": STATIC_KEY, "ROUTINE_TOKEN": "example-token"}
         if not sink_url:
             env.pop("SINK_A")
         options = {"claude-routine": {"transport": httpx.MockTransport(fire)}}
@@ -268,9 +268,10 @@ def test_listen_can_note_owner_without_posting_to_thread(opened):
         core.cfg.locale = "ja"
         push = ingest(core, client, thread_ts=THREAD)
         handle = handle_of(fires[0][1])
+        call(client, STATIC_KEY, "switchboard_status")
         reply = payload(call(client, KEY_FULL, "reply", {"conversation": handle, "text": "x" * 700, "to_owner": True}))
         assert reply["delivered"] and reply["to_owner"] and reply["conversation"] == handle
-        [note] = [item for item in core.inbox.read(owner="claude", since=0)["items"] if item.get("for_owner")]
+        [note] = [item for item in core.inbox.read(owner="capy", since=0)["items"] if item.get("for_owner")]
         assert (f"<<<swb-untrusted\nNote from docs about name-ustranger in #{NAME}: " + "x" * 500
                 + f"\n{push['permalink']}\nswb-untrusted>>>") in note["text"]
         assert note["resolved_by"] == "active" and note["trust"] == "agent"
@@ -294,17 +295,16 @@ def test_cancelled_listen_conversation_cannot_note_owner(opened):
         assert not core.audit.recent(action="listen_note")
 
 
-def test_pending_owner_note_cannot_reopen_cancelled_listen_conversation(opened, monkeypatch):
+def test_pending_owner_note_cannot_reopen_cancelled_listen_conversation(opened):
     with opened() as (core, client, _, fires):
         ingest(core, client)
         handle = handle_of(fires[0][1])
         sender = core.blocks["slack"].principal
 
-        with monkeypatch.context() as patch:
-            patch.setattr(core.owner_delivery, "resolve", lambda *_: None)
-            reply = payload(call(client, KEY_FULL, "reply", {"conversation": handle, "text": "Check the report", "to_owner": True}))
-            assert not reply["delivered"] and reply["status"] == "pending_owner_route"
+        reply = payload(call(client, KEY_FULL, "reply", {"conversation": handle, "text": "Check the report", "to_owner": True}))
+        assert not reply["delivered"] and reply["status"] == "pending_owner_route"
         assert client.portal.call(core.verb, sender, "cancel", handle)["status"] == "cancelled"
+        call(client, STATIC_KEY, "switchboard_status")
         client.portal.call(core.modes.flush)
         assert core.inbox.pending_owner_count() == 0
         assert core.inbox.handle(handle)["status"] == "cancelled"
