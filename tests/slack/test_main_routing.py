@@ -476,6 +476,18 @@ def test_slack_captain_falls_back_after_unconfirmed_ephemeral(slack_app, monkeyp
     assert "Captain" in post["text"] and "private request" not in post["text"]
 
 
+def test_slack_bare_captain_uses_the_global_capy_default_and_matches_sink(opened, capy):
+    hooks = Hooks()
+    with opened(channels=[], mapped=None, workspace_project=None, capy=capy, hooks=hooks, sink_targets=("captain",)) as (core, client, _, _):
+        core.routes.set(destination="capy", agent=None, project=None, target={"captain": CAPTAIN},
+                        defaults=None, allow_override=True, note="", by="owner")
+        client.portal.call(core.blocks["slack"].refresh)
+        push = ingest(core, client, type="app_mention", text=f"<@{BOT_USER}> captain Check the build", user=OWNER_A)
+        assert (push["target"], push["target_kind"], push["raw_text"]) == ("captain", "captain", "Check the build")
+        assert core.slack.targets["captain"].address == f"capy:captain:{CAPTAIN}"
+        assert core.slack.sink_accepts("team", push) == ["feed"]
+
+
 def test_slack_no_target_hints_are_limited_to_their_channel(slack_app):
     core, _, world, _, _, command, message = slack_app
     other = "COTHER1234"

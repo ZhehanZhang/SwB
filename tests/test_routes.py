@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import pytest
 
 from switchboard.routes import RouteError, Routes
 from switchboard.store import Store
-from conftest import CAPTAIN, CAPTAIN2, OWNER, PROJECT, SECOND_KEY, STATIC_KEY, Clock, base_config, call, error_text, payload, sign_in, beacon
+from switchboard.targets import CaptainTargetError
+from conftest import CAPTAIN, CAPTAIN2, OWNER, PROJECT, SECOND_KEY, STATIC_KEY, Clock, base_config, call, error_text, payload, sign_in, beacon, principal
 
 
 @pytest.fixture
@@ -100,6 +103,30 @@ def test_seeded_default_route_is_global_and_written_once(make):
     core, _ = make()
     (r,) = core.routes.list()
     assert r.level == "global" and r.target == {"captain": CAPTAIN} and r.updated_by == "config"
+
+
+async def test_send_to_bare_captain_uses_seeded_global_route(amake):
+    core, _ = await amake()
+    out = await core.send(principal(), to="Captain", task="Check the build", dry_run=True)
+    assert out["to"] == f"capy:captain:{CAPTAIN}"
+
+
+@pytest.mark.parametrize("global_target", [None, {"project": PROJECT}, {"captain": "jam_missing"}, {"captain": CAPTAIN}])
+async def test_send_to_bare_captain_requires_a_visible_global_captain(amake, monkeypatch, global_target):
+    core, _ = await amake()
+    sender = replace(principal(), owner_grant=False)
+    core.routes.remove(destination="capy", agent=None, project=None)
+    put(core.routes, sender.source, None, CAPTAIN2)
+    put(core.routes, None, "beacon", CAPTAIN2)
+    if global_target:
+        core.routes.set(destination="capy", agent=None, project=None, target=global_target,
+                        defaults=None, allow_override=True, note="", by="owner")
+    if global_target == {"captain": CAPTAIN}:
+        monkeypatch.setattr(core.blocks["capy"], "filter_targets", lambda caller, rows: [
+            row for row in rows if caller != sender or row["id"] != CAPTAIN
+        ])
+    with pytest.raises(CaptainTargetError, match="^Choose a Captain by alias or full address\\.$"):
+        await core.send(sender, to="captain", task="Check the build", dry_run=True)
 
 
 def test_project_rename_moves_routes(make):

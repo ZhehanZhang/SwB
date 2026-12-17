@@ -114,6 +114,22 @@ def test_chat_captain_choice_falls_back_when_owner_dm_fails(review_chat, monkeyp
     assert "Choose a Captain" in data and "private request" not in data
 
 
+def test_chat_bare_captain_uses_the_global_capy_default(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.setattr(core.blocks["capy"], "targets", AsyncMock(return_value=[
+        {"kind": "captain", "id": CAPTAIN, "name": "Beacon", "slugs": ["beacon"]},
+        {"kind": "captain", "id": CAPTAIN2, "name": "Orbit", "slugs": ["orbit"]},
+    ]))
+    core.routes.set(destination="capy", agent=None, project=None, target={"captain": CAPTAIN2},
+                    defaults=None, allow_override=True, note="", by="owner")
+    client.portal.call(block.refresh)
+    send = AsyncMock(return_value={"handle": "h_test"})
+    monkeypatch.setattr(core, "send", send)
+    event = client.portal.call(block.ingest, input_msg(31, "captain Check the build", sender=OWNER_ID))
+    assert (event["target"], event["raw_text"]) == ("captain", "Check the build")
+    assert send.await_args.kwargs["to"] == f"capy:captain:{CAPTAIN2}"
+
+
 def test_chat_turn_cap_falls_back_when_owner_dm_fails(review_chat, monkeypatch):
     core, client, block, _ = review_chat
     monkeypatch.setattr(core, "cfg", replace(core.cfg, turn_cap=2))
