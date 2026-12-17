@@ -1283,6 +1283,25 @@ class Switchboard:
         return dict(tgt.by_slug(targets, self.cfg.targets.get("priority") or (),
                                 {**stored, **(self.cfg.targets.get("aliases") or {}), **(aliases or {})}))
 
+    def routing_slug_map(self, targets: list[dict[str, Any]], aliases: dict[str, str] | None = None, *,
+                         principal: Principal | None = None) -> dict[str, dict[str, Any]]:
+        slugs = self.slug_map(targets, aliases)
+        if tgt.CAPTAIN_SLUG in slugs or not any(t["kind"] == tgt.CAPTAIN_SLUG for t in targets):
+            return slugs
+        route, _ = self.routes.resolve(destination="capy", agent="", project=None)
+        address = self.address_for_route(route) if route else None
+        if address is None or address.kind != tgt.CAPTAIN_SLUG:
+            return slugs
+        choices = [t for t in targets if t["block"] == address.block and t["kind"] == tgt.CAPTAIN_SLUG]
+        if principal is not None:
+            choices = self.blocks[address.block].filter_targets(principal, choices)
+        key = str(address)
+        if target := next((t for t in choices if t["address"] == key), None):
+            who = principal.visibility_who if principal is not None else None
+            if who is None or self.visibility.allows(who, *self.target_visibility_resources(key, address, slugs=slugs)):
+                slugs[tgt.CAPTAIN_SLUG] = target
+        return slugs
+
     def target_agents(self, address: Address) -> set[str]:
         if address.block == "agent":
             return {address.id}
@@ -1349,7 +1368,7 @@ class Switchboard:
         return {"agent": agent, "project": project, "checked": checked, "route": route.as_dict() if route else None,
                 "to": str(address) if address else None}
 
-    async def resolve_to(self, to: str, *, reveal_captains: bool = True) -> Address:
+    async def resolve_to(self, to: str, *, principal: Principal | None = None, reveal_captains: bool = True) -> Address:
         """A send's to: an address, a legacy captain:/project:/thread: target, an agent name, a block name or a slug."""
         text = (to or "").strip()
         if text.casefold() == tgt.CAPTAIN_SLUG:
@@ -1357,7 +1376,7 @@ class Switchboard:
             if any(name in self.target_errors and any(t.kind == tgt.CAPTAIN_SLUG for t in block.manifest.targets)
                    for name, block in self.blocks.items()):
                 raise tgt.CaptainTargetError("Refresh the Captain list or use a full Captain address.")
-            slugs = self.slug_map(candidates)
+            slugs = self.routing_slug_map(candidates, principal=principal)
             if captain := slugs.get(tgt.CAPTAIN_SLUG):
                 return Address(captain["block"], captain["kind"], captain["id"])
             raise tgt.CaptainTargetError(tgt.captain_selection_error(candidates, slugs, reveal=reveal_captains))
@@ -1557,7 +1576,7 @@ class Switchboard:
         allowed = set()
         for t in principal.targets or ():
             with contextlib.suppress(CoreError, tgt.CaptainTargetError):
-                allowed.add(str(await self.resolve_to(t, reveal_captains=False)))
+                allowed.add(str(await self.resolve_to(t, principal=principal, reveal_captains=False)))
         mailbox_grant = plan.mailbox and (plan.destination == "agent" or plan.wake == self.wake_target(plan.mailbox, plan.project))
         endpoints = {f"agent:{plan.mailbox}"} if mailbox_grant else set()
         if plan.wake and plan.mailbox != "owner":
@@ -1578,7 +1597,7 @@ class Switchboard:
             if project and project != shortcut[1]:
                 raise CoreError("Choose one SwB project for the send.")
             project = shortcut[1]
-        explicit = addr = await self.resolve_to(to, reveal_captains=principal.is_memory_owner) if to else None
+        explicit = addr = await self.resolve_to(to, principal=principal, reveal_captains=principal.is_memory_owner) if to else None
         trace = None
         if addr is not None and addr.block == "project":
             project, addr = addr.id, None

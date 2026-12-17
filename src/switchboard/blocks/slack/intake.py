@@ -175,7 +175,7 @@ class SlackIntake(Block):
                 personas[p["id"]] = Persona(id=p["id"], name=p.get("name") or t["name"] or p["id"],
                                              avatar=avatar, icon_url=None if avatar else p.get("icon_url"))
             targets: dict[str, Target] = {}
-            slugs = self.core.slug_map(found, dict(engine.config.target_aliases))
+            slugs = self.core.routing_slug_map(found, dict(engine.config.target_aliases), principal=self.principal)
             for slug, t in slugs.items():
                 persona = (t.get("persona") or {}).get("id")
                 if t["kind"] == "project":

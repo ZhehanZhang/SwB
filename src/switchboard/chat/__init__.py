@@ -340,7 +340,8 @@ class ChatBlock(Block):
         async with self._refresh_lock:
             found = await self.core.targets(refresh=True)
             aliases = {str(k).lower(): str(v).lower() for k, v in (self.config.get("target_aliases") or {}).items()}
-            self.targets_by_slug = {s: t for s, t in self.core.slug_map(found, aliases).items() if t.get("block") != self.name}
+            self.targets_by_slug = {s: t for s, t in self.core.routing_slug_map(found, aliases, principal=self.principal).items()
+                                    if t.get("block") != self.name}
             if CAPTAIN_SLUG not in self.targets_by_slug:
                 self.captain_error = partial(captain_selection_error, found, self.targets_by_slug)
             self.refreshed_at = self.core.clock()
