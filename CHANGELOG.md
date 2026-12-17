@@ -2,6 +2,12 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.9] - 2026-12-17
+
+### Changed
+
+The docs, setup prompts and server messages recommend a named Cloudflare Tunnel with a fixed hostname for the public SwB address. Quick Tunnels stay available for short tests. [#297](https://github.com/ZhehanZhang/SwB/pull/297)
+
 ## [1.1.8] - 2026-12-17
 
 ### Fixed
