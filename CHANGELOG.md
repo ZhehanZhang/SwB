@@ -2,6 +2,12 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.8] - 2026-12-17
+
+### Fixed
+
+The bare `captain` target resolves to the Captain on the owner's global Capy route when several Captains exist and the caller can see that Captain. Slack, chat and send use the same rule. [#294](https://github.com/ZhehanZhang/SwB/pull/294)
+
 ## [1.1.7] - 2026-12-15
 
 ### Fixed
