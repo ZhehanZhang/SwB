@@ -7,29 +7,17 @@ Cloudflare Tunnel 为 SwB 提供公网 HTTPS 地址。**隧道**把你的服务�
 
 按 [Docker Compose](/zh-Hans/docs/deploy#docker-compose) 中的步骤启动 SwB。
 
-<span id="快速隧道" />
-
-## 快速隧道 [#quick-tunnel]
-
-快速隧道提供一个临时地址。在 SwB 服务器上安装 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)，它是把 SwB 连接到 Cloudflare 的程序。在服务器上运行下面的命令。
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-把 `.env` 中的 `SWB_PUBLIC_URL` 设为终端中显示的 HTTPS 地址。如果配置中有 `public_url`，也改成同一个地址。把连接器添加到[受信任的代理](#trusted-proxies)。运行 `docker compose up -d`，让设置生效。
-
-每次启动快速隧道，地址都会变化。要使用固定地址，改用命名隧道。在设有 Tailscale Funnel 的设备上，运行 `swb up --tunnel tailscale` 可获得固定地址。
-
 ## 更改地址 [#change-the-address]
 
-用新的隧道地址和原来的数据目录启动 SwB。SwB 保留它在启动时记录的地址所对应的 OAuth 凭据。如果你在快速隧道上运行 SwB 1.0.0，请在升级后重新连接各个应用。参阅[更改地址](/zh-Hans/docs/operate#change-the-address)，更新各个应用并检查连接。
+用新的隧道地址和原来的数据目录启动 SwB。SwB 保留它在启动时记录的地址所对应的 OAuth 凭据。参阅[更改地址](/zh-Hans/docs/operate#change-the-address)，更新各个应用并检查连接。
 
 <span id="命名隧道" />
 
 ## 命名隧道 [#named-tunnel]
 
-命名隧道在你的域名上提供固定地址。
+使用 Cloudflare 命名隧道，在自己的域名下设置固定主机名。重启后，已连接的应用仍可使用同一地址。
+
+如果在本机安装 SwB，请在同一台电脑上运行连接器。将服务地址设为 `http://localhost:8870`。如果你改过 SwB 端口，请使用实际端口。在实例的 `.env` 文件中，将 `SWB_PUBLIC_URL` 设为固定的 HTTPS 地址。如果配置中已有 `public_url`，请将其设为同一地址。重启 SwB。
 
 ### 开始之前
 
@@ -145,3 +133,9 @@ SwB 优先从 `Cf-Access-Jwt-Assertion` 请求头读取令牌，其次读取 `CF
 ## 设置应用
 
 主机名可用后，按[连接](/zh-Hans/docs/connect)设置应用。使用公网 MCP 地址，例如 `https://swb.example.com/mcp`。让智能体调用 `switchboard_status`，检查它的 SwB 身份。
+
+<span id="快速隧道" />
+
+## 快速隧道 [#quick-tunnel]
+
+快速隧道适合短时间测试。它会分配一个随机的 `trycloudflare.com` 地址。隧道停止后，地址随即失效。重启会分配新地址，已连接的应用会失去对 SwB 的访问。

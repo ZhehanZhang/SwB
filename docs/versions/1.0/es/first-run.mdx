@@ -13,17 +13,13 @@ Ejecuta `uvx swb.one up` en una carpeta vacía. Abre el enlace de inicio de sesi
 
 Claude, ChatGPT y Grok funcionan en la nube. Necesitan una dirección HTTPS pública para llegar a SwB. Un túnel da una dirección pública a tu servidor SwB local.
 
-Instala [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). Comprueba que tu terminal puede ejecutar `cloudflared --version`. Si SwB está en marcha, detenlo primero. Ejecuta este comando en la carpeta de tu instancia de SwB.
+Usa un [túnel con nombre de Cloudflare](/es/docs/cloudflare#named-tunnel) para obtener una dirección pública en tu dominio. Conserva el mismo nombre de host tras reiniciar.
+
+Para Tailscale, [instala Tailscale](https://tailscale.com/download). Inicia sesión en Tailscale. Activa [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Comprueba que tu terminal puede ejecutar `tailscale version`. Ejecuta este comando en la carpeta de la instancia de SwB.
 
 ```bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up --tunnel tailscale
 ```
-
-SwB abre un Cloudflare Quick Tunnel y muestra la dirección MCP pública. Cada reinicio con esta opción te da una dirección nueva. Actualiza la dirección en tus apps.
-
-Para Tailscale, [instala Tailscale](https://tailscale.com/download). Inicia sesión en Tailscale. Activa [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Comprueba que tu terminal puede ejecutar `tailscale version`. Usa `--tunnel tailscale` en el comando anterior.
-
-Para una dirección fija en tu propio dominio, lee [Túnel con nombre](/es/docs/cloudflare#named-tunnel).
 
 ## Ver el siguiente paso
 

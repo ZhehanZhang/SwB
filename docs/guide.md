@@ -66,6 +66,8 @@ Set `SWB_CONFIG` to choose a base file. An explicit `swb up --dir PATH` uses tha
 An overlay is a private YAML file with settings that override the base file. Set `SWB_OVERLAY` to choose it. The default is `local.yaml` next to the base file. SwB can also find it at `config/local.yaml` or `/config/local.yaml`.
 
 The overlay takes priority over the base file. The base file takes priority over environment settings. Mappings merge. Lists replace. An overlay can also select the `blocks` mapping.
+For a fixed public hostname, use a [named Cloudflare Tunnel](https://swb.one/docs/cloudflare#named-tunnel).
+
 With `swb up --tunnel`, the active tunnel URL overrides the configured public URL while the tunnel is running.
 
 Use [the full config example](../config/swb.example.yaml) as a reference for block policies and routes. Copy

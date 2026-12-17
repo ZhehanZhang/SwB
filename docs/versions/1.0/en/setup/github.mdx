@@ -5,6 +5,8 @@ description: Send GitHub events to SwB and let agents act on issues and pull req
 
 SwB receives repository events from a GitHub App. An event is a notice about an action on GitHub. With the app’s private key, agents can also label, comment on and open issues.
 
+Use a [named Cloudflare Tunnel](/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
+
 ## Before you start
 
 Use a GitHub account that can create and install an app on the repositories you want to connect. Sign in to SwB as the owner.

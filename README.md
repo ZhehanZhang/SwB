@@ -48,22 +48,22 @@ Set a Slack route to send messages to ChatGPT. A new message starts work when Ch
 
 ## Quick start
 
-Run SwB on your computer and get a free public HTTPS address with [Cloudflare Tunnel](https://swb.one/docs/cloudflare).
-
-Install [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
 
 ~~~bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up
 ~~~
 
 Open the one-time sign-in link from your terminal within five minutes. To use pipx, run these commands.
 
 ~~~bash
 pipx install swb.one
-swb up --tunnel cloudflare
+swb up
 ~~~
 
-SwB prints the public MCP address. The local MCP address is `http://localhost:8870/mcp`.
+The local MCP address is `http://localhost:8870/mcp`.
+
+Use a [named Cloudflare Tunnel](https://swb.one/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
 
 Run SwB on your server with [Docker Compose](https://swb.one/docs/deploy#docker-compose).
 

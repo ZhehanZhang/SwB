@@ -7,29 +7,17 @@ Cloudflare Tunnel은 SwB에 공개 HTTPS 주소를 줍니다. **터널**은 서�
 
 [Docker Compose](/ko/docs/deploy#docker-compose)를 따라 SwB을 시작하세요.
 
-<span id="임시-터널" />
-
-## 임시 터널 [#quick-tunnel]
-
-임시 주소가 필요하면 임시 터널을 사용하세요. SwB 서버에 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)를 설치하세요. 이 프로그램은 SwB을 Cloudflare에 연결합니다. 서버에서 이 명령을 실행하세요.
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-`.env`의 `SWB_PUBLIC_URL`을 터미널에 나온 HTTPS 주소로 설정하세요. 설정 파일에 `public_url`이 있으면 같은 주소로 업데이트하세요. 커넥터를 [신뢰할 수 있는 프록시](#trusted-proxies)에 추가하세요. 설정을 적용하려면 `docker compose up -d`를 실행하세요.
-
-터널을 시작할 때마다 주소가 바뀝니다. 고정 주소가 필요하면 이름 있는 터널을 사용하세요. Tailscale Funnel을 사용하는 기기에서는 `swb up --tunnel tailscale`로 고정 주소를 쓰세요.
-
 ## 주소 변경 [#change-the-address]
 
-새 터널 주소와 기존 데이터 폴더로 SwB을 시작하세요. SwB은 시작할 때 기록한 주소의 OAuth 자격 증명을 유지합니다. 임시 터널에서 SwB 1.0.0을 새 버전으로 업그레이드한 뒤 각 앱을 다시 연결하세요. [주소 변경](/ko/docs/operate#change-the-address)에 따라 각 앱을 업데이트하세요. 각 앱의 연결을 확인하세요.
+새 터널 주소와 기존 데이터 폴더로 SwB을 시작하세요. SwB은 시작할 때 기록한 주소의 OAuth 자격 증명을 유지합니다. [주소 변경](/ko/docs/operate#change-the-address)에 따라 각 앱을 업데이트하세요. 각 앱의 연결을 확인하세요.
 
 <span id="이름-있는-터널" />
 
 ## 이름 있는 터널 [#named-tunnel]
 
-내 도메인에서 고정 주소를 쓰려면 이름 있는 터널을 사용하세요.
+내 도메인에서 고정 호스트 이름을 쓰는 Cloudflare 터널을 만드세요. 다시 시작한 뒤에도 연결된 앱은 같은 주소를 사용합니다.
+
+로컬에 설치한 경우 SwB을 실행하는 컴퓨터에서 커넥터를 실행하세요. 서비스 URL에 `http://localhost:8870`을 지정하세요. 포트를 바꿨다면 해당 포트를 사용하세요. 인스턴스의 `.env`에서 `SWB_PUBLIC_URL`을 고정 HTTPS 주소로 설정하세요. 설정에 `public_url`이 있으면 같은 주소를 입력하세요. SwB을 다시 시작하세요.
 
 ### 시작하기 전에
 
@@ -143,3 +131,9 @@ Compose 커넥터라면 **Service URL**을 `http://switchboard:8000`으로 설�
 ## 앱 설정
 
 호스트 이름이 작동하면 [연결](/ko/docs/connect)을 따라 앱을 설정하세요. `https://swb.example.com/mcp` 같은 공개 MCP 주소를 사용하세요. 에이전트의 SwB 신원을 확인하려면 에이전트에게 `switchboard_status` 호출을 요청하세요.
+
+<span id="임시-터널" />
+
+## 임시 터널 [#quick-tunnel]
+
+임시 터널은 짧은 테스트에 사용하세요. `trycloudflare.com`에서 임의의 주소를 받습니다. 터널을 멈추면 주소가 만료됩니다. 다시 시작하면 주소가 바뀌어 연결된 앱과 SwB 사이의 연결이 끊깁니다.

@@ -7,6 +7,8 @@ Webhooks send events between services and SwB. An event reports a change, such a
 
 Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
+Use a [named Cloudflare Tunnel](/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
+
 ## Set up a webhook
 
 A webhook sends data to a web address. Give the `setup-webhook` prompt to an agent with SwB owner access. It uses `connect(what="webhook")` to check setup.

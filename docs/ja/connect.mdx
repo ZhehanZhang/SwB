@@ -11,6 +11,8 @@ description: エージェントに SwB を追加して、各アプリとの接�
 
 アプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。複数のアプリを 1 つのプロンプトで接続するときは、[アプリを接続する](/ja/docs/get-started#connect-your-apps)を使ってください。
 
+独自ドメインで公開アドレスを使う場合は、[Cloudflare の名前付きトンネル](/ja/docs/cloudflare#named-tunnel)を使ってください。再起動後も同じホスト名を使えます。
+
 ## エージェントに SwB を追加する
 
 SwB と同じパソコンにあるアプリでは、[オーナー権限かペアリング](/ja/docs/setup/mcp-client)を選んでください。サーバーで動くアプリでは、SwB をリモート MCP サーバーとして追加してください。`https://swb.example.com/mcp` のような公開 MCP アドレスを使ってください。SwB のページで、そのアプリの [OAuth サインイン](/ja/docs/owner-login#エージェントのサインイン)を承認してください。

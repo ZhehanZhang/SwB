@@ -124,7 +124,9 @@ Abre la nueva dirección de SwB para iniciar sesión. Registra una llave de acce
 
 Instala SwB con `uv tool install swb.one` o `pipx install swb-one`. Detén el proceso de SwB de esta instancia. Ejecuta `swb service install` desde la carpeta que usas para `swb up`. Usa `--dir DIR` si también añades esa opción a `swb up`.
 
-Añade `--tunnel cloudflare` o `--tunnel tailscale` para iniciar el túnel con SwB. El servicio lee `.env` en la carpeta de la instancia.
+Añade `--tunnel tailscale` para iniciar Tailscale Funnel con SwB. El servicio lee `.env` en la carpeta de la instancia.
+
+Usa un [túnel con nombre de Cloudflare](/es/docs/cloudflare#named-tunnel) para obtener una dirección pública en tu dominio. Conserva el mismo nombre de host tras reiniciar.
 
 | Comando | Uso |
 | - | - |

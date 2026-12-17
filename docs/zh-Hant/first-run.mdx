@@ -13,17 +13,13 @@ description: 讓 SwB 可從外部連線，登入並查看你的執行個體。
 
 Claude、ChatGPT 和 Grok 都在雲端執行，需要一個公開的 HTTPS 網址才能連到 SwB。通道可以為本機的 SwB 伺服器提供公開網址。
 
-安裝 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)，並確認終端機可以執行 `cloudflared --version`。如果 SwB 正在執行，先停止它。然後在 SwB 執行個體資料夾中執行下面的指令。
+若要用自己的網域提供公開網址，請使用 [Cloudflare 具名通道](/zh-Hant/docs/cloudflare#named-tunnel)。重新啟動後仍會使用同一個主機名稱。
+
+如果使用 Tailscale，先[安裝 Tailscale](https://tailscale.com/download)。登入 Tailscale。啟用 [Funnel](https://tailscale.com/docs/features/tailscale-funnel)。確認終端機可以執行 `tailscale version`。執行以下指令。
 
 ```bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up --tunnel tailscale
 ```
-
-SwB 會開啟一條 Cloudflare Quick Tunnel，並印出公開的 MCP 網址。每次加上這個選項重新啟動，都會得到新的網址，這時要更新各個應用程式中的網址。
-
-如果使用 Tailscale，先[安裝 Tailscale](https://tailscale.com/download)。登入 Tailscale。啟用 [Funnel](https://tailscale.com/docs/features/tailscale-funnel)。確認終端機可以執行 `tailscale version`。在上方的指令中改用 `--tunnel tailscale`。
-
-如果要在自己的網域上使用固定網址，參閱[具名通道](/zh-Hant/docs/cloudflare#named-tunnel)。
 
 ## 查看下一步
 

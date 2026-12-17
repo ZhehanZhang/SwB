@@ -13,17 +13,13 @@ description: SwB にアクセスできるようにして、サインインし、
 
 Claude、ChatGPT、Grok はクラウドで動きます。SwB にアクセスするには、公開 HTTPS アドレスが必要です。トンネルは、ローカルの SwB サーバーに公開アドレスを与えるしくみです。
 
-[cloudflared](https://developers.cloudflare.com/tunnel/downloads/) をインストールしてください。ターミナルで `cloudflared --version` を実行できることを確認してください。SwB が動いている場合は、先に停止してください。SwB のインスタンスフォルダーで、このコマンドを実行してください。
+独自ドメインで公開アドレスを使う場合は、[Cloudflare の名前付きトンネル](/ja/docs/cloudflare#named-tunnel)を使ってください。再起動後も同じホスト名を使えます。
+
+Tailscale を使うときは、[Tailscale をインストール](https://tailscale.com/download)してください。Tailscale にサインインしてください。[Funnel](https://tailscale.com/docs/features/tailscale-funnel) を有効にしてください。ターミナルで `tailscale version` を実行できることを確認してください。次のコマンドを実行してください。
 
 ```bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up --tunnel tailscale
 ```
-
-SwB が Cloudflare Quick Tunnel を開き、公開 MCP アドレスを表示します。このオプションで再起動するたびに、新しいアドレスになります。アプリに登録したアドレスを更新してください。
-
-Tailscale を使うときは、[Tailscale をインストール](https://tailscale.com/download)してください。Tailscale にサインインしてください。[Funnel](https://tailscale.com/docs/features/tailscale-funnel) を有効にしてください。ターミナルで `tailscale version` を実行できることを確認してください。上のコマンドで `--tunnel tailscale` を使ってください。
-
-独自ドメインの固定アドレスを使うときは、[名前付きトンネル](/ja/docs/cloudflare#named-tunnel)をお読みください。
 
 ## 次の手順を確認する
 

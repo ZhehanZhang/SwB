@@ -13,17 +13,13 @@ Run `uvx swb.one up` in an empty folder. Open the one-time sign-in link from you
 
 Claude, ChatGPT and Grok run in the cloud. They need a public HTTPS address to reach SwB. A tunnel gives your local SwB server a public address.
 
-Install [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). Make sure your terminal can run `cloudflared --version`. If SwB is running, stop it first. Run this command in your SwB instance folder.
+Use a [named Cloudflare Tunnel](/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
+
+For Tailscale, [install Tailscale](https://tailscale.com/download). Sign in to Tailscale. Enable [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Make sure your terminal can run `tailscale version`. Run this command in your SwB instance folder.
 
 ```bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up --tunnel tailscale
 ```
-
-SwB opens a Cloudflare Quick Tunnel and prints the public MCP address. Each restart with this option gives you a new address. Update the address in your apps.
-
-For Tailscale, [install Tailscale](https://tailscale.com/download). Sign in to Tailscale. Enable [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Make sure your terminal can run `tailscale version`. Use `--tunnel tailscale` in the command above.
-
-For a fixed address on your own domain, read [Named tunnel](/docs/cloudflare#named-tunnel).
 
 ## See the next step
 

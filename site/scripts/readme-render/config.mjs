@@ -135,7 +135,7 @@ export const exchange = { scenes: ['grok-bot', 'slack'], gap: 16, bar: 44, avata
 export const hosting = {
   radius: 12,
   tile: { gap: 17, height: 127, radius: 8, padding: 19, mark: 24, label: 16, plan: 15, detail: 13, details: true },
-  local: { command: 'uvx swb.one up --tunnel cloudflare', mark: 'cloudflare' },
+  local: { command: 'uvx swb.one up', mark: 'cloudflare' },
   compose: { command: 'docker compose up -d --build --wait', mark: 'docker' },
   hosts: [
     { id: 'fly', label: 'Fly.io', mark: 'fly', href: '/docs/deploy#fly' },

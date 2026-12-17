@@ -5,6 +5,8 @@ description: 把 OpenClaw 连接到 SwB，接收消息并使用 SwB 工具。
 
 SwB 通过频道插件把新消息交给 OpenClaw。OpenClaw 为每个 SwB 对话保留独立的会话。添加 MCP 后，OpenClaw 还能使用共享记忆等 SwB 工具。
 
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
+
 ## 保留现有聊天连接 [#existing-channels]
 
 运行 `openclaw channels status`，查看已连接到 OpenClaw 的聊天应用。

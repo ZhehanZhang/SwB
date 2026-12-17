@@ -29,8 +29,8 @@ LOCAL_TOOL_CLIENT = "local-tool"
 
 
 def public_https_prerequisite(owner_sign_in: bool) -> str:
-    instructions = ("Run swb up --tunnel cloudflare to get a public HTTPS address. "
-                    f"See {doc_link('first-run#get-a-public-address')} for setup.")
+    instructions = ("For a public HTTPS address on your domain, use a named Cloudflare Tunnel with a fixed hostname. "
+                    f"See {doc_link('cloudflare#named-tunnel')} for setup.")
     return instructions if owner_sign_in else f"{instructions} Set up owner sign-in for OAuth."
 
 

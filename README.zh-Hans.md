@@ -48,22 +48,22 @@
 
 ## 快速开始
 
-在自己的电脑上运行 SwB，通过 [Cloudflare Tunnel](https://swb.one/zh-Hans/docs/cloudflare) 免费获得公网 HTTPS 地址。
-
-[安装 cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。[安装 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空文件夹中运行下面的命令。
+[安装 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空目录中运行以下命令。
 
 ~~~bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up
 ~~~
 
 在 5 分钟内打开终端里的一次性登录链接。要使用 pipx，请运行下面的命令。
 
 ~~~bash
 pipx install swb.one
-swb up --tunnel cloudflare
+swb up
 ~~~
 
-SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost:8870/mcp`。
+本机 MCP 地址为 `http://localhost:8870/mcp`。
+
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](https://swb.one/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
 
 用 [Docker Compose](https://swb.one/zh-Hans/docs/deploy#docker-compose) 在自己的服务器上运行 SwB。
 

@@ -7,6 +7,8 @@ Webhooks übertragen Ereignisse zwischen Diensten und SwB. Ein Ereignis meldet e
 
 Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
+Verwenden Sie einen [benannten Cloudflare-Tunnel](/de/docs/cloudflare#named-tunnel) für eine öffentliche Adresse auf Ihrer Domain. Der Hostname bleibt bei einem Neustart gleich.
+
 ## Webhook einrichten
 
 Ein Webhook sendet Daten an eine Webadresse. Geben Sie den Prompt `setup-webhook` einem Agenten mit Inhaberzugriff auf SwB. Er prüft die Einrichtung mit `connect(what="webhook")`.

@@ -7,25 +7,15 @@ Cloudflare Tunnel gives SwB a public HTTPS address. A **tunnel** connects your s
 
 Follow [Docker Compose](/docs/deploy#docker-compose) to start SwB.
 
-## Quick tunnel [#quick-tunnel]
-
-Use a quick tunnel for a temporary address. Install [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) on the SwB server. This program connects SwB to Cloudflare. Run this command on the server.
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-Set `SWB_PUBLIC_URL` in `.env` to the HTTPS address in the terminal. If your config contains `public_url`, update it to match. Add the connector to [trusted proxies](#trusted-proxies). Run `docker compose up -d` to apply the settings.
-
-The address changes each time you start the tunnel. Use a named tunnel for a fixed address. On a device with Tailscale Funnel, use `swb up --tunnel tailscale` for a fixed address.
-
 ## Change the address [#change-the-address]
 
-Start SwB with the new tunnel address and the same data folder. SwB keeps OAuth credentials from addresses it recorded at startup. Reconnect each app after you upgrade from SwB 1.0.0 on a quick tunnel. Follow [Change the address](/docs/operate#change-the-address) to update each app and check its connection.
+Start SwB with the new tunnel address and the same data folder. SwB keeps OAuth credentials from addresses it recorded at startup. Follow [Change the address](/docs/operate#change-the-address) to update each app and check its connection.
 
 ## Named tunnel [#named-tunnel]
 
-Use a named tunnel for a fixed address on your domain.
+Use a named Cloudflare Tunnel with a fixed hostname on your domain. Connected apps use the same address after a restart.
+
+For a local install, run the connector on the SwB computer. Set its service URL to `http://localhost:8870` or use your SwB port. Set `SWB_PUBLIC_URL` in the instance `.env` to your fixed HTTPS address. If your config contains `public_url`, set it to the same address. Restart SwB to apply the setting.
 
 ### Before you start
 
@@ -137,3 +127,7 @@ Open `https://swb.example.com/mcp` in a private browser window. SwB returns `401
 ## Set up an app
 
 After the hostname works, use [Connect](/docs/connect) to set up an app. Use the public MCP address, for example `https://swb.example.com/mcp`. Ask your agent to call `switchboard_status` to check its SwB identity.
+
+## Quick tunnel [#quick-tunnel]
+
+Use a quick tunnel for short tests. It gives you a random `trycloudflare.com` address. The address expires when the tunnel stops. A restart gives you a new address, so connected apps lose access to SwB.

@@ -48,22 +48,22 @@ Configurez une route Slack pour envoyer des messages à ChatGPT. Si ChatGPT est 
 
 ## Commencer
 
-Lancez SwB sur votre ordinateur et obtenez une adresse HTTPS publique gratuite avec [Cloudflare Tunnel](https://swb.one/fr/docs/cloudflare).
-
-[Installez cloudflared](https://developers.cloudflare.com/tunnel/downloads/). [Installez uv](https://docs.astral.sh/uv/getting-started/installation/). Exécutez cette commande dans un dossier vide.
+[Installez uv](https://docs.astral.sh/uv/getting-started/installation/). Exécutez cette commande dans un dossier vide.
 
 ~~~bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up
 ~~~
 
 Dans les cinq minutes, ouvrez le lien de connexion à usage unique affiché dans votre terminal. Pour utiliser pipx, exécutez ces commandes.
 
 ~~~bash
 pipx install swb.one
-swb up --tunnel cloudflare
+swb up
 ~~~
 
-SwB affiche l’adresse MCP publique. L’adresse MCP locale est `http://localhost:8870/mcp`.
+L’adresse MCP locale est `http://localhost:8870/mcp`.
+
+Utilisez un [tunnel Cloudflare nommé](https://swb.one/fr/docs/cloudflare#named-tunnel) pour obtenir une adresse publique sur votre domaine. Le nom d’hôte reste le même après un redémarrage.
 
 Lancez SwB sur votre serveur avec [Docker Compose](https://swb.one/fr/docs/deploy#docker-compose).
 
