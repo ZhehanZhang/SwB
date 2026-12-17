@@ -320,6 +320,8 @@ def test_bare_captain_slug_collision_is_not_a_canonical_recipient(make, capy):
     assert all("captain" not in target["slugs"] for target in targets)
     assert "captain" not in slugs
     assert "captain" not in core.slug_map(targets, {"captain": "example-2"})
+    assert client.portal.call(core.resolve_to, "captain").id == CAPTAIN
+    core.routes.remove(destination="capy", agent=None, project=None)
     with pytest.raises(CaptainTargetError, match="Available Captains"):
         client.portal.call(core.resolve_to, "captain")
     task = "Check the example"
@@ -358,6 +360,8 @@ def test_bare_captain_resolves_the_only_active_captain_regardless_of_name(make, 
     assert response.status_code == 200
     assert response.json()["to"] == f"capy:captain:{CAPTAIN2}"
     capy.captains.append({"id": CAPTAIN, "name": "Captain"})
+    assert client.portal.call(core.resolve_to, "Captain").id == CAPTAIN
+    core.routes.remove(destination="capy", agent=None, project=None)
     with pytest.raises(CaptainTargetError, match="Available Captains"):
         client.portal.call(core.resolve_to, "Captain")
 
