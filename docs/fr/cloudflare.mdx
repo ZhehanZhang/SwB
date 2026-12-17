@@ -7,29 +7,17 @@ Cloudflare Tunnel donne à SwB une adresse HTTPS publique. Un **tunnel** connect
 
 Suivez [Docker Compose](/fr/docs/deploy#docker-compose) pour démarrer SwB.
 
-<span id="tunnel-rapide" />
-
-## Tunnel rapide [#quick-tunnel]
-
-Utilisez un tunnel rapide pour obtenir une adresse temporaire. Installez [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) sur le serveur SwB. Ce programme connecte SwB à Cloudflare. Exécutez cette commande sur le serveur.
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-Dans `.env`, définissez `SWB_PUBLIC_URL` sur l'adresse HTTPS affichée dans le terminal. Si votre configuration contient `public_url`, mettez-le à jour avec la même valeur. Ajoutez le connecteur aux [proxys de confiance](#trusted-proxies). Exécutez `docker compose up -d` pour appliquer les paramètres.
-
-L'adresse change à chaque démarrage du tunnel. Pour une adresse fixe, utilisez un tunnel nommé. Sur un appareil avec Tailscale Funnel, utilisez `swb up --tunnel tailscale` pour obtenir une adresse fixe.
-
 ## Changer l'adresse [#change-the-address]
 
-Démarrez SwB avec la nouvelle adresse du tunnel et le même dossier de données. SwB conserve les identifiants OAuth associés aux adresses qu'il a enregistrées au démarrage. Si SwB 1.0.0 utilisait un tunnel rapide, reconnectez chaque application après la mise à jour. Suivez [Changer l'adresse](/fr/docs/operate#change-the-address) pour mettre à jour chaque application et vérifier sa connexion.
+Démarrez SwB avec la nouvelle adresse du tunnel et le même dossier de données. SwB conserve les identifiants OAuth associés aux adresses qu'il a enregistrées au démarrage. Suivez [Changer l'adresse](/fr/docs/operate#change-the-address) pour mettre à jour chaque application et vérifier sa connexion.
 
 <span id="tunnel-nommé" />
 
 ## Tunnel nommé [#named-tunnel]
 
-Utilisez un tunnel nommé pour obtenir une adresse fixe sur votre domaine.
+Utilisez un tunnel Cloudflare nommé avec un nom d’hôte fixe sur votre domaine. Les applications connectées gardent la même adresse après un redémarrage.
+
+Pour une installation locale, lancez le connecteur sur la machine de SwB. Utilisez `http://localhost:8870` comme URL du service ou indiquez votre port SwB. Renseignez votre adresse HTTPS fixe dans `SWB_PUBLIC_URL` dans le fichier `.env` de l’instance. Si votre configuration contient `public_url`, indiquez la même adresse. Redémarrez SwB.
 
 ### Avant de commencer
 
@@ -145,3 +133,9 @@ Ouvrez `https://swb.example.com/mcp` dans une fenêtre de navigation privée. Sw
 ## Configurer une application
 
 Une fois le nom d'hôte opérationnel, suivez [Connecter vos agents](/fr/docs/connect) pour configurer une application. Utilisez l'adresse MCP publique, par exemple `https://swb.example.com/mcp`. Demandez à votre agent d'appeler `switchboard_status` pour vérifier son identité SwB.
+
+<span id="tunnel-rapide" />
+
+## Tunnel rapide [#quick-tunnel]
+
+Utilisez un tunnel rapide pour de courts essais. Il fournit une adresse aléatoire sur `trycloudflare.com`. Cette adresse expire à l’arrêt du tunnel. Au redémarrage, les applications connectées perdent l’accès à SwB, car l’adresse change.

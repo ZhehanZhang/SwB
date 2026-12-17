@@ -5,6 +5,8 @@ description: OpenClaw を SwB に接続して、メッセージと共有メモ�
 
 SwB のチャンネルプラグインは、届いたメッセージを OpenClaw に渡します。OpenClaw は SwB の会話ごとにセッションを分けます。
 
+独自ドメインで公開アドレスを使う場合は、[Cloudflare の名前付きトンネル](/ja/docs/cloudflare#named-tunnel)を使ってください。再起動後も同じホスト名を使えます。
+
 ## 既存のチャット接続を維持する [#existing-channels]
 
 `openclaw channels status` を実行して、OpenClaw に接続済みのチャットアプリを確認してください。

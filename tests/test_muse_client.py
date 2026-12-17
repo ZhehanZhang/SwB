@@ -68,8 +68,8 @@ def test_connect_muse_requires_public_https_and_owner_sign_in(make, owner_sign_i
     assert setup["what"] == "muse" and setup["done"] == []
     [step] = setup["next"]
     assert step["by"] == "person"
-    assert "swb up --tunnel cloudflare" in step["do"]
-    assert f"https://swb.one/docs/v{docs_version()}/first-run#get-a-public-address" in step["do"]
+    assert "use a named Cloudflare Tunnel with a fixed hostname" in step["do"]
+    assert f"https://swb.one/docs/v{docs_version()}/cloudflare#named-tunnel" in step["do"]
     assert ("Set up owner sign-in for OAuth." in step["do"]) is not owner_sign_in
 
 

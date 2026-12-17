@@ -134,7 +134,9 @@ Linux와 macOS에서는 `~/.config/swb`에서 `companion.json`을 찾으세요. 
 
 `uv tool install swb.one`이나 `pipx install swb-one`으로 SwB을 설치하세요. 이 인스턴스의 SwB 프로세스를 멈추세요. `swb up`을 실행하는 폴더에서 `swb service install`을 실행하세요. `swb up`에서 `--dir DIR`을 사용한다면 같은 옵션을 지정하세요.
 
-SwB과 함께 터널을 시작하려면 `--tunnel cloudflare`나 `--tunnel tailscale`을 추가하세요. 서비스는 인스턴스 폴더의 `.env`를 읽습니다.
+SwB과 함께 Tailscale Funnel을 시작하려면 `--tunnel tailscale`을 추가하세요. 서비스는 인스턴스 폴더의 `.env`를 읽습니다.
+
+내 도메인에 공개 주소를 만들려면 [이름이 있는 Cloudflare 터널](/ko/docs/cloudflare#named-tunnel)을 사용하세요. 다시 시작해도 호스트 이름은 그대로 유지됩니다.
 
 | 명령 | 용도 |
 | - | - |

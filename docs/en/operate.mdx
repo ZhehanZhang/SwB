@@ -132,7 +132,9 @@ Open the new SwB address to sign in. Register a new passkey if the old passkey b
 
 Install SwB with `uv tool install swb.one` or `pipx install swb-one`. Stop the SwB process for this instance. Run `swb service install` from the folder you use for `swb up`. Use `--dir DIR` if you use that option with `swb up`.
 
-Add `--tunnel cloudflare` or `--tunnel tailscale` to start the tunnel with SwB. The service reads `.env` from the instance folder.
+To start Tailscale Funnel with SwB, add `--tunnel tailscale`. The service reads `.env` from the instance folder.
+
+Use a [named Cloudflare Tunnel](/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
 
 | Command | Use |
 | - | - |

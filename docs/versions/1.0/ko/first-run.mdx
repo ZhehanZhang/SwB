@@ -13,17 +13,13 @@ description: SwB에 접속할 수 있게 하고 로그인한 뒤 인스턴스를
 
 Claude, ChatGPT, Grok은 클라우드에서 실행됩니다. 이 앱들이 SwB에 접속하려면 공개 HTTPS 주소가 필요합니다. 터널은 로컬 SwB 서버에 공개 주소를 붙여 줍니다.
 
-[cloudflared](https://developers.cloudflare.com/tunnel/downloads/)를 설치하세요. 터미널에서 `cloudflared --version`이 실행되는지 확인하세요. SwB이 실행 중이면 먼저 멈추세요. SwB 인스턴스 폴더에서 이 명령을 실행하세요.
+내 도메인에 공개 주소를 만들려면 [이름이 있는 Cloudflare 터널](/ko/docs/cloudflare#named-tunnel)을 사용하세요. 다시 시작해도 호스트 이름은 그대로 유지됩니다.
+
+Tailscale을 쓰려면 [Tailscale을 설치하세요](https://tailscale.com/download). Tailscale에 로그인하세요. [Funnel](https://tailscale.com/docs/features/tailscale-funnel)을 켜세요. 터미널에서 `tailscale version`이 실행되는지 확인하세요. 다음 명령을 실행하세요.
 
 ```bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up --tunnel tailscale
 ```
-
-SwB이 Cloudflare Quick Tunnel을 열고 공개 MCP 주소를 출력합니다. 이 옵션으로 다시 시작할 때마다 새 주소를 받습니다. 앱에 등록한 주소도 새 주소로 바꾸세요.
-
-Tailscale을 쓰려면 [Tailscale을 설치하세요](https://tailscale.com/download). Tailscale에 로그인하세요. [Funnel](https://tailscale.com/docs/features/tailscale-funnel)을 켜세요. 터미널에서 `tailscale version`이 실행되는지 확인하세요. 위 명령에서 `--tunnel tailscale`을 사용하세요.
-
-내 도메인의 고정 주소가 필요하면 [이름 있는 터널](/ko/docs/cloudflare#named-tunnel)을 읽어 보세요.
 
 ## 다음 단계 확인
 

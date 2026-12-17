@@ -7,27 +7,17 @@ Cloudflare Tunnel gibt SwB eine öffentliche HTTPS-Adresse. Ein **Tunnel** verbi
 
 Starten Sie SwB nach der Anleitung [Docker Compose](/de/docs/deploy#docker-compose).
 
-## Quick Tunnel [#quick-tunnel]
-
-Für eine temporäre Adresse verwenden Sie einen Quick Tunnel. Installieren Sie [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) auf dem SwB-Server. Dieses Programm verbindet SwB mit Cloudflare. Führen Sie diesen Befehl auf dem Server aus.
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-Setzen Sie `SWB_PUBLIC_URL` in `.env` auf die HTTPS-Adresse aus dem Terminal. Wenn Ihre Konfiguration `public_url` enthält, passen Sie diesen Wert an. Tragen Sie den Connector bei den [vertrauenswürdigen Proxys](#trusted-proxies) ein. Führen Sie `docker compose up -d` aus, um die Einstellungen zu übernehmen.
-
-Die Adresse ändert sich bei jedem Start des Tunnels. Für eine feste Adresse verwenden Sie einen benannten Tunnel. Auf einem Gerät mit Tailscale Funnel erhalten Sie mit `swb up --tunnel tailscale` eine feste Adresse.
-
 ## Adresse ändern [#change-the-address]
 
-Starten Sie SwB mit der neuen Tunneladresse und demselben Datenordner. SwB behält OAuth-Zugangsdaten für Adressen, die es beim Start erfasst hat. Wenn SwB 1.0.0 einen Quick Tunnel genutzt hat, verbinden Sie jede App nach dem Upgrade erneut. Folgen Sie [Adresse ändern](/de/docs/operate#change-the-address), um jede App zu aktualisieren und ihre Verbindung zu prüfen.
+Starten Sie SwB mit der neuen Tunneladresse und demselben Datenordner. SwB behält OAuth-Zugangsdaten für Adressen, die es beim Start erfasst hat. Folgen Sie [Adresse ändern](/de/docs/operate#change-the-address), um jede App zu aktualisieren und ihre Verbindung zu prüfen.
 
 <span id="benannter-tunnel" />
 
 ## Benannter Tunnel [#named-tunnel]
 
-Für eine feste Adresse auf Ihrer Domain verwenden Sie einen benannten Tunnel.
+Verwenden Sie einen benannten Cloudflare-Tunnel mit einem festen Hostnamen auf Ihrer Domain. Verbundene Apps verwenden nach einem Neustart dieselbe Adresse.
+
+Starten Sie bei einer lokalen Installation den Connector auf dem SwB-Rechner. Verwenden Sie als Dienstadresse `http://localhost:8870` oder Ihren SwB-Port. Tragen Sie Ihre feste HTTPS-Adresse als `SWB_PUBLIC_URL` in der `.env` der Instanz ein. Falls Ihre Konfiguration `public_url` enthält, tragen Sie dort dieselbe Adresse ein. Starten Sie SwB neu.
 
 ### Voraussetzungen
 
@@ -141,3 +131,7 @@ Setzen Sie **Service URL** für den Compose-Connector auf `http://switchboard:80
 ## App einrichten
 
 Sobald der Hostname funktioniert, richten Sie mit [Agenten verbinden](/de/docs/connect) eine App ein. Verwenden Sie die öffentliche MCP-Adresse, zum Beispiel `https://swb.example.com/mcp`. Bitten Sie Ihren Agenten, `switchboard_status` aufzurufen, um seine Identität in SwB zu prüfen.
+
+## Quick Tunnel [#quick-tunnel]
+
+Verwenden Sie einen Quick Tunnel für kurze Tests. Er vergibt eine zufällige Adresse unter `trycloudflare.com`. Die Adresse verfällt, wenn der Tunnel anhält. Bei einem Neustart ändert sie sich. Die verbundenen Apps verlieren dadurch den Zugriff auf SwB.

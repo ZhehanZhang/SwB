@@ -7,6 +7,8 @@ Los Webhooks envían eventos entre otros servicios y SwB. Un evento avisa de un 
 
 Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
 
+Usa un [túnel con nombre de Cloudflare](/es/docs/cloudflare#named-tunnel) para obtener una dirección pública en tu dominio. Conserva el mismo nombre de host tras reiniciar.
+
 ## Configurar un webhook
 
 Un webhook envía datos a una dirección web. Dale este prompt `setup-webhook` a un agente con acceso de propietario a SwB. El agente comprueba el estado con `connect(what="webhook")`.

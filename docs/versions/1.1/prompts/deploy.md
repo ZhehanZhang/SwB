@@ -9,6 +9,8 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 Ask me to choose where to run SwB. Offer this computer, Render, Railway, Fly.io, Koyeb or my server with Docker.
 
+When a local SwB instance needs public HTTPS, use a named Cloudflare Tunnel with a fixed hostname. If I have a Cloudflare account and domain, help me set it up. Ask me to approve changes in Cloudflare. Follow https://swb.one/docs/cloudflare#named-tunnel. Set the SwB public URL to the fixed address. Check that the apps can still reach SwB after a restart.
+
 ## This computer
 
 For a source build, use **Build from source**. Install uv using the [official guide](https://docs.astral.sh/uv/getting-started/installation/). SwB needs Python 3.12 or later. The command below uses Python 3.12.
@@ -76,7 +78,7 @@ Ask me to paste the code into **Setup code** on the sign-in page. The code works
 
 Ask me where the app runs. To let the first agent set up other apps, give it owner access. For a local owner client, follow https://swb.one/prompts/mcp-client.md. For a coding agent, use https://swb.one/docs/setup/coding-agent.
 
-For a hosted app, have me approve its OAuth sign-in to give it owner access. Use a public HTTPS address. If SwB is local, offer a [public address](https://swb.one/docs/first-run#get-a-public-address) or a hosted deployment. For Claude, use https://swb.one/prompts/claude.md. For ChatGPT, use https://swb.one/prompts/chatgpt.md. For Grok, use https://swb.one/prompts/grok.md.
+For a hosted app, have me approve its OAuth sign-in to give it owner access. Use a public HTTPS address. For a local SwB instance, use the fixed address from the named tunnel. Offer a hosted deployment as an alternative. For Claude, use https://swb.one/prompts/claude.md. For ChatGPT, use https://swb.one/prompts/chatgpt.md. For Grok, use https://swb.one/prompts/grok.md.
 
 Once the first app connects, ask me to paste https://swb.one/prompts/coordinator.md into that app. If it uses a paired key, have it give me the matching `swb connect` command for each owner-only connection.
 

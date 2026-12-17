@@ -233,8 +233,8 @@ def test_connect_hosted_clients_require_https_even_with_local_oauth(make, kind):
     out = connect(client, kind)
     [step] = out["next"]
     assert step["by"] == "person"
-    assert "swb up --tunnel cloudflare" in step["do"]
-    assert f"https://swb.one/docs/v{docs_version()}/first-run#get-a-public-address" in step["do"]
+    assert "use a named Cloudflare Tunnel with a fixed hostname" in step["do"]
+    assert f"https://swb.one/docs/v{docs_version()}/cloudflare#named-tunnel" in step["do"]
     assert "owner sign-in" not in step["do"]
     assert step == connect(client, "grok-bot")["next"][0]
     assert "localhost" not in json.dumps(out)
@@ -364,7 +364,7 @@ def test_status_missing_oauth_and_missing_github_routes(make):
     out = connect(client, "claude")
     assert out["done"] == []
     [step] = out["next"]
-    assert "swb up --tunnel cloudflare" in step["do"]
+    assert "use a named Cloudflare Tunnel with a fixed hostname" in step["do"]
     assert "Set up owner sign-in for OAuth." in step["do"]
 
 

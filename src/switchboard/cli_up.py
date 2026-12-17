@@ -20,6 +20,7 @@ from threading import Thread
 from .cli import CONFIG, CliError, _instance_config, _port, _url, _write_file
 from .config import DEFAULT_PORT, INSTANCE_DB, LOOPBACK_HOSTS, Instance, bind_address, config_path, instance_data_dir, load_config
 from .deployment import OWNER_KEY
+from .doc_links import doc_link
 from .env import env_value
 from .store import ensure_private_data_dir
 
@@ -159,7 +160,8 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
                     raise CliError(f"Could not bind {origin}. Choose another PORT.") from None
                 tunnel_url = stack.enter_context(_tunnel(tunnel, origin))
                 if tunnel == "cloudflare":
-                    print("The Cloudflare quick tunnel address changes at each start. Use a named tunnel or swb up --tunnel tailscale for a fixed address.", flush=True)
+                    print("Use a Cloudflare Quick Tunnel for short tests. Its address expires when the tunnel stops. "
+                          f"For a fixed address, use a named Cloudflare Tunnel. See {doc_link('cloudflare#named-tunnel')}.", flush=True)
             if first_run:
                 env_path = base / ".env"
                 key = env_value(env, OWNER_KEY) or secrets.token_hex(32)

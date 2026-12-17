@@ -48,22 +48,22 @@ Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가
 
 ## 빠른 시작
 
-컴퓨터에서 SwB를 실행하고 [Cloudflare Tunnel](https://swb.one/ko/docs/cloudflare)로 무료 공개 HTTPS 주소를 받으세요.
-
-[cloudflared를 설치하세요](https://developers.cloudflare.com/tunnel/downloads/). [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
+[uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 이 명령을 실행하세요.
 
 ~~~bash
-uvx swb.one up --tunnel cloudflare
+uvx swb.one up
 ~~~
 
 터미널에 표시된 일회용 로그인 링크를 5분 안에 여세요. pipx를 사용하려면 다음 명령을 실행하세요.
 
 ~~~bash
 pipx install swb.one
-swb up --tunnel cloudflare
+swb up
 ~~~
 
-SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localhost:8870/mcp`입니다.
+로컬 MCP 주소는 `http://localhost:8870/mcp`입니다.
+
+내 도메인에 공개 주소를 만들려면 [이름이 있는 Cloudflare 터널](https://swb.one/ko/docs/cloudflare#named-tunnel)을 사용하세요. 다시 시작해도 호스트 이름은 그대로 유지됩니다.
 
 [Docker Compose](https://swb.one/ko/docs/deploy#docker-compose)로 내 서버에서 SwB를 실행하세요.
 

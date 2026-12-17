@@ -7,6 +7,8 @@ Webhooks 让外部服务与 SwB 互相发送事件。事件是付款完成等变
 
 请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
+
 ## 设置 Webhook
 
 Webhook 会把数据发送到指定地址。将设置提示词 `setup-webhook` 发给有 SwB 所有者权限的智能体。智能体调用 `connect(what="webhook")` 检查设置。

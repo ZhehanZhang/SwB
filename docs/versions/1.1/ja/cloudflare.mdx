@@ -7,29 +7,17 @@ Cloudflare Tunnel を使うと、SwB に公開 HTTPS アドレスを用意でき
 
 [Docker Compose](/ja/docs/deploy#docker-compose) の手順に従って SwB を起動してください。
 
-<span id="クイックトンネル" />
-
-## クイックトンネル [#quick-tunnel]
-
-一時的なアドレスには、クイックトンネルを使ってください。SwB のサーバーに [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) をインストールしてください。このプログラムは、SwB を Cloudflare につなぎます。サーバーでこのコマンドを実行してください。
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-`.env` の `SWB_PUBLIC_URL` に、ターミナルに表示される HTTPS アドレスを設定してください。設定ファイルに `public_url` がある場合は、同じ値に更新してください。コネクターを[信頼済みプロキシ](#trusted-proxies)に追加してください。設定を反映するために、`docker compose up -d` を実行してください。
-
-アドレスは、トンネルを起動するたびに変わります。固定のアドレスには、名前付きトンネルを使ってください。Tailscale Funnel を使うデバイスでは、固定のアドレスに `swb up --tunnel tailscale` を使ってください。
-
 ## アドレスを変更する [#change-the-address]
 
-新しいトンネルのアドレスと同じデータフォルダーを使って、SwB を起動してください。SwB は、起動時に記録したアドレスの OAuth 認証情報を保持します。クイックトンネルで SwB 1.0.0 からアップグレードしたら、各アプリを再接続してください。[アドレスを変更する](/ja/docs/operate#change-the-address)の手順に従い、各アプリの設定を更新してください。各アプリの接続を確認してください。
+新しいトンネルのアドレスと同じデータフォルダーを使って、SwB を起動してください。SwB は、起動時に記録したアドレスの OAuth 認証情報を保持します。[アドレスを変更する](/ja/docs/operate#change-the-address)の手順に従い、各アプリの設定を更新してください。各アプリの接続を確認してください。
 
 <span id="名前付きトンネル" />
 
 ## 名前付きトンネル [#named-tunnel]
 
-自分のドメインで固定のアドレスを使うときは、名前付きトンネルを使ってください。
+Cloudflare の名前付きトンネルを使い、独自ドメインのホスト名を固定してください。再起動後も接続済みのアプリは同じアドレスを使えます。
+
+ローカルにインストールした場合は、SwB と同じパソコンでコネクターを実行してください。サービス URL には `http://localhost:8870` を指定してください。ポートを変更した場合はその番号を使ってください。インスタンスの `.env` にある `SWB_PUBLIC_URL` に固定の HTTPS アドレスを設定してください。設定に `public_url` がある場合は、同じアドレスを設定してください。SwB を再起動してください。
 
 ### 始める前に
 
@@ -143,3 +131,9 @@ Compose のコネクターでは、**Service URL** を `http://switchboard:8000`
 ## アプリを設定する
 
 ホスト名にアクセスできるようになったら、[接続](/ja/docs/connect)の手順でアプリを設定してください。`https://swb.example.com/mcp` のような公開 MCP アドレスを使ってください。SwB での ID を確認するために、`switchboard_status` を呼び出すようエージェントに頼んでください。
+
+<span id="クイックトンネル" />
+
+## クイックトンネル [#quick-tunnel]
+
+クイックトンネルは短時間のテストに使ってください。`trycloudflare.com` のランダムなアドレスが割り当てられます。トンネルを止めると、そのアドレスは失効します。再起動するとアドレスが変わり、接続済みのアプリと SwB の接続が切れます。

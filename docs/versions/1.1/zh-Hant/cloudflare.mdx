@@ -7,29 +7,17 @@ Cloudflare Tunnel 為 SwB 提供公開的 HTTPS 網址。**通道**把你的伺�
 
 依照 [Docker Compose](/zh-Hant/docs/deploy#docker-compose) 啟動 SwB。
 
-<span id="快速通道" />
-
-## 快速通道 [#quick-tunnel]
-
-快速通道提供一個臨時網址。在 SwB 伺服器上安裝 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。這個程式負責把 SwB 連接到 Cloudflare。在伺服器上執行下面的指令。
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-把 `.env` 中的 `SWB_PUBLIC_URL` 設為終端機顯示的 HTTPS 網址。如果設定檔中有 `public_url`，也改成同一個網址。把連接器加入[受信任的代理伺服器](#trusted-proxies)。執行 `docker compose up -d` 套用設定。
-
-每次啟動快速通道，網址都會改變。需要固定網址時，改用具名通道。在已設定 Tailscale Funnel 的裝置上，執行 `swb up --tunnel tailscale` 即可取得固定網址。
-
 ## 變更網址 [#change-the-address]
 
-用新的通道網址和原本的資料目錄啟動 SwB。SwB 保留它在啟動時記錄的網址所對應的 OAuth 憑證。如果你在快速通道上執行 SwB 1.0.0，請在升級後重新連接各個應用程式。參閱[變更網址](/zh-Hant/docs/operate#change-the-address)，更新各個應用程式並檢查連線。
+用新的通道網址和原本的資料目錄啟動 SwB。SwB 保留它在啟動時記錄的網址所對應的 OAuth 憑證。參閱[變更網址](/zh-Hant/docs/operate#change-the-address)，更新各個應用程式並檢查連線。
 
 <span id="具名通道" />
 
 ## 具名通道 [#named-tunnel]
 
-具名通道在你的網域上提供固定網址。
+使用 Cloudflare 具名通道，並在自己的網域設定固定的主機名稱。重新啟動後，已連線的應用程式仍可使用同一個網址。
+
+如果 SwB 安裝在本機，請在同一台電腦執行連接器。將服務網址設為 `http://localhost:8870`。如果你變更過 SwB 的連接埠，請使用實際的連接埠。在執行個體的 `.env` 檔案中，將 `SWB_PUBLIC_URL` 設為固定的 HTTPS 網址。如果設定中已有 `public_url`，請將它設為同一個網址。重新啟動 SwB。
 
 ### 開始之前
 
@@ -145,3 +133,9 @@ SwB 優先從 `Cf-Access-Jwt-Assertion` 標頭讀取權杖，其次讀取 `CF_Au
 ## 設定應用程式
 
 主機名稱能正常運作後，依照[連接你的代理](/zh-Hant/docs/connect)設定應用程式。使用公開 MCP 網址，例如 `https://swb.example.com/mcp`。請代理呼叫 `switchboard_status`，確認它的 SwB 身分。
+
+<span id="快速通道" />
+
+## 快速通道 [#quick-tunnel]
+
+快速通道適合短時間測試。通道會取得隨機的 `trycloudflare.com` 網址。通道停止後，網址就會失效。重新啟動時會取得新網址，已連線的應用程式會失去對 SwB 的存取。

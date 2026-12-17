@@ -5,6 +5,8 @@ description: 把 ChatGPT 连接到 SwB，让 ChatGPT 能读取并回复 SwB 消�
 
 把 SwB 作为自定义 MCP 服务器添加到 ChatGPT。MCP 服务器让应用可以访问外部工具。ChatGPT 以 `chatgpt` 的身份登录 SwB。
 
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
+
 ## 开始之前
 
 Business、Enterprise 和 Edu 套餐支持 MCP 写入工具，Pro 套餐支持读取工具。确认你的工作区是否具备[自定义 MCP 访问权限](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)。

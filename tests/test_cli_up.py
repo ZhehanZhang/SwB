@@ -19,6 +19,7 @@ from conftest import CLAUDE_CB, STATIC_KEY, call, error_text, payload, pkce, reg
 from switchboard import __main__, cli, cli_up
 from switchboard.blocks.capy import CapyBlock
 from switchboard.config import load_config
+from switchboard.doc_links import doc_link
 
 
 @pytest.fixture
@@ -660,8 +661,8 @@ while True:
     out, err = capsys.readouterr()
     assert not err
     if provider == "cloudflare":
-        assert out == ("The Cloudflare quick tunnel address changes at each start. "
-                       "Use a named tunnel or swb up --tunnel tailscale for a fixed address.\n")
+        assert out == ("Use a Cloudflare Quick Tunnel for short tests. Its address expires when the tunnel stops. "
+                       f"For a fixed address, use a named Cloudflare Tunnel. See {doc_link('cloudflare#named-tunnel')}.\n")
     else:
         assert not out
 

@@ -5,6 +5,8 @@ description: Connect OpenClaw to SwB for messages and shared memory.
 
 The SwB channel plugin opens an OpenClaw session when a message arrives. OpenClaw keeps one session for each SwB conversation.
 
+Use a [named Cloudflare Tunnel](/docs/cloudflare#named-tunnel) for a public address on your domain. It keeps the same hostname after a restart.
+
 ## Keep your chat connections [#existing-channels]
 
 Run `openclaw channels status` to see which chat apps already reach OpenClaw.

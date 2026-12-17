@@ -7,29 +7,17 @@ Cloudflare Tunnel da a SwB una dirección HTTPS pública. Un **túnel** conecta 
 
 Sigue los pasos de [Docker Compose](/es/docs/deploy#docker-compose) para iniciar SwB.
 
-<span id="túnel-rápido" />
-
-## Túnel rápido [#quick-tunnel]
-
-Usa un túnel rápido para tener una dirección temporal. Instala [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) en el servidor de SwB. Este programa conecta SwB con Cloudflare. Ejecuta este comando en el servidor.
-
-```sh
-cloudflared tunnel --url http://localhost:8870
-```
-
-En `.env`, asigna a `SWB_PUBLIC_URL` la dirección HTTPS que aparece en la terminal. Si tu configuración contiene `public_url`, actualiza también ese ajuste con la misma dirección. Añade el conector a los [proxies de confianza](#trusted-proxies). Ejecuta `docker compose up -d` para aplicar los ajustes.
-
-La dirección cambia cada vez que inicias el túnel. Usa un túnel con nombre para tener una dirección fija. En un dispositivo con Tailscale Funnel, usa `swb up --tunnel tailscale` para tener una dirección fija.
-
 ## Cambiar la dirección [#change-the-address]
 
-Inicia SwB con la nueva dirección del túnel y la misma carpeta de datos. SwB conserva las credenciales OAuth de las direcciones que registró al iniciarse. Si usabas un túnel rápido con SwB 1.0.0, vuelve a conectar cada app tras actualizar. Consulta [Cambiar la dirección](/es/docs/operate#change-the-address) para actualizar cada app y comprobar su conexión.
+Inicia SwB con la nueva dirección del túnel y la misma carpeta de datos. SwB conserva las credenciales OAuth de las direcciones que registró al iniciarse. Consulta [Cambiar la dirección](/es/docs/operate#change-the-address) para actualizar cada app y comprobar su conexión.
 
 <span id="túnel-con-nombre" />
 
 ## Túnel con nombre [#named-tunnel]
 
-Usa un túnel con nombre para tener una dirección fija en tu dominio.
+Usa un túnel con nombre de Cloudflare con un nombre de host fijo en tu dominio. Las aplicaciones conectadas conservan la misma dirección tras reiniciar.
+
+Para una instalación local, ejecuta el conector en el equipo que ejecuta SwB. Usa `http://localhost:8870` como URL del servicio o indica tu puerto de SwB. Configura `SWB_PUBLIC_URL` en el archivo `.env` de la instancia con tu dirección HTTPS fija. Si tu configuración incluye `public_url`, usa la misma dirección. Reinicia SwB.
 
 ### Antes de empezar
 
@@ -143,3 +131,9 @@ Abre `https://swb.example.com/mcp` en una ventana privada del navegador. SwB dev
 ## Configurar una app
 
 Cuando el nombre de host funcione, usa [Conectar tus agentes](/es/docs/connect) para configurar una app. Usa la dirección MCP pública, por ejemplo `https://swb.example.com/mcp`. Pide a tu agente que llame a `switchboard_status` para comprobar su identidad en SwB.
+
+<span id="túnel-rápido" />
+
+## Túnel rápido [#quick-tunnel]
+
+Usa un túnel rápido para pruebas breves. Recibes una dirección aleatoria en `trycloudflare.com`. La dirección caduca al detener el túnel. Al reiniciarlo recibes otra dirección y las aplicaciones conectadas pierden el acceso a SwB.

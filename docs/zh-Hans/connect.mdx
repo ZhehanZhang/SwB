@@ -11,6 +11,8 @@ description: 把 SwB 添加到智能体，并设置它们的连接。
 
 部署 SwB 后再连接应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。要用一个提示词连接多个应用，请使用[连接你的应用](/zh-Hans/docs/get-started#connect-your-apps)。
 
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
+
 ## 把 SwB 添加到智能体
 
 应用与 SwB 在同一台电脑上时，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。应用在服务器上运行时，把 SwB 添加为远程 MCP 服务器。填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准该应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。

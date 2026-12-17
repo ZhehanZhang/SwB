@@ -134,7 +134,9 @@ SwB は、起動時に記録したアドレスの OAuth 認証情報を受け付
 
 `uv tool install swb.one` か `pipx install swb-one` で SwB をインストールしてください。このインスタンスの SwB プロセスを停止してください。`swb up` を実行するフォルダーで `swb service install` を実行してください。`swb up` で `--dir DIR` を使う場合は、同じオプションを指定してください。
 
-SwB と一緒にトンネルを起動するには、`--tunnel cloudflare` か `--tunnel tailscale` を追加してください。サービスは、インスタンスフォルダーの `.env` を読み取ります。
+Tailscale Funnel を SwB と一緒に起動する場合は、`--tunnel tailscale` を追加してください。サービスはインスタンスフォルダーの `.env` を読み取ります。
+
+独自ドメインで公開アドレスを使う場合は、[Cloudflare の名前付きトンネル](/ja/docs/cloudflare#named-tunnel)を使ってください。再起動後も同じホスト名を使えます。
 
 | コマンド | 用途 |
 | - | - |

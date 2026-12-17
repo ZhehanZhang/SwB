@@ -124,7 +124,9 @@ Unter Linux oder macOS liegt `companion.json` in `~/.config/swb`. Unter Windows 
 
 Installieren Sie SwB mit `uv tool install swb.one` oder `pipx install swb-one`. Beenden Sie den SwB-Prozess dieser Instanz. Führen Sie `swb service install` in dem Ordner aus, den Sie für `swb up` verwenden. Geben Sie `--dir DIR` an, wenn Sie diese Option mit `swb up` verwenden.
 
-Fügen Sie `--tunnel cloudflare` oder `--tunnel tailscale` hinzu, um den Tunnel mit SwB zu starten. Der Dienst liest `.env` aus dem Instanzordner.
+Fügen Sie `--tunnel tailscale` hinzu, um Tailscale Funnel mit SwB zu starten. Der Dienst liest `.env` aus dem Instanzordner.
+
+Verwenden Sie einen [benannten Cloudflare-Tunnel](/de/docs/cloudflare#named-tunnel) für eine öffentliche Adresse auf Ihrer Domain. Der Hostname bleibt bei einem Neustart gleich.
 
 | Befehl | Zweck |
 | - | - |

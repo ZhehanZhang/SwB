@@ -5,6 +5,8 @@ description: 將 OpenClaw 連接到 SwB，以接收訊息並使用 SwB 工具。
 
 SwB 透過頻道外掛程式將新訊息傳給 OpenClaw。OpenClaw 為每個 SwB 對話保留獨立的工作階段。加入 MCP 後，OpenClaw 也能使用共用記憶等 SwB 工具。
 
+若要用自己的網域提供公開網址，請使用 [Cloudflare 具名通道](/zh-Hant/docs/cloudflare#named-tunnel)。重新啟動後仍會使用同一個主機名稱。
+
 ## 保留現有的聊天連線 [#existing-channels]
 
 執行 `openclaw channels status`，查看哪些聊天應用程式已連到 OpenClaw。

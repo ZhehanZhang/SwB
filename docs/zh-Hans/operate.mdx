@@ -134,7 +134,9 @@ SwB 接受它在启动时记录的地址所对应的 OAuth 凭据。应用用已
 
 用 `uv tool install swb.one` 或 `pipx install swb-one` 安装 SwB。停止当前实例的 SwB 进程。在运行 `swb up` 的目录中运行 `swb service install`。如果 `swb up` 带有 `--dir DIR`，这里也加上同一个选项。
 
-加上 `--tunnel cloudflare` 或 `--tunnel tailscale`，让隧道随 SwB 启动。服务会读取实例目录中的 `.env`。
+加上 `--tunnel tailscale`，让 Tailscale Funnel 随 SwB 启动。服务会读取实例目录中的 `.env`。
+
+要用自己的域名提供公网地址，请使用 [Cloudflare 命名隧道](/zh-Hans/docs/cloudflare#named-tunnel)。重启后仍使用同一主机名。
 
 | 命令 | 用途 |
 | - | - |
