@@ -57,35 +57,21 @@ SwB writes each accepted bundle to the audit log with its version and SHA-256. S
 
 ## Prepare the Mac app
 
-Build a new app from the source for each release on a Mac. Use a Developer ID Application identity for team `Q64ZL36CJN`. If you have an Xcode archive, [upload it with your Xcode account](https://help.apple.com/xcode/mac/current/en.lproj/dev88332a81e.html) and export the notarized app.
+The Companion workflow builds, signs and notarizes the Mac app on a GitHub macOS runner. It uses these repository secrets.
 
-To use `notarytool`, store the credentials in a local Keychain profile. Enter your Apple Account and an app-specific password at the prompts.
+| Secret | Value |
+| --- | --- |
+| `MACOS_DEVID_P12_BASE64` | The Developer ID Application identity for team `Q64ZL36CJN`, as a base64 PKCS #12 file |
+| `MACOS_DEVID_P12_PASSWORD` | The password of that file |
+| `MACOS_SIGNING_IDENTITY` | The identity name |
+| `ASC_API_KEY_P8` | The App Store Connect API key |
+| `ASC_API_KEY_ID` | The key ID |
+| `ASC_ISSUER_ID` | The issuer ID |
 
-```sh
-xcrun notarytool store-credentials swb-notary-1.0 --team-id Q64ZL36CJN
-```
-
-Set `SIGNING_IDENTITY` to the Developer ID Application identity. Run the commands from the release checkout.
-
-```sh
-work="$(mktemp -d)"
-app="$work/SwB Companion.app"
-bash native/companion-macos/build.sh "$app"
-codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
-  --entitlements native/companion-macos/Entitlements.plist "$app"
-codesign --verify --deep --strict "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$work/submission.zip"
-xcrun notarytool submit "$work/submission.zip" --keychain-profile swb-notary-1.0 --wait
-```
-
-Check that Apple reports **Accepted**. Save the submission ID with the release records.
+Run the workflow with **dry_run** set to test the secrets. The run keeps the notarized archive as a workflow artifact for three days.
 
 ```sh
-xcrun stapler staple "$app"
-xcrun stapler validate "$app"
-spctl --assess --type execute -a -vv "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$work/swb-companion-macos.zip"
-(cd "$work" && shasum -a 256 swb-companion-macos.zip > swb-companion-macos.zip.sha256)
+gh workflow run companion.yml --ref main -f dry_run=true
 ```
 
 ## Tag the merge commit
@@ -107,16 +93,13 @@ The tag selects the commit for the release.
 
 Make the repository public before you publish the release.
 
-Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` and its `.sha256` file.
-
-Create `SHA256SUMS` from the final upload files.
+Create the GitHub Release draft for the version tag. Run the Companion workflow for the tag.
 
 ```sh
-(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 > SHA256SUMS)
-(cd "$work" && shasum -a 256 --check SHA256SUMS)
+gh workflow run companion.yml --ref main -f tag="v$version" -f dry_run=false
 ```
 
-Attach `SHA256SUMS` to the draft. Publish the release.
+The workflow attaches `swb-companion-macos.zip`, its `.sha256` file and `SHA256SUMS` to the draft. Save the Apple submission ID from the run summary with the release records. Publish the release.
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
 
