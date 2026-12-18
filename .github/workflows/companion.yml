@@ -1,0 +1,107 @@
+name: Companion
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build, such as v1.2.0. Leave empty for a dry run of the selected branch.
+        required: false
+        default: ""
+      dry_run:
+        description: Notarize a throwaway build and attach nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: companion-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  companion:
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Check inputs
+        run: |
+          if [[ "$DRY_RUN" != true && ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "A release run needs a tag such as v1.2.0." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - name: Check the release draft
+        if: inputs.dry_run != true
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          [[ "$draft" == true ]] || { echo "Attach the companion to a draft release only." >&2; exit 1; }
+      - name: Import the signing identity
+        env:
+          P12_BASE64: ${{ secrets.MACOS_DEVID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_DEVID_P12_PASSWORD }}
+        run: |
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          kc_password=$(openssl rand -hex 24)
+          printf %s "$P12_BASE64" | base64 --decode >"$RUNNER_TEMP/devid.p12"
+          security create-keychain -p "$kc_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$kc_password" "$keychain"
+          security import "$RUNNER_TEMP/devid.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/devid.p12"
+          echo "SIGNING_KEYCHAIN=$keychain" >>"$GITHUB_ENV"
+      - name: Build and sign
+        env:
+          SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          work="$RUNNER_TEMP/companion"
+          mkdir -p "$work/input"
+          app="$work/SwB Companion.app"
+          bash native/companion-macos/build.sh "$app"
+          codesign --force --sign "$SIGNING_IDENTITY" --keychain "$SIGNING_KEYCHAIN" --options runtime --timestamp \
+            --entitlements native/companion-macos/Entitlements.plist "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$work/input/submission.zip"
+          (cd "$work/input" && shasum -a 256 submission.zip >submission.zip.sha256)
+          echo "WORK=$work" >>"$GITHUB_ENV"
+      - name: Notarize and staple
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          umask 077
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$ASC_API_KEY_P8" >"$ASC_KEY_PATH"
+          bash scripts/companion/notarize.sh "$WORK"
+          rm -f "$ASC_KEY_PATH"
+          jq -r '"Apple submission " + .id + " " + .status' "$WORK/notary-result.json" >>"$GITHUB_STEP_SUMMARY"
+      - name: Attach to the release draft
+        if: inputs.dry_run != true
+        run: |
+          cd "$WORK/release"
+          gh release upload "$TAG" swb-companion-macos.zip swb-companion-macos.zip.sha256 SHA256SUMS --repo "$GITHUB_REPOSITORY"
+      - name: Keep the dry-run archive
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: companion-dry-run
+          path: ${{ env.WORK }}/release
+          retention-days: 3
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          [[ -z "${SIGNING_KEYCHAIN:-}" ]] || security delete-keychain "$SIGNING_KEYCHAIN" || true
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/devid.p12"
