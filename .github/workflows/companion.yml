@@ -28,7 +28,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
-      DRY_RUN: ${{ inputs.dry_run }}
+      DRY_RUN: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run }}
     steps:
       - name: Check inputs
         run: |
@@ -41,7 +41,7 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
       - name: Check the release draft
-        if: inputs.dry_run != true
+        if: env.DRY_RUN != 'true'
         run: |
           draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
           [[ "$draft" == true ]] || { echo "Attach the companion to a draft release only." >&2; exit 1; }
@@ -89,12 +89,12 @@ jobs:
           rm -f "$ASC_KEY_PATH"
           jq -r '"Apple submission " + .id + " " + .status' "$WORK/notary-result.json" >>"$GITHUB_STEP_SUMMARY"
       - name: Attach to the release draft
-        if: inputs.dry_run != true
+        if: env.DRY_RUN != 'true'
         run: |
           cd "$WORK/release"
           gh release upload "$TAG" swb-companion-macos.zip swb-companion-macos.zip.sha256 SHA256SUMS --repo "$GITHUB_REPOSITORY"
       - name: Keep the dry-run archive
-        if: inputs.dry_run == true
+        if: env.DRY_RUN == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: companion-dry-run
