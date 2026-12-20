@@ -102,6 +102,7 @@ def validate_api_key(value: str) -> None:
 
 class CapyBlock(Block):
     connect_kinds = ("capy-captain",)
+    wakes_agents = True
 
     manifest = Manifest(
         id="capy",
@@ -990,6 +991,32 @@ class CapyBlock(Block):
         if record:
             self.core.inbox.remember_delivery(record["handle"], envelope)
         return {"thread_id": thread_id, "message_id": r.get("id"), "delivery": delivery}
+
+    def wake_target(self, agent: str, project: str | None) -> Address | None:
+        """The Captain on the project's own route wakes for mail to the shared capy mailbox; a general route never guesses."""
+        if agent != self.name or not project:
+            return None
+        route, _ = self.core.routes.resolve(destination=self.name, agent=agent, project=project)
+        if route is None or route.project != project or not route.target.get("captain"):
+            return None
+        return Address(self.name, "captain", route.target["captain"])
+
+    def routine_agent(self, address: Address) -> str | None:
+        return self.name if address.kind == "captain" else None
+
+    async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+        await self.check_thread_allowed(target)
+        handle = record["handle"]
+        text = lead_with_subject(item["subject"], item["text"].strip())
+        text += f"\n\nThis reply is in your SwB mailbox. Read it with inbox(conversation=\"{handle}\") and answer with reply."
+        call.note(target=target, ref=handle, title=record["title"], excerpt=item["text"])
+        send = self.sending(call)
+        try:
+            r = await send(lambda a: a.send_message(target, text, delivery=self.delivery, client_key=f"wake-{handle}"))
+        except CapyError as e:
+            log.warning("Capy mailbox wake for %s failed (%s)", handle, type(e).__name__)
+            return {"fired": False, "outcome": "failed", "reason": "provider refused the wake"}
+        return {"fired": True, "captain": target, "routine_state": {"captain": target, "message_id": r.get("id")}}
 
     def _previous_delivery(self, call: Call, thread_id: str) -> dict[str, Any] | None:
         return next(iter(self.core.inbox.handles(owner=call.principal.source, destination=self.name,
