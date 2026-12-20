@@ -102,7 +102,7 @@ def validate_api_key(value: str) -> None:
 
 class CapyBlock(Block):
     connect_kinds = ("capy-captain",)
-    wakes_agents = True
+    wakes_mailbox = True
 
     manifest = Manifest(
         id="capy",

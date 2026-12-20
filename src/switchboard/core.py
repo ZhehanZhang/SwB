@@ -868,7 +868,7 @@ class Switchboard:
     def wake_target(self, agent: str, project: str | None) -> Address | None:
         scopes = (project, None) if project and self.owner_delivery.can_read(agent, project) else (project,)
         return next((target for p in scopes
-                     for block in self.blocks.values() if block.wakes_agents and (target := block.wake_target(agent, p))), None)
+                     for block in self.blocks.values() if (block.wakes_agents or block.wakes_mailbox) and (target := block.wake_target(agent, p))), None)
 
     def _routine_can_read(self, address: Address, agent: str, project: str | None) -> bool:
         return (not project or self.owner_delivery.can_read(agent, project)
