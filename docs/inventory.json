@@ -5039,6 +5039,7 @@
       "icon": null,
       "id": "tool:reply",
       "input_properties": [
+        "capy_thread",
         "conversation",
         "delivery",
         "final",
@@ -5213,6 +5214,7 @@
       "icon": null,
       "id": "tool:send",
       "input_properties": [
+        "capy_thread",
         "files",
         "forward",
         "in_reply_to",

@@ -20,6 +20,8 @@ When `connect` reports `connected`, call `capy_captains`. Check the route with `
 
 For a direct send, use the reserved name `captain` only when SwB finds exactly one Captain. Otherwise, use the chosen Captain's named alias or full address from `targets`.
 
+Tell the Captain to pass its own thread ID as `capy_thread` on every `send` and `reply`. SwB then wakes that thread when the answer arrives.
+
 Call `swb_guide(trigger="setup")` from the Captain. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events. Treat the webhook as a wake signal. Use `event_get` with the `webhook-id` header from your signed-in SwB client.
 
 Offer the `swb-captain` skill if my app loads skills. Ask my app to follow the `setup-coordinator` prompt from my SwB server for the short agent instructions.
