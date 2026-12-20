@@ -2,6 +2,16 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.10] - 2026-12-20
+
+### Fixed
+
+A reply to a Capy Captain wakes that Captain's thread at once. A Captain passes its own thread as `capy_thread` on `send` and `reply`, and SwB checks it with the Capy key. Without it, the Captain on the project's own route wakes. [#301](https://github.com/ZhehanZhang/SwB/pull/301)
+
+### Changed
+
+A GitHub macOS workflow builds, signs and notarizes the Mac companion for each release. [#300](https://github.com/ZhehanZhang/SwB/pull/300)
+
 ## [1.1.9] - 2026-12-17
 
 ### Changed
