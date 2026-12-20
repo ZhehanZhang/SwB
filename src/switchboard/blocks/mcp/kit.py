@@ -40,6 +40,7 @@ DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHin
 ProjectArg = Annotated[str | None, Field(description="Project slug (project_list)")]
 Conversation = Annotated[str, Field(description="The conversation: its handle (h_...) from send or an inbox item, or the block's own id (a jam_ thread id)")]
 DEPRECATED = "Deprecated alias of {new}, kept for this release only; use {new}. "
+CapyThreadArg = Annotated[str | None, Field(description="Capy Captains only: your own thread id (jam_...) or code, so replies wake your thread")]
 
 
 DEVICE_VALUES = frozenset({"type", "mimeType", "uri", "size"})
@@ -330,6 +331,7 @@ class Kit:
             forward: Annotated[str | None, Field(description="Conversation handle you received and are handing off")] = None,
             memory: Annotated[str | None, Field(description="Handoff context to save in project memory: the goal, decisions and state. SwB saves it for the next agent")] = None,
             in_reply_to: Annotated[str | None, Field(description="Not supported by send; use reply to answer a conversation")] = None,
+            capy_thread: CapyThreadArg = None,
         ) -> dict[str, Any]:
             if in_reply_to is not None:
                 raise ToolError("use reply to answer a conversation")
@@ -338,16 +340,22 @@ class Kit:
             mailbox = target.startswith("agent:") or target == "owner" or target in core.known_agents()
             if project or not mailbox:
                 kit.scoped(p, project)
-            return await kit.send(p, wait_s=wait_s, memory=memory, task=task, to=to, project=project, title=title, repos=repos,
-                                  files=[f.model_dump() for f in files] if files else None, new_conversation=new_conversation, forward=forward)
+            out = await kit.send(p, wait_s=wait_s, memory=memory, task=task, to=to, project=project, title=title, repos=repos,
+                                 files=[f.model_dump() for f in files] if files else None, new_conversation=new_conversation, forward=forward)
+            if capy_thread and isinstance(out, dict) and (jam := await core.bind_capy_thread(p, out.get("handle"), capy_thread)):
+                out["capy_thread"] = jam
+            return out
 
         @mcp.tool(title="Reply in a conversation", description="Send a follow-up into a conversation (its handle from send or an inbox item, or a block's id such as a thread id): answer its question, add context, redirect it, or answer a mailbox message. delivery (steer, queue, interrupt) applies where the block supports it.", annotations=SEND)
         async def reply(ctx: Context, text: str, conversation: Conversation, delivery: Literal["steer", "queue", "interrupt"] | None = None,
                         final: Annotated[bool, Field(description="false for an interim note (handed off, working on it); true for the answer")] = True,
                         to_owner: Annotated[bool, Field(description="Route a message through the owner message rules. Use it with a forwarded Slack message or a triage conversation with notify_owner enabled.")] = False,
-                        memory: Annotated[str | None, Field(description="Outcome, decisions and facts to save in project memory with this reply")] = None) -> dict[str, Any]:
+                        memory: Annotated[str | None, Field(description="Outcome, decisions and facts to save in project memory with this reply")] = None,
+                        capy_thread: CapyThreadArg = None) -> dict[str, Any]:
             out = await kit.verb(ctx, "reply", conversation, text=text, delivery=delivery, final=final, to_owner=to_owner)
             p = kit.who(ctx)
+            if capy_thread and isinstance(out, dict) and (jam := await core.bind_capy_thread(p, out.get("handle"), capy_thread)):
+                out["capy_thread"] = jam
             h = core.inbox.handle(conversation) if isinstance(conversation, str) else None
             project = (h or {}).get("project") if isinstance(h, dict) else None
             if isinstance(out, dict) and (saved := core.save_handoff(p, project=project, handle=conversation if isinstance(conversation, str) else None,

@@ -992,6 +992,18 @@ class CapyBlock(Block):
             self.core.inbox.remember_delivery(record["handle"], envelope)
         return {"thread_id": thread_id, "message_id": r.get("id"), "delivery": delivery}
 
+    async def own_thread(self, ref: str | None) -> str | None:
+        """The sending Captain's jam when the configured Capy key can read that thread, else None."""
+        ref = (ref or "").strip()
+        if not ref or not re.fullmatch(r"jam_[A-Za-z0-9]{10,40}|[A-Za-z][A-Za-z0-9]{0,15}-[0-9]{1,9}", ref) or self.api is None:
+            return None
+        try:
+            t = await self.api.get_thread(ref)
+        except Exception:
+            return None
+        jam = t.get("id") if isinstance(t, dict) else None
+        return jam if isinstance(jam, str) and jam.startswith("jam_") else None
+
     def wake_target(self, agent: str, project: str | None) -> Address | None:
         """The Captain on the project's own route wakes for mail to the shared capy mailbox; a general route never guesses."""
         if agent != self.name or not project:
@@ -1005,7 +1017,8 @@ class CapyBlock(Block):
         return self.name if address.kind == "captain" else None
 
     async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
-        await self.check_thread_allowed(target)
+        if record["meta"].get("capy_thread") != target:
+            await self.check_thread_allowed(target)
         handle = record["handle"]
         text = lead_with_subject(item["subject"], item["text"].strip())
         text += f"\n\nThis reply is in your SwB mailbox. Read it with inbox(conversation=\"{handle}\") and answer with reply."

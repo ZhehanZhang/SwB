@@ -802,6 +802,10 @@ class Switchboard:
         delivery_subject = mailbox_subject(title, label, text, trust=trust, reply=bool(in_reply_to))
         meta = {**(handle_meta or {}), "from": sender, **chain,
                 **({"in_reply_to": in_reply_to, "final": final, "root": root} if in_reply_to else {})}
+        bound = original["meta"].get("capy_thread") if original is not None and original["ref"] == to else None
+        if bound and _wake_address is None and (capy := self.blocks.get(to)) is not None and capy.routine_agent(Address(to, "captain", bound)) == to:
+            meta["capy_thread"] = bound
+            _wake_address = Address(to, "captain", bound)
         if (_wake and not for_owner and not _session_target and _wake_address is None
                 and not self.wake_target(to, project_slug) and self.owner_delivery.can_read(to, project_slug)
                 and principal.allows_routing_scope(f"project:{project_slug}" if project_slug else GENERAL)
@@ -845,6 +849,17 @@ class Switchboard:
         if recipient and not wake and not reader_paths(self, recipient, project_slug):
             out.update(waiting_for_connection=True, note=waiting_note(self, recipient))
         return self.companions.mailbox_result(out, recipient or to) if _wake else out
+
+    async def bind_capy_thread(self, principal: Principal, handle: str | None, ref: str | None) -> str | None:
+        """Record the sending Captain's own thread on a conversation it opened, so replies wake that thread."""
+        block = next((b for b in self.blocks.values() if b.manifest.id == "capy"), None)
+        if not handle or not ref or block is None or principal.source != block.name:
+            return None
+        record = self.inbox.handle(handle)
+        if record is None or record["ref"] != principal.source or (jam := await block.own_thread(ref)) is None:
+            return None
+        self.store.n("UPDATE handles SET meta = json_set(meta, '$.capy_thread', ?) WHERE handle = ?", (jam, handle))
+        return jam
 
     def _mailbox_message(self, handle: str) -> dict[str, Any] | None:
         row = self.store.one("SELECT data FROM inbox WHERE handle = ? AND destination = 'mailbox' AND kind = 'message' ORDER BY id LIMIT 1", (handle,))
