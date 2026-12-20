@@ -193,7 +193,6 @@ class Block:
     connect_kinds: tuple[str, ...] = ()
     cache_targets = True
     wakes_agents = False
-    wakes_mailbox = False
     """True for a block whose targets wake an agent (a Claude routine): a bare agent name goes to its target first."""
 
     def __init__(self, core: "Switchboard", config: dict[str, Any]):

@@ -802,10 +802,13 @@ class Switchboard:
         delivery_subject = mailbox_subject(title, label, text, trust=trust, reply=bool(in_reply_to))
         meta = {**(handle_meta or {}), "from": sender, **chain,
                 **({"in_reply_to": in_reply_to, "final": final, "root": root} if in_reply_to else {})}
-        bound = original["meta"].get("capy_thread") if original is not None and original["ref"] == to else None
-        if bound and _wake_address is None and (capy := self.blocks.get(to)) is not None and capy.routine_agent(Address(to, "captain", bound)) == to:
-            meta["capy_thread"] = bound
-            _wake_address = Address(to, "captain", bound)
+        capy = self.blocks.get(to)
+        if (_wake and _wake_address is None and not for_owner and _session_target is None and capy is not None
+                and capy.manifest.id == "capy" and to != principal.source):
+            bound = original["meta"].get("capy_thread") if original is not None and original["ref"] == to else None
+            if bound:
+                meta["capy_thread"] = bound
+            _wake_address = Address(to, "wake", bound) if bound else capy.wake_target(to, project_slug)
         if (_wake and not for_owner and not _session_target and _wake_address is None
                 and not self.wake_target(to, project_slug) and self.owner_delivery.can_read(to, project_slug)
                 and principal.allows_routing_scope(f"project:{project_slug}" if project_slug else GENERAL)
@@ -868,7 +871,7 @@ class Switchboard:
     def wake_target(self, agent: str, project: str | None) -> Address | None:
         scopes = (project, None) if project and self.owner_delivery.can_read(agent, project) else (project,)
         return next((target for p in scopes
-                     for block in self.blocks.values() if (block.wakes_agents or block.wakes_mailbox) and (target := block.wake_target(agent, p))), None)
+                     for block in self.blocks.values() if block.wakes_agents and (target := block.wake_target(agent, p))), None)
 
     def _routine_can_read(self, address: Address, agent: str, project: str | None) -> bool:
         return (not project or self.owner_delivery.can_read(agent, project)

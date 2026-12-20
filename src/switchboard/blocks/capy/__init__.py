@@ -102,7 +102,6 @@ def validate_api_key(value: str) -> None:
 
 class CapyBlock(Block):
     connect_kinds = ("capy-captain",)
-    wakes_mailbox = True
 
     manifest = Manifest(
         id="capy",
@@ -1011,10 +1010,10 @@ class CapyBlock(Block):
         route, _ = self.core.routes.resolve(destination=self.name, agent=agent, project=project)
         if route is None or route.project != project or not route.target.get("captain"):
             return None
-        return Address(self.name, "captain", route.target["captain"])
+        return Address(self.name, "wake", route.target["captain"])
 
     def routine_agent(self, address: Address) -> str | None:
-        return self.name if address.kind == "captain" else None
+        return self.name if address.kind in ("wake", "routine") else None
 
     async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
         if record["meta"].get("capy_thread") != target:
