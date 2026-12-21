@@ -51,7 +51,7 @@ SwB shows **Routine saved** or **Routine and project saved**. Tell the coordinat
 
 The coordinator calls `connect(what="claude-project")` from a SwB client with unrestricted owner access. SwB checks the `claude-routine` block and lists its routines. The coordinator can call `project_list` to find your SwB project.
 
-The coordinator creates the routine with the SwB connector. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts. You change the prompt of an existing routine in Claude.
+The coordinator creates the routine with the SwB connector. It saves the routine prompt from SwB exactly as given. The routine calls `swb_guide` through the connector each time it starts. You change the prompt of an existing routine in Claude.
 
 The coordinator calls `connect` again with `fire_url`, `claude_project` and `project` in `choose`. SwB returns a claim link. A claim link is a private SwB page for a credential. This link works once and expires after 30 minutes.
 
@@ -61,10 +61,10 @@ If SwB finds similar projects, the agent asks you to pick one. For a new project
 
 Update an existing routine in Claude. Open the routine from the [Routines page](https://claude.ai/code/routines) or from the project. Open the menu next to the routine name. Select **Edit**.
 
-In the edit form, add the SwB connector. Replace the prompt with these three lines. Use the routine name for `<agent>` and the short name of its SwB project for `<project>`.
+In the edit form, add the SwB connector. Replace the prompt with these three lines. Use the short name of your SwB project for `<project>`. Keep the other text exactly as shown. Use only these three lines.
 
 ```text
-You are <agent>.
+You are claude.
 Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```

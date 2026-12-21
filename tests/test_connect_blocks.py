@@ -265,3 +265,8 @@ def test_every_routine_setup_surface_returns_the_same_routine_prompt(make):
     assert ROUTINE_PROMPT_RULE in INSTRUCTIONS
     prompt = (ROOT / "src/switchboard/prompts/setup/claude-project.md").read_text(encoding="utf-8")
     assert "routine_setup.routine_prompt" in prompt and "Paste it exactly as given." in prompt
+    block = f"```text\n{routine_setup(None)['routine_prompt']}\n```"
+    pages = sorted(ROOT.glob("docs/*/setup/claude-project.mdx")) + sorted(ROOT.glob("docs/versions/1.1/*/setup/claude-project.mdx"))
+    assert len(pages) == 16
+    for page in pages:
+        assert block in page.read_text(encoding="utf-8"), page
