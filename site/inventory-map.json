@@ -619,5 +619,13 @@
   "prompt:setup-orchestrator": "docs/en/connect.mdx",
   "prompt:setup-paradev": "docs/en/connect.mdx",
   "prompt:setup-tembo": "docs/en/connect.mdx",
-  "prompt:setup-traycer": "docs/en/connect.mdx"
+  "prompt:setup-traycer": "docs/en/connect.mdx",
+  "tool:file_delete": "docs/en/tools.mdx",
+  "tool:file_read": "docs/en/tools.mdx",
+  "tool:file_upload": "docs/en/tools.mdx",
+  "tool:file_upload_url": "docs/en/tools.mdx",
+  "tool:file_url": "docs/en/tools.mdx",
+  "tool:files_bundle": "docs/en/tools.mdx",
+  "tool:files_list": "docs/en/tools.mdx",
+  "tool:files_settings": "docs/en/tools.mdx"
 }
