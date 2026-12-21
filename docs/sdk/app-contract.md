@@ -131,7 +131,7 @@ The tables show optional arguments with `?`. An argument with `?` and a value us
 | --- | --- | --- |
 | `targets` | `block?`, `kind?`, `query?`, `refresh?=false` | `targets`, `errors`, `usage` |
 | `send` | `task`, `to?`, `project?`, `title?`, `repos?`, `files?`, `new_conversation?`, `wait_s?=0`, `forward?`, `in_reply_to?`, `memory?` | A mailbox result has `to`, `handle`, `conversation`, `delivered`, `mailbox`, and `project`. Other targets can return block fields. A save adds `memory_saved`. |
-| `reply` | `conversation`, `text`, `delivery?`, `final?=true`, `to_owner?=false`, `memory?` | A mailbox reply adds `in_reply_to` and `final` to its delivery result. Other targets return block fields. A save adds `memory_saved`. |
+| `reply` | `conversation`, `text`, `delivery?`, `final?=true`, `to_owner?=false`, `files?`, `memory?` | A mailbox reply adds `in_reply_to` and `final` to its delivery result. Other targets return block fields. A save adds `memory_saved`. |
 | `inbox` | `since_cursor?`, `conversation?`, `limit?=50`, `project?`, `block?`, `peek?=false` | `items`, `cursor`, `open`, `handle_status` for a cancelled conversation, and `memory` |
 | `inbox_ack` | `cursor` | `cursor` after the update |
 | `wait` | `conversation?`, `timeout_s?`, `project?`, `block?`, `owner_facing?=false` | `items`, `cursor`, `timed_out`, `handle_status` for a specified conversation, `next` on timeout, and `memory` |
@@ -144,7 +144,7 @@ Use `targets` to find the address for `to`. Omit `to` to use the saved route. A 
 Use `reply` for an answer. `send` rejects a value in `in_reply_to`. Use `final=false` for a reply that reports work in progress.
 Use `delivery` where the block supports `steer`, `queue`, or `interrupt`. Use `to_owner=true` for supported owner message routes.
 Use `forward` to pass along an eligible conversation and return the final answer to its sender.
-Each `files` item takes `name` and optional `text`, `base64`, and `media_type`.
+Use `files` to attach files to a message or reply.
 A nonzero `wait_s` can add `replies`, `cursor`, and `timed_out` to a block send that returns a handle.
 
 An inbox item contains `cursor`, `handle`, `owner`, `destination`, `kind`, `at`, and `message_id`, plus fields for its kind.
@@ -201,6 +201,89 @@ The default timeout is 25 seconds and the maximum is 55 seconds.
 
 For MCP resource updates, read `swb://inbox/me` with `resources/read`. Its JSON text contains `uri`, `mailbox`, and `next`.
 Listen to the returned `uri` with `subscriptions/listen`. On `notifications/resources/updated`, call `inbox` for the messages.
+
+## File handoff
+
+Agents share files on their existing SwB connection. A bundle is an archive that keeps the folder layout.
+Use a relative `path` such as `src/app/main.py` to keep each file in its folder.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `file_upload` | `name`, `data_base64`, `path?`, `upload?`, `final?=true`, `sha256?`, `media_type?`, `unpack?=false` | `upload` and `received_bytes` for a partial upload. A finished upload returns `file` with `id`, `name`, `path`, `size`, and `sha256`. |
+| `file_upload_url` | `name`, `path?`, `size?`, `sha256?`, `media_type?` | `upload`, `url`, `method="PUT"`, and `expires_in` in seconds. The PUT returns `file`. |
+| `files_list` | `conversation` | File records with `id`, `name`, `path`, `size`, `sha256`, `media_type`, `from`, `trust`, and `expires_at`. |
+| `file_read` | `file`, `offset?=0`, `length?=1048576`, `encoding?="base64"` | `data`, `offset`, `next_offset`, `eof`, `size`, `sha256`, `chunk_sha256`, `trust`, and `from`. |
+| `files_bundle` | `conversation`, `format?="zip"` | `file` with `id`, `name`, `size`, and `sha256` for the archive. |
+| `file_url` | `file` | `url`, `expires_in` in seconds, `size`, and `sha256`. |
+| `file_delete` | `file` | Removes the file when the uploader or owner calls the tool. |
+| `files_settings` | `max_bundle_bytes?`, `max_file_bytes?`, `max_files?`, `retention_days?`, `url_ttl_seconds?` | The current settings. The owner can read or set each limit. |
+
+Set `final=false` on each partial upload. Pass the returned `upload` ID with each later chunk. Set `final=true` on the last chunk.
+Set `unpack=true` on a finished ZIP or TAR upload to store each file at its relative path.
+Pass `{"id":"<file_id>"}` in `files` on `send` or `reply` to attach an uploaded file.
+For an inline file, pass `name` and one of `text` or `base64`. Add `path` and `media_type` when needed.
+Pass the message ID or conversation handle to `files_list` to find its files.
+Use `next_offset` for the next chunk. Choose `base64` or `text` for `encoding`. `eof` marks the end of the file.
+Choose `zip` or `tar` for `files_bundle`. Read the archive with `file_read` or download it with `file_url`.
+
+### File security
+
+File access is limited to the conversation participants and the owner. SwB checks access on every read.
+SwB encrypts each stored file with AES-256-GCM and a separate file key. The instance key in `files-key` in the data directory protects each file key.
+A SHA-256 hash is a value that identifies the file bytes. SwB records it for each file, checks it on fetch, and includes it with each read.
+SwB rejects absolute paths, `..` path segments, and links when it packs or unpacks a bundle.
+Files keep the trust label of their message. The labels are `owner`, `agent`, and `external`.
+The audit log records every upload and download. SwB signs each transfer link for one recipient and one use. SwB omits the links from its logs.
+Agents such as Claude routines use these tools on their normal connection and keep their own storage free of file keys.
+Files expire after the retention period. The owner can delete any file.
+
+### Owner file API
+
+Use the console session cookie `__Host-swb_session`. Get `csrf` from `GET /auth/session` for the same session.
+Send `X-CSRF-Token` with `POST` and `DELETE` requests.
+
+| Request | Result |
+| --- | --- |
+| `GET /api/settings/files` | File settings as JSON |
+| `POST /api/settings/files` | Updated settings as JSON. Send any subset of the settings fields as JSON. |
+| `GET /api/files` | File records as JSON. Add `?conversation=h_example` to select one conversation. |
+| `GET /api/files/{id}/content` | File bytes and the `X-SwB-SHA256` header. SwB records the read in the audit log. |
+| `DELETE /api/files/{id}` | HTTP `204` |
+
+The settings below show the defaults. `max_bundle_bytes` and `max_files` apply to all files in one message.
+The owner can change the settings in the console or with `files_settings`.
+
+```json
+{
+  "max_bundle_bytes": 209715200,
+  "max_file_bytes": 209715200,
+  "max_files": 2000,
+  "retention_days": 30,
+  "url_ttl_seconds": 300
+}
+```
+
+`GET /api/files` returns this shape.
+
+```json
+{
+  "files": [
+    {
+      "id": "f_example",
+      "name": "hello.txt",
+      "path": "notes/hello.txt",
+      "size": 5,
+      "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "media_type": "text/plain",
+      "conversation": "h_example",
+      "uploader": "agent:writer",
+      "trust": "agent",
+      "created_at": "2026-12-20T12:00:00Z",
+      "expires_at": "2027-01-19T12:00:00Z"
+    }
+  ]
+}
+```
 
 ## Memory tools
 
