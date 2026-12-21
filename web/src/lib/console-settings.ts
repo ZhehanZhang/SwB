@@ -28,3 +28,27 @@ export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: ({ signal }) => requestJson("/api/settings", isSettings, { signal }),
 })
+
+export const fileSettingsKeys = [
+  "max_bundle_bytes", "max_file_bytes", "max_files", "retention_days", "url_ttl_seconds",
+] as const
+
+type FileSettings = Record<(typeof fileSettingsKeys)[number], number>
+
+function isFileSettings(value: unknown): value is FileSettings {
+  return isObject(value) && fileSettingsKeys.every(key => {
+    const limit = value[key]
+    return typeof limit === "number" && Number.isSafeInteger(limit) && limit > 0
+  })
+}
+
+export const fileSettingsQuery = queryOptions({
+  queryKey: ["settings", "files"],
+  queryFn: ({ signal }) => requestJson("/api/settings/files", isFileSettings, { signal }),
+})
+
+export function saveFileSettings(limits: Partial<FileSettings>, csrf: string | null) {
+  return requestJson("/api/settings/files", isFileSettings, {
+    method: "POST", csrf, headers: { "Content-Type": "application/json" }, body: JSON.stringify(limits),
+  })
+}
