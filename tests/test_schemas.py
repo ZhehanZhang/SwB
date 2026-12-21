@@ -19,6 +19,7 @@ CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", 
 WEBHOOK = {"webhook_create", "webhook_list", "webhook_rotate", "webhook_revoke", "webhook_test"}
 HOOK = {"inbox_ack", "muse_hook_setup", "muse_hook_status", "muse_hook_test", "muse_hook_revoke"}
 CLOUD = {"cloud_session_register"}
+FILES = {"file_upload", "file_upload_url", "files_list", "file_read", "files_bundle", "file_url", "file_delete", "files_settings"}
 
 
 def tools(c):
@@ -28,7 +29,7 @@ def tools(c):
 def test_tool_set_and_schemas(make):
     _, c = make()
     t = tools(c)
-    assert set(t) == CORE | GENERIC | COMPANION | CAPY | WEBHOOK | HOOK | CLOUD
+    assert set(t) == CORE | GENERIC | COMPANION | CAPY | WEBHOOK | HOOK | CLOUD | FILES
     assert t["switchboard_status"]["title"] == "SwB status"
     for name, tool in t.items():
         assert 40 <= len(tool["description"]) <= 700, name
@@ -46,7 +47,7 @@ def test_tool_set_and_schemas(make):
 
 def test_capy_tools_only_with_the_capy_destination(make):
     _, c = make(config={"public_url": "https://switchboard.example.test", "auth": {"owner_emails": ["o@example.test"], "owner_agents": ["capy"]}})
-    assert set(tools(c)) == CORE | GENERIC | COMPANION | WEBHOOK | HOOK | CLOUD
+    assert set(tools(c)) == CORE | GENERIC | COMPANION | WEBHOOK | HOOK | CLOUD | FILES
 
 
 def test_annotations_mark_reads_and_writes(make):

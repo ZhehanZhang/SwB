@@ -233,7 +233,7 @@ public struct SwBFile: Decodable, Sendable, Equatable, Identifiable {
     public let mediaType: String?
     public let conversation: String?
     public let uploader: String
-    public let trust: String
+    public let trust: String?
     public let createdAt: String
     public let expiresAt: String
 

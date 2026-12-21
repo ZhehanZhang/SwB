@@ -16,6 +16,7 @@ import secrets
 import shutil
 import stat
 import tarfile
+import threading
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS files (
   trust TEXT, sender TEXT, created_at REAL NOT NULL, expires_at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS files_conversation ON files(conversation);
 CREATE INDEX IF NOT EXISTS files_root ON files(root);
+CREATE INDEX IF NOT EXISTS files_expires ON files(expires_at);
 CREATE TABLE IF NOT EXISTS file_links (nonce TEXT PRIMARY KEY, expires_at REAL NOT NULL);
 """
 
@@ -168,6 +170,7 @@ class Files:
             self.store.db.executescript(SCHEMA)
         self._master: AESGCM | None = None
         self._inline: set[str] = set()
+        self._write = threading.RLock()
 
     # Keys and parts -------------------------------------------------------------------------
 
@@ -195,6 +198,10 @@ class Files:
         return data
 
     def _append(self, file_id: str, data: bytes) -> None:
+        with self._write:
+            self._append_part(file_id, data)
+
+    def _append_part(self, file_id: str, data: bytes) -> None:
         row = self.store.one("SELECT * FROM files WHERE id = ?", (file_id,))
         parts = json.loads(row["parts"])
         nonce = secrets.token_bytes(12)
@@ -352,15 +359,16 @@ class Files:
         return row
 
     def append(self, principal: Principal, upload: str, data: bytes) -> int:
-        row = self._uploading(principal, upload)
-        limit = self.limits()["max_file_bytes"]
-        if row["size"] + len(data) > limit:
-            self._remove(upload)
-            self._audit(principal, "upload", "refused", row, f"larger than {limit} bytes")
-            raise FileError(f"The file is larger than the {limit // MB} MB limit.")
-        for start in range(0, len(data), PART):
-            self._append(upload, data[start:start + PART])
-        return row["size"] + len(data)
+        with self._write:
+            row = self._uploading(principal, upload)
+            limit = self.limits()["max_file_bytes"]
+            if row["size"] + len(data) > limit:
+                self._remove(upload)
+                self._audit(principal, "upload", "refused", row, f"larger than {limit} bytes")
+                raise FileError(f"The file is larger than the {limit // MB} MB limit.")
+            for start in range(0, len(data), PART):
+                self._append(upload, data[start:start + PART])
+            return row["size"] + len(data)
 
     def finish(self, principal: Principal, upload: str, sha256: str | None = None) -> dict[str, Any]:
         row = self._uploading(principal, upload)
@@ -625,7 +633,8 @@ class Files:
             raise FileRefused(OWNER_REQUIRED)
         self.purge()
         where, args = (" AND (conversation = ? OR root = ?)", (conversation, conversation)) if conversation else ("", ())
-        return [{**self.describe(row), "uploader": row["uploader"], "status": row["status"], "created_at": iso(row["created_at"])}
+        return [{"conversation": None, "trust": None, **self.describe(row), "uploader": row["uploader"], "status": row["status"],
+                 "created_at": iso(row["created_at"])}
                 for row in self.store.q(f"SELECT * FROM files WHERE status IN ('ready', 'attached'){where} ORDER BY created_at DESC LIMIT 500", args)]
 
     # Signed links ---------------------------------------------------------------------------
