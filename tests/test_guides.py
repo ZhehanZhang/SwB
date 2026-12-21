@@ -18,7 +18,7 @@ from switchboard.auth import Principal
 from switchboard.blocks.capy import CapyBlock
 from switchboard.blocks.mcp.coding import GUIDES as CODING_CONNECT_GUIDES
 from switchboard.doc_links import docs_version, rewrite_doc_links
-from switchboard.guidance import guide_bundle, guide_role
+from switchboard.guidance import guide_bundle, guide_role, routine_setup
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path("scripts/build_guides.py")
@@ -52,6 +52,7 @@ def test_guide_for_each_role_and_trigger(guides, agent, role, heading, trigger):
     bundle = guide_bundle()["guides"]
     expected = bundle["baseline"]["text"].rstrip() + "\n\n" + bundle[role]["sections"][trigger]
     assert out.pop("skill_install")["name"] == f"swb-{role}"
+    assert out.pop("routine_setup", None) == (routine_setup("example") if trigger == "setup" else None)
     assert out == {"role": role, "trigger": trigger, "version": bundle[role]["version"], "project": "example",
                    "docs_version": docs_version(), "text": rewrite_doc_links(expected, core.cfg.public_url)}
     assert f"# {heading}\n" in out["text"]

@@ -37,7 +37,8 @@ def register(block: "ClaudeRoutineBlock", mcp: MCPServer, kit: Any) -> None:
         "completes the first link; pass its slug to attach while it is still pending. Similar existing or pending projects come back as "
         "candidates unless create_new=true. Never ask for or pass the token: the result's link is where the owner enters it (one paste, one click, 30 "
         "minutes, once). Re-registering for the same SwB project and Claude Project replaces any link still waiting for the owner. "
-        "Give him the latest link, then check routine_list."), annotations=kit.WRITE_IDEMPOTENT)
+        "Give him the latest link, then check routine_list. The result's routine_setup holds routine_prompt, the exact routine prompt for the "
+        "project. Give it to the owner to paste exactly as given. Write no custom prompt. Follow routine_setup.steps in order."), annotations=kit.WRITE_IDEMPOTENT)
     async def routine_register(ctx: Context, fire_url: Annotated[str, Field(description="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire, or the trig_ id")],
                                claude_project: Annotated[str, Field(description="the Claude Project's name, e.g. ExampleProject Provision")],
                                project: Annotated[str | None, Field(description="SwB project slug from project_list (or a new slug)")] = None,

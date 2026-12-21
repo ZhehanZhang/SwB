@@ -33,7 +33,7 @@ from .._routine_retry import http_failure, retry_delay
 from ...audit import iso
 from ...block_env import claude_token_env
 from ...config import SLUG_RE
-from ...guidance import routine_stub
+from ...guidance import ROUTINE_PROMPT_RULE, routine_setup
 from ...projects import ProjectError
 from ...refusals import OWNER_REQUIRED, SCOPE_REQUIRED, PolicyRefusal
 from ...subject import lead_with_subject
@@ -80,7 +80,9 @@ Use claude:<project> for the same route or the routine name for a specific routi
 Replies arrive in your SwB inbox with in_reply_to set to the conversation from send.
 The routine sends its handoff with final=false and its answer with final=true.
 Use project_list to find the project and routine_register to register the session's routine.
-Give the owner the one-time link to enter the routine token."""
+Give the owner the one-time link to enter the routine token.
+connect(what="claude-project"), routine_register and swb_guide return routine_setup with the project's routine_prompt.
+""" + ROUTINE_PROMPT_RULE
 
 
 def _sha(text: str) -> str:
@@ -652,15 +654,15 @@ class ClaudeRoutineBlock(Block):
                 next_steps.append({"by": "you", "do": "Find the matching SwB project before registering a new one.",
                                    "call": {"tool": "project_list", "arguments": {}}})
             routine_title = title or (p.links.get("claude_project") if p else None)
-            stub = routine_stub("claude", slug or "<project>")
+            setup = routine_setup(slug)
             next_steps.append({"by": "person", "do": "Open or create a Claude Code routine in the Claude Project. "
                                "Add the SwB connector to the routine. Add an API trigger. Share its Fire URL with your SwB agent. "
-                               f"Paste this prompt.\n\n```text\n{stub}\n```"})
+                               f"Paste this prompt exactly as given.\n\n```text\n{setup['routine_prompt']}\n```"})
             registration = {**args, "fire_url": rid or "<fire URL or trigger ID>", "claude_project": routine_title or "<exact Claude Project name>",
                             "project": slug or "<SwB project slug>"}
             next_steps.append({"by": "you", "do": "Register the routine with its Fire URL or trigger ID. Share the private claim link for token entry.",
                                "call": {"tool": "connect", "arguments": {"what": kind, "choose": registration}}})
-            return {"done": done, "next": next_steps}
+            return {"done": done, "next": next_steps, "routine_setup": setup}
         result = await self.core.invoke(principal, self.name, self.action("register"), args)
         if not result["pending"]:
             steps: list[dict[str, Any]] = [{"by": "person", "do": "Confirm which SwB project to use, or confirm that this is a new project."}]
@@ -668,9 +670,9 @@ class ClaudeRoutineBlock(Block):
                 steps.append({"by": "you", "do": f"If the owner chooses {candidate['name']}, call connect with its slug.",
                               "call": {"tool": "connect", "arguments": {"what": kind, "choose": {**args, "project": candidate["slug"]}}}})
             steps.append({"by": "you", "do": "If the owner confirms a new project, call connect with a new slug in choose.project and choose.create_new=true."})
-            return {"done": done, "next": steps}
+            return {"done": done, "next": steps, "routine_setup": routine_setup(args.get("project") or slug)}
         done.append(f"Prepared Claude routine {result['name']} for {result['project']}.")
-        return {"done": done, "next": [{"by": "person", "link": result["link"],
+        return {"done": done, "routine_setup": routine_setup(result["project"]), "next": [{"by": "person", "link": result["link"],
                 "do": "Open this private link to enter the Claude routine token, or pass the link to swb claim on the server."}]}
 
     def actions(self) -> list[Action]:
@@ -713,6 +715,7 @@ class ClaudeRoutineBlock(Block):
             raise PolicyRefusal(OWNER_REQUIRED)
         out = self.register(fire=fire_url, claude_project=claude_project, project=project, project_name=project_name, description=description,
                             create_new=create_new, name=name, primary=primary, actor=f"{p.kind}:{p.source}", principal=p)
+        out["routine_setup"] = routine_setup(out.get("project") or (project or "").strip().lower().removeprefix("project:") or None)
         call.note(target=out.get("name") or "-", excerpt=f"routine register for {out.get('project') or project or '?'}: {'pending' if out['pending'] else 'candidates'}")
         return out
 
