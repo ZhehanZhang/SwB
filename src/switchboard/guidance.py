@@ -36,6 +36,28 @@ def routine_stub(agent: str, project: str) -> str:
     return guide_bundle()["routine_stub"].strip().replace("<agent>", agent).replace("<project>", project)
 
 
+ROUTINE_PROMPT_RULE = "Paste routine_prompt as the routine's prompt exactly as given. Write no custom prompt and add nothing to it."
+
+
+def routine_setup(project: str | None, agent: str = "claude") -> dict[str, Any]:
+    """The one routine prompt and setup steps every SwB surface returns for a project."""
+    slug = project or "<project>"
+    return {
+        "routine_prompt": routine_stub(agent, slug),
+        "rule": ROUTINE_PROMPT_RULE,
+        "steps": [
+            f"Create a Claude Code routine named swb {slug} in the Claude Project.",
+            "Add the SwB connector to the routine.",
+            "Paste routine_prompt as the routine's prompt. Change nothing.",
+            "Add an API trigger with Trigger > + > API.",
+            "Copy the Fire URL or the trig_ ID and give it to the SwB agent.",
+            "Select Generate token and keep the token for the private claim link.",
+            'The SwB agent calls connect(what="claude-project") with fire_url, claude_project and project in choose.',
+            "Open the private claim link, paste the token and select Save token.",
+        ],
+    }
+
+
 def guide_role(p: Principal, agents: Agents) -> GuideRole:
     """Honor SwB's registry, then recognize standard paired or configured agent names."""
     registered = agents.specs.get(p.source)
@@ -110,6 +132,8 @@ def guide_for(p: Principal, agents: Agents, projects: Projects, public_url: str 
     out = {"role": role, "trigger": trigger, "version": guide["version"], "project": guide_project(p, projects),
            "docs_version": version, "text": rewrite_doc_links(f"{baseline}\n\n{role_text}", public_url),
            "skill_install": skill_install(role, p.source)}
+    if trigger == "setup" or p.source in ("claude", "claude-project"):
+        out["routine_setup"] = routine_setup(out["project"])
     if include_docs:
         pages = bundle["docs"] if bundle["docs_version"] == version else {}
         out["docs"] = {slug: rewrite_doc_links(text, public_url) for slug, text in pages.items()}

@@ -10,7 +10,7 @@ Help me connect this Claude Project to SwB. SwB carries messages and stores shar
 
 If the SwB tools are missing, give me the path `Customize > Connectors > Add > Add custom connector`. Ask me to enter `https://swb.example.com/mcp` as the SwB MCP address. Ask me to approve the SwB sign-in. Wait for me to confirm.
 
-Call `connect(what="claude-project")` from a SwB client with unrestricted owner access. Do each step marked "you" yourself. Choose the SwB project slug with me. If setup needs a routine, create a Claude Code routine named `swb <project>` in this Claude Project. Add the SwB connector. Save these three lines as the routine prompt. Replace each placeholder with the routine name or SwB project slug.
+Call `connect(what="claude-project")` from a SwB client with unrestricted owner access. Do each step marked "you" yourself. Choose the SwB project slug with me. If setup needs a routine, create a Claude Code routine named `swb <project>` in this Claude Project. Add the SwB connector. Use `routine_setup.routine_prompt` from `connect` as the routine prompt. Paste it exactly as given. Write no custom prompt. Follow `routine_setup.steps` in order. The prompt has this form.
 
 ```text
 You are <agent>.
@@ -18,7 +18,7 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-If I already have a routine, ask me to open it and select **Edit**. Ask me to add the SwB connector, paste the three lines as the routine prompt and save.
+If I already have a routine, ask me to open it and select **Edit**. Ask me to add the SwB connector, paste `routine_prompt` exactly as given and save.
 
 Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
 

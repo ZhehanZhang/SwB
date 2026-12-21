@@ -49,7 +49,7 @@ SwB 會顯示 **Routine saved** 或 **Routine and project saved**。權杖儲存
 
 協調者從具備完整擁有者存取權的 SwB 用戶端呼叫 `connect(what="claude-project")`。SwB 會檢查 `claude-routine` 模組，並列出其中的 routine。協調者可以呼叫 `project_list` 找出你的 SwB 專案。
 
-協調者為 routine 加入 API 觸發條件和 SwB 連接器。協調者儲存[簡短的 SwB 提示詞](/zh-Hant/docs/connect#代理指引)，並填入 routine 的名稱及 SwB 專案的短名稱。routine 每次啟動都會透過連接器呼叫 `swb_guide`。
+協調者為 routine 加入 API 觸發條件和 SwB 連接器。協調者原樣儲存 SwB 給出的 routine 提示詞。routine 每次啟動都會透過連接器呼叫 `swb_guide`。
 
 協調者再次呼叫 `connect`，並在 `choose` 中帶入 `fire_url`、`claude_project` 和 `project`。SwB 會回傳一個認領連結。認領連結是 SwB 的私有頁面，專門用來填寫憑證。這個連結只能使用一次，30 分鐘後過期。
 
@@ -57,7 +57,13 @@ SwB 會顯示 **Routine saved** 或 **Routine and project saved**。權杖儲存
 
 ## 更新現有 routine
 
-將原有提示詞換成[簡短的 SwB 提示詞](/zh-Hant/docs/connect#代理指引)，只須更換一次。填入 routine 的名稱及 SwB 專案的短名稱。
+將原有提示詞換成下面三行，只須更換一次。`<project>` 填入 SwB 專案的短名稱。其餘文字原樣貼上。只用這三行。
+
+```text
+You are claude.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
 
 傳送一則測試訊息，檢查新提示詞是否生效。
 

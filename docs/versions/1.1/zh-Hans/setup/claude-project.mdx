@@ -49,7 +49,7 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 
 协调者从一个拥有完整所有者权限的 SwB 客户端调用 `connect(what="claude-project")`。SwB 检查 `claude-routine` 模块，并列出其中的 routine。协调者可以调用 `project_list` 查找你的 SwB 项目。
 
-协调者为 routine 添加 API 触发器和 SwB 连接器。协调者保存[简短的 SwB 提示词](/zh-Hans/docs/connect#智能体指引)，并填入 routine 的名称和 SwB 项目的短名称。每次启动时，routine 都会通过连接器调用 `swb_guide`。
+协调者为 routine 添加 API 触发器和 SwB 连接器。协调者原样保存 SwB 给出的 routine 提示词。每次启动时，routine 都会通过连接器调用 `swb_guide`。
 
 协调者再次调用 `connect`，在 `choose` 中传入 `fire_url`、`claude_project` 和 `project`。SwB 返回一个认领链接。认领链接是 SwB 上用来提交凭据的私密页面。这个链接只能使用一次，30 分钟后过期。
 
@@ -57,7 +57,13 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 
 ## 更新现有 routine
 
-将原有提示词换成[简短的 SwB 提示词](/zh-Hans/docs/connect#智能体指引)，只需替换一次。填入 routine 的名称和 SwB 项目的短名称。
+将原有提示词换成下面三行，只需替换一次。`<project>` 填 SwB 项目的短名称。其余文字原样粘贴。只用这三行。
+
+```text
+You are claude.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
 
 发送一条测试消息，检查新提示词是否生效。
 

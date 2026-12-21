@@ -8,6 +8,7 @@ from conftest import CAPTAIN, CAPTAIN2, CAPY_KEY, OTHER_PROJECT, OWNER, SERVICE_
 from switchboard.auth import Principal
 from switchboard.config import translate_v1
 from switchboard.doc_links import docs_version
+from pathlib import Path
 from test_project_routines import TOKEN
 
 
@@ -240,3 +241,32 @@ def test_limited_principals_get_directions_only(make, capy, principal):
     assert len(capy.requests) == before
     assert not core.routes.list("capy") and not claude.pending()
     assert not core.store.q("SELECT * FROM secrets")
+
+
+def test_every_routine_setup_surface_returns_the_same_routine_prompt(make):
+    from switchboard.blocks.claude_routine import INSTRUCTIONS
+
+    ROOT = Path(__file__).resolve().parents[1]
+    from switchboard.guidance import ROUTINE_PROMPT_RULE, routine_setup
+
+    core, client = make(config())
+    core.projects.create(slug="demo", name="Demo", links={"capy_project": OTHER_PROJECT})
+    expected = routine_setup("demo")
+    assert expected["routine_prompt"] == "You are claude.\nYour SwB project is demo.\nOn every wake, call swb_guide and follow its guidance."
+    steps = connect(client, "claude-project", project="demo", choose={"claude_project": "Demo Web"})
+    assert steps["routine_setup"] == expected
+    assert f"```text\n{expected['routine_prompt']}\n```" in steps["next"][0]["do"]
+    registered = payload(call(client, STATIC_KEY, "routine_register", {"fire_url": "trig_01EXAMPLE", "claude_project": "Demo Web", "project": "demo"}))
+    assert (registered["routine_prompt"], registered["rule"]) == (expected["routine_prompt"], expected["rule"])
+    pending = connect(client, "claude-project", project="demo", choose={"claude_project": "Demo Web", "fire_url": "trig_01EXAMPLE"})
+    assert pending["routine_setup"] == expected
+    guide = payload(call(client, STATIC_KEY, "swb_guide", {"trigger": "setup"}))
+    assert guide["routine_setup"] == routine_setup(guide["project"])
+    assert ROUTINE_PROMPT_RULE in INSTRUCTIONS
+    prompt = (ROOT / "src/switchboard/prompts/setup/claude-project.md").read_text(encoding="utf-8")
+    assert "routine_setup.routine_prompt" in prompt and "Paste it exactly as given." in prompt
+    block = f"```text\n{routine_setup(None)['routine_prompt']}\n```"
+    pages = sorted(ROOT.glob("docs/*/setup/claude-project.mdx")) + sorted(ROOT.glob("docs/versions/1.1/*/setup/claude-project.mdx"))
+    assert len(pages) == 16
+    for page in pages:
+        assert block in page.read_text(encoding="utf-8"), page
