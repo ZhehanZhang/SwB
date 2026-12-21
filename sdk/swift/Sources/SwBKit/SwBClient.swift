@@ -396,18 +396,21 @@ public actor SwBClient {
         _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil
     ) async throws -> (Data, HTTPURLResponse) {
         let root = try SwBAuthAddress.root(serverURL)
+        guard root.scheme == "https" else { throw SwBAuthError.invalidServerURL }
         guard let ownerSessionCookie,
               ownerSessionCookie.range(of: #"\A[A-Za-z0-9_-]+\z"#, options: .regularExpression) != nil
         else { throw SwBClientError.ownerSessionRequired }
         let session = URLSession(configuration: ownerSessionConfiguration, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
 
-        var request = URLRequest(url: root.appending(path: path).appending(queryItems: query))
+        let endpoint = root.appending(path: path)
+        var request = URLRequest(url: query.isEmpty ? endpoint : endpoint.appending(queryItems: query))
+        let cookie = "__Host-swb_session=\(ownerSessionCookie)"
         request.httpMethod = method
-        request.setValue("__Host-swb_session=\(ownerSessionCookie)", forHTTPHeaderField: "Cookie")
+        request.setValue(cookie, forHTTPHeaderField: "Cookie")
         if method != "GET" {
             var sessionRequest = URLRequest(url: root.appending(path: "auth/session"))
-            sessionRequest.setValue(request.value(forHTTPHeaderField: "Cookie"), forHTTPHeaderField: "Cookie")
+            sessionRequest.setValue(cookie, forHTTPHeaderField: "Cookie")
             let (data, _) = try await Self.ownerResponse(session, sessionRequest)
             let state = try JSONDecoder().decode(OwnerSessionResult.self, from: data)
             guard state.signedIn, let csrf = state.csrf, !csrf.isEmpty else {

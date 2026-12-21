@@ -111,7 +111,7 @@ The app contract describes the [message fields and webhook handshake](../../docs
 
 ## Manage file handoffs
 
-Use SwB 1.1.12 or later. Supply the value of the active `__Host-swb_session` console cookie as `ownerSessionCookie`.
+Use the HTTPS address of SwB 1.1.12 or later. Supply the value of the active `__Host-swb_session` console cookie as `ownerSessionCookie`.
 SwBKit fetches the session's request token for changes. Keep the session cookie in secure storage.
 
 | SwBKit method | Owner API |
