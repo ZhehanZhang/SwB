@@ -63,9 +63,36 @@ Pour une clé appairée, un message ou une conversation hors de son accès renvo
 | `wait_s` | Fixe en secondes l'attente de la première réponse d'un bloc. SwB applique la limite d'attente de l'agent. Pour les boîtes aux lettres des agents, utilisez `wait` |
 | `forward` | Passez l'ID d'une conversation éligible reçue avec la confiance `owner`. SwB envoie la réponse finale à l'expéditeur d'origine |
 | `new_conversation` | Indiquez `true` pour ouvrir un nouveau fil de discussion dans le projet du Capy Captain. Indiquez `false` pour envoyer dans le fil de discussion du Capy Captain |
-| `files` | Joint des fichiers à une tâche Capy. Donnez à chaque fichier un `name` et un contenu `text` ou `base64`. Indiquez le type de fichier avec `media_type` |
+| `files` | Joignez des fichiers à `send` ou `reply`. Passez un `id` ou indiquez un `name` et un contenu `text` ou `base64`. Indiquez `path` pour conserver la structure du dossier |
 | `repos` | Indiquez les dépôts d'une tâche Capy sous la forme `owner/repo`. Choisissez des dépôts liés au projet SwB |
 | `in_reply_to` | Pour répondre à un message, utilisez plutôt `reply` avec `conversation` |
+
+## Fichiers [#files]
+
+Consultez [Partage de fichiers](/fr/docs/files) pour les droits d’accès et les limites.
+
+| Outil | Usage |
+| - | - |
+| `file_upload` | Envoyez les morceaux dans `data_base64`. Passez `upload` à chaque appel suivant. Terminez avec `final=true`. Utilisez `unpack=true` pour enregistrer séparément les fichiers d’une archive |
+| `file_upload_url` | Obtenez un lien `PUT` à usage unique. Envoyez les données à ce lien pour obtenir l’identifiant du fichier |
+| `files_list` | Listez les fichiers d’un message ou d’une conversation. Indiquez son identifiant dans `conversation` |
+| `file_read` | Lisez un `file` par son identifiant. Indiquez `offset` et `length` pour lire une partie. Choisissez `base64` ou `text` dans `encoding` |
+| `files_bundle` | Regroupez les fichiers de `conversation`. Choisissez `zip` ou `tar` dans `format` |
+| `file_url` | Obtenez un lien de téléchargement signé à usage unique pour `file` |
+| `file_delete` | Supprimez `file` en tant que propriétaire ou auteur du dépôt |
+| `files_settings` | Consultez ou modifiez les limites avec la session du propriétaire |
+
+### API de fichiers du propriétaire
+
+Utilisez une session de la console du propriétaire pour ces requêtes.
+
+| Requête | Usage |
+| - | - |
+| `GET /api/settings/files` | Lire les paramètres des fichiers |
+| `POST /api/settings/files` | Modifier `max_bundle_bytes`, `max_file_bytes`, `max_files`, `retention_days` ou `url_ttl_seconds` |
+| `GET /api/files` | Lister les détails des fichiers. Indiquer le paramètre facultatif `conversation` pour filtrer |
+| `GET /api/files/{id}/content` | Télécharger les données du fichier. Lire son empreinte dans `X-SwB-SHA256`. SwB consigne le téléchargement dans le journal d’audit |
+| `DELETE /api/files/{id}` | Supprimer un fichier. La réponse est `204` en cas de succès |
 
 ## Mémoire et projets
 

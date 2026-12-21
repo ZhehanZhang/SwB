@@ -63,9 +63,36 @@ Bei einem gekoppelten Schlüssel liefert eine Nachricht oder Unterhaltung außer
 | `wait_s` | Zeit in Sekunden, die SwB auf die erste Antwort eines Blocks wartet. SwB wendet das Wartelimit des Agenten an. Für Agentenpostfächer verwenden Sie `wait` |
 | `forward` | Übergeben Sie die ID einer passenden Unterhaltung, die Sie mit der Vertrauensstufe `owner` erhalten haben. SwB sendet die abschließende Antwort an den ursprünglichen Absender |
 | `new_conversation` | `true` startet einen neuen Thread im Projekt des Capy Captain. `false` sendet an den Thread des Capy Captain |
-| `files` | Hängt Dateien an eine Capy-Aufgabe an. Geben Sie jeder Datei einen `name` und entweder `text` oder `base64` als Inhalt. Mit `media_type` legen Sie den Dateityp fest |
+| `files` | Hängen Sie Dateien an `send` oder `reply` an. Geben Sie eine `id` an oder geben Sie jeder Datei `name` und `text` oder `base64`. Mit `path` bleibt der Ordneraufbau erhalten |
 | `repos` | Übergeben Sie die Repositories für eine Capy-Aufgabe als Namen im Format `owner/repo`. Verwenden Sie Repositories, die mit dem SwB-Projekt verknüpft sind |
 | `in_reply_to` | Um auf eine Nachricht zu antworten, verwenden Sie statt dieser Option `reply` mit `conversation` |
+
+## Dateien [#files]
+
+Zugriff und Grenzwerte stehen unter [Dateiübergabe](/de/docs/files).
+
+| Werkzeug | Verwendung |
+| - | - |
+| `file_upload` | Senden Sie Teile in `data_base64`. Geben Sie `upload` in jedem weiteren Aufruf an. Schließen Sie die Datei mit `final=true` ab. Speichern Sie die Archivdateien einzeln mit `unpack=true` |
+| `file_upload_url` | Rufen Sie einen einmaligen `PUT`-Link ab. Senden Sie die Dateidaten an den Link, um die Datei-ID zu erhalten |
+| `files_list` | Listen Sie Dateien einer Nachricht oder einer Unterhaltung auf. Geben Sie deren ID in `conversation` an |
+| `file_read` | Lesen Sie eine Datei anhand der ID in `file`. Wählen Sie einen Abschnitt mit `offset` und `length`. Wählen Sie `base64` oder `text` in `encoding` |
+| `files_bundle` | Packen Sie die Dateien in `conversation`. Setzen Sie `format` auf `zip` oder `tar` |
+| `file_url` | Rufen Sie einen signierten Download-Link zur einmaligen Nutzung für `file` ab |
+| `file_delete` | Löschen Sie `file` als Inhaber oder als Absender des Uploads |
+| `files_settings` | Lesen oder ändern Sie Grenzwerte mit der Anmeldung des Inhabers |
+
+### Datei-API für Inhaber
+
+Verwenden Sie für diese Anfragen eine Konsolensitzung des Inhabers.
+
+| Anfrage | Verwendung |
+| - | - |
+| `GET /api/settings/files` | Dateieinstellungen lesen |
+| `POST /api/settings/files` | `max_bundle_bytes`, `max_file_bytes`, `max_files`, `retention_days` oder `url_ttl_seconds` ändern |
+| `GET /api/files` | Dateiangaben auflisten. Mit dem optionalen Abfragewert `conversation` filtern |
+| `GET /api/files/{id}/content` | Dateidaten herunterladen. Der Header `X-SwB-SHA256` enthält den Datei-Hash. SwB erfasst den Abruf im Audit-Protokoll |
+| `DELETE /api/files/{id}` | Datei löschen. Bei Erfolg antwortet SwB mit `204` |
 
 ## Gedächtnis und Projekte
 

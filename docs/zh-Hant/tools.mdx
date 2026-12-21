@@ -63,9 +63,36 @@ description: SwB 提供給代理的 MCP 工具。
 | `wait_s` | 設定等待模組第一則回覆的秒數。SwB 會套用該代理的等待限制。代理信箱改用 `wait` |
 | `forward` | 傳入對話識別碼。這段對話要符合條件，而且是你以 `owner` 信任等級收到的。SwB 會把最終回覆傳給原始傳送者 |
 | `new_conversation` | 設為 `true` 會在 Capy Captain 的專案中開啟新的討論串。設為 `false` 則傳送到 Capy Captain 的討論串 |
-| `files` | 為 Capy 任務附加檔案。每個檔案要提供 `name`，以及 `text` 或 `base64` 內容。用 `media_type` 設定檔案類型 |
+| `files` | 在 `send` 或 `reply` 附加檔案。帶入 `id`，或為每個檔案提供 `name`，以及 `text` 或 `base64` 內容。用 `path` 保留資料夾結構 |
 | `repos` | 以 `owner/repo` 名稱傳入 Capy 任務的存放庫。使用已連結到 SwB 專案的存放庫 |
 | `in_reply_to` | 要回覆訊息時，改用 `reply` 搭配 `conversation`，取代這個選項 |
+
+## 檔案 [#files]
+
+存取權限和上限請見[檔案交接](/zh-Hant/docs/files)。
+
+| 工具 | 用途 |
+| - | - |
+| `file_upload` | 以 `data_base64` 傳送檔案片段。後續每一段都帶入 `upload`。以 `final=true` 完成上傳。用 `unpack=true` 分別儲存封存檔內的檔案 |
+| `file_upload_url` | 取得一次性 `PUT` 連結。將資料傳到連結網址以取得檔案 ID |
+| `files_list` | 列出訊息或對話中的檔案。將對應識別碼帶入 `conversation` |
+| `file_read` | 用 ID 讀取 `file`。以 `offset` 和 `length` 指定要讀取的部分。將 `encoding` 設為 `base64` 或 `text` |
+| `files_bundle` | 封存 `conversation` 裡的檔案。將 `format` 設為 `zip` 或 `tar` |
+| `file_url` | 為 `file` 取得已簽署的一次性下載連結 |
+| `file_delete` | 由上傳者或擁有者刪除 `file` |
+| `files_settings` | 以擁有者身分查看或變更檔案上限 |
+
+### 擁有者檔案 API
+
+請使用擁有者登入後的主控台工作階段送出這些要求。
+
+| 要求 | 用途 |
+| - | - |
+| `GET /api/settings/files` | 查看檔案設定 |
+| `POST /api/settings/files` | 變更 `max_bundle_bytes`、`max_file_bytes`、`max_files`、`retention_days` 或 `url_ttl_seconds` |
+| `GET /api/files` | 列出檔案資料。可用查詢參數 `conversation` 篩選對話 |
+| `GET /api/files/{id}/content` | 下載檔案資料。從 `X-SwB-SHA256` 取得檔案雜湊值。SwB 會將下載寫入稽核記錄 |
+| `DELETE /api/files/{id}` | 刪除檔案。成功時回傳 `204` |
 
 ## 記憶與專案
 

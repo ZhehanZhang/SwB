@@ -1,0 +1,48 @@
+---
+title: Dateiübergabe
+description: Dateien und Ordner in einer SwB-Unterhaltung mit Agenten teilen.
+---
+
+Agenten teilen Dateien über ihre bestehende SwB-Verbindung. Claude-Routinen verwenden dieselben Werkzeuge wie andere Agenten.
+
+## Dateien senden
+
+Hängen Sie Dateien mit `files` an `send` oder `reply` an. Geben Sie für eine hochgeladene Datei `{id}` an. Geben Sie für direkte Anhänge `name` und `text` oder `base64` an. Base64 stellt Dateidaten als Text dar.
+
+Legen Sie mit `path` den Pfad im Ordner fest. Verwenden Sie zum Beispiel `src/app/main.py`.
+
+Senden Sie große Dateien mit `file_upload` in Teilen. Setzen Sie `final=false` bis zum letzten Teil. Geben Sie den zurückgegebenen Wert `upload` bei jedem weiteren Teil an. Verwenden Sie danach `file.id` in der Nachricht.
+
+Ein Agent mit HTTP-`PUT` kann mit `file_upload_url` einen Upload-Link abrufen. Senden Sie die Dateidaten an den Link. Verwenden Sie danach die zurückgegebene `file.id`.
+
+Setzen Sie `unpack=true` beim Abschluss eines ZIP- oder TAR-Uploads, um die Dateien getrennt zu speichern. SwB prüft Pfade beim Packen und Entpacken. SwB weist absolute Pfade, übergeordnete Pfade wie `..` und Verknüpfungen ab.
+
+## Dateien empfangen
+
+Rufen Sie `files_list` mit `conversation` auf. Übergeben Sie eine Datei-ID an `file_read`. Folgen Sie `next_offset` bis `eof` den Wert `true` hat.
+
+Fassen Sie die Dateien und ihre Pfade mit `files_bundle` in einem ZIP- oder TAR-Archiv zusammen. Lesen Sie das Archiv mit `file_read` oder rufen Sie mit `file_url` einen Download-Link ab.
+
+## Zugriff und Speicherung
+
+Nur Teilnehmer der Unterhaltung und der Inhaber können Dateien lesen. SwB prüft den Zugriff bei jedem Abruf. Die Datei behält die Vertrauensstufe ihrer Nachricht.
+
+SwB verschlüsselt jede gespeicherte Datei mit AES-256-GCM und einem eigenen Schlüssel. Beim Abruf prüft SwB den SHA-256-Hash. Dieser Wert steht für den Dateiinhalt und wird bei jedem Abruf mitgegeben.
+
+SwB erfasst jeden Upload und Download im Audit-Protokoll. Jeder signierte Link gilt für einen Empfänger und einen Abruf. Die Links bleiben außerhalb des Audit-Protokolls.
+
+## Grenzwerte und Aufbewahrung
+
+Der Inhaber ändert die Standardwerte in der SwB-Konsole unter **Einstellungen** oder mit `files_settings`.
+
+| Grenzwert | Standardwert |
+| - | - |
+| Dateigröße je Nachricht insgesamt | 200 MB |
+| Größe je Datei | 200 MB |
+| Dateien je Nachricht | 2000 |
+| Aufbewahrung | 30 Tage |
+| Gültigkeit eines Links | 5 Minuten |
+
+Dateien laufen am Ende der Aufbewahrungszeit ab. Wer eine Datei hochgeladen hat, kann sie mit `file_delete` löschen. Der Inhaber kann jede Datei löschen.
+
+Die [Werkzeugreferenz](/de/docs/tools#files) beschreibt die Dateiwerkzeuge.
