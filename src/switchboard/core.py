@@ -47,6 +47,7 @@ from .env import env_value
 from .fire_caps import ROUTINE_BLOCKS, FireCaps
 from .hook_wake import HookWake
 from .i18n import format_number, owner_locale
+from .files import FileError, FileRefused, Files
 from .inbox import PENDING_OWNER_ROUTE, Inbox
 from .memory import (GENERAL, MAX_TITLE, SYNC_SOURCE_LABELS, SYNC_SOURCES, Memory, MemoryError_, MemoryNotFound, MemoryPath,
                      MemoryRefused, frame_entry, missing_path)
@@ -157,6 +158,7 @@ class Switchboard:
         self.provenance = Provenance(self.store, self.cfg.third_party_window_seconds)
         self.deliveries = DeliveryLog(self)
         self.inbox = Inbox(self.store, self.provenance)
+        self.files = Files(self)
         close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
         self.claude_channels: dict[object, Principal] = {}
@@ -752,7 +754,8 @@ class Switchboard:
                          final: bool = True, allow_self: bool = False, handle: str | None = None,
                          handle_meta: dict[str, Any] | None = None, title: str | None = None,
                          _reply: bool = False, dry_run: bool = False, _allow_unregistered: bool = False,
-                         _session_target: str | None = None, _wake: bool = True, _wake_address: Address | None = None) -> dict[str, Any]:
+                         _session_target: str | None = None, _wake: bool = True, _wake_address: Address | None = None,
+                         files: list[str] | None = None) -> dict[str, Any]:
         """Put a message in another agent's mailbox. The sender is the authenticated caller, never anything in the text.
         A reply (in_reply_to) goes back to whoever sent the original, which may be a block's own agent such as slack.
         allow_self opens a conversation with another session of the same agent (a Claude Project testing its own routine).
@@ -829,6 +832,10 @@ class Switchboard:
             return self.companions.mailbox_result(out, to) if _wake else out
         if root is not None:
             self.turn(root, principal)
+        if files:
+            handle = handle or self.inbox.new_handle()
+            data["files"] = self.attach_files(principal, files, handle, root=root or meta.get("root"), sender=sender)
+            data["text"] = display + self.files.note(data["files"], handle)
         if for_owner:
             handle, recipient = self.inbox.store_owner_item(handle=handle, source=principal.source, project=project_slug, title=title,
                                                             meta=meta, kind="message", data=data, wake=False)
@@ -848,10 +855,29 @@ class Switchboard:
                            excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
         wake = await self._wake_mailbox(principal, self.inbox.handle(handle), address=_wake_address) if _wake else {}
         out = {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
-               "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+               "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {}),
+               **({"files": data["files"]} if files else {})}
         if recipient and not wake and not reader_paths(self, recipient, project_slug):
             out.update(waiting_for_connection=True, note=waiting_note(self, recipient))
         return self.companions.mailbox_result(out, recipient or to) if _wake else out
+
+    def collect_files(self, principal: Principal, files: list[dict[str, Any]] | None) -> list[str]:
+        try:
+            return self.files.collect(principal, files)
+        except FileRefused:
+            raise
+        except FileError as e:
+            raise CoreError(str(e)) from e
+
+    def attach_files(self, principal: Principal, ids: list[str], handle: str, *, root: str | None, sender: dict[str, Any]) -> list[dict[str, Any]]:
+        try:
+            return self.files.attach(principal, ids, handle, root=root, sender=sender)
+        except FileRefused:
+            self.files.release(ids)
+            raise
+        except FileError as e:
+            self.files.release(ids)
+            raise CoreError(str(e)) from e
 
     async def bind_capy_thread(self, principal: Principal, handle: str | None, ref: str | None) -> str | None:
         """Record the sending Captain's own thread on a conversation it opened, so replies wake that thread."""
@@ -1564,13 +1590,20 @@ class Switchboard:
                                 "WHERE handle = ? AND json_extract(meta, '$.forwarded_to') IS NULL", (handle, forward)):
                 raise CoreError(f"conversation {forward} has already been forwarded")
             handle_meta = {**(handle_meta or {}), "forward_of": forward, "root": meta.get("root") or forward}
+        file_ids: list[str] = []
+        if files and not dry_run:
+            mailbox = plan.address is not None and plan.address.block == "agent"
+            stored = [f for f in files if mailbox or f.get("id") or f.get("path")]
+            files = [f for f in files if f not in stored] or None
+            file_ids = self.collect_files(principal, stored)
         try:
             if forward is not None:
                 self.turn(handle_meta["root"], principal)
-            out = await self._send(principal, plan, task=task, title=title, files=files, repos=repos,
+            out = await self._send(principal, plan, task=task, title=title, files=files, repos=repos, file_ids=file_ids,
                                    new_conversation=new_conversation, handle=handle, handle_meta=handle_meta, dry_run=dry_run)
             return {**out, "dry_run": True} if dry_run else out
         except BaseException:
+            self.files.release(file_ids)
             if forward is not None:
                 self.store.x("UPDATE handles SET meta = json_remove(meta, '$.forwarded_to') "
                              "WHERE handle = ? AND json_extract(meta, '$.forwarded_to') = ? "
@@ -1657,13 +1690,14 @@ class Switchboard:
 
     async def _send(self, principal: Principal, plan: SendPlan, *, task: str, title: str | None,
                     files: list[dict[str, Any]] | None, repos: list[str] | None, new_conversation: bool | None,
-                    handle: str | None, handle_meta: dict[str, Any] | None, dry_run: bool) -> dict[str, Any]:
+                    handle: str | None, handle_meta: dict[str, Any] | None, dry_run: bool,
+                    file_ids: list[str] | None = None) -> dict[str, Any]:
         addr, project = plan.address, plan.project
         if plan.trace:
             handle_meta = {**(handle_meta or {}), "trace_route": plan.trace}
         if addr is not None and addr.block == "agent":
             out = await self.agent_send(principal, to=addr.id, text=task, project=project, handle=handle, handle_meta=handle_meta,
-                                        title=title, dry_run=dry_run, _wake_address=plan.wake)
+                                        title=title, dry_run=dry_run, _wake_address=plan.wake, files=file_ids or None)
             if not dry_run:
                 out["to"] = f"agent:{out['to']}"
             return out
@@ -1671,6 +1705,12 @@ class Switchboard:
         action = block.verb("send")
         if action is None:
             raise CoreError(block.send_unavailable())
+        if file_ids:
+            handle = handle or self.inbox.new_handle()
+            sender = self.provenance.sender(principal, self.agents.label(principal.source), task, meta=handle_meta,
+                                            record=self._continuation(handle_meta), chat_owner=self._verified_chat_owner(principal))
+            manifest = self.attach_files(principal, file_ids, handle, root=(handle_meta or {}).get("root"), sender=sender)
+            task += self.files.note(manifest, handle)
         if addr and plan.mailbox and block.wakes_agents:
             action = replace(action, handler=partial(self.send_routine_mailbox, target=addr.id, agent=plan.mailbox))
             kw = {"task": task, "title": title, "project": project}
@@ -1684,6 +1724,10 @@ class Switchboard:
             if not dry_run:
                 out.setdefault("conversation", out.get("handle"))
             out.setdefault("block", block.name)
+            if file_ids:
+                if isinstance(out.get("handle"), str) and out["handle"] != handle:
+                    self.files.move(handle, out["handle"])
+                out["files"] = manifest
         return out
 
     def route_destinations(self) -> tuple[str, ...]:
@@ -1741,6 +1785,9 @@ class Switchboard:
         """reply, status, result or cancel on a conversation, run by the block that owns it."""
         block, h = self._conversation(principal, ref, read=verb in ("status", "result"))
         final = kw.pop("final", None)
+        files = kw.pop("files", None) if verb == "reply" else None
+        if files and (to_owner or h is None):
+            raise CoreError("Send files with a reply to a conversation handle (h_...).")
         if verb == "reply" and to_owner and h is not None and h["meta"].get("channel_mode"):
             return await self.notify_mode_owner(principal, ref, kw.get("text") or "")
         if verb == "cancel" and h is not None and h["destination"] == "mailbox" and h["ref"] != principal.source:
@@ -1760,7 +1807,8 @@ class Switchboard:
                     root = h["meta"].get("root") or h["handle"]
                     self.turn(root, principal)
                     return await self.agent_send(principal, to=target, text=kw.get("text") or "", project=project,
-                                                 handle_meta={"root": root, "continuation_of": h["handle"]})
+                                                 handle_meta={"root": root, "continuation_of": h["handle"]},
+                                                 files=self.collect_files(principal, files) or None)
                 raise CoreRefused(CONVERSATION_REQUIRED, "that conversation is one you sent; replies to it come from the other side (see result)")
             if h["status"] == "cancelled":
                 return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
@@ -1814,7 +1862,7 @@ class Switchboard:
                             "delivered": recipient is not None, "final": final is not False,
                             **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
                 out = await self.agent_send(principal, to=h["ref"], text=kw.get("text") or "", project=h["project"], in_reply_to=h["handle"],
-                                            final=final is not False, _reply=True)
+                                            final=final is not False, _reply=True, files=self.collect_files(principal, files) or None)
                 if channel_mode:
                     self.modes.audit_action(principal, channel_mode, "reply")
                 return {**out,
@@ -1841,6 +1889,11 @@ class Switchboard:
         action = block.verb(verb)
         if action is None:
             raise CoreError(f"{block.name} conversations take no {verb}")
+        if files:
+            sender = self.provenance.sender(principal, self.agents.label(principal.source), kw.get("text") or "", meta=None, record=h,
+                                            chat_owner=self._verified_chat_owner(principal))
+            manifest = self.attach_files(principal, self.collect_files(principal, files), h["handle"], root=h["meta"].get("root"), sender=sender)
+            kw["text"] = (kw.get("text") or "") + self.files.note(manifest, h["handle"])
         if verb == "reply" and final is not None:
             from .chat import ChatBlock
             if isinstance(block, ChatBlock):

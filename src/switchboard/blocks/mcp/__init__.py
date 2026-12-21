@@ -671,6 +671,9 @@ class MCPBlock(Block):
         from .memory_backup_tools import register as register_memory_backup
 
         register_memory_backup(mcp, core, who, sync)
+        from .file_tools import register as register_files
+
+        register_files(mcp, core, who)
 
         @mcp.tool(
             title="Session briefing",

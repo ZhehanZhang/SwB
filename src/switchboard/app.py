@@ -22,6 +22,7 @@ from .api_about import release_version
 from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url, set_up_targets
 from .auth import COMPANION_KEY_PREFIX
 from .blocks.cloud_session.cursor import webhook as cursor_webhook
+from .api_files import LINK_ROUTES
 from .claims import CLAIM_PATH, MEMORY_BACKUP_CREDENTIAL, ClaimError, ClaimInputError, ClaimUnavailable, GroupFieldError
 from .companion_routes import COMPANION_ACTIONS, companion_routes
 from .config import REQUEST_BASE
@@ -753,6 +754,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/slack/requests/{rid}/{verb}", slack_decide, methods=["POST"]),
             Route("/avatars/{name}", avatar, methods=["GET"]),
             Route("/healthz", healthz),
+            *LINK_ROUTES,
             Route(WEBHOOK_KEYS_PATH, public_webhook_keys, methods=["GET"]),
             Route("/api/targets", targets),
             Route("/inbox/poll", inbox_poll, methods=["GET"]),

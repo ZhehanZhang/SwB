@@ -22,6 +22,7 @@ BODY_LIMIT = 1 * 1024 * 1024
 MCP_BODY_LIMIT = 16 * 1024 * 1024
 COMPANION_EMIT_LIMIT = 16 * 1024
 SETUP_BODY_LIMIT = 1024
+FILE_LINK_BODY_LIMIT = 20_000 * 1024 * 1024
 INVALID_FORWARDED = "invalid-forwarded"
 TRUSTED_ONLY_FORWARDED = "trusted-only-forwarded"
 LIMITS = {
@@ -189,6 +190,8 @@ class Guard:
             limit = SETUP_BODY_LIMIT
         elif path == "/api/memory/import" and scope.get("method") == "POST":
             limit = MAX_ARCHIVE_BYTES + 64 * 1024
+        elif path.startswith("/files/put/") and scope.get("method") == "PUT":
+            limit = FILE_LINK_BODY_LIMIT
         elif path.startswith("/api/bot-identities/") and scope.get("method") == "POST":
             limit = MAX_IDENTITY_BODY
         for k, v in scope.get("headers", []):

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from ...projects import Project
 
 Role = Literal["owner", "self", "grant", "owner_or_writer", "route", "setup", "companion"]
-ReadRole = Literal["message", "delivery", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner"]
+ReadRole = Literal["message", "delivery", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner", "file"]
 ReadPolicy = tuple[ReadRole, str | None]
 
 COMPANION_ROUTES: dict[str, Role] = {
@@ -43,6 +43,8 @@ READ_ROLES: dict[str, ReadPolicy] = {
     "capy_status": ("provider_ref", "thread_id"),
     "capy_wait": ("conversation", "handle"),
     "capy_inbox": ("conversation", "handle"),
+    "files_list": ("file", "conversation"),
+    "file_read": ("file", None),
     "memory_read": ("memory", "id"),
     "memory_view": ("memory_path", "path"),
     "memory_history": ("memory_path", "id"),
@@ -97,6 +99,12 @@ MUTATION_ROLES: dict[str, Role] = {
     "connect": "setup",
     "setup_test": "self",
     "secrets_get": "self",
+    "file_upload": "self",
+    "file_upload_url": "self",
+    "files_bundle": "self",
+    "file_url": "self",
+    "file_delete": "self",
+    "files_settings": "self",
     "send": "grant",
     "agent_send": "grant",
     "reply": "self",

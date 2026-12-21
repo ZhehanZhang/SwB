@@ -172,7 +172,9 @@ def frame_companion(row: dict[str, Any], *, details: bool = False, limit: int = 
 
 
 class FileIn(BaseModel):
-    name: str = Field(description="File name, e.g. spec.md")
+    id: str | None = Field(default=None, description="An uploaded file id (f_...) from file_upload. Pass it alone")
+    name: str | None = Field(default=None, description="File name, e.g. spec.md")
+    path: str | None = Field(default=None, description="Relative path that keeps a folder layout, e.g. src/app/main.py")
     text: str | None = Field(default=None, description="File content as text")
     base64: str | None = Field(default=None, description="File content as base64, for binary files")
     media_type: str | None = Field(default=None, description="MIME type, e.g. text/markdown")
@@ -226,6 +228,12 @@ class Kit:
             return await self.run(self.core.invoke(self.who(ctx), block, b.action(action), kw))
         except BlockError as e:
             raise ToolError(str(e)) from e
+
+    @staticmethod
+    def file_in(f: FileIn) -> dict[str, Any]:
+        if f.id is None and not f.name:
+            raise ToolError("Give each file an id or a name.")
+        return f.model_dump()
 
     def scoped(self, p: "Principal", project: str | None) -> None:
         if project:
@@ -315,7 +323,7 @@ class Kit:
                          "For agent:owner, SwB tries the most recent agent with owner-trusted activity in the last 30 minutes, "
                          "then the project's main agent, then the global owner route. Give the goal, context, repos and completion criteria. "
                          "Use wait with the returned conversation to read the reply. Use forward to hand off a conversation "
-                         "and route the final answer to its sender."),
+                         "and route the final answer to its sender. Hand off files with files. The other agent reads them with files_list."),
             annotations=SEND,
         )
         async def send(
@@ -325,7 +333,7 @@ class Kit:
             project: ProjectArg = None,
             title: Annotated[str | None, Field(description="Short title")] = None,
             repos: Annotated[list[str] | None, Field(description="owner/repo names the task concerns; must be linked to the project")] = None,
-            files: Annotated[list[FileIn] | None, Field(description="Optional files to attach")] = None,
+            files: Annotated[list[FileIn] | None, Field(description="Files to hand off: uploaded ids from file_upload, or small inline files. Pass a path on each file to send a folder")] = None,
             new_conversation: Annotated[bool | None, Field(description="For a target that is a long-lived thread (a Captain): true starts a new one instead")] = None,
             wait_s: Annotated[float, Field(ge=0, description="Seconds to wait for a first reply before returning (capped per client)")] = 0,
             forward: Annotated[str | None, Field(description="Conversation handle you received and are handing off")] = None,
@@ -341,18 +349,20 @@ class Kit:
             if project or not mailbox:
                 kit.scoped(p, project)
             out = await kit.send(p, wait_s=wait_s, memory=memory, task=task, to=to, project=project, title=title, repos=repos,
-                                 files=[f.model_dump() for f in files] if files else None, new_conversation=new_conversation, forward=forward)
+                                 files=[kit.file_in(f) for f in files] if files else None, new_conversation=new_conversation, forward=forward)
             if capy_thread and isinstance(out, dict) and (jam := await core.bind_capy_thread(p, out.get("handle"), capy_thread)):
                 out["capy_thread"] = jam
             return out
 
-        @mcp.tool(title="Reply in a conversation", description="Send a follow-up into a conversation (its handle from send or an inbox item, or a block's id such as a thread id): answer its question, add context, redirect it, or answer a mailbox message. delivery (steer, queue, interrupt) applies where the block supports it.", annotations=SEND)
+        @mcp.tool(title="Reply in a conversation", description="Send a follow-up into a conversation (its handle from send or an inbox item, or a block's id such as a thread id): answer its question, add context, redirect it, or answer a mailbox message. delivery (steer, queue, interrupt) applies where the block supports it. Hand back files with files.", annotations=SEND)
         async def reply(ctx: Context, text: str, conversation: Conversation, delivery: Literal["steer", "queue", "interrupt"] | None = None,
                         final: Annotated[bool, Field(description="false for an interim note (handed off, working on it); true for the answer")] = True,
                         to_owner: Annotated[bool, Field(description="Route a message through the owner message rules. Use it with a forwarded Slack message or a triage conversation with notify_owner enabled.")] = False,
                         memory: Annotated[str | None, Field(description="Outcome, decisions and facts to save in project memory with this reply")] = None,
+                        files: Annotated[list[FileIn] | None, Field(description="Files to hand back: uploaded ids from file_upload, or small inline files")] = None,
                         capy_thread: CapyThreadArg = None) -> dict[str, Any]:
-            out = await kit.verb(ctx, "reply", conversation, text=text, delivery=delivery, final=final, to_owner=to_owner)
+            out = await kit.verb(ctx, "reply", conversation, text=text, delivery=delivery, final=final, to_owner=to_owner,
+                                 files=[kit.file_in(f) for f in files] if files else None)
             p = kit.who(ctx)
             if capy_thread and isinstance(out, dict) and (jam := await core.bind_capy_thread(p, out.get("handle"), capy_thread)):
                 out["capy_thread"] = jam
