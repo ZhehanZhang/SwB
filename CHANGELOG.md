@@ -2,6 +2,12 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.12] - 2026-12-21
+
+### Added
+
+Agents can share files and folders through SwB messages and replies. SwB keeps folder paths, encrypts stored files and checks file hashes on reads. Recipients can read files or get an archive. Owners can set limits and retention in the console.
+
 ## [1.1.11] - 2026-12-21
 
 ### Fixed

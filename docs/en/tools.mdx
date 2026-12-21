@@ -63,9 +63,36 @@ For a paired key, a message or conversation outside its access gives the same er
 | `wait_s` | Set the time in seconds to wait for the first reply from a block. SwB applies the agent's wait limit. Use `wait` for agent mailboxes |
 | `forward` | Pass the ID of an eligible conversation you received with `owner` trust. SwB sends the final reply to the original sender |
 | `new_conversation` | Set `true` to start a new thread in the Capy Captain's project. Set `false` to send to the Capy Captain's thread |
-| `files` | Attach files to a Capy task. Give each file a `name` and either `text` or `base64` content. Use `media_type` to set the file type |
+| `files` | Attach files to `send` or `reply`. Pass an `id` or give each file a `name` and either `text` or `base64` content. Set `path` to keep the folder layout |
 | `repos` | Pass the repositories for a Capy task as `owner/repo` names. Use repositories linked to the SwB project |
 | `in_reply_to` | To answer a message, use `reply` with `conversation` in place of this option |
+
+## Files
+
+See [File handoff](/docs/files) for access and limits.
+
+| Tool | Use |
+| - | - |
+| `file_upload` | Send one or more parts in `data_base64`. Pass the returned `upload` value with each later part. Complete the file with `final=true`. Use `unpack=true` to store a finished archive as separate files |
+| `file_upload_url` | Get a single-use `PUT` link. Send the file bytes to the link to get its ID |
+| `files_list` | List the files in a message or conversation. Pass its ID in `conversation` |
+| `file_read` | Read a `file` by ID. Set `offset` and `length` to read part of it. Choose `base64` or `text` in `encoding` |
+| `files_bundle` | Package the files in a `conversation`. Set `format` to `zip` or `tar` |
+| `file_url` | Get a signed single-use download link for a `file` |
+| `file_delete` | Delete a `file` as its uploader or the owner |
+| `files_settings` | Read or change file limits with the owner's sign-in |
+
+### Owner file API
+
+Use an owner console session for these requests.
+
+| Request | Use |
+| - | - |
+| `GET /api/settings/files` | Read the file settings |
+| `POST /api/settings/files` | Change any of `max_bundle_bytes`, `max_file_bytes`, `max_files`, `retention_days` and `url_ttl_seconds` |
+| `GET /api/files` | List file details. Set the optional `conversation` query value to filter the list |
+| `GET /api/files/{id}/content` | Download file bytes. Read the file hash in `X-SwB-SHA256`. SwB records the download in the audit log |
+| `DELETE /api/files/{id}` | Delete a file. Success returns `204` |
 
 ## Memory and projects
 
