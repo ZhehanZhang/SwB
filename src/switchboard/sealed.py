@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 SEALED = {
     "block-secrets-key": ("block_secrets", "block, name, sealed", ""),
     "claim-key": ("secrets", "sealed", " WHERE sealed IS NOT NULL"),
+    "files-key": ("files", "id, sealed_key", ""),
     "mcp-events.key": ("mcp_event_subscriptions", "id, secret, previous_secret", " WHERE length(secret) > 0 OR previous_secret IS NOT NULL"),
     "routine-key": ("routines", "token", ""),
 }
@@ -87,6 +88,10 @@ def block_aad(block: str, name: str) -> bytes:
     return f"switchboard-block-secret:{block}:{name}".encode()
 
 
+def file_aad(file_id: str) -> bytes:
+    return f"swb-file-key:{file_id}".encode()
+
+
 def open_aes(cipher: AESGCM, sealed: bytes, aad: bytes) -> bytes:
     return cipher.decrypt(sealed[:12], sealed[12:], aad)
 
@@ -108,6 +113,8 @@ def sealed_problems(store: Store, data_dir: Path) -> list[str]:
                 for row in rows:
                     if name == "block-secrets-key":
                         open_aes(cipher, base64.b64decode(row["sealed"]), block_aad(row["block"], row["name"])).decode()
+                    elif name == "files-key":
+                        open_aes(cipher, row["sealed_key"], file_aad(row["id"]))
                     elif name == "mcp-events.key":
                         if row["secret"]:
                             open_aes(cipher, row["secret"], row["id"].encode())

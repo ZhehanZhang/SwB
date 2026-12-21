@@ -17,6 +17,7 @@ from .api_aliases import ROUTES as ALIAS_ROUTES
 from .api_board import BOARD_ROUTES
 from .api_bot_identity import BOT_IDENTITY_ROUTES
 from .api_connections import CONNECTION_ROUTES
+from .api_files import FILES_ROUTES
 from .api_memory_backup import MEMORY_BACKUP_ROUTES
 from .api_pages import PAGE_ROUTES
 from .api_read import READ_ROUTES
@@ -95,7 +96,7 @@ def web_routes() -> list[Route | Mount]:
         updates = request.app.state.core.updates
         return JSONResponse(await updates.manual_check() if request.method == "POST" else updates.status())
 
-    api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *ACCESS_ROUTES, *ALIAS_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES,
+    api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *ACCESS_ROUTES, *ALIAS_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES, *FILES_ROUTES,
                          *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES, *ISSUE_REPORT_ROUTES,
                          Route("/update", update, methods=["GET", "POST"])],
                  redirect_slashes=False)

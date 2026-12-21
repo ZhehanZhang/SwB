@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import MCP
 import os
@@ -5,6 +6,8 @@ import os
 public actor SwBClient {
     public let serverURL: URL
     private let auth: SwBAuth
+    private let ownerSessionCookie: String?
+    private let ownerSessionConfiguration: URLSessionConfiguration
     private var pendingConnection: (id: UUID, task: Task<Connection, Error>)?
 
     private struct Connection {
@@ -12,9 +15,22 @@ public actor SwBClient {
         let info: Initialize.Result
     }
 
-    public init(serverURL: URL, tokenStore: any TokenStore = KeychainTokenStore()) {
+    public init(
+        serverURL: URL,
+        tokenStore: any TokenStore = KeychainTokenStore(),
+        ownerSessionCookie: String? = nil
+    ) {
         self.serverURL = serverURL
         self.auth = SwBAuth(serverURL: serverURL, tokenStore: tokenStore)
+        self.ownerSessionCookie = ownerSessionCookie
+        self.ownerSessionConfiguration = Self.sessionConfiguration()
+    }
+
+    init(serverURL: URL, ownerSessionCookie: String, ownerSessionConfiguration: URLSessionConfiguration) {
+        self.serverURL = serverURL
+        self.auth = SwBAuth(serverURL: serverURL, tokenStore: MemoryTokenStore())
+        self.ownerSessionCookie = ownerSessionCookie
+        self.ownerSessionConfiguration = ownerSessionConfiguration
     }
 
     public func join(pairingCode: String) async throws {
@@ -47,6 +63,39 @@ public actor SwBClient {
               let health = try? JSONDecoder().decode(SwBServerHealth.self, from: data)
         else { throw SwBClientError.invalidHealthResponse }
         return health
+    }
+
+    public func filesSettings() async throws -> SwBFilesSettings {
+        let (data, _) = try await ownerRequest("api/settings/files")
+        return try JSONDecoder().decode(SwBFilesSettings.self, from: data)
+    }
+
+    public func updateFilesSettings(_ update: SwBFilesSettingsUpdate) async throws -> SwBFilesSettings {
+        let (data, _) = try await ownerRequest("api/settings/files", method: "POST", body: JSONEncoder().encode(update))
+        return try JSONDecoder().decode(SwBFilesSettings.self, from: data)
+    }
+
+    public func files(conversation: String? = nil) async throws -> [SwBFile] {
+        let query = conversation.map { [URLQueryItem(name: "conversation", value: $0)] } ?? []
+        let (data, _) = try await ownerRequest("api/files", query: query)
+        return try JSONDecoder().decode(FileListResult.self, from: data).files
+    }
+
+    public func fileContent(id: String) async throws -> SwBFileContent {
+        let path = try Self.filePath(id)
+        let (data, response) = try await ownerRequest("\(path)/content")
+        guard let sha256 = response.value(forHTTPHeaderField: "X-SwB-SHA256"),
+              sha256.range(of: #"\A[0-9a-fA-F]{64}\z"#, options: .regularExpression) != nil
+        else { throw SwBClientError.invalidFileDigest }
+        let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard actual == sha256.lowercased() else { throw SwBClientError.fileDigestMismatch }
+        return SwBFileContent(data: data, sha256: sha256)
+    }
+
+    public func deleteFile(id: String) async throws {
+        let path = try Self.filePath(id)
+        let (_, response) = try await ownerRequest(path, method: "DELETE")
+        guard response.statusCode == 204 else { throw SwBClientError.invalidOwnerResponse }
     }
 
     public func capabilities() async throws -> SwBCapabilities {
@@ -336,6 +385,55 @@ public actor SwBClient {
         return "agent:\(slug)"
     }
 
+    private static func filePath(_ id: String) throws -> String {
+        guard id.range(of: #"\A[A-Za-z0-9_-]+\z"#, options: .regularExpression) != nil else {
+            throw SwBClientError.invalidFileID
+        }
+        return "api/files/\(id)"
+    }
+
+    private func ownerRequest(
+        _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil
+    ) async throws -> (Data, HTTPURLResponse) {
+        let root = try SwBAuthAddress.root(serverURL)
+        guard root.scheme == "https" else { throw SwBAuthError.invalidServerURL }
+        guard let ownerSessionCookie,
+              ownerSessionCookie.range(of: #"\A[A-Za-z0-9_-]+\z"#, options: .regularExpression) != nil
+        else { throw SwBClientError.ownerSessionRequired }
+        let session = URLSession(configuration: ownerSessionConfiguration, delegate: NoRedirect(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        let endpoint = root.appending(path: path)
+        var request = URLRequest(url: query.isEmpty ? endpoint : endpoint.appending(queryItems: query))
+        let cookie = "__Host-swb_session=\(ownerSessionCookie)"
+        request.httpMethod = method
+        request.setValue(cookie, forHTTPHeaderField: "Cookie")
+        if method != "GET" {
+            var sessionRequest = URLRequest(url: root.appending(path: "auth/session"))
+            sessionRequest.setValue(cookie, forHTTPHeaderField: "Cookie")
+            let (data, _) = try await Self.ownerResponse(session, sessionRequest)
+            let state = try JSONDecoder().decode(OwnerSessionResult.self, from: data)
+            guard state.signedIn, let csrf = state.csrf, !csrf.isEmpty else {
+                throw SwBClientError.ownerSessionRequired
+            }
+            request.setValue(csrf, forHTTPHeaderField: "X-CSRF-Token")
+        }
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        return try await Self.ownerResponse(session, request)
+    }
+
+    private static func ownerResponse(
+        _ session: URLSession, _ request: URLRequest
+    ) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw SwBClientError.invalidOwnerResponse }
+        guard (200..<300).contains(http.statusCode) else { throw SwBClientError.ownerHTTPStatus(http.statusCode) }
+        return (data, http)
+    }
+
     private static func sessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
@@ -391,6 +489,20 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
 
 private struct CursorResult: Decodable {
     let cursor: Int
+}
+
+private struct FileListResult: Decodable {
+    let files: [SwBFile]
+}
+
+private struct OwnerSessionResult: Decodable {
+    let signedIn: Bool
+    let csrf: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case signedIn = "signed_in"
+        case csrf
+    }
 }
 
 private enum ListEvents: MCP.Method {

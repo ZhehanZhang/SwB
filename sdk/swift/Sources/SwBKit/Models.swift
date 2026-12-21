@@ -178,6 +178,78 @@ public struct SwBServerHealth: Decodable, Sendable, Equatable {
     public let version: String
 }
 
+public struct SwBFilesSettings: Decodable, Sendable, Equatable {
+    public let maxBundleBytes: Int
+    public let maxFileBytes: Int
+    public let maxFiles: Int
+    public let retentionDays: Int
+    public let urlTTLSeconds: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case maxBundleBytes = "max_bundle_bytes"
+        case maxFileBytes = "max_file_bytes"
+        case maxFiles = "max_files"
+        case retentionDays = "retention_days"
+        case urlTTLSeconds = "url_ttl_seconds"
+    }
+}
+
+public struct SwBFilesSettingsUpdate: Encodable, Sendable, Equatable {
+    public let maxBundleBytes: Int?
+    public let maxFileBytes: Int?
+    public let maxFiles: Int?
+    public let retentionDays: Int?
+    public let urlTTLSeconds: Int?
+
+    public init(
+        maxBundleBytes: Int? = nil,
+        maxFileBytes: Int? = nil,
+        maxFiles: Int? = nil,
+        retentionDays: Int? = nil,
+        urlTTLSeconds: Int? = nil
+    ) {
+        self.maxBundleBytes = maxBundleBytes
+        self.maxFileBytes = maxFileBytes
+        self.maxFiles = maxFiles
+        self.retentionDays = retentionDays
+        self.urlTTLSeconds = urlTTLSeconds
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case maxBundleBytes = "max_bundle_bytes"
+        case maxFileBytes = "max_file_bytes"
+        case maxFiles = "max_files"
+        case retentionDays = "retention_days"
+        case urlTTLSeconds = "url_ttl_seconds"
+    }
+}
+
+public struct SwBFile: Decodable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let path: String?
+    public let size: Int
+    public let sha256: String
+    public let mediaType: String?
+    public let conversation: String?
+    public let uploader: String
+    public let trust: String?
+    public let createdAt: String
+    public let expiresAt: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, path, size, sha256, conversation, uploader, trust
+        case mediaType = "media_type"
+        case createdAt = "created_at"
+        case expiresAt = "expires_at"
+    }
+}
+
+public struct SwBFileContent: Sendable, Equatable {
+    public let data: Data
+    public let sha256: String
+}
+
 public struct SwBCapabilities: Sendable, Equatable {
     public let serverName: String
     public let serverVersion: String
@@ -250,6 +322,12 @@ public enum SwBClientError: LocalizedError, Equatable, Sendable {
     case toolFailed(tool: String, message: String)
     case invalidToolResult(String)
     case invalidHealthResponse
+    case ownerSessionRequired
+    case invalidOwnerResponse
+    case ownerHTTPStatus(Int)
+    case invalidFileID
+    case invalidFileDigest
+    case fileDigestMismatch
 
     public var errorDescription: String? {
         switch self {
@@ -260,6 +338,12 @@ public enum SwBClientError: LocalizedError, Equatable, Sendable {
         case .toolFailed(let tool, let message): "\(tool): \(message)"
         case .invalidToolResult(let tool): "SwB returned an invalid result for \(tool)."
         case .invalidHealthResponse: "SwB returned an invalid health response."
+        case .ownerSessionRequired: "Use an active SwB owner session."
+        case .invalidOwnerResponse: "SwB returned an invalid owner response."
+        case .ownerHTTPStatus(let status): "The SwB owner request returned HTTP \(status)."
+        case .invalidFileID: "Use a file ID from SwB."
+        case .invalidFileDigest: "SwB returned an invalid file hash."
+        case .fileDigestMismatch: "The file differs from its SwB hash."
         }
     }
 }

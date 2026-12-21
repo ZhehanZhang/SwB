@@ -5,6 +5,7 @@
     "../chat-answers",
     "../channel-modes",
     "../memory",
+    "../files",
     "../security",
     "../safety",
     "../owner-login",

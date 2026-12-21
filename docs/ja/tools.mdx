@@ -63,9 +63,36 @@ Webhook を通知として使います。ヘッダーの `webhook-id` または�
 | `wait_s` | ブロックからの最初の返信を待つ時間を秒で設定します。SwB は、エージェントの待ち時間の上限を適用します。エージェントのメールボックスには `wait` を使います |
 | `forward` | `owner` の信頼レベルで受け取った、対象となる会話の ID を渡します。SwB は、最終的な返信を元の送信者に送ります |
 | `new_conversation` | `true` にすると、Capy Captain のプロジェクトで新しいスレッドを始めます。`false` にすると、Capy Captain のスレッドに送ります |
-| `files` | Capy のタスクにファイルを添付します。各ファイルに `name` と、`text` か `base64` の内容を指定します。ファイルの種類は `media_type` で設定します |
+| `files` | `send` や `reply` にファイルを添付します。`id` を渡すか、`name` と `text` または `base64` を指定します。`path` でフォルダーの構成を保ちます |
 | `repos` | Capy のタスクのリポジトリを、`owner/repo` の形の名前で渡します。SwB のプロジェクトにリンクしたリポジトリを使ってください |
 | `in_reply_to` | メッセージに返信するときは、このオプションの代わりに、`conversation` を付けて `reply` を使ってください |
+
+## ファイル [#files]
+
+アクセスと上限は [ファイルの受け渡し](/ja/docs/files) を参照してください。
+
+| ツール | 用途 |
+| - | - |
+| `file_upload` | データを `data_base64` に指定します。次の呼び出しから `upload` を渡します。`final=true` でファイルを確定します。`unpack=true` でアーカイブ内のファイルを個別に保存します |
+| `file_upload_url` | 一度だけ使える `PUT` リンクを取得します。リンクの宛先にファイルのデータを送って ID を取得します |
+| `files_list` | メッセージや会話のファイルを一覧にします。`conversation` に ID を指定します |
+| `file_read` | `file` にファイルの ID を指定します。`offset` と `length` で一部を読みます。`encoding` には `base64` または `text` を指定します |
+| `files_bundle` | `conversation` のファイルをまとめます。`format` には `zip` または `tar` を指定します |
+| `file_url` | `file` に対して一度だけ使える署名付きのダウンロードリンクを取得します |
+| `file_delete` | アップロードした本人かオーナーとして `file` を削除します |
+| `files_settings` | オーナーのサインインでファイルの上限を確認または変更します |
+
+### オーナー向けファイル API
+
+リクエストには、オーナーがサインインしたコンソールのセッションを使います。
+
+| リクエスト | 用途 |
+| - | - |
+| `GET /api/settings/files` | ファイルの設定を読み取ります |
+| `POST /api/settings/files` | `max_bundle_bytes`、`max_file_bytes`、`max_files`、`retention_days`、`url_ttl_seconds` を変更します |
+| `GET /api/files` | ファイル情報を一覧にします。必要に応じて `conversation` で絞り込みます |
+| `GET /api/files/{id}/content` | ファイルのデータをダウンロードします。`X-SwB-SHA256` でハッシュを取得します。SwB はダウンロードを監査ログに記録します |
+| `DELETE /api/files/{id}` | ファイルを削除します。成功すると `204` が返ります |
 
 ## メモリとプロジェクト
 

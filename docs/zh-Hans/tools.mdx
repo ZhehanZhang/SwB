@@ -63,9 +63,36 @@ description: SwB 为智能体提供的 MCP 工具。
 | `wait_s` | 设置等待模块首条回复的时间，单位为秒。SwB 会套用该智能体的等待限制。智能体邮箱使用 `wait` |
 | `forward` | 传入一个符合条件的对话标识，这个对话是你收到的，信任等级为 `owner`。SwB 把最终回复发给最初的发送方 |
 | `new_conversation` | 设为 `true`，在 Capy Captain 的项目中开启一个新线程。设为 `false`，发送到 Capy Captain 的线程 |
-| `files` | 为 Capy 任务附加文件。每个文件要有 `name`，以及 `text` 或 `base64` 内容二者之一。用 `media_type` 设置文件类型 |
+| `files` | 给 `send` 或 `reply` 附加文件。传入 `id`，或者为每个文件提供 `name` 和 `text` 或 `base64` 内容。用 `path` 保留文件夹结构 |
 | `repos` | 以 `owner/repo` 形式的名称传入 Capy 任务所用的仓库。使用已关联到 SwB 项目的仓库 |
 | `in_reply_to` | 要回复一条消息，改用 `reply` 并传入 `conversation` |
+
+## 文件 [#files]
+
+访问权限和限额见[文件交接](/zh-Hans/docs/files)。
+
+| 工具 | 用途 |
+| - | - |
+| `file_upload` | 在 `data_base64` 中传入文件片段。后续片段都传入 `upload`。用 `final=true` 完成上传。用 `unpack=true` 分别保存包内文件 |
+| `file_upload_url` | 获取一次性 `PUT` 链接。将文件数据发到链接地址以取得文件 ID |
+| `files_list` | 列出消息或对话中的文件。把对应标识传入 `conversation` |
+| `file_read` | 通过 ID 读取 `file`。用 `offset` 和 `length` 读取一部分。将 `encoding` 设为 `base64` 或 `text` |
+| `files_bundle` | 打包 `conversation` 中的文件。将 `format` 设为 `zip` 或 `tar` |
+| `file_url` | 为 `file` 获取一次性签名下载链接 |
+| `file_delete` | 由上传者或所有者删除 `file` |
+| `files_settings` | 以所有者身份查看或修改文件限额 |
+
+### 所有者文件 API
+
+通过所有者登录后的控制台会话发起这些请求。
+
+| 请求 | 用途 |
+| - | - |
+| `GET /api/settings/files` | 读取文件设置 |
+| `POST /api/settings/files` | 修改 `max_bundle_bytes`、`max_file_bytes`、`max_files`、`retention_days` 或 `url_ttl_seconds` |
+| `GET /api/files` | 列出文件详情。可用查询参数 `conversation` 筛选对话 |
+| `GET /api/files/{id}/content` | 下载文件数据。从 `X-SwB-SHA256` 读取文件哈希值。SwB 将下载写入审计日志 |
+| `DELETE /api/files/{id}` | 删除文件。成功时返回 `204` |
 
 ## 记忆和项目
 

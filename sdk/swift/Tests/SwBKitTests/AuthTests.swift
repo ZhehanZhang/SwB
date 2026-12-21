@@ -190,6 +190,115 @@ struct AuthTests {
     }
 }
 
+struct FileClientTests {
+    private static let digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+
+    @Test func ownerFileRequestsUseConsoleAuthAndDecodeResponses() async throws {
+        let fixture = FileClientFixture { request in
+            let settings = [
+                "max_bundle_bytes": 209715200, "max_file_bytes": 209715200, "max_files": 2000,
+                "retention_days": 30, "url_ttl_seconds": 300,
+            ]
+            #expect(request.value(forHTTPHeaderField: "Cookie") == "__Host-swb_session=fixture-owner")
+            #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+            switch (request.httpMethod, request.url?.path) {
+            case ("GET", "/auth/session"):
+                return AuthReply(json: ["signed_in": true, "csrf": "fixture-csrf"])
+            case ("GET", "/api/settings/files"):
+                return AuthReply(json: settings)
+            case ("POST", "/api/settings/files"):
+                #expect(request.value(forHTTPHeaderField: "X-CSRF-Token") == "fixture-csrf")
+                #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+                let update = try? JSONDecoder().decode([String: Int].self, from: requestBody(request))
+                #expect(update == ["retention_days": 14])
+                return AuthReply(json: settings.merging(["retention_days": 14]) { _, new in new })
+            case ("GET", "/api/files"):
+                guard let url = request.url, let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else {
+                    return AuthReply(json: ["files": []])
+                }
+                #expect(query == [URLQueryItem(name: "conversation", value: "h_example&one")])
+                return AuthReply(json: ["files": [[
+                    "id": "f_example", "name": "hello.txt", "path": "notes/hello.txt", "size": 5,
+                    "sha256": Self.digest, "media_type": "text/plain", "conversation": "h_example&one",
+                    "uploader": "agent:writer", "trust": "agent",
+                    "created_at": "2026-12-20T12:00:00Z", "expires_at": "2027-01-19T12:00:00Z",
+                ] as [String: Any]]])
+            case ("GET", "/api/files/f_example/content"):
+                return AuthReply(headers: ["x-swb-sha256": Self.digest.uppercased()], json: [:], data: Data("hello".utf8))
+            case ("DELETE", "/api/files/f_example"):
+                #expect(request.value(forHTTPHeaderField: "X-CSRF-Token") == "fixture-csrf")
+                return AuthReply(status: 204, json: [:], data: Data())
+            default:
+                Issue.record("Unexpected owner API request")
+                return AuthReply(status: 404, json: [:])
+            }
+        }
+        let client = fixture.client
+        #expect(try await client.filesSettings().maxFiles == 2000)
+        #expect(try await client.updateFilesSettings(.init(retentionDays: 14)).retentionDays == 14)
+        #expect(try await client.files().isEmpty)
+        let files = try await client.files(conversation: "h_example&one")
+        let file = try #require(files.first)
+        #expect(file.path == "notes/hello.txt")
+        #expect(file.mediaType == "text/plain")
+        #expect(file.trust == "agent")
+        let downloaded = try await client.fileContent(id: file.id)
+        #expect(downloaded.data == Data("hello".utf8))
+        #expect(downloaded.sha256 == Self.digest.uppercased())
+        try await client.deleteFile(id: file.id)
+        withExtendedLifetime(fixture) {}
+    }
+
+    @Test func fileContentRejectsMissingHashAndChangedBytes() async throws {
+        let fixture = FileClientFixture { request in
+            let headers = request.url?.path == "/api/files/f_changed/content" ? ["X-SwB-SHA256": Self.digest] : [:]
+            return AuthReply(headers: headers, json: [:], data: Data("changed".utf8))
+        }
+        await #expect(throws: SwBClientError.invalidFileDigest) {
+            _ = try await fixture.client.fileContent(id: "f_missing")
+        }
+        await #expect(throws: SwBClientError.fileDigestMismatch) {
+            _ = try await fixture.client.fileContent(id: "f_changed")
+        }
+    }
+
+    @Test func fileRequestsRejectInvalidIDsAndOwnerWritesRequireAnActiveSession() async throws {
+        let fixture = FileClientFixture { request in
+            #expect(request.httpMethod == "GET")
+            #expect(request.url?.path == "/auth/session")
+            return AuthReply(json: ["signed_in": false, "csrf": NSNull()])
+        }
+        await #expect(throws: SwBClientError.invalidFileID) {
+            try await fixture.client.deleteFile(id: "../settings")
+        }
+        await #expect(throws: SwBClientError.ownerSessionRequired) {
+            try await fixture.client.deleteFile(id: "f_example")
+        }
+    }
+}
+
+private final class FileClientFixture {
+    let client: SwBClient
+    private let host = "\(UUID().uuidString.lowercased()).swb.test"
+
+    init(handler: @escaping @Sendable (URLRequest) -> AuthReply) {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [AuthStubURLProtocol.self]
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        client = SwBClient(
+            serverURL: URL(string: "https://\(host)")!,
+            ownerSessionCookie: "fixture-owner",
+            ownerSessionConfiguration: configuration
+        )
+        AuthStubURLProtocol.routes.register(host: host, handler: handler)
+    }
+
+    deinit {
+        AuthStubURLProtocol.routes.unregister(host: host)
+    }
+}
+
 private struct AuthPresenter: SwBOAuthPresenter {
     let callback: @MainActor @Sendable (URL, URL) throws -> URL
 
@@ -385,20 +494,21 @@ private final class AuthFixture: @unchecked Sendable {
         ])
     }
 
-    private func requestBody(_ request: URLRequest) -> Data {
-        if let body = request.httpBody { return body }
-        guard let stream = request.httpBodyStream else { return Data() }
-        var body = Data()
-        var buffer = [UInt8](repeating: 0, count: 4096)
-        stream.open()
-        defer { stream.close() }
-        while stream.hasBytesAvailable {
-            let count = stream.read(&buffer, maxLength: buffer.count)
-            if count <= 0 { break }
-            body.append(contentsOf: buffer.prefix(count))
-        }
-        return body
+}
+
+private func requestBody(_ request: URLRequest) -> Data {
+    if let body = request.httpBody { return body }
+    guard let stream = request.httpBodyStream else { return Data() }
+    var body = Data()
+    var buffer = [UInt8](repeating: 0, count: 4096)
+    stream.open()
+    defer { stream.close() }
+    while stream.hasBytesAvailable {
+        let count = stream.read(&buffer, maxLength: buffer.count)
+        if count <= 0 { break }
+        body.append(contentsOf: buffer.prefix(count))
     }
+    return body
 }
 
 private final class AuthTestClock: @unchecked Sendable {
@@ -435,6 +545,7 @@ private struct AuthReply {
     var status = 200
     var headers: [String: String] = ["Content-Type": "application/json"]
     var json: [String: Any]
+    var data: Data? = nil
 }
 
 private final class AuthStubURLProtocol: URLProtocol, @unchecked Sendable {
@@ -450,7 +561,7 @@ private final class AuthStubURLProtocol: URLProtocol, @unchecked Sendable {
         }
         let reply = handler(request)
         do {
-            let payload = try JSONSerialization.data(withJSONObject: reply.json)
+            let payload = try reply.data ?? JSONSerialization.data(withJSONObject: reply.json)
             guard let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: reply.headers) else {
                 throw URLError(.badServerResponse)
             }

@@ -109,6 +109,34 @@ The `WebhookVerifier` helper and `subscribeToMessages` with a `secret` argument 
 
 The app contract describes the [message fields and webhook handshake](../../docs/sdk/app-contract.md).
 
+## Manage file handoffs
+
+Use the HTTPS address of SwB 1.1.12 or later. Supply the value of the active `__Host-swb_session` console cookie as `ownerSessionCookie`.
+SwBKit fetches the session's request token for changes. Keep the session cookie in secure storage.
+
+| SwBKit method | Owner API |
+| --- | --- |
+| `filesSettings()` | `GET /api/settings/files` |
+| `updateFilesSettings(_:)` | `POST /api/settings/files` |
+| `files(conversation:)` | `GET /api/files` |
+| `fileContent(id:)` | `GET /api/files/{id}/content` |
+| `deleteFile(id:)` | `DELETE /api/files/{id}` |
+
+```swift
+let owner = SwBClient(serverURL: server, ownerSessionCookie: sessionCookie)
+let settings = try await owner.filesSettings()
+let files = try await owner.files(conversation: "h_example")
+if let file = files.first {
+    let content = try await owner.fileContent(id: file.id)
+    print(content.data.count, content.sha256)
+}
+```
+
+Pass a `SwBFilesSettingsUpdate` with the fields to change. For example, use `.init(retentionDays: 14)` to change the retention period.
+`fileContent(id:)` checks the file bytes against `X-SwB-SHA256` and returns both values. A mismatch throws `SwBClientError.fileDigestMismatch`.
+Only conversation participants and the owner can read shared files. SwB encrypts stored files and keeps the trust label with each file.
+See the [file handoff contract](../../docs/sdk/app-contract.md#file-handoff) for settings, JSON fields, and agent tools.
+
 ## Test SwBKit
 
 Run the Swift tests from the SwB repository.

@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import { ApiError, markSignedOut, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { companionsQuery, connectionQuery, disconnectCompanion, pairCompanion } from "@/lib/connections"
 import { consoleDocs } from "@/lib/console-docs"
-import { settingsQuery } from "@/lib/console-settings"
+import { fileSettingsQuery, saveFileSettings, settingsQuery } from "@/lib/console-settings"
 import { useIssueReport } from "@/lib/issue-report"
 import { addPasskey, listPasskeys, removePasskey, supportsPasskeys } from "@/lib/owner-auth"
 import { useFormat, useLocale, useT } from "../i18n"
@@ -33,6 +33,15 @@ const commands = ["swb up", "swb status", "swb log"] as const
 const mcp = "MCP"
 const rowClass = "grid min-h-row grid-cols-settings items-center gap-x-3 border-b text-body-sm"
 const headingClass = "text-heading-md"
+const bytesPerMb = 1_048_576
+const fileFields = [
+  ["max_bundle_bytes", "settings.files.bundleSize", bytesPerMb],
+  ["max_file_bytes", "settings.files.fileSize", bytesPerMb],
+  ["max_files", "settings.files.count", 1],
+  ["retention_days", "settings.files.retention", 1],
+  ["url_ttl_seconds", "settings.files.linkLifetime", 1],
+] as const
+type FileField = (typeof fileFields)[number][0]
 const deviceIcons = new Map([
   ["darwin", Apple], ["macos", Apple], ["linux", Terminal], ["windows", PanelsTopLeft], ["win32", PanelsTopLeft],
   ["ios", Smartphone], ["android", Smartphone],
@@ -45,6 +54,59 @@ function DeviceIcon({ platform }: { platform: string }) {
       className="inline-grid size-6 shrink-0 place-items-center rounded-md border border-border bg-surface text-foreground dark:border-border-strong dark:bg-surface-sunken">
       <Icon aria-hidden className="size-3/4" />
     </span>
+  )
+}
+
+function FileSettings({ csrf }: { csrf: string | null }) {
+  const t = useT()
+  const client = useQueryClient()
+  const settings = useQuery(fileSettingsQuery)
+  const [draft, setDraft] = useState<Partial<Record<FileField, string>>>({})
+  const save = useMutation({
+    mutationFn: (limits: Partial<Record<FileField, number>>) => saveFileSettings(limits, csrf),
+    onMutate: () => client.cancelQueries({ queryKey: fileSettingsQuery.queryKey }),
+    onSuccess: limits => {
+      client.setQueryData(fileSettingsQuery.queryKey, limits)
+      setDraft({})
+    },
+    onError: error => {
+      if (!(error instanceof SignedOutError)) toast.error(t("settings.files.saveFailed"))
+    },
+  })
+  const limits = settings.data
+  const changes: Partial<Record<FileField, number>> = {}
+  let valid = true
+  for (const [key, , scale] of fileFields) {
+    const input = draft[key]
+    if (input === undefined) continue
+    const value = scale === 1 ? Number(input) : Math.round(Number(input) * scale)
+    if (!Number.isSafeInteger(value) || value <= 0) valid = false
+    else if (value !== limits?.[key]) changes[key] = value
+  }
+  const canSave = csrf && valid && !save.isPending && Object.keys(changes).length > 0
+
+  return (
+    <section aria-labelledby="settings-files">
+      <h2 id="settings-files" className={headingClass}>{t("settings.files")}</h2>
+      {limits ? (
+        <form className="mt-2" onSubmit={event => {
+          event.preventDefault()
+          if (canSave) save.mutate(changes)
+        }}>
+          {fileFields.map(([key, label, scale]) => (
+            <Field key={key} label={t(label)} className="grid-cols-fill-auto items-center gap-x-3 border-b py-2">
+              <Input className="w-24 text-end" type="number" min={1 / scale} step={scale === 1 ? 1 : "any"} required
+                disabled={!csrf || save.isPending} value={draft[key] ?? limits[key] / scale}
+                onChange={event => setDraft({ ...draft, [key]: event.currentTarget.value })} />
+            </Field>
+          ))}
+          <div className="mt-3 flex justify-end">
+            <Button type="submit" variant="outline" size="sm" disabled={!canSave}>{t("console.save")}</Button>
+          </div>
+        </form>
+      ) : settings.isPending ? <DataState kind="loading" />
+        : <DataState kind="error" onRetry={() => void settings.refetch()} />}
+    </section>
   )
 }
 
@@ -357,6 +419,8 @@ export function SettingsPage() {
           </Button>
         )}
       </section>
+
+      <FileSettings csrf={csrf} />
 
       <section aria-labelledby="settings-about">
         <h2 id="settings-about" className={headingClass}>{t("settings.about")}</h2>

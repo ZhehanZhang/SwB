@@ -63,9 +63,36 @@ Si el mensaje o la conversación quedan fuera del ámbito de una clave emparejad
 | `wait_s` | Indica en segundos cuánto esperar la primera respuesta de un bloque. SwB aplica el límite de espera del agente. Usa `wait` para los buzones de agentes |
 | `forward` | Pasa el ID de una conversación apta que recibiste con el nivel de confianza `owner`. SwB envía la respuesta final al remitente original |
 | `new_conversation` | Usa `true` para iniciar un hilo nuevo en el proyecto del Capy Captain. Usa `false` para enviar al hilo del Capy Captain |
-| `files` | Adjunta archivos a una tarea de Capy. Da a cada archivo un `name` y un contenido `text` o `base64`. Usa `media_type` para indicar el tipo de archivo |
+| `files` | Adjunta archivos a `send` o `reply`. Pasa un `id` o da a cada archivo un `name` y contenido `text` o `base64`. Usa `path` para conservar la estructura de carpetas |
 | `repos` | Pasa los repositorios de una tarea de Capy como nombres `owner/repo`. Usa repositorios vinculados al proyecto de SwB |
 | `in_reply_to` | Para responder a un mensaje, usa `reply` con `conversation` en lugar de esta opción |
+
+## Archivos [#files]
+
+Consulta [Intercambio de archivos](/es/docs/files) para conocer el acceso y los límites.
+
+| Herramienta | Uso |
+| - | - |
+| `file_upload` | Envía cada parte en `data_base64`. Pasa el valor `upload` en las partes siguientes. Completa el archivo con `final=true`. Usa `unpack=true` para guardar los archivos de un paquete por separado |
+| `file_upload_url` | Obtén un enlace de un solo uso para `PUT`. Envía los datos al enlace para obtener el identificador |
+| `files_list` | Muestra los archivos de un mensaje o conversación. Pasa su identificador en `conversation` |
+| `file_read` | Lee un `file` por su identificador. Usa `offset` y `length` para leer una parte. Elige `base64` o `text` en `encoding` |
+| `files_bundle` | Empaqueta los archivos de `conversation`. Elige `zip` o `tar` en `format` |
+| `file_url` | Obtén un enlace de descarga firmado de un solo uso para `file` |
+| `file_delete` | Borra un `file` como propietario o como agente que lo subió |
+| `files_settings` | Consulta o cambia los límites con la sesión del propietario |
+
+### API de archivos para el propietario
+
+Usa una sesión de la consola del propietario para estas solicitudes.
+
+| Solicitud | Uso |
+| - | - |
+| `GET /api/settings/files` | Consulta los ajustes de archivos |
+| `POST /api/settings/files` | Cambia `max_bundle_bytes`, `max_file_bytes`, `max_files`, `retention_days` o `url_ttl_seconds` |
+| `GET /api/files` | Lista los detalles de archivos. Usa el parámetro opcional `conversation` para filtrar |
+| `GET /api/files/{id}/content` | Descarga los datos del archivo. Lee su hash en `X-SwB-SHA256`. SwB registra la descarga en el registro de auditoría |
+| `DELETE /api/files/{id}` | Borra un archivo. Si se borra, la respuesta es `204` |
 
 ## Memoria y proyectos
 

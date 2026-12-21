@@ -20,9 +20,9 @@ from .sealed import check_sealed_keys
 
 DATABASES = (INSTANCE_DB, "slack.db")
 LEGACY_DB = "capy-bridge.db"
-KEY_FILES = ("block-secrets-key", "claim-key", "mcp-events.key", "form-secret", "owner-key", "routine-key")
+KEY_FILES = ("block-secrets-key", "claim-key", "files-key", "mcp-events.key", "form-secret", "owner-key", "routine-key")
 DATA_FILES = (*KEY_FILES, "memory-git-known_hosts")
-DATA_TREES = ("memory-git", "bot-identities")
+DATA_TREES = ("memory-git", "bot-identities", "files")
 INSTANCE_FILES = (INSTANCE_CONFIG.as_posix(), ".env")
 MANIFEST = "manifest.json"
 SCHEMA_VERSION_KEY = "schema.swb_version"
