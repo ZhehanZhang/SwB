@@ -2,6 +2,12 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.11] - 2026-12-21
+
+### Fixed
+
+A Claude routine gets the exact SwB routine prompt. `connect(what="claude-project")`, `routine_register`, `swb_guide`, the MCP instructions and the setup pages give the same three-line prompt for the project, with a step to paste it as given. [#304](https://github.com/ZhehanZhang/SwB/pull/304)
+
 ## [1.1.10] - 2026-12-20
 
 ### Fixed
