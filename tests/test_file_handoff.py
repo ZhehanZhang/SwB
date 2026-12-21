@@ -13,6 +13,7 @@ import pytest
 from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, base_config, call, default_env, error_text, payload
 from switchboard.__main__ import _NoQuery
 from switchboard.auth import Principal
+from switchboard.backup import restore_data_dir, snapshot_data_dir
 from switchboard.config import ConfigError
 from switchboard.files import MB, FileError, safe_path
 from switchboard.sealed import check_sealed_keys, sealed_problems
@@ -497,3 +498,20 @@ def test_the_database_holds_only_sealed_file_keys(swb):
     sealed = db.execute("SELECT sealed_key FROM files").fetchone()[0]
     db.close()
     assert len(sealed) == 12 + 32 + 16 and OWNER
+
+
+def test_a_backup_carries_the_sealed_files_and_their_key(swb, tmp_path):
+    core, client, _ = swb
+    data = os.urandom(MB + 9)
+    sent = payload(call(client, CLAUDE_KEY, "send", {"to": "agent:capy", "task": "Keep this.", "files": [{"name": "keep.bin", "base64": b64(data)}]}))
+    file_id = sent["files"][0]["id"]
+    snapshot = snapshot_data_dir(core.data_dir, tmp_path / "snapshot")
+    assert (snapshot / "files-key").read_bytes() == (core.data_dir / "files-key").read_bytes()
+    assert sorted(p.name for p in (snapshot / "files" / file_id).iterdir()) == ["000000", "000001"]
+    assert all(data[:64] not in p.read_bytes() for p in (snapshot / "files" / file_id).iterdir())
+    payload(call(client, CLAUDE_KEY, "file_delete", {"file": file_id}))
+    assert "no file" in error_text(call(client, CAPY_KEY, "file_read", {"file": file_id}))
+    restored = tmp_path / "restored"
+    restored.mkdir()
+    restore_data_dir(snapshot, restored)
+    assert (restored / "files-key").is_file() and (restored / "files" / file_id / "000001").is_file()
