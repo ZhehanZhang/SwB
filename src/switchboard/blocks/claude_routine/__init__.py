@@ -715,7 +715,8 @@ class ClaudeRoutineBlock(Block):
             raise PolicyRefusal(OWNER_REQUIRED)
         out = self.register(fire=fire_url, claude_project=claude_project, project=project, project_name=project_name, description=description,
                             create_new=create_new, name=name, primary=primary, actor=f"{p.kind}:{p.source}", principal=p)
-        out["routine_setup"] = routine_setup(out.get("project") or (project or "").strip().lower().removeprefix("project:") or None)
+        setup = routine_setup(out.get("project") or (project or "").strip().lower().removeprefix("project:") or None)
+        out |= {"routine_prompt": setup["routine_prompt"], "rule": setup["rule"]}
         call.note(target=out.get("name") or "-", excerpt=f"routine register for {out.get('project') or project or '?'}: {'pending' if out['pending'] else 'candidates'}")
         return out
 

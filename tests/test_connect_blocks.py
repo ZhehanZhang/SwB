@@ -257,7 +257,7 @@ def test_every_routine_setup_surface_returns_the_same_routine_prompt(make):
     assert steps["routine_setup"] == expected
     assert f"```text\n{expected['routine_prompt']}\n```" in steps["next"][0]["do"]
     registered = payload(call(client, STATIC_KEY, "routine_register", {"fire_url": "trig_01EXAMPLE", "claude_project": "Demo Web", "project": "demo"}))
-    assert registered["routine_setup"] == expected
+    assert (registered["routine_prompt"], registered["rule"]) == (expected["routine_prompt"], expected["rule"])
     pending = connect(client, "claude-project", project="demo", choose={"claude_project": "Demo Web", "fire_url": "trig_01EXAMPLE"})
     assert pending["routine_setup"] == expected
     guide = payload(call(client, STATIC_KEY, "swb_guide", {"trigger": "setup"}))
