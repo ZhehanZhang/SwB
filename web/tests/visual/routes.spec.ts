@@ -303,6 +303,11 @@ for (const scenario of scenarios) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 })
       await page.emulateMedia({ colorScheme: theme })
       if (!scenario.signedOut) await page.setExtraHTTPHeaders({ "cf-access-jwt-assertion": "channel-mode-fixture" })
+      if (scenario.path === "/settings" && seed !== "error") {
+        await page.route("**/api/settings/files", route => route.fulfill({
+          json: { max_bundle_bytes: 209_715_200, max_file_bytes: 209_715_200, max_files: 2000, retention_days: 30, url_ttl_seconds: 300 },
+        }))
+      }
       await page.clock.install({ time: now })
       await page.clock.setFixedTime(now)
       const agentInspector = width >= 768 && scenario.path.startsWith("/agents/")

@@ -75,13 +75,15 @@ function FileSettings({ csrf }: { csrf: string | null }) {
   })
   const limits = settings.data
   const changes: Partial<Record<FileField, number>> = {}
+  let valid = true
   for (const [key, , scale] of fileFields) {
     const input = draft[key]
     if (input === undefined) continue
     const value = scale === 1 ? Number(input) : Math.round(Number(input) * scale)
-    if (Number.isSafeInteger(value) && value > 0 && value !== limits?.[key]) changes[key] = value
+    if (!Number.isSafeInteger(value) || value <= 0) valid = false
+    else if (value !== limits?.[key]) changes[key] = value
   }
-  const canSave = csrf && !save.isPending && Object.keys(changes).length > 0
+  const canSave = csrf && valid && !save.isPending && Object.keys(changes).length > 0
 
   return (
     <section aria-labelledby="settings-files">
@@ -263,8 +265,6 @@ export function SettingsPage() {
             )}
       </section>
 
-      <FileSettings csrf={csrf} />
-
       <section aria-labelledby="settings-connections">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="settings-connections" className={headingClass}>{t("settings.connections")}</h2>
@@ -419,6 +419,8 @@ export function SettingsPage() {
           </Button>
         )}
       </section>
+
+      <FileSettings csrf={csrf} />
 
       <section aria-labelledby="settings-about">
         <h2 id="settings-about" className={headingClass}>{t("settings.about")}</h2>

@@ -18,6 +18,9 @@ test("Settings loads and saves file limits", async ({ page }, testInfo) => {
   await page.route("**/auth/session", route => route.fulfill({
     json: { signed_in: true, via: "access", csrf: "fixture-csrf", methods: { passkeys: 0, oidc: null, access: true } },
   }))
+  await page.route("**/auth/passkeys", route => route.fulfill({ json: [] }))
+  await page.route("**/api/companions", route => route.fulfill({ json: { companions: [] } }))
+  await page.route("**/api/connections/*", route => route.fulfill({ status: 404, json: { error: "not_found" } }))
   await page.route("**/api/settings", route => route.fulfill({
     json: { version: "1.1.12", mcp_url: "/mcp", data_dir: "/data", owner_key_masked: null, host: "test", uptime_seconds: 60 },
   }))
@@ -50,6 +53,10 @@ test("Settings loads and saves file limits", async ({ page }, testInfo) => {
     await expect(field).toHaveValue(initial)
     await field.fill(next)
   }
+  const retention = files.getByRole("spinbutton", { name: "File retention (days)", exact: true })
+  await retention.fill("0")
+  await expect(save).toBeDisabled()
+  await retention.fill("14")
   const saved = page.waitForResponse(response => response.url().endsWith("/api/settings/files") && response.request().method() === "POST")
   await save.click()
   expect((await saved).ok()).toBe(true)
@@ -60,6 +67,7 @@ test("Settings loads and saves file limits", async ({ page }, testInfo) => {
     await expect(files.getByRole("spinbutton", { name: label, exact: true })).toHaveValue(next)
   }
   const path = testInfo.outputPath("file-settings.png")
+  await files.evaluate(section => section.scrollIntoView({ block: "center" }))
   await files.screenshot({ path, animations: "disabled" })
   await testInfo.attach("File settings", { path, contentType: "image/png" })
 })
