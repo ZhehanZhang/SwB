@@ -333,6 +333,7 @@ Use `slack_sink_secret` with `workspace` and `name` to check signing. For sinks 
 | `blocks.slack.workspaces.*.sinks.*.signature` | Use the default instance key or select `standard` for shared key support or `stripe` for Stripe |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Name of the environment variable for a shared signing key |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Set `body` to put the event and its signature in one JSON object |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | The agent that reads the sink’s events with `event_get` |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Event types to send. Choose from `watched`, `mention` and `dm`. The default sends all three |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Send only events for these target names |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Seconds to collect events for one request. The default of `0` sends each event on its own |

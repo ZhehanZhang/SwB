@@ -333,6 +333,7 @@ SwB は既定でインスタンスのキーを使って署名します。公開�
 | `blocks.slack.workspaces.*.sinks.*.signature` | 既定のインスタンスキーを使います。共有キーには `standard`、Stripe には `stripe` を指定します |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 共有署名キーを格納する環境変数の名前 |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | `body` を指定すると、イベントと署名が同じ JSON オブジェクトに入ります |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | `event_get` でイベントを読み取るエージェント |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 送るイベントの種類。`watched`、`mention`、`dm` から選びます。既定では 3 つすべてを送ります |
 | `blocks.slack.workspaces.*.sinks.*.targets` | これらの送信先の名前のイベントだけを送ります |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 1 回のリクエストにまとめるイベントを集める時間（秒）。既定値の `0` では、イベントを 1 件ずつ送ります |

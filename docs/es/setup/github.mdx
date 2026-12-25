@@ -203,6 +203,7 @@ En las acciones de conversación de GitHub, pasa el ID de conversación de SwB e
 | `blocks.github.sinks.*.signature` | Usa la clave de la instancia, `standard` para claves compartidas o `stripe` para Stripe |
 | `blocks.github.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma compartida |
 | `blocks.github.sinks.*.signature_envelope` | Usa `body` para incluir el evento y su firma en el mismo objeto JSON |
+| `blocks.github.sinks.*.receiver` | El agente que lee los eventos con `event_get` |
 | `blocks.github.routes` | Asigna nombres de repositorio u `owner/*` a listas de receptores de eventos |
 | `blocks.github.owner_ids` | Lista predeterminada de IDs numéricos de usuarios de GitHub que se tratan como propietarios de confianza |
 | `blocks.github.spaces` | Conjuntos con nombre de repositorios que comparten ajustes. Un nombre como `acme/app` elige ese repositorio |

@@ -44,7 +44,7 @@ The owner can limit tools with `auth.key_tools` and send targets with `auth.key_
 
 Use a webhook as a wake signal. Take its ID from the `webhook-id` header or the `webhook_id` field. Read the trusted copy with `event_get`. For `event_verify`, pass the original text. If the webhook has a body envelope, use its `payload` string.
 
-Set retention in `delivery_log`. `delivery_log.body_seconds` keeps the payload for 3600 seconds by default. `delivery_log.hash_seconds` keeps its hash for 604800 seconds by default. Agents can verify with their SwB sign-in. Other receivers can use the public keys at `/.well-known/swb-webhook-keys`.
+Set retention in `delivery_log`. `delivery_log.body_seconds` keeps the payload for 604800 seconds by default. `delivery_log.hash_seconds` keeps its hash for 604800 seconds by default. The console Settings page also sets the payload retention. Agents can verify with their SwB sign-in. Other receivers can use the public keys at `/.well-known/swb-webhook-keys`.
 
 Use `to="agent:owner"` in `send` to address a message to the owner. SwB selects the receiving agent with the [owner message rules](/docs/config#owner-messages).
 

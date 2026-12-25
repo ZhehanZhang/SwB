@@ -203,6 +203,7 @@ SwB 会核对每个标题、正文或评论的作者。只有文本自己的作�
 | `blocks.github.sinks.*.signature` | 默认使用实例密钥。共享密钥使用 `standard`，Stripe 格式使用 `stripe` |
 | `blocks.github.sinks.*.secret_env` | 保存共享签名密钥的环境变量名 |
 | `blocks.github.sinks.*.signature_envelope` | 设为 `body` 后，事件及其签名放在同一个 JSON 对象中 |
+| `blocks.github.sinks.*.receiver` | 用 `event_get` 读取事件的智能体 |
 | `blocks.github.routes` | 仓库名称或 `owner/*` 到事件接收端列表的映射 |
 | `blocks.github.owner_ids` | 视为所有者的 GitHub 数字用户 ID 的默认列表 |
 | `blocks.github.spaces` | 共用一套设置的具名仓库集合。`acme/app` 这样的名称会选中对应的仓库 |

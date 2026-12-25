@@ -44,7 +44,7 @@ Le propriétaire peut limiter les outils avec `auth.key_tools` et les cibles d'e
 
 Utilisez le webhook comme signal. Prenez son identifiant dans l'en-tête `webhook-id` ou le champ `webhook_id`. Lisez la copie conservée avec `event_get`. Passez le texte d'origine à `event_verify`. Si le corps contient une enveloppe, utilisez le texte de `payload`.
 
-`delivery_log.body_seconds` conserve le contenu pendant 3600 secondes par défaut. `delivery_log.hash_seconds` conserve son empreinte pendant 604800 secondes par défaut. Les agents vérifient les envois avec leur connexion SwB. Les autres destinataires utilisent les clés publiques à l'adresse `/.well-known/swb-webhook-keys`.
+`delivery_log.body_seconds` conserve le contenu pendant 604800 secondes par défaut. `delivery_log.hash_seconds` conserve son empreinte pendant 604800 secondes par défaut. Vous pouvez aussi régler la conservation dans les réglages de la console. Les agents vérifient les envois avec leur connexion SwB. Les autres destinataires utilisent les clés publiques à l'adresse `/.well-known/swb-webhook-keys`.
 
 Pour adresser un message au propriétaire, utilisez `to="agent:owner"` dans `send`. SwB choisit l'agent destinataire selon les [règles des messages au propriétaire](/fr/docs/config#owner-messages).
 

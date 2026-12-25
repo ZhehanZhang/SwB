@@ -333,6 +333,7 @@ SwB 預設以執行個體金鑰簽署。公開驗證方式與共用金鑰設定�
 | `blocks.slack.workspaces.*.sinks.*.signature` | 預設使用執行個體金鑰。共用金鑰使用 `standard`，Stripe 格式使用 `stripe` |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 存放共用簽章金鑰的環境變數名稱 |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | 設為 `body` 後，事件及其簽章會放在同一個 JSON 物件中 |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | 用 `event_get` 讀取事件的代理 |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 要傳送的事件類型，可選 `watched`、`mention` 和 `dm`。預設三種都傳送 |
 | `blocks.slack.workspaces.*.sinks.*.targets` | 只傳送這些目標名稱的事件 |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 把事件收集成一個請求的秒數。預設值 `0` 會逐一傳送每個事件 |

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from .guard import RateLimiter
 from .provenance import source_hop
+from .refusals import OWNER_REQUIRED, PolicyRefusal
 
 if TYPE_CHECKING:
     from .auth import Principal
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
 FRESH_SECONDS = 300
 DELIVERY_READERS = frozenset({"key", "oauth", "connect"})
 DELIVERY_NOT_FOUND = "Delivery unavailable."
+BODY_KEY = "delivery_log.body_seconds"
+BODY_BOUNDS = (3600, 365 * 86400)
 _HASH = re.compile(r"[0-9a-fA-F]{64}")
 
 
@@ -30,20 +33,47 @@ class DeliveryLog:
         self.store.x("CREATE INDEX IF NOT EXISTS signed_webhook_deliveries_age ON signed_webhook_deliveries(sent_at)")
         self.store.x("""CREATE INDEX IF NOT EXISTS signed_webhook_delivery_bodies_age
             ON signed_webhook_deliveries(sent_at) WHERE body IS NOT NULL""")
+        self.store.x("""CREATE TABLE IF NOT EXISTS sink_delivery_receivers (
+            webhook_id TEXT NOT NULL, agent TEXT NOT NULL, PRIMARY KEY (webhook_id, agent))""")
+
+    def retention(self) -> tuple[int, int]:
+        """Seconds that SwB keeps a payload and its hash. The console setting overrides delivery_log.body_seconds."""
+        cfg = self.core.cfg.delivery_log
+        row = self.store.one("SELECT value FROM settings WHERE key = ?", (BODY_KEY,))
+        body = int(row["value"]) if row else cfg.body_seconds
+        return body, max(body, cfg.hash_seconds)
+
+    def set_retention(self, principal: Principal, body_seconds: int) -> None:
+        if not principal.is_unrestricted_owner:
+            raise PolicyRefusal(OWNER_REQUIRED)
+        low, high = BODY_BOUNDS
+        if type(body_seconds) is not int or not low <= body_seconds <= high:
+            raise ValueError(f"Choose body_seconds from {low} to {high}.")
+        self.store.x("INSERT INTO settings(key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) "
+                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+                     (BODY_KEY, str(body_seconds), self.store.clock(), principal.source))
+        self.core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="webhook",
+                               action="delivery_retention", outcome="ok", detail=f"body_seconds={body_seconds}")
 
     def record(self, webhook_id: str, kind: str, body: bytes, *, agent: str | None, at: float) -> None:
-        cfg, now = self.core.cfg.delivery_log, self.core.clock()
+        (body_seconds, hash_seconds), now = self.retention(), self.core.clock()
         digest = hashlib.sha256(body).hexdigest()
 
         def write(db: Any) -> bool:
-            db.execute("DELETE FROM signed_webhook_deliveries WHERE sent_at <= ?", (now - cfg.hash_seconds,))
+            db.execute("""DELETE FROM sink_delivery_receivers WHERE webhook_id IN
+                (SELECT webhook_id FROM signed_webhook_deliveries WHERE sent_at <= ?)""", (now - hash_seconds,))
+            db.execute("DELETE FROM signed_webhook_deliveries WHERE sent_at <= ?", (now - hash_seconds,))
             db.execute("UPDATE signed_webhook_deliveries SET body = NULL WHERE sent_at <= ? AND body IS NOT NULL",
-                       (now - cfg.body_seconds,))
+                       (now - body_seconds,))
             if db.execute("""INSERT INTO signed_webhook_deliveries VALUES (?,?,?,?,?,?) ON CONFLICT(webhook_id) DO NOTHING""",
-                          (webhook_id, kind, agent, digest, body if at > now - cfg.body_seconds else None, at)).rowcount:
-                return False
-            first = db.execute("SELECT body_sha256 FROM signed_webhook_deliveries WHERE webhook_id = ?", (webhook_id,)).fetchone()
-            return not hmac.compare_digest(first["body_sha256"], digest)
+                          (webhook_id, kind, None if kind == "sink" else agent, digest, body if at > now - body_seconds else None, at)).rowcount:
+                reused = False
+            else:
+                first = db.execute("SELECT body_sha256 FROM signed_webhook_deliveries WHERE webhook_id = ?", (webhook_id,)).fetchone()
+                reused = not hmac.compare_digest(first["body_sha256"], digest)
+            if kind == "sink" and agent and not reused:
+                db.execute("INSERT OR IGNORE INTO sink_delivery_receivers VALUES (?, ?)", (webhook_id, agent))
+            return reused
 
         if self.store.tx(write):
             self.core.audit.record(origin="system", source="switchboard", client="", destination="webhook",
@@ -63,7 +93,7 @@ class DeliveryLog:
             return {"authentic": False}
         now = self.core.clock()
         row = self.store.one("""SELECT body_sha256, kind, sent_at FROM signed_webhook_deliveries
-            WHERE webhook_id = ? AND sent_at > ?""", (webhook_id, now - self.core.cfg.delivery_log.hash_seconds))
+            WHERE webhook_id = ? AND sent_at > ?""", (webhook_id, now - self.retention()[1]))
         matched = hmac.compare_digest(digest, row["body_sha256"] if row else "0" * 64)
         if not matched or row is None:
             return {"authentic": False}
@@ -71,11 +101,14 @@ class DeliveryLog:
                 "kind": row["kind"], "sent_at": row["sent_at"]}
 
     def get(self, principal: Principal, webhook_id: str) -> dict[str, Any] | None:
-        now, cfg = self.core.clock(), self.core.cfg.delivery_log
+        now, (body_seconds, hash_seconds) = self.core.clock(), self.retention()
         row = self.store.one("""SELECT kind, sent_at, body_sha256,
                 CASE WHEN sent_at > ? THEN body END AS retained_body
-            FROM signed_webhook_deliveries WHERE webhook_id = ? AND sent_at > ? AND (? OR agent = ?)""",
-            (now - cfg.body_seconds, webhook_id, now - cfg.hash_seconds, principal.is_unrestricted_owner, principal.source))
+            FROM signed_webhook_deliveries WHERE webhook_id = ? AND sent_at > ? AND (? OR agent = ?
+                OR (kind = 'sink' AND (? OR EXISTS (SELECT 1 FROM sink_delivery_receivers r
+                    WHERE r.webhook_id = signed_webhook_deliveries.webhook_id AND r.agent = ?))))""",
+            (now - body_seconds, webhook_id, now - hash_seconds, principal.is_unrestricted_owner, principal.source,
+             self.core.auth.owner_grants.reads_sinks(principal), principal.source))
         if row is None:
             return None
         out = {"webhook_id": webhook_id, "kind": row["kind"], "sent_at": row["sent_at"]}

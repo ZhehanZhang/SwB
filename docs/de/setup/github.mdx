@@ -203,6 +203,7 @@ Für Aktionen in GitHub-Unterhaltungen übergeben Sie die Unterhaltungs-ID von S
 | `blocks.github.sinks.*.signature` | Nutzen Sie den Standardschlüssel der Instanz, `standard` für gemeinsame Schlüssel oder `stripe` für Stripe |
 | `blocks.github.sinks.*.secret_env` | Name der Umgebungsvariablen für einen gemeinsamen Signaturschlüssel |
 | `blocks.github.sinks.*.signature_envelope` | Mit `body` stehen das Ereignis und seine Signatur im selben JSON-Objekt |
+| `blocks.github.sinks.*.receiver` | Der Agent, der die Ereignisse mit `event_get` liest |
 | `blocks.github.routes` | Zuordnung von Repository-Namen oder `owner/*` zu Listen von Ereignisempfängern |
 | `blocks.github.owner_ids` | Standardliste numerischer GitHub-Benutzer-IDs, die als Inhaber gelten |
 | `blocks.github.spaces` | Benannte Gruppen von Repositories mit gemeinsamen Einstellungen. Ein Name wie `acme/app` wählt dieses Repository |

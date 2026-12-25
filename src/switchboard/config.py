@@ -172,7 +172,7 @@ DEFAULT_THIRD_PARTY_WINDOW_SECONDS = 900
 
 @dataclass(frozen=True)
 class DeliveryLogConfig:
-    body_seconds: int = 3600
+    body_seconds: int = 604800
     hash_seconds: int = 604800
 
 
@@ -181,6 +181,8 @@ def _delivery_log(raw: Any) -> DeliveryLogConfig:
         raise ConfigError("Set delivery_log with body_seconds and hash_seconds.")
     body = raw.get("body_seconds", DeliveryLogConfig.body_seconds)
     digest = raw.get("hash_seconds", DeliveryLogConfig.hash_seconds)
+    if "body_seconds" not in raw and type(digest) is int:
+        body = min(body, digest)
     if type(body) is not int or type(digest) is not int or not 0 <= body <= digest or digest <= 0:
         raise ConfigError("Set delivery_log durations in whole seconds. Set hash_seconds at least as high as body_seconds and above zero.")
     return DeliveryLogConfig(body, digest)

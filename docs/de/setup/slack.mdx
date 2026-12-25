@@ -333,6 +333,7 @@ Mit `slack_sink_secret`, `workspace` und `name` prüfen Sie den Signaturstatus. 
 | `blocks.slack.workspaces.*.sinks.*.signature` | Nutzen Sie den Standardschlüssel der Instanz, `standard` für gemeinsame Schlüssel oder `stripe` für Stripe |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Name der Umgebungsvariablen für einen gemeinsamen Signaturschlüssel |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Mit `body` stehen das Ereignis und seine Signatur im selben JSON-Objekt |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | Der Agent, der die Ereignisse mit `event_get` liest |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Zu sendende Ereignistypen. Zur Wahl stehen `watched`, `mention` und `dm`. Standardmäßig sendet SwB alle drei |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Sendet nur Ereignisse für diese Zielnamen |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Sekunden, in denen SwB Ereignisse für eine Anfrage sammelt. Mit dem Standard `0` sendet SwB jedes Ereignis einzeln |

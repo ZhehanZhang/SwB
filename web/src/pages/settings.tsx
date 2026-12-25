@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import { ApiError, markSignedOut, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { companionsQuery, connectionQuery, disconnectCompanion, pairCompanion } from "@/lib/connections"
 import { consoleDocs } from "@/lib/console-docs"
-import { fileSettingsQuery, saveFileSettings, settingsQuery } from "@/lib/console-settings"
+import { deliverySettingsQuery, fileSettingsQuery, saveDeliverySettings, saveFileSettings, settingsQuery } from "@/lib/console-settings"
 import { useIssueReport } from "@/lib/issue-report"
 import { addPasskey, listPasskeys, removePasskey, supportsPasskeys } from "@/lib/owner-auth"
 import { useFormat, useLocale, useT } from "../i18n"
@@ -34,6 +34,7 @@ const mcp = "MCP"
 const rowClass = "grid min-h-row grid-cols-settings items-center gap-x-3 border-b text-body-sm"
 const headingClass = "text-heading-md"
 const bytesPerMb = 1_048_576
+const secondsPerDay = 86_400
 const fileFields = [
   ["max_bundle_bytes", "settings.files.bundleSize", bytesPerMb],
   ["max_file_bytes", "settings.files.fileSize", bytesPerMb],
@@ -100,6 +101,49 @@ function FileSettings({ csrf }: { csrf: string | null }) {
                 onChange={event => setDraft({ ...draft, [key]: event.currentTarget.value })} />
             </Field>
           ))}
+          <div className="mt-3 flex justify-end">
+            <Button type="submit" variant="outline" size="sm" disabled={!canSave}>{t("console.save")}</Button>
+          </div>
+        </form>
+      ) : settings.isPending ? <DataState kind="loading" />
+        : <DataState kind="error" onRetry={() => void settings.refetch()} />}
+    </section>
+  )
+}
+
+function DeliverySettings({ csrf }: { csrf: string | null }) {
+  const t = useT()
+  const client = useQueryClient()
+  const settings = useQuery(deliverySettingsQuery)
+  const [draft, setDraft] = useState<string>()
+  const save = useMutation({
+    mutationFn: (body_seconds: number) => saveDeliverySettings({ body_seconds }, csrf),
+    onMutate: () => client.cancelQueries({ queryKey: deliverySettingsQuery.queryKey }),
+    onSuccess: saved => {
+      client.setQueryData(deliverySettingsQuery.queryKey, saved)
+      setDraft(undefined)
+    },
+    onError: error => {
+      if (!(error instanceof SignedOutError)) toast.error(t("settings.deliveries.saveFailed"))
+    },
+  })
+  const current = settings.data?.body_seconds
+  const next = draft === undefined ? current : Math.round(Number(draft) * secondsPerDay)
+  const canSave = csrf && !save.isPending && next !== undefined && next !== current && next >= 3600 && next <= 365 * secondsPerDay
+
+  return (
+    <section aria-labelledby="settings-deliveries">
+      <h2 id="settings-deliveries" className={headingClass}>{t("settings.deliveries")}</h2>
+      {current !== undefined ? (
+        <form className="mt-2" onSubmit={event => {
+          event.preventDefault()
+          if (canSave) save.mutate(next)
+        }}>
+          <Field label={t("settings.deliveries.retention")} className="grid-cols-fill-auto items-center gap-x-3 border-b py-2">
+            <Input className="w-24 text-end" type="number" min={3600 / secondsPerDay} max={365} step="any" required
+              disabled={!csrf || save.isPending} value={draft ?? current / secondsPerDay}
+              onChange={event => setDraft(event.currentTarget.value)} />
+          </Field>
           <div className="mt-3 flex justify-end">
             <Button type="submit" variant="outline" size="sm" disabled={!canSave}>{t("console.save")}</Button>
           </div>
@@ -421,6 +465,8 @@ export function SettingsPage() {
       </section>
 
       <FileSettings csrf={csrf} />
+
+      <DeliverySettings csrf={csrf} />
 
       <section aria-labelledby="settings-about">
         <h2 id="settings-about" className={headingClass}>{t("settings.about")}</h2>

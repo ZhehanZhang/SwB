@@ -350,6 +350,9 @@ def test_caps_are_generous_by_default_and_the_owner_edits_them(swb):
     assert client.get("/api/settings/files", headers=headers).json() == defaults
     assert client.post("/api/settings/files", headers={"Authorization": f"Bearer {CLAUDE_KEY}"}, json={"max_files": 2}).status_code == 401
     assert client.post("/api/settings/files", headers=headers, json={"max_files": 0}).status_code == 400
+    assert client.get("/api/settings/deliveries", headers=headers).json() == {"body_seconds": 604800}
+    assert client.post("/api/settings/deliveries", headers=headers, json={"body_seconds": 60}).status_code == 400
+    assert client.post("/api/settings/deliveries", headers=headers, json={"body_seconds": 86400}).json() == {"body_seconds": 86400}
     changed = client.post("/api/settings/files", headers=headers, json={"max_files": 2, "max_file_bytes": MB, "max_bundle_bytes": MB, "retention_days": 1})
     assert changed.json() == {**defaults, "max_files": 2, "max_file_bytes": MB, "max_bundle_bytes": MB, "retention_days": 1}
     assert audit(core, "settings")[0]["source"].startswith("admin:")

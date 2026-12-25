@@ -35,6 +35,16 @@ test("Settings loads and saves file limits", async ({ page }, testInfo) => {
     }
     return route.fulfill({ json: limits })
   })
+  let deliveries = { body_seconds: 604_800 }
+  await page.route("**/api/settings/deliveries", route => {
+    const request = route.request()
+    if (request.method() === "POST") {
+      expect(request.headers()["x-csrf-token"]).toBe("fixture-csrf")
+      expect(request.postDataJSON()).toEqual({ body_seconds: 1_209_600 })
+      deliveries = request.postDataJSON()
+    }
+    return route.fulfill({ json: deliveries })
+  })
 
   await page.goto("/settings")
   await expect(page.getByRole("region", { name: "Server", exact: true }).getByText("1.1.12")).toBeVisible()
@@ -66,6 +76,16 @@ test("Settings loads and saves file limits", async ({ page }, testInfo) => {
   for (const [label, , next] of fields) {
     await expect(files.getByRole("spinbutton", { name: label, exact: true })).toHaveValue(next)
   }
+  const webhooks = page.getByRole("region", { name: "Webhooks", exact: true })
+  const payloads = webhooks.getByRole("spinbutton", { name: "Payload retention (days)", exact: true })
+  await expect(payloads).toHaveValue("7")
+  await payloads.fill("0")
+  await expect(webhooks.getByRole("button", { name: "Save", exact: true })).toBeDisabled()
+  await payloads.fill("14")
+  await webhooks.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(webhooks.getByRole("button", { name: "Save", exact: true })).toBeDisabled()
+  await page.reload()
+  await expect(payloads).toHaveValue("14")
   const path = testInfo.outputPath("file-settings.png")
   await files.evaluate(section => section.scrollIntoView({ block: "center" }))
   await files.screenshot({ path, animations: "disabled" })

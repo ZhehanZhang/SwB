@@ -8,6 +8,7 @@ import pytest
 from conftest import CHANNEL_KEY, SECOND_KEY, STATIC_KEY, Clock, acall, arpc, base_config, call, error_text, payload, sign_in
 from switchboard.config import ConfigError
 from switchboard.delivery_log import DELIVERY_NOT_FOUND
+from switchboard.refusals import PolicyRefusal
 from switchboard.slack.config import SinkConfig
 from switchboard.slack.push import WebhookSink
 
@@ -84,6 +85,87 @@ def test_own_delivery_and_third_party_provenance(make):
     assert not core.auth.verify_bearer(STATIC_KEY).is_unrestricted_owner
     clock.t += core.cfg.third_party_window_seconds
     assert core.auth.verify_bearer(STATIC_KEY).is_unrestricted_owner
+
+
+def test_sink_reads_stay_open_in_a_third_party_window(make):
+    clock = Clock()
+    core, client = make(base_config(), clock=clock)
+    raw = b'{"text":"Build finished"}'
+    core.deliveries.record("evt-sink", "sink", raw, agent=None, at=clock())
+    core.deliveries.record("evt-other", "event", raw, agent="second", at=clock())
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-other"}))["payload"] == json.loads(raw)
+    core.provenance.delivered("capy", [{"trust": "external", "from": {"kind": "slack", "user": "U_BOT", "label": "Build bot"}}])
+    window = core.provenance.third_party_trigger("capy")
+    assert window and not core.auth.verify_bearer(STATIC_KEY).is_unrestricted_owner
+
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-sink"}))["payload"] == json.loads(raw)
+    assert error_text(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-other"})) == DELIVERY_NOT_FOUND
+    assert error_text(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-sink"})) == DELIVERY_NOT_FOUND
+    assert core.provenance.third_party_trigger("capy") == window
+    assert not core.auth.verify_bearer(STATIC_KEY).is_unrestricted_owner
+
+
+def test_a_slack_wake_stays_readable_after_another_thread_gets_a_third_party_message(make):
+    """The 2026-12-25 incident: a bot-authored message reached one Capy thread and closed event_get for every Capy thread."""
+    clock = Clock()
+    core, client = make(base_config(), clock=clock)
+    event = {"type": "slackgate.event", "text": "Deploy finished", "trust": "external",
+             "from": {"kind": "slack", "user": "U_BOT", "label": "main-agent"}}
+    slack_id = "T0FIXTURE:C0FIXTURE:1798195394.880479"
+    core.deliveries.record(slack_id, "sink", json.dumps(event).encode(), agent=None, at=clock())
+    chain = [{"id": "U_BOT", "label": "main-agent", "origin": "Slack poki/#dev", "trust": "external"},
+             {"id": "claude", "label": "Claude", "origin": "mcp", "trust": "agent"}]
+    core.provenance.delivered("capy", [{"chain": chain}])
+    core.deliveries.record("b48554a8-0052-11f2-850c-7a0c24bd0df5", "sink", b'{"action":"completed"}', agent=None, at=clock())
+    for webhook_id in (slack_id, "b48554a8-0052-11f2-850c-7a0c24bd0df5"):
+        assert "payload" in payload(call(client, STATIC_KEY, "event_get", {"webhook_id": webhook_id}))
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": slack_id}))["payload"] == event
+    assert payload(call(client, STATIC_KEY, "event_verify", {"webhook_id": slack_id, "body": json.dumps(event)}))["authentic"]
+    clock.t += 7 * 86400 - 1
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": slack_id}))["payload"] == event
+
+
+def test_a_sink_receiver_reads_its_own_deliveries(make):
+    clock = Clock()
+    core, client = make(base_config(), clock=clock)
+    raw = b'{"text":"Build finished"}'
+    core.deliveries.record("evt-shared", "sink", raw, agent="capy", at=clock())
+    assert error_text(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-shared"})) == DELIVERY_NOT_FOUND
+    core.deliveries.record("evt-shared", "sink", b"changed", agent="second", at=clock())
+    assert error_text(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-shared"})) == DELIVERY_NOT_FOUND
+    core.deliveries.record("evt-shared", "sink", raw, agent="second", at=clock())
+    core.provenance.delivered("second", [{"trust": "external", "from": {"kind": "slack", "user": "U_BOT"}}])
+    assert not core.auth.verify_bearer(SECOND_KEY).is_unrestricted_owner
+    assert payload(call(client, SECOND_KEY, "event_get", {"webhook_id": "evt-shared"}))["payload"] == json.loads(raw)
+    clock.t += 7 * 86400
+    core.deliveries.record("evt-next", "sink", raw, agent=None, at=clock())
+    assert core.store.q("SELECT * FROM sink_delivery_receivers") == []
+
+
+async def test_slack_sink_records_its_configured_receiver(amake):
+    core, mcp = await amake(base_config())
+    cfg = SinkConfig("fixture", "https://example.test/wake", {}, (), (), 0, 1, secret="whsec_" + base64.b64encode(b"s" * 32).decode(),
+                     signature="standard", receiver="second")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(200))) as http:
+        assert await WebhookSink("home", cfg, http, retries=1, core=core).deliver({"text": "Hello"}, idempotency_key="evt-receiver")
+    assert payload(await acall(mcp, SECOND_KEY, "event_get", {"webhook_id": "evt-receiver"}))["payload"] == {"text": "Hello"}
+
+
+def test_console_sets_payload_retention(make):
+    clock = Clock()
+    core, client = make(base_config(), clock=clock)
+    assert core.deliveries.retention() == (604800, 604800)
+    owner = core.auth.verify_bearer(STATIC_KEY)
+    core.deliveries.record("evt-kept", "sink", b"{}", agent=None, at=clock())
+    core.deliveries.set_retention(owner, 30 * 86400)
+    clock.t += 20 * 86400
+    assert payload(call(client, STATIC_KEY, "event_get", {"webhook_id": "evt-kept"}))["payload"] == {}
+    for value in (3599, 366 * 86400, True):
+        with pytest.raises(ValueError):
+            core.deliveries.set_retention(owner, value)
+    with pytest.raises(PolicyRefusal):
+        core.deliveries.set_retention(core.auth.verify_bearer(SECOND_KEY), 86400)
+    assert client.get("/api/settings/deliveries").status_code in (401, 403)
 
 
 def test_first_delivery_wins_and_pruning_separates_body_and_hash(make):

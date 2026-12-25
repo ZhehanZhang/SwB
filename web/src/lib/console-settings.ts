@@ -52,3 +52,20 @@ export function saveFileSettings(limits: Partial<FileSettings>, csrf: string | n
     method: "POST", csrf, headers: { "Content-Type": "application/json" }, body: JSON.stringify(limits),
   })
 }
+
+type DeliverySettings = { body_seconds: number }
+
+function isDeliverySettings(value: unknown): value is DeliverySettings {
+  return isObject(value) && typeof value.body_seconds === "number" && Number.isSafeInteger(value.body_seconds) && value.body_seconds >= 0
+}
+
+export const deliverySettingsQuery = queryOptions({
+  queryKey: ["settings", "deliveries"],
+  queryFn: ({ signal }) => requestJson("/api/settings/deliveries", isDeliverySettings, { signal }),
+})
+
+export function saveDeliverySettings(settings: DeliverySettings, csrf: string | null) {
+  return requestJson("/api/settings/deliveries", isDeliverySettings, {
+    method: "POST", csrf, headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings),
+  })
+}
