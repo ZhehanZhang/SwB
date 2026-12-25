@@ -111,11 +111,12 @@ def _retry_after(value: str | None, now: float) -> float:
 class Sink:
     def __init__(self, core: Switchboard, block: str, name: str, url: str | None,
                  signature_header: str | None = None, secret: str | None = None, *,
-                 signature: str | None = None, envelope: bool = False):
+                 signature: str | None = None, envelope: bool = False, receiver: str | None = None):
         self.core, self.name = core, name
         self.url, self.signature_header, self.secret = url, signature_header, secret
         self.signing = SinkSigning(("github", block, name), secret, signature, core.claims, core.webhook_keys)
         self.envelope = envelope
+        self.receiver = receiver
         self.endpoint = hashlib.sha256(url.encode(errors="replace")).hexdigest() if url else None
         self.notice_name = name if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name) else hashlib.sha256(name.encode(errors="replace")).hexdigest()[:12]
         self.notice_key = f"github:{block}:sink:{self.notice_name}"
@@ -224,7 +225,7 @@ class Sink:
                 headers["webhook-id"] = delivery
         if (headers.get("webhook-id") == delivery and row["attempts"] == 0
                 and (delivery_log := getattr(self.core, "deliveries", None)) is not None):
-            delivery_log.record(delivery, "sink", body, agent=None, at=now)
+            delivery_log.record(delivery, "sink", body, agent=self.receiver, at=now)
         status, after = None, 0.0
         try:
             async with http.post(self.url, data=send_body, headers=headers, allow_redirects=False) as response:

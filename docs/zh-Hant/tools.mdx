@@ -44,7 +44,7 @@ description: SwB 提供給代理的 MCP 工具。
 
 將 Webhook 用作通知。從 `webhook-id` 標頭或 `webhook_id` 欄位取得識別碼。用 `event_get` 讀取 SwB 儲存的內容。呼叫 `event_verify` 時傳入原始文字。如果本文採用封裝格式，請使用 `payload` 字串。
 
-`delivery_log.body_seconds` 預設將本文保留 3600 秒。`delivery_log.hash_seconds` 預設將雜湊值保留 604800 秒。代理透過 SwB 登入驗證紀錄。其他接收方可使用 `/.well-known/swb-webhook-keys` 的公開金鑰。
+`delivery_log.body_seconds` 預設將本文保留 604800 秒。`delivery_log.hash_seconds` 預設將雜湊值保留 604800 秒。也可以在控制台的設定中修改本文保留期限。代理透過 SwB 登入驗證紀錄。其他接收方可使用 `/.well-known/swb-webhook-keys` 的公開金鑰。
 
 在 `send` 中設定 `to="agent:owner"`，即可傳送訊息給擁有者。SwB 依照[擁有者訊息規則](/zh-Hant/docs/config#owner-messages)選擇接收訊息的代理。
 

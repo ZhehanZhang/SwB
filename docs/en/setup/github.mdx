@@ -205,6 +205,7 @@ For GitHub conversation actions, pass the SwB conversation ID in `conversation` 
 | `blocks.github.sinks.*.signature` | Use the default instance key or select `standard` for shared key support or `stripe` for Stripe |
 | `blocks.github.sinks.*.secret_env` | Name of the environment variable for a shared signing key |
 | `blocks.github.sinks.*.signature_envelope` | Set `body` to put the event and its signature in one JSON object |
+| `blocks.github.sinks.*.receiver` | The agent that reads the sink’s events with `event_get` |
 | `blocks.github.routes` | Map from repo names or `owner/*` to lists of event receivers |
 | `blocks.github.owner_ids` | Default list of numeric GitHub user IDs trusted as owners |
 | `blocks.github.spaces` | Named sets of repositories that share settings. A name such as `acme/app` selects that repository |

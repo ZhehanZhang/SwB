@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
 from ..signing import HEADER_NAME_RE
+from ..config import SLUG_RE
 from ..webhook_signing import signing_key
 
 IDENTITIES = ("bot", "user")
@@ -45,6 +46,7 @@ class SinkConfig:
     signature: str | None = None
     header: str | None = None
     signature_envelope: str | None = None
+    receiver: str | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +203,8 @@ def _parse_sink(
     _need(signature in (None, "stripe", "standard"), f"{where}.signature accepts stripe or standard")
     envelope = raw.get("signature_envelope")
     _need(envelope in (None, "body"), f"{where}.signature_envelope accepts body")
+    receiver = raw.get("receiver")
+    _need(receiver is None or (isinstance(receiver, str) and SLUG_RE.fullmatch(receiver) is not None), f"{where}.receiver must be an agent name")
     secret_env = raw.get("secret_env")
     header = raw.get("header") if signature == "stripe" else None
     if signature == "stripe":
@@ -223,6 +227,7 @@ def _parse_sink(
         signature=signature,
         header=header,
         signature_envelope=envelope,
+        receiver=receiver,
         name=str(raw.get("name") or f"{label}-sink{idx}"),
         url=url,
         headers=headers,

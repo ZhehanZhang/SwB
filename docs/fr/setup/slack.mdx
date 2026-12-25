@@ -333,6 +333,7 @@ Vérifiez la signature avec `slack_sink_secret`, `workspace` et `name`. Pour les
 | `blocks.slack.workspaces.*.sinks.*.signature` | Utilisez la clé de l’instance, `standard` pour les clés partagées ou `stripe` pour Stripe |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Nom de la variable d’environnement de la clé de signature partagée |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Utilisez `body` pour placer l’événement et sa signature dans le même objet JSON |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | L’agent qui lit les événements avec `event_get` |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Types d'événements à envoyer. Choisissez parmi `watched`, `mention` et `dm`. Par défaut, SwB envoie les trois |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Envoie uniquement les événements de ces noms de cibles |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Durée en secondes du regroupement des événements dans une requête. La valeur par défaut `0` envoie chaque événement séparément |

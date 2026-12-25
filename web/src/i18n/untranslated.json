@@ -700,6 +700,14 @@
       "de"
     ]
   },
+  "settings.deliveries": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
   "settings.devices.offline": {
     "reason": "The same word is standard in these locales.",
     "locales": [

@@ -333,6 +333,7 @@ SwB 默认用实例密钥签名。有关公开验证和共享密钥设置，请�
 | `blocks.slack.workspaces.*.sinks.*.signature` | 默认使用实例密钥。共享密钥使用 `standard`，Stripe 格式使用 `stripe` |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | 保存共享签名密钥的环境变量名 |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | 设为 `body` 后，事件及其签名放在同一个 JSON 对象中 |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | 用 `event_get` 读取事件的智能体 |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | 要发送的事件类型。可选 `watched`、`mention` 和 `dm`。默认三种都发送 |
 | `blocks.slack.workspaces.*.sinks.*.targets` | 只发送这些目标名称的事件 |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | 合并事件的收集时长，单位为秒，这段时间内的事件合并为一次请求。默认为 `0`，即每个事件单独发送 |

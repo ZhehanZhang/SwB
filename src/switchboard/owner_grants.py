@@ -86,6 +86,11 @@ class OwnerGrants:
         allowed, source = self.access(agent)
         return source if allowed else None
 
+    def reads_sinks(self, principal: Principal) -> bool:
+        """Whether the caller holds owner access for sink reads. A third-party window leaves these reads open."""
+        return principal.is_unrestricted_owner or (
+            principal.can_receive_owner_grant and self.durable_source(principal.source) is not None)
+
     def resolve(self, principal: Principal) -> Principal:
         if principal.kind not in ("key", "oauth"):
             return principal

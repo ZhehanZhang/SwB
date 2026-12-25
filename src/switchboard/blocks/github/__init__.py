@@ -20,7 +20,7 @@ from starlette.routing import Route
 from ...auth import Principal
 from ...claims import NAME_RE as SECRET_NAME_RE
 from ...block_env import GITHUB_SECRET as SECRET_ENV
-from ...config import ConfigError
+from ...config import SLUG_RE, ConfigError
 from ...guard import audit_client_ip
 from ...inbox import CONTEXT_NOTE
 from ...notice_title import NoticeTitle
@@ -205,6 +205,9 @@ class GitHubBlock(Block):
             envelope = sink.get("signature_envelope")
             if envelope not in (None, "body"):
                 raise ConfigError(f"{where}.signature_envelope accepts body")
+            receiver = sink.get("receiver")
+            if receiver is not None and (not isinstance(receiver, str) or SLUG_RE.fullmatch(receiver) is None):
+                raise ConfigError(f"{where}.receiver must be an agent name")
             header = secret = None
             sink_secret_env = sink.get("secret_env")
             if signature == "stripe":
@@ -225,7 +228,7 @@ class GitHubBlock(Block):
                         signing_key(secret)
                     except ValueError:
                         raise ConfigError(f"{where}.secret_env must supply a Standard Webhooks signing key") from None
-            self.sinks[name] = Sink(core, self.name, name, url, header, secret, signature=signature, envelope=envelope == "body")
+            self.sinks[name] = Sink(core, self.name, name, url, header, secret, signature=signature, envelope=envelope == "body", receiver=receiver)
         self.repo_routes: dict[str, set[str]] = {}
         for repo, names in routes.items():
             if not isinstance(repo, str) or not isinstance(names, list) or any(not isinstance(n, str) or n not in self.sinks for n in names):

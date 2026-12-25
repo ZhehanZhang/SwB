@@ -203,6 +203,7 @@ GitHub 대화 동작에서는 SwB 대화 ID를 `conversation`이나 `handle`에 
 | `blocks.github.sinks.*.signature` | 기본 인스턴스 키를 사용합니다. 공유 키에는 `standard`, Stripe에는 `stripe`를 지정합니다 |
 | `blocks.github.sinks.*.secret_env` | 공유 서명 키를 담는 환경 변수의 이름 |
 | `blocks.github.sinks.*.signature_envelope` | `body`를 쓰면 이벤트와 서명을 하나의 JSON 객체에 담습니다 |
+| `blocks.github.sinks.*.receiver` | `event_get`으로 이벤트를 읽는 에이전트 |
 | `blocks.github.routes` | 저장소 이름이나 `owner/*`를 이벤트 수신처 목록에 연결합니다 |
 | `blocks.github.owner_ids` | 소유자로 신뢰할 GitHub 숫자 사용자 ID의 기본 목록 |
 | `blocks.github.spaces` | 설정을 함께 쓰는 저장소 묶음. `acme/app` 같은 이름은 해당 저장소를 고릅니다 |

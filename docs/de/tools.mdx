@@ -44,7 +44,7 @@ Der Inhaber kann Tools mit `auth.key_tools` und Sendeziele mit `auth.key_targets
 
 Verwenden Sie den Webhook als Signal. Lesen Sie seine ID aus dem Header `webhook-id` oder dem Feld `webhook_id`. Rufen Sie die gespeicherten Daten mit `event_get` ab. Geben Sie für `event_verify` den Originaltext an. Verwenden Sie bei einer Nachrichtenhülle den Text in `payload`.
 
-`delivery_log.body_seconds` speichert den Inhalt standardmäßig 3600 Sekunden lang. `delivery_log.hash_seconds` speichert den Hash standardmäßig 604800 Sekunden lang. Agenten prüfen die Zustellung über ihre SwB-Anmeldung. Andere Empfänger verwenden die öffentlichen Schlüssel unter `/.well-known/swb-webhook-keys`.
+`delivery_log.body_seconds` speichert den Inhalt standardmäßig 604800 Sekunden lang. `delivery_log.hash_seconds` speichert den Hash standardmäßig 604800 Sekunden lang. Sie können die Aufbewahrung auch in den Einstellungen der Konsole ändern. Agenten prüfen die Zustellung über ihre SwB-Anmeldung. Andere Empfänger verwenden die öffentlichen Schlüssel unter `/.well-known/swb-webhook-keys`.
 
 Mit `to="agent:owner"` in `send` richten Sie eine Nachricht an den Inhaber. SwB wählt den empfangenden Agenten nach den [Regeln für Inhabernachrichten](/de/docs/config#owner-messages).
 

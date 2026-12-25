@@ -371,7 +371,7 @@ class WebhookSink:
                     send_headers = {name: value for name, value in send_headers.items() if name.lower() != "webhook-id"}
                     send_headers["webhook-id"] = event_id
                 if attempt == 1 and (delivery_log := getattr(self.core, "deliveries", None)) is not None:
-                    delivery_log.record(event_id, "sink", body, agent=None, at=signing_now)
+                    delivery_log.record(event_id, "sink", body, agent=self.cfg.receiver, at=signing_now)
             private = _private_webhook_request.set(True)
             try:
                 resp = await self.http.post(self.cfg.url, content=send_body, headers=send_headers, timeout=15, follow_redirects=False)

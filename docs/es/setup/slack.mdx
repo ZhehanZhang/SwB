@@ -333,6 +333,7 @@ Consulta la firma con `slack_sink_secret`, `workspace` y `name`. Si varios recep
 | `blocks.slack.workspaces.*.sinks.*.signature` | Usa la clave de la instancia, `standard` para claves compartidas o `stripe` para Stripe |
 | `blocks.slack.workspaces.*.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma compartida |
 | `blocks.slack.workspaces.*.sinks.*.signature_envelope` | Usa `body` para incluir el evento y su firma en el mismo objeto JSON |
+| `blocks.slack.workspaces.*.sinks.*.receiver` | El agente que lee los eventos con `event_get` |
 | `blocks.slack.workspaces.*.sinks.*.kinds` | Tipos de evento que se envían. Elige entre `watched`, `mention` y `dm`. De forma predeterminada se envían los tres |
 | `blocks.slack.workspaces.*.sinks.*.targets` | Envía solo los eventos de estos nombres de destino |
 | `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Segundos durante los que se reúnen eventos en una sola petición. Con el valor predeterminado `0`, cada evento se envía por separado |

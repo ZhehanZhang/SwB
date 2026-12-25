@@ -246,6 +246,8 @@ Send `X-CSRF-Token` with `POST` and `DELETE` requests.
 | --- | --- |
 | `GET /api/settings/files` | File settings as JSON |
 | `POST /api/settings/files` | Updated settings as JSON. Send any subset of the settings fields as JSON. |
+| `GET /api/settings/deliveries` | Webhook payload retention as JSON in `body_seconds` |
+| `POST /api/settings/deliveries` | Updated retention as JSON. Send `body_seconds` from 3600 to 31536000. |
 | `GET /api/files` | File records as JSON. Add `?conversation=h_example` to select one conversation. |
 | `GET /api/files/{id}/content` | File bytes and the `X-SwB-SHA256` header. SwB records the read in the audit log. |
 | `DELETE /api/files/{id}` | HTTP `204` |

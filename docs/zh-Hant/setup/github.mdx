@@ -203,6 +203,7 @@ SwB 會檢查每個標題、內文或留言的作者。只有當文字的作者�
 | `blocks.github.sinks.*.signature` | 預設使用執行個體金鑰。共用金鑰使用 `standard`，Stripe 格式使用 `stripe` |
 | `blocks.github.sinks.*.secret_env` | 存放共用簽章金鑰的環境變數名稱 |
 | `blocks.github.sinks.*.signature_envelope` | 設為 `body` 後，事件及其簽章會放在同一個 JSON 物件中 |
+| `blocks.github.sinks.*.receiver` | 用 `event_get` 讀取事件的代理 |
 | `blocks.github.routes` | 存放庫名稱或 `owner/*` 與事件接收端清單的對應表 |
 | `blocks.github.owner_ids` | 預設清單，列出視為擁有者而受信任的 GitHub 使用者數字 ID |
 | `blocks.github.spaces` | 共用設定的具名存放庫集合。`acme/app` 這類名稱會選取對應的存放庫 |

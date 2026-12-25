@@ -203,6 +203,7 @@ GitHub の会話の操作では、SwB の会話 ID を `conversation` か `handl
 | `blocks.github.sinks.*.signature` | 既定のインスタンスキーを使います。共有キーには `standard`、Stripe には `stripe` を指定します |
 | `blocks.github.sinks.*.secret_env` | 共有署名キーを格納する環境変数の名前 |
 | `blocks.github.sinks.*.signature_envelope` | `body` を指定すると、イベントと署名が同じ JSON オブジェクトに入ります |
+| `blocks.github.sinks.*.receiver` | `event_get` でイベントを読み取るエージェント |
 | `blocks.github.routes` | リポジトリ名か `owner/*` を、イベントの受信側のリストに対応付けます |
 | `blocks.github.owner_ids` | オーナーとして信頼する、数値の GitHub ユーザー ID の既定のリスト |
 | `blocks.github.spaces` | 設定を共有するリポジトリの名前付きのまとまり。`acme/app` のような名前は、そのリポジトリを選びます |
