@@ -62,7 +62,7 @@ type History = {
 } & ServerMessageFields<"destination">
 
 type Conversation = { handle: string; endpoint: Endpoint; title: string | null; at: string | null } & ServerMessageFields<"title">
-type Note = { id: string; key: string; title: string; updated_at: string | null; by: Endpoint | null }
+type Note = { id: string; key: string | null; title: string; updated_at: string | null; by: Endpoint | null }
 
 export type ProjectBoard = {
   project: Project
@@ -159,7 +159,7 @@ function conversation(value: unknown): value is Conversation {
 }
 
 function note(value: unknown): value is Note {
-  return object(value) && text(value.id) && text(value.key) && text(value.title)
+  return object(value) && text(value.id) && nullable(value.key, text) && text(value.title)
     && nullable(value.updated_at, text) && nullable(value.by, endpoint)
 }
 

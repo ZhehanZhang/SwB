@@ -302,7 +302,7 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
                   className="flex items-center justify-between gap-4 py-2.5 hover:bg-muted"
                   title={note.title}
                 >
-                  <span className="truncate font-mono text-mono-sm">{note.key}</span>
+                  <span className="truncate font-mono text-mono-sm">{note.key ?? note.id}</span>
                   <Actor identity={by} compact className="text-body-sm text-muted-foreground">
                     {note.updated_at && <ProjectTime value={note.updated_at} separated={Boolean(by)} />}
                   </Actor>
